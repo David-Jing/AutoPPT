@@ -29,7 +29,7 @@ interface BackgroundWork { <T> void run(TaskKind kind, Task<T> task, TaskListene
 | Part | Design |
 |---|---|
 | Where the values live | `TimeLimits`, an immutable value object in `core`. `TimeLimits.standard()` holds the values of NFR2.5 to NFR2.9 (5 s, 10 s, 30 s, 5 minutes, 60 s) |
-| Who enforces them | Each adapter, with a **hard whole-call deadline**. The adapter runs the call on a virtual thread as a future and waits for it until the deadline (`Future.get(remaining, ...)`) from a monotonic clock. At the deadline it cancels the future and closes the connection (for `java.net.http`, cancelling the response future aborts the exchange; for the Google clients, the `LimitedHttpTransport` connection is disconnected), so a reply that dribbles its body slowly cannot outlast the limit. It also passes the remaining time to the HTTP client as the request and read timeouts, and checks the deadline between the steps of a multi-request call (for example a full download) |
+| Who enforces them | Each adapter, with a **hard whole-call deadline**. The adapter runs the call on a virtual thread as a future and waits for it until the deadline (`Future.get(remaining, ...)`) from a monotonic clock. At the deadline it cancels the future and closes the connection (for `java.net.http`, cancelling the response future aborts the exchange; the Google clients run over `JdkHttpTransport`, the app's own `HttpTransport` on `java.net.http.HttpClient`, so the same `sendAsync` future is cancelled; there is one deadline mechanism for every adapter (changed 2026-12-05, review S-03)), so a reply that dribbles its body slowly cannot outlast the limit. It also passes the remaining time to the HTTP client as the request and read timeouts, and checks the deadline between the steps of a multi-request call (for example a full download) |
 | Result of passing a limit | The adapter throws `PortFailure` of kind `TimedOut` (contract C2) |
 | Production | Guice binds `TimeLimits.standard()` only. No code in `app`, `google`, `esv` or `library` reads a system property, environment variable or file to change a limit |
 | Tests | A scaled factory (for example a factor of 0.01, so 60 s becomes 600 ms) lives in the `testFixtures` source set only. Adapter tests run against WireMock replies delayed just past and just under each scaled limit, and against a reply whose body is sent in small chunks over twice the limit (it must end as `TimedOut` at the limit) |
@@ -41,10 +41,11 @@ One `RetryPolicy` in `core` holds the retry rule (Q3). No retry library is added
 
 | Rule | Value |
 |---|---|
-| Which call | `SlideWriterPort.writeRow` only. `copyTemplate` is never retried; no other call is retried |
+| Which call | `SlideWriterPort.writeRow` and `TemplateCopyPort.clearNotes` (both idempotent; clearNotes added 2026-12-05). `copyTemplate` is never retried; no other call is retried |
 | Which failures | `RateLimited`, `ServerBusy`, `TimedOut` |
 | Attempts | 3 retries after the first try |
-| Waits | 1 s, 2 s and 4 s, each with up to 20% random extra. When the `RateLimited` wait hint is longer, the hint is used |
+| Waits | `ServerBusy` and `TimedOut`: 1 s, 2 s and 4 s, each with up to 20% random extra. `RateLimited` with a wait hint: the hint. `RateLimited` with no hint: 10 s, 20 s and 40 s plus up to 20%, so the three waits cover Slides' 60-second quota window (changed 2026-12-05, review A-08) |
+| Pacing | A `WritePacer` in `core` lets at most 50 Slides write requests (`clearNotes`, `writeRow`, `finish`, `markFinished`) through in any rolling 60 s, below Slides' 60 per minute per user; a call that would pass it waits through the injected `Sleeper`. The clock and sleeper are injected, so tests do not wait (added 2026-12-05, review A-08) |
 | Stop | When a wait hint is over 60 s, the retries stop and the row is Problem |
 | Waiting | Through an injected `Sleeper`, so tests do not wait. The random part comes from an injected source, so tests are repeatable |
 | Safety | A retry is safe because `writeRow` is one atomic batch with object ids derived from the row id and position (contract C1) |
@@ -69,8 +70,8 @@ Nothing else is cached. Every cache is emptied when the app closes, because it l
 
 | Requirement | Design |
 |---|---|
-| NFR3.1 refresh within 3 s | One listing request; then only files whose version number (SHA) changed are downloaded, several at a time (up to 4 in parallel on virtual threads), into temporary files that are renamed in place; the marker is rewritten last |
-| NFR3.2 full download of 500 hymns within 30 s | The same parallel download (up to 4 at a time), with progress reported after each file; the whole call is limited to 60 s |
+| NFR3.1 refresh within 3 s | One listing request, compared with the per-file SHA index in the marker. Up to 20 changed files are downloaded (up to 4 at a time on virtual threads) into `library/.staging/`; files already staged with the listed SHA are reused. Only when all have arrived is the staged set moved in and the new marker written last; a timeout keeps the old set and the old marker, and the staged files help the next refresh catch up. More than 20 changed files: nothing is downloaded and `fullDownloadNeeded` sends start-up to the full download with progress (changed 2026-12-05, review S-04) |
+| NFR3.2 full download of 500 hymns within 30 s | **One archive request**: `GET /repos/{owner}/{repo}/tarball/{commit sha}` for the commit read with the listing (changed 2026-12-05, P-5/N-2: not the tree SHA), the 302 followed by hand without the `Authorization` header to `codeload.github.com` (any other host refused), the body read up to its own 50 MB cap (N-3) with progress by bytes read, its single top-level folder stripped (P-5), unpacked into staging (only `hymns/` and `config/` entries; no links, no `..`), then swapped in with the marker. The whole call is limited to 60 s. Reload all hymns uses the same download into its temporary copy (changed 2026-12-05, reviews S-05 and A-07) |
 | NFR3.3 cache read under 1 s | Files are read in one pass at start-up and parsed once; the configuration is parsed before the hymns, so the window can be built first |
 | NFR3.4 | U4's (100-slide runs); nothing in U2 |
 
@@ -94,7 +95,7 @@ The single-copy lock is taken first, before any other work, so a second copy exi
 | Requirement | Design |
 |---|---|
 | NFR11.1, NFR11.2 atomic writes, full disk | Every write goes through `PrivateFiles` in `core`: create an owner-only temporary file in the same folder, write, flush to disk, then rename over the old file with an atomic move. A failure at any step removes the temporary file and leaves the old file untouched, and the caller gets a clear message |
-| NFR11.3 cache complete only with the marker | `LibrarySync` writes `library/complete.json` last, through the same atomic write; a missing marker means "no complete cache" (functional-spec R8) |
+| NFR11.3 cache complete only with the marker | `LibrarySync` writes `library/complete.json` last, through the same atomic write; a missing marker means "no complete cache" (functional-spec R8). Before moving staged files in, it renames the old marker to `library/complete.json.swapping`, and deletes that file after the new marker is written; a start that finds it treats the cache as not complete and runs the full download, so a crash mid-swap never leaves a mixed set under a complete marker (changed 2026-12-05, verification N-4) |
 | NFR11.4 lock released on a crash | `SingleInstanceGuard` holds a `FileChannel.tryLock` on a lock file in the app-data folder for the life of the process; the operating system releases it when the process ends |
 | NFR11.5 one bad hymn among good ones | Each hymn is parsed on its own; a failure is collected in the refresh result and the rest are kept |
 | NFR12.1 to NFR12.3 schema versions | Every reader first reads `schemaVersion`. A known version is parsed with unknown fields ignored (Jackson `FAIL_ON_UNKNOWN_PROPERTIES` off); a higher version is refused as `NeedsAppUpdate` and the readable cached copy is kept |

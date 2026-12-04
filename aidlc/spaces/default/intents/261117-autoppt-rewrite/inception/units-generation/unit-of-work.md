@@ -70,9 +70,11 @@ The service, its rows and editors for passage and text slide types, Settings, th
   - The service: a new service and New service start from the one default slide list (no order or preset choice, and no preset in the service file; changed 2026-12-04), rows, reorder, autosave and the row warnings (`ServiceBuilder`, `ServiceStore`).
   - The main window, the progress dialog, the error dialog and Settings (name, theme, clean-up, replace setup file, sign out, version), added to `ScreenViews`.
   - The editors for passage, text blocks, quote, schedule, header and title-only slide types (`SlideEditors`).
-  - The full Make slides run: stop and finish rules, retries, the template access check, last week's PPT and half-built PPT clean-up (`MakeSlidesRun`, `SlidesCleaner`).
+  - **A read-only hymn picker** for hymn rows: the searchable dropdown and the chosen hymn's lyrics shown, with no editing or saving (US7.1 search part). The developer's decision, 2026-12-05, review A-05.
+  - **A test subset of about 5 hymns**, hand-picked by the developer from the archive of past services and committed to `AutoPPTData` before B5, so a full service with hymn rows can be made in the U4 demo (2026-12-05, A-05). U5's migration later replaces them with the reviewed full set.
+  - The full Make slides run: stop and finish rules, retries and write pacing, the template access check, last week's PPT and half-built PPT clean-up through `leftoversInProgress` (`MakeSlidesRun`, `SlidesCleaner`).
   - `ErrorModel`: plain messages, support details and the local log.
-- **Boundaries:** Owns the service and the Make slides rules. Does not edit hymns beyond hosting the row, and does not build the update check.
+- **Boundaries:** Owns the service and the Make slides rules. Picks hymns read-only; does not edit or save hymns, and does not build the update check.
 - **Deployment model:** embedded in the one app image for each platform.
 - **Complexity:** XL.
 - **Implementation notes and constraints:** The second largest Unit. `MakeSlidesRun` is completed here, so its stop, finish and clean-up rules are tested against fakes in `core`.
@@ -83,7 +85,7 @@ The hymn editor, saving, adding and deleting hymns, Reload all hymns, and the on
 
 - **Depends on:** u2-first-slice, u4-service-builder.
 - **Responsibilities:**
-  - The hymn editor and its confirmations: save, discard, delete and New hymn, with the first-save-wins rule (`HymnStore`).
+  - The hymn editor, added to U4's read-only picker, and its confirmations: edit, save, discard, delete and New hymn, with the first-save-wins rule based on the row's `basedOnSha` (`ShareHymn` in core, `HymnStore`; changed 2026-12-05, reviews A-01 and A-05). Unknown front-matter keys are written back unchanged (A-02).
   - Reload all hymns: the download and swap steps added to `LibrarySync`, the all-or-nothing rule in `ReloadAllHymns`, and its Settings button and confirmations.
   - The local hymn edits, the clearing rule in `ServiceBuilder`, and the newer-version badge.
   - The one-time hymn migration (`HymnMigrator`, a developer tool run on the developer's Mac; changed 2026-12-04): it reads only the `*-Regular.pptx` files of the archive of past services (`/Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service`, one folder per Sunday since 2020), finds hymns by a title ending in "(n/N)" rather than by slide position, groups consecutive slides with the same title, stores identical blocks once with the sung order as the arrangement, keeps lyrics as written, lets the newest PPT win, and falls back to the legacy `HymnDatabase.db` only for hymns in no Regular PPT. It writes the proposed `hymns/*.md` files and a review report to a local folder and never writes to the shared library; the developer commits the reviewed files (FR8.1 to FR8.6).
@@ -121,7 +123,7 @@ Release builds, the update check and its screen, licences, and the first-run gui
 
 ## Component Ownership
 
-Each of the 32 components has one owning Unit, which completes it. Another Unit may build a thin version first or add its own screens. The component list is in `components.md`.
+Each of the 33 components (32 plus `ShareHymn`, changed 2026-12-05, verification P-3) has one owning Unit, which completes it. Another Unit may build a thin version first or add its own screens. The component list is in `components.md`.
 
 | Component | Owning Unit | Note |
 |---|---|---|
@@ -151,7 +153,8 @@ Each of the 32 components has one owning Unit, which completes it. Another Unit 
 | ServiceStore | U4 u4-service-builder | - |
 | ErrorModel | U4 u4-service-builder | - |
 | SlidesCleaner | U4 u4-service-builder | - |
-| SlideEditors | U4 u4-service-builder | U5 adds the hymn editor |
+| SlideEditors | U4 u4-service-builder | U4 builds the read-only hymn picker; U5 adds hymn editing and saving (2026-12-05, A-05) |
+| ShareHymn | U5 u5-hymns-and-sharing | added 2026-12-05 (A-01) |
 | HymnStore | U5 u5-hymns-and-sharing | - |
 | ReloadAllHymns | U5 u5-hymns-and-sharing | - |
 | HymnMigrator | U5 u5-hymns-and-sharing | - |

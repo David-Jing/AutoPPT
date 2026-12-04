@@ -10,11 +10,11 @@ The module direction holds: `core` depends on no other module; `google`, `esv` a
 
 | Module | NFR parts | Uses |
 |---|---|---|
-| `core` | `TimeLimits`, `RetryPolicy` and `Sleeper` (D2, D3); `AppDataLocation`, the one small class that knows the app-data folder of each system (NFR4.1); `PrivateFiles` and `PlatformPermissions` (S1, D7); `SecretStore` and its file implementation (S1); `Redactor`, `RedactorHolder` and `SafeThrowableFormatter` (S3); `Startup` with its step timing (D6); the passage, template and configuration caches (D4); the `schemaVersion` readers (D7); the failure kinds (contract C2) | The file system only |
-| `google` | `GoogleAuth` with the loopback server, PKCE and `state` (S4); `LimitedHttpTransport` for the reply cap and the deadline (S5, D2); `SlideWriter` with the link builder (S5); `TemplateReader`; `HttpsConnectivityProbe` | `core`, the Google client libraries, the JDK HTTP server |
+| `core` | `TimeLimits`, `RetryPolicy`, `WritePacer` (A-08, 2026-12-05) and `Sleeper` (D2, D3); `AppDataLocation`, the one small class that knows the app-data folder of each system (NFR4.1); `PrivateFiles` and `PlatformPermissions` (S1, D7); `SecretStore` and its file implementation (S1); `Redactor`, `RedactorHolder` and `SafeThrowableFormatter` (S3); `Startup` with its step timing (D6); the passage, template and configuration caches (D4); the `schemaVersion` readers (D7); the failure kinds (contract C2) | The file system only |
+| `google` | `GoogleAuth` with the loopback server, PKCE and `state` (S4); `JdkHttpTransport`, the Google clients' transport on `java.net.http`, for the reply cap and the deadline (S5, D2; replaces the unbuildable `LimitedHttpTransport`, 2026-12-05, S-03); `SlideWriter` with the link builder (S5); `TemplateReader`; `HttpsConnectivityProbe` | `core`, the Google client libraries, the JDK HTTP server |
 | `esv` | `EsvClient` with the key header, the reply limit and the passage encoding (S5) | `core`, `java.net.http` |
-| `library` | `LibrarySync` with the parallel download, the marker and per-file parsing (D5, D7) | `core`, `java.net.http` |
-| `app` | `BackgroundWork` with the connection monitor task (D1); the Logback setup in code with the thin redacting and safe-throwable converters, the JUL bridge, the uncaught-exception handler and the levels (S3); `SingleInstanceGuard` (D7); the screens' focus and default buttons (D8); the Gradle `run` task's launch options (S7) | every module |
+| `library` | `LibrarySync` with the staged refresh, the one-request tarball download with its redirect rule, the marker with its per-file SHA index, and per-file parsing (D5, D7; changed 2026-12-05, S-04, S-05) | `core`, `java.net.http` |
+| `app` | `BackgroundWork` with the connection monitor task (D1); the Logback setup through a `Configurator` service file (S-06, 2026-12-05) with the thin redacting converter and the safe-throwable converter (a `ThrowableHandlingConverter`), the JUL bridge, the uncaught-exception handler and the levels (S3); `SingleInstanceGuard` (D7); the screens' focus and default buttons (D8); the Gradle `run` task's launch options (S7) | every module |
 
 `Startup` itself is in `core` (components.md), and so is its step timing (D6); it logs through SLF4J. Only the window it opens is built in `app`.
 
@@ -24,13 +24,13 @@ Each row is a part whose failure is kept inside it, and what the rest of the app
 
 | Part | What can fail | What the rest sees | Blast radius |
 |---|---|---|---|
-| A port adapter (`google`, `esv`, `library`) | The service, the network, a reply over 10 MB, a time limit | One `PortFailure` kind (contract C2), never an exception of the service's own library | The one call; the caller decides from the kind (functional-spec error table) |
+| A port adapter (`google`, `esv`, `library`) | The service, the network, a reply over 10 MB (50 MB for the library archive; changed 2026-12-05, N-3), a time limit | One `PortFailure` kind (contract C2), never an exception of the service's own library | The one call; the caller decides from the kind (functional-spec error table) |
 | `RetryPolicy` | All retries fail | The last failure kind | One row (the row is Problem) |
 | `BackgroundWork` task | An unhandled exception | `Unexpected` with an error code, logged | That task only; the window stays usable |
 | `PrivateFiles` write | Disk full, permission refused | A clear message; the old file is untouched | That file |
-| `PlatformPermissions` on Windows | Both ACL and `icacls` fail | A WARN line; inheritance restored if the user would lose access; the app continues | The folders keep their parent's access (accepted) |
+| `PlatformPermissions` on Windows | Both ACL and `icacls` fail | A WARN line; inheritance restored if the user would lose access; the app continues; the result (limited or not) is kept for the support details (S-08, 2026-12-05) | The folders keep their parent's access (accepted) |
 | Logging pipeline | The log file cannot be written | Logback's own fallback drops the lines; the app continues | Logging only |
-| The loopback server | Port in use, wrong `state`, the user leaves | A refusal page, or `CANCELLED` | The sign-in step only |
+| The loopback server | Port in use, wrong `state`, the user leaves, or Google never redirects (a bad client) | A refusal page, or `CANCELLED` when the user presses Cancel or after 5 minutes (S-01, 2026-12-05) | The sign-in step only |
 | `LibrarySync` refresh | One bad file | The file is skipped and reported | That file; the rest load |
 
 ## Shared resources

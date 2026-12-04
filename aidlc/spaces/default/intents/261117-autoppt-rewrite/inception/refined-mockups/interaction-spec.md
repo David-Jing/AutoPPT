@@ -25,7 +25,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md` (the sc
 | Start-up: new version (M0c) | Continue | Means Continue | FR16.4; the Escape rule (Q6) |
 | Start-up: library not available (M0d) | Try again | Closes the screen, which quits the app, as the Escape rule and the closing-during-start-up rule say | the Escape rule (Q6); the default button is proposed |
 | Connection-lost cover (M2d) | Try again | Does nothing | FR1.6; the Escape rule (Q6) |
-| Wizard steps (M1) | Step 1: Next. Step 2: Next. Step 3: Sign in with Google, then Next once sign-in succeeds. Step 4: Finish. A default button that is off is not pressed by Enter; the first on button of the step is the default | Does nothing. Back goes back, and closing the window quits the app | Q7; the default button is proposed |
+| Wizard steps (M1) | Step 1: Next. Step 2: Next. Step 3: Sign in with Google, then Next once sign-in succeeds; while the app waits for the browser, Cancel has focus and ends the wait (Changed 2026-12-05, S-01). Step 4: Finish. A default button that is off is not pressed by Enter; the first on button of the step is the default | Does nothing. Back goes back, and closing the window quits the app | Q7; the default button is proposed |
 | Save, discard, delete confirmations (M7) | Cancel | Cancels | FR7.2; the Escape rule (Q6) |
 | Hymn not saved (M7) | Check for updates | Closes | the Escape rule (Q6); the default button is proposed |
 | Progress dialog (M4) | Close (off until the run ends) | Does nothing while a run goes, closes after it ends | Q6 |
@@ -96,7 +96,7 @@ Behaviour: separate passages with a semicolon only. The `?` help button opens a 
 | Description | A searchable drop-down of shared hymns, and one text area for the lyrics. |
 | Category | input |
 
-States: default; empty (no hymns yet, with a hint); edited (the lyrics differ from the shared copy, shown as `● Only on this computer`); newer shared version available (a badge `⚠ A newer shared version is available` beside the lyrics, with the local edit kept, FR7.8); disabled.
+States: default; empty (no hymns yet, with a hint); edited (the lyrics differ from the shared copy, shown as `● Only on this computer`); newer shared version available (a badge `⚠ A newer shared version is available` beside the lyrics, with the local edit kept, FR7.8; the newer version shows read-only under the edit with a **Use my text on the newer version** button, which keeps the typed text and bases the edit on the version shown, then removes the badge; changed 2026-12-05, verification P-1); disabled.
 
 Behaviour: typing in the drop-down filters by title, other titles and first line. "New hymn…" is the last entry and opens the New hymn dialog (a title field and a lyrics area, with Cancel and Add hymn). The lyrics area is one text area with `[Verse 1]`-style headers typed in and a small hint under it about the header format (Q4). The three buttons are Discard my changes, Save for everyone and Delete for everyone, and each opens its confirmation (M7). Save for everyone and Discard my changes are on only when the hymn has edits. Delete for everyone is on when a shared hymn is chosen (decided, Q6). Edits stay with the service row and survive closing the app, and "New service" clears them (FR7.1, FR7.8).
 

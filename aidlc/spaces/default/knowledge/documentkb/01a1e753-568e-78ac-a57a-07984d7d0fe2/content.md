@@ -3,7 +3,7 @@
 Status: draft for review. Input to AI-DLC Inception (requirements, user stories, application design).
 Legacy reference: [David-Jing/AutoPPTMaker](https://github.com/David-Jing/AutoPPTMaker) (Python, v2.4.0).
 App repo: `AutoPPT` (this repo, public). Data repo: `AutoPPTData` (`/Users/david/Documents/AutoPPTData`, private).
-Reference decks: "Sunday Worship Slides September 27th 2026 – Regular" (60 slides) and "October 4th 2026 – Regular" (58 slides).
+Reference PPTs: "Sunday Worship Slides September 27th 2026 – Regular" (60 slides) and "October 4th 2026 – Regular" (58 slides).
 
 ---
 
@@ -22,10 +22,10 @@ Reference decks: "Sunday Worship Slides September 27th 2026 – Regular" (60 sli
 | D9 | Announcements, supplications, catechism and Spiritual Wisdom are written by the user in the app (title + Markdown text). Nothing for them is stored centrally. Google Sheets is not used. |
 | D10 | Users sign in with personal Gmail accounts. |
 | D11 | No CCLI numbers, copyright lines or other song credits on hymn slides, and no credits slide. |
-| D12 | "Delete last week's slides" is on by default and can be turned off. It only removes the user's previous deck, never the one just made (F2). |
+| D12 | "Delete last week's slides" is on by default and can be turned off. It only removes the user's previous PPT, never the one just made (F2). |
 | D13 | Hymn "Discard my changes" only discards unsaved local edits. Users cannot restore older versions. |
 | D14 | Chinese defaults to **Traditional**: Chinese UI text, plus a separate Chinese template (possibly bilingual). Designed now, built later (§11). |
-| D15 | No preview in the app. After generation the deck opens in the browser for checking. |
+| D15 | No preview in the app. After generation the PPT opens in the browser for checking. |
 | D16 | No installer: each platform ships as an unsigned, zipped app that runs on double-click, with Java bundled. macOS builds for both Apple Silicon and Intel (F11). |
 | D17 | Built-in Google Slides features are used wherever they meet a formatting rule. Only the gaps get custom code (§7). |
 | D18 | No remote logging. Errors are shown to the user, who contacts the developer. |
@@ -33,16 +33,16 @@ Reference decks: "Sunday Worship Slides September 27th 2026 – Regular" (60 sli
 | D20 | The template may only use fonts the app can measure (§7.4). Century Gothic stays, measured with TeX Gyre Adventor, a free font expected to have matching widths; spike S1 confirms it. |
 | D21 | The Chinese Monthly Scripture picture is not generated. The app makes the slide with its title and an empty body, and tells the user to add the picture after generation. |
 | D22 | Dependency injection uses Google Guice 7, with constructor injection only and no method interception (§9.1). |
-| D23 | Each service is built from the template and its own inputs only. Nothing carries over from earlier services or decks; the user enters every week's settings, including "next week" rows. |
+| D23 | Each service is built from the template and its own inputs only. Nothing carries over from earlier services or PPTs; the user enters every week's settings, including "next week" rows. |
 | D24 | Hymn saves: the first save wins. A later save based on an older copy is refused, and the user is told to check for updates (§8.3). |
 | D25 | Keys and the Google refresh token are saved in a file in the app-data folder, readable only by the user. No OS keychain is used. |
-| D26 | The legacy Python app is a reference, not a specification. Its business logic and heuristics (pagination, line splitting, lyric cleanup, ordering) may be changed or replaced wherever a better approach meets the same goals. The rules in this doc and the reference decks define the expected result, not the legacy code. |
+| D26 | The legacy Python app is a reference, not a specification. Its business logic and heuristics (pagination, line splitting, lyric cleanup, ordering) may be changed or replaced wherever a better approach meets the same goals. The rules in this doc and the reference PPTs define the expected result, not the legacy code. |
 
 ---
 
 ## 1. Purpose
 
-AutoPPT builds the weekly Sunday worship deck for FCNABC's English congregation. The operator enters the week's details, and the app produces a finished Google Slides deck from the church's template. The details include:
+AutoPPT builds the weekly Sunday worship PPT for FCNABC's English congregation. The operator enters the week's details, and the app produces a finished Google Slides PPT from the church's template. The details include:
 - passages, hymns, announcements and catechism;
 - the sermon title and speaker;
 - next week's roster.
@@ -51,7 +51,7 @@ The rewrite replaces the legacy Python console app, which was driven by a hand-e
 
 ---
 
-## 2. Legacy behaviour and the target deck
+## 2. Legacy behaviour and the target PPT
 
 ### 2.1 Kept, changed, dropped
 
@@ -72,23 +72,23 @@ The rewrite replaces the legacy Python console app, which was driven by a hand-e
 | Template slides found by numeric index | **Changed:** found by a tag (F6) |
 | Style values set by code from `.ini` files | **Changed:** the template supplies the styles (§7) |
 | Text measured with Times-Roman metrics, although the template is in Century Gothic | **Changed:** measured with a font whose widths match the template's font (§7.4) |
-| Generated deck IDs kept in `SlideIDList.txt` and deleted next run | **Changed:** the previous deck is found through a Drive file property and moved to Trash; optional (D12) |
+| Generated PPT IDs kept in `SlideIDList.txt` and deleted next run | **Changed:** the previous PPT is found through a Drive file property and moved to Trash; optional (D12) |
 | Logging to a Google Sheet | **Dropped** |
 
 ### 2.2 Slides added by hand today (now generated)
 
-| Deck slide | Content | New slide type |
+| PPT slide | Content | New slide type |
 |---|---|---|
 | 0 | Optional title ("PLEASE KEEP SILENT AND PREPARE YOUR HEARTS FOR WORSHIP"), a passage with verse numbers ("12 Again Jesus spoke…"), and the reference in its own box ("John 8:12") | **Opening Passage** (F1). Chosen by hand; can be several verses. |
 | 3 | Chinese Monthly Scripture: a pinyin picture pasted from christunite.com (4 Oct), or plain Chinese text under 本月金句 (27 Sep) | **Chinese Monthly Scripture** (F12): the title only, with a reminder to add the content after generation |
 | 11–14 | Catechism title plus Q&A body ("Q71: What is required…" / answer) | **Catechism** (F4a): the user writes the title and body |
-| 15 | "SPIRITUAL WISDOM AND PROFOUND SAYINGS": quote paragraphs, then the source ("— Imitation of Christ by Thomas Kempis") pushed to the right. It can run over several slides. It is missing from the 4 Oct deck by mistake. | **Spiritual Wisdom** (F5a) |
+| 15 | "SPIRITUAL WISDOM AND PROFOUND SAYINGS": quote paragraphs, then the source ("— Imitation of Christ by Thomas Kempis") pushed to the right. It can run over several slides. It is missing from the 4 Oct PPT by mistake. | **Spiritual Wisdom** (F5a) |
 
-Other conventions taken from the decks:
+Other conventions taken from the PPTs:
 - long announcements continue on a second slide at a sentence boundary;
 - Psalm poetry is flattened (D3);
 - empty schedule roles print "N/A";
-- a hymn's slide count covers all its slides. In the 4 Oct deck, "HE WILL HOLD ME FAST (1/1)" on five slides was a manual error; it should read (1/5)…(5/5) (H5). A one-slide hymn has no counter.
+- a hymn's slide count covers all its slides. In the 4 Oct PPT, "HE WILL HOLD ME FAST (1/1)" on five slides was a manual error; it should read (1/5)…(5/5) (H5). A one-slide hymn has no counter.
 
 ### 2.3 Regular template slides after the developer's update
 
@@ -110,7 +110,7 @@ Every hymn background carries its own styled `{Title}` and `{Text}` boxes, so hy
 ## 3. Goals and non-goals
 
 **Goals**
-- G1. A non-technical operator builds the Sunday deck in under 10 minutes. Only the Chinese Monthly Scripture picture is added by hand.
+- G1. A non-technical operator builds the Sunday PPT in under 10 minutes. Only the Chinese Monthly Scripture picture is added by hand.
 - G2. Verse, hymn and text slides follow §7 and need no touch-up in most weeks.
 - G3. Users can edit and add hymns and share them with everyone from inside the app.
 - G4. Template changes (moving slides, new backgrounds, new schedule roles) need no code change.
@@ -147,7 +147,10 @@ Every hymn background carries its own styled `{Title}` and `{Text}` boxes, so hy
 | Delete file + push | "Delete for everyone" |
 | Revert local edits | "Discard my changes" |
 | Edited locally, not pushed | "Only on this computer" badge |
-| Push rejected (sha mismatch or file exists) | "Someone else saved this hymn first. Choose Check for updates, then make your change again." |
+| Push rejected (sha mismatch) | "Someone else saved this hymn first. Choose Check for updates to see their version, then choose Use my text on the newer version, or Discard my changes." (changed 2026-12-05, P-1) |
+| Push rejected (file exists, new hymn) | "Someone else added a hymn with this title first. Choose Check for updates, then Save for everyone again to add yours as a separate hymn." (changed 2026-12-05, P-1) |
+| Delete rejected (sha mismatch) | "Someone else changed this hymn first. Choose Check for updates to see their version, then delete it again if you still want to." (changed 2026-12-05, P-1b) |
+| Rebase a local edit on the newer shared version | "Use my text on the newer version" (added 2026-12-05, P-1) |
 | Key file | "Setup file" |
 | OAuth sign-in | "Sign in with Google" |
 | Section / section type | "Slide" / "Slide type" ("Add slide → Hymn") |
@@ -204,7 +207,7 @@ The main window is a master–detail view. The left side lists the service's sli
 - **Add.** "+ Add slide" lists the slide types from config. Any type can appear more than once. The Holy Communion slides (heading, and 1 Corinthians 11:23-29) are not in the default list; the user adds them where that service needs them.
 - **Remove.** Removes a row from this service only. New slide types cannot be created (D19).
 - **Row status.** Each row shows a short summary. A row that cannot be generated shows ⚠ with a plain reason ("Choose a hymn", "We couldn't find 'Jhon 3:16'").
-- **Autosave.** The service being edited is saved locally, so closing the app loses nothing. "New service" starts again from the default slide list with empty settings. Nothing is copied from earlier services or decks (D23).
+- **Autosave.** The service being edited is saved locally, so closing the app loses nothing. "New service" starts again from the default slide list with empty settings. Nothing is copied from earlier services or PPTs (D23).
 - **Settings for each slide type:**
 
 | Slide type | Settings |
@@ -223,19 +226,19 @@ The main window is a master–detail view. The left side lists the service's sli
 | Static (Lord's Prayer, Creed, Holy Communion, Doxology, Benediction) | No settings: "This slide is copied as-is." |
 
 ### F2. Make slides (M)
-- "Make slides" builds a new deck from the template every time, then opens it in the default browser (D15). The link can also be copied. The button is disabled while a run is in progress.
+- "Make slides" builds a new PPT from the template every time, then opens it in the default browser (D15). The link can also be copied. The button is disabled while a run is in progress.
 - **Assembly order.**
-  1. Drive `files.copy` copies the template into the user's Drive and sets `appProperties.autoppt=deck` on the copy.
-  2. For each row in list order, the slide with the row's tag is duplicated (`duplicateObject`). A row that spans several slides gets one duplicate per slide. Hymns use one background per hymn (H6).
-  3. Placeholders and styles are filled with one `batchUpdate` per batch of slides.
-  4. Speaker notes on every generated slide are cleared, so tags don't show in Presenter View. Only the F12 reminder is written back.
-  5. `updateSlidesPosition` puts the generated slides in list order.
+  1. Drive `files.copy` copies the template into the user's Drive and sets `appProperties.autoppt=in-progress` on the copy; only after a finished run is it set to `slides` (contract C10; changed 2026-12-05, A-10).
+  2. The speaker notes of every slide in the copy are cleared once, right after the copy, so every duplicate starts with empty notes and tags don't show in Presenter View. Only the F12 reminder is written afterwards (changed 2026-12-05, S-10, A-03).
+  3. For each row in list order, one atomic `batchUpdate`: the slide with the row's tag is duplicated (`duplicateObject`, with ids derived for the slide and every element on it), placeholders are filled with `replaceAllText` scoped to the row's new slides (`pageObjectIds`), and styles are applied to the derived shapes. A row that spans several slides gets one duplicate per slide. Hymns use one background per hymn (H6). Writes are paced to at most 50 a minute (Slides allows 60).
+  4. A retry that finds the derived ids already present, or gets a duplicate-id 400, counts the row as written.
+  5. `updateSlidesPosition`, one slide per request in list order, puts the generated slides in list order.
   6. Every original template slide (layouts, static slides and hymn backgrounds) is deleted, leaving only the service.
 - The progress view shows each row as Done, Problem (plain reason), Skipped, or **To do in Google Slides**. The last one is used for the Chinese Monthly Scripture, with the slide number. One failed row does not stop the run. Its slides are left out and the row shows the reason.
 - **"Delete last week's slides when I make new ones"** (D12), on by default.
-  - Only when the run finished with no Problem rows, the app looks for the user's most recent earlier deck: owned by the user, with `appProperties.autoppt=deck`, and not the deck just made. Only that one deck is moved to the Drive Trash. Decks shared by others are never touched.
+  - Only when the run finished with no Problem rows, the app looks for the user's most recent earlier PPT by `createdTime` (`orderBy=createdTime desc`, so a PPT someone edited later is not picked): owned by the user, with `appProperties.autoppt=slides`, and not the PPT just made (changed 2026-12-05, A-10). Only that one PPT is moved to the Drive Trash. PPTs shared by others are never touched.
   - The end-of-run summary names it: "Last week's slides ('…') were moved to the Trash. You can restore them from there for 30 days."
-- **A run that stops partway** (for example a lost connection). The app tries to move the half-built PPT to the Trash. If it cannot, it leaves the file, tells the operator it is incomplete and where it is, remembers its id locally, and trashes it on the next successful run. A stopped run never deletes last week's PPT, and a half-built PPT is never treated as last week's.
+- **A run that stops partway** (for example a lost connection). The app tries to move the half-built PPT to the Trash. If it cannot, it leaves the file marked `in-progress` and tells the operator it is incomplete and where it is. The next successful run finds every file of the user's still marked `in-progress` in Drive and moves it to the Trash; nothing is remembered locally (changed 2026-12-05, A-09). A stopped run never deletes last week's PPT, and a half-built PPT is never treated as last week's.
 - **Template access.** Before the first run, and when a copy fails, the app checks it can read the template. A 403/404 maps to "Ask the developer to share the slide template with your Google account and allow copying."
 
 ### F3. Hymn editing and sharing (M)
@@ -246,7 +249,7 @@ The main window is a master–detail view. The left side lists the service's sli
 - **New hymn….** The last dropdown entry. Takes a title and pasted lyrics, auto-split into blocks on blank lines and `[Chorus]`-style headers.
 - **Reload all hymns** (Settings, F10). Throws away this computer's copy of the shared library and every unsaved hymn edit (including edits kept in the current service's rows), then downloads every hymn again from the shared library. It asks first: "Replace every hymn on this computer with the shared version? Changes you haven't saved for everyone will be lost." Cancel is the default button. It downloads into a temporary copy first; only when every hymn has arrived does it replace the local copy and clear the unsaved edits. If the download fails, nothing changes and the app says "Couldn't reload the hymns. Nothing was changed." It never changes the shared library itself.
 - **Updates.** The shared library is refreshed on start and on "Check for updates". The local copy is a cache that makes start-up fast; the app does not run offline (F0).
-- **Conflict.** The first save wins (D24). A later save based on an older copy, or a new hymn whose id already exists, is refused with "Someone else saved this hymn first. Choose Check for updates, then make your change again." (§8.3).
+- **Conflict.** The first save wins (D24). A later save based on an older copy is refused with "Someone else saved this hymn first. Choose Check for updates to see their version, then choose Use my text on the newer version, or Discard my changes." A new hymn whose id already exists is refused with "Someone else added a hymn with this title first. Choose Check for updates, then Save for everyone again to add yours as a separate hymn."; the next save makes the id again (`love-incarnate-2`) (§8.3). "Older copy" is the version the edit was made from (the row's `basedOnSha`), not the cache's current version, so a refresh never lets an old edit overwrite a newer save. After a successful save the row's local edit is dropped; after a refused one it stays (changed 2026-12-05, A-01). Once Check for updates has brought the newer version, it shows read-only under the edit with **Use my text on the newer version**, which keeps the typed text and bases the edit on the version shown, so the next confirmed save deliberately replaces it; a third person's save in between is still refused (changed 2026-12-05, P-1). A save writes back every front-matter field the app does not know (A-02), with the lowest `schemaVersion` that can hold the content (P-2).
 - **New hymn id.** Derived from the title (`love-incarnate`). If that id already exists in the library, a number is added (`love-incarnate-2`).
 - **Migration.** A one-time developer tool, run on the developer's Mac, builds the first shared library. Nothing is saved to `AutoPPTData` until the developer has reviewed the result.
   - **Source.** The archive of past services (OneDrive `FCNABC/Sunday Service`, one folder per Sunday since 2020) is the source of truth. Only the `…-Regular.pptx` file in each folder is read; the Stream and Projected variants have the same content. The folder must be downloaded first ("Always Keep on This Device").
@@ -255,7 +258,7 @@ The main window is a master–detail view. The left side lists the service's sli
   - **Blocks.** Within a slide, an empty paragraph separates blocks, and a slide can hold more than one. Identical blocks are stored once; the order they were sung becomes the hymn's `arrangement` (§8.2). Lyrics are kept as written, including "(x2)".
   - **Fallback.** Hymns in the legacy `HymnDatabase.db` (116 hymns) that never appear in a Regular PPT are taken from the database.
   - **Review report.** Before anything is saved, the tool writes a report and the proposed `hymns/*.md` files to a local folder. The report lists every hymn with its source (PPT date or database), title variants merged together, possible duplicates, blocks that differ slightly between occurrences, and slides it could not read. The developer edits or deletes files as needed, then commits them to `AutoPPTData`.
-- **Delete for everyone.** Removes a hymn from the shared library after a confirmation ("Delete 'Love Incarnate' for everyone?"). It is a Contents API `DELETE` with the last-known `sha`, so the first-save-wins rule (D24) applies: if someone changed the hymn first, the delete is refused with the same "Check for updates" message. A service row already using the hymn keeps its lyrics for that service. Users cannot undo a delete (D13); the developer can restore it from history.
+- **Delete for everyone.** Removes a hymn from the shared library after a confirmation ("Delete 'Love Incarnate' for everyone?"). It is a Contents API `DELETE` with the `sha` of the version the row showed when the user confirmed (the local edit's base when there is one; changed 2026-12-05, P-1b), so the first-save-wins rule (D24) applies: if someone changed the hymn first, the delete is refused with "Someone else changed this hymn first. Choose Check for updates to see their version, then delete it again if you still want to." A service row already using the hymn keeps its lyrics for that service. Users cannot undo a delete (D13); the developer can restore it from history.
 
 ### F4. Bible passages (M)
 - Text comes from the ESV API `/v3/passage/text/`. The API parses references itself (`John 1:1`, `jn11.35`, `Genesis 1-3`, `John 3:16, 18`) and returns the canonical reference, so the app does not build an English reference parser.
@@ -291,7 +294,7 @@ The main window is a master–detail view. The left side lists the service's sli
 
 ### F6. Template and configuration (M; developer-maintained)
 - `config/app.yaml` names the template presentation ID. It holds a `templates` list so a Chinese template can be added later (§11).
-- Template slides are found by a **tag** in their speaker notes (§2.3). The app clears notes in the generated deck (F2), so tags never reach Presenter View. The placeholders `{Title}`, `{Text}` and the schedule roles stay as they are.
+- Template slides are found by a **tag** in their speaker notes (§2.3). The app clears notes in the generated PPT (F2), so tags never reach Presenter View. The placeholders `{Title}`, `{Text}` and the schedule roles stay as they are.
 - `slide-types.yaml` defines each slide type: its template tag, layout kind, default title and editor. Layout kinds: passage, hymn, text-blocks, quote, header, static, schedule, title-only. "+ Add slide" is built from this file.
 - `presets/normal.yaml` is the default slide list for a new service, in today's order. It includes Opening Passage, Chinese Monthly Scripture, the catechism rows, Spiritual Wisdom and Offering, and not the Holy Communion slides. It is the only preset; the folder stays so a Chinese template can have its own list later (§11).
 - `layout.yaml` holds values the template cannot express: the gap between verses, the measurement safety margin, the "N/A" text and the source-line indent.
@@ -301,7 +304,7 @@ The main window is a master–detail view. The left side lists the service's sli
   - each tagged slide has the placeholders its layout kind needs (§2.3);
   - there is at least one hymn background;
   - **every font used in a placeholder box has a measurement font**. A font without one is an error. Fonts in static slides are never measured, so they are not checked.
-- Template edits are made on a copy. Once "Check template" passes, the copy's id replaces the old one in `app.yaml`, so no one generates from a half-edited template.
+- Template edits are made on a copy. Once "Check template" passes, the copy's id replaces the old one in `app.yaml`, so no one generates from a half-edited template. A Drive copy does not carry the original's sharing, so every template version is kept in one Drive folder shared as Viewer with every operator (copying allowed for viewers), and the developer checks the new copy is in it before swapping the id (added 2026-12-05, A-06).
 
 ### F7. Next Week's Schedule (M)
 - The table has role labels in the left column and placeholders in the right: `{Speaker}`, `{Leader}`, `{Accompanist}`, `{Audio}`, `{Streaming}`, `{Announcer}`, `{UsherAltar}`, `{Offering}`, `{Welcome}`.
@@ -318,9 +321,9 @@ The setup screens appear only on first start, or when the saved keys are missing
    - the ESV API key;
    - the shared-library token and its repo name.
 2. The app checks the ESV key and the shared-library token with a cheap call each, and names the one that failed, in plain words. The Google client can only be checked by signing in (step 5); a failure there maps to "This setup file doesn't work with Google sign-in. Ask the developer for a new one."
-3. Keys are saved to `secrets.json` in the app-data folder (D25). On macOS the file is set to `0600`; on Windows its ACL is limited to the current user. The app then offers "Delete the setup file now". Settings → "Replace setup file" accepts a new one.
+3. Keys are saved to `secrets.json` in the app-data folder (D25). On macOS the file is set to `0600`; on Windows its only access entry is the current user's, inherited from the owner-only app-data folder (restated 2026-12-05, S-08). The app then offers "Delete the setup file now". Settings → "Replace setup file" accepts a new one.
 4. The user enters their name, used in hymn save messages.
-5. "Sign in with Google" opens the browser (loopback redirect). The refresh token is saved in the same `secrets.json`.
+5. "Sign in with Google" opens the browser (loopback redirect). The refresh token is saved in the same `secrets.json`. While it waits, a **Cancel** button ends the wait: a bad client is shown by Google as an error page and never returns to the app, so after a cancel the step says "If Google showed an error, ask the developer for a new setup file." `invalid_client`, `unauthorized_client` and `deleted_client` from the token endpoint map to that message. The granted scopes are checked: if Slides or Drive access was unticked, nothing is saved and the user is asked to allow all access and sign in again (changed 2026-12-05, S-01, S-02).
 6. The app downloads the shared library.
 
 ### F9. Errors (M)
@@ -390,7 +393,7 @@ The setup screens appear only on first start, or when the saved keys are missing
 | Copying, duplicating, reordering and deleting slides | Drive `files.copy`; Slides `duplicateObject`, `updateSlidesPosition`, `deleteObject` | Kept |
 | Schedule table | `replaceAllText` limited to the schedule slide | `setTextInTable` and its style calls |
 | Reminder for slides finished by hand | Speaker notes text | n/a |
-| Finding the previous deck | Drive `appProperties` + `files.list` (owned by the user, newest first); move to Trash | `SlideIDList.txt` |
+| Finding the previous PPT | Drive `appProperties` + `files.list` (owned by the user, `orderBy=createdTime desc`); move to Trash | `SlideIDList.txt` |
 | Parsing English Bible references | ESV API `q` parsing and `canonical` | n/a |
 
 ### 7.2 No built-in; custom code
@@ -466,7 +469,7 @@ AutoPPTData/                          (private)
   README.md                           # for the developer
 ```
 
-Files carry `schemaVersion`. An older app refuses files newer than it understands and tells the user to update.
+Files carry `schemaVersion`. An older app refuses files newer than it understands and tells the user to update. A shared file is written with the lowest version that can hold its content, so older apps keep reading it; a local file may use the app's own version (changed 2026-12-05, P-2). `AutoPPTData` holds only `hymns/` and `config/` (changed 2026-12-05, N-3).
 
 ### 8.2 Hymn file
 
@@ -498,8 +501,8 @@ Love incarnate, Love divine
   - a title.
 - **Library cache**: a copy of `hymns/` and `config/` with their blob SHAs.
 - **Name suggestions** for the schedule.
-- **Read**: the GitHub Trees API lists `AutoPPTData`, and only files whose SHA changed are downloaded.
-- **Write**: a Contents API `PUT` with the last-known `sha` (none for a new hymn). The first save wins (D24). GitHub rejects a stale update (409) or a new file whose name already exists (422), and both map to the same plain message (§5). The user's text stays in this service's row, so nothing typed is lost. No git tooling is needed.
+- **Read**: the app reads the branch's latest commit, and the GitHub Trees API lists that commit's tree of `AutoPPTData`, compared with a per-file SHA index kept in the cache marker. A refresh downloads up to 20 changed files into a staging folder and swaps them in with the marker only when all arrived (the old marker is renamed to `complete.json.swapping` during the swap, so a crash mid-swap leads to a full download, not a mixed set); with more changes, and for the first download and Reload all hymns, the whole library comes as one `tarball` download of that commit (the 302 followed without the token to `codeload.github.com`, up to 50 MB), with the archive's top-level folder stripped, unpacked into staging and swapped in (changed 2026-12-05, verification P-5, N-2 to N-4). This keeps the token's 5,000 requests an hour for real work and makes the 30 s first download reachable (changed 2026-12-05, S-04, S-05, A-07).
+- **Write**: a Contents API `PUT` with the `sha` of the version the edit was made from (the row's `basedOnSha`, not the cache's current one; none for a new hymn), through the `ShareHymn` use case (changed 2026-12-05, A-01). The first save wins (D24). GitHub rejects a stale update (409) or a new file whose name already exists (422), and both map to the same plain message (§5). The user's text stays in this service's row, so nothing typed is lost. No git tooling is needed.
 
 ---
 
@@ -528,17 +531,17 @@ Love incarnate, Love divine
 └──────────────────────────────┘    secrets.json (user-only)
 ```
 
-- `core` has no network or Swing dependencies. Layout rules (§7.3) become unit tests, with cases from the two reference decks. Tests check the rules' intended result, not exact legacy output (D26).
+- `core` has no network or Swing dependencies. Layout rules (§7.3) become unit tests, with cases from the two reference PPTs. Tests check the rules' intended result, not exact legacy output (D26).
 - `SlidePlan` is the seam: layout produces it, and `SlideWriter` turns it into a `batchUpdate`.
 - `TextMeasurer` uses AWT `TextLayout` / `LineBreakMeasurer` with fonts loaded through `Font.createFont` from bundled resources.
 - Gradle (Kotlin DSL) with the wrapper pinned to a 9.x release and a Java 21 toolchain. Modules: `core`, `google`, `esv`, `library`, `app`.
 - Libraries:
   - FlatLaf;
   - Google Guice 7 (§9.1);
-  - Google API clients for Slides and Drive, plus `google-oauth-client-jetty`;
+  - Google API clients for Slides and Drive and `google-oauth-client` for the token exchange, running over the app's own `HttpTransport` on `java.net.http` (`NetHttpTransport` is `final` and cannot be wrapped for the reply cap and deadline); the sign-in loopback is the app's own JDK HTTP server, not `google-oauth-client-jetty` (changed 2026-12-05, S-03);
   - Jackson (JSON / YAML);
   - commonmark-java;
-  - SLF4J + Logback (file only);
+  - SLF4J + Logback (file only), configured by a Logback `Configurator` service file so it applies before the first logger, with the safe exception converter extending `ThrowableHandlingConverter` (changed 2026-12-05, S-06);
   - `java.net.http`.
 
 ### 9.1 Dependency injection (Guice)
@@ -581,7 +584,9 @@ Love incarnate, Love divine
 
   Source: [Google OAuth verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview), [unverified apps](https://support.google.com/cloud/answer/13464323). Spike S3 confirms this.
 - **Fallback if S3 fails** (sign-in blocked instead of warned, or tokens still expire): drop `drive` for `drive.file` plus the Google Picker. Each user picks the church template once, which grants the app access to it; copies, Trash and `appProperties` then work on files the app created. Full Google verification of the restricted scope is not pursued, because it needs a paid security assessment.
-- The template is shared with each user as a viewer, with **"Viewers and commenters can see the option to download, print, and copy"** left on (`copyRequiresWriterPermission=false`); otherwise `files.copy` fails (F2). Decks are created in each user's own Drive.
+- The template is shared with each user as a viewer, with **"Viewers and commenters can see the option to download, print, and copy"** left on (`copyRequiresWriterPermission=false`); otherwise `files.copy` fails (F2). Every template version sits in one Drive folder shared that way, because a copy inherits its folder's sharing, not the original's (F6; added 2026-12-05, A-06). PPTs are created in each user's own Drive.
+- The consent screen lets a user untick a scope, so the app checks the granted scopes after sign-in; a Drive or Slides 403 for insufficient scope asks the user to sign in again (added 2026-12-05, S-02). The `drive.file` plus Picker fallback is heavier than it looks: the Picker is a web widget the app would serve on the loopback address.
+- **Slides write quota**: 60 write requests per minute per user. The app paces itself at 50, and a rate limit with no wait hint is retried over at least a minute (added 2026-12-05, A-08).
 
 **ESV.** The key is in the setup file, and usage stays within the F4 limits. ESV keys have no expiry date.
 
@@ -596,11 +601,11 @@ Love incarnate, Love divine
 
 **Shared library**
 - A fine-grained personal access token limited to `AutoPPTData` with *Contents: read/write* only, created with **No expiration** ([GitHub credential types](https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/github-credential-types)). GitHub cannot limit a token to one folder, so it can write anything in `AutoPPTData`, including `config/`. The app itself only writes `hymns/`.
-- Users need no GitHub accounts. Commits are made by the token owner, with the user's typed name in the message; that name is not verified. Git history is the undo for a bad write.
+- Users need no GitHub accounts. Commits are made by the token owner, with the user's typed name in the message; that name is not verified. Git history is the undo for a bad write by the app, but not a guaranteed one: the same token can force-push or delete branches, and branch protection on a private repository needs GitHub Pro. **Accepted risk** (2026-12-05, review A-04): the users are trusted, there is no backup mirror and no GitHub Pro, and the developer backs `AutoPPTData` up locally now and then.
 
 **Setup file**
 - Whoever holds the file can:
-  - change anything in `AutoPPTData` (recoverable from history);
+  - change anything in `AutoPPTData`, including its history (an accepted risk, see Shared library above; not guaranteed recoverable);
   - use the shared ESV key and its quota (D7);
   - start a Google sign-in as this app, without access to anyone else's Drive.
 - Mitigations: a token limited to one repo, the developer can revoke and reissue, and the app offers to delete the file after import (F8). The developer hands the file over in person or through an encrypted channel, not plain email.
@@ -653,6 +658,8 @@ None at this point.
    - `core-layout` (paginator, fonts, passage, hymn, text blocks);
    - `esv`;
    - `library` (hymn sync and save);
-   - `google` (template reader, deck writer, cleanup);
+   - `google` (template reader, slide writer, cleanup);
    - `app-shell` (slide list, editors, setup wizard, errors, i18n bundles);
    - `packaging`.
+
+   (Changed 2026-12-05, A-05.) The units actually planned are U1 to U7 in the units-generation record. Hymn migration stays in U5; the service-builder unit (U4) gets a read-only hymn picker (choose a hymn, its lyrics shown, no editing or saving) and a test set of about 5 hymns hand-picked from the archive, so its demo runs before U5.

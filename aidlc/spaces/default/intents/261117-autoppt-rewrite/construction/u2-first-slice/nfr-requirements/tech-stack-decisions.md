@@ -18,8 +18,8 @@ Each requirement carries its inception id with a sub-number.
 | JSON and YAML | Jackson (with its YAML module), safe settings (security NFR9.14) | Design section 9 |
 | Markdown | commonmark-java (used from U3 on; U2 reads only the hymn file front matter and blocks) | Design section 9 |
 | HTTP | `java.net.http` for the ESV service, the shared library, the update check and the probe | Design section 9 |
-| Google | The Google API clients for Slides and Drive, and the Google OAuth client library for the code exchange and token refresh only (with PKCE). The sign-in loopback is the app's own small server on the JDK's built-in HTTP server (`com.sun.net.httpserver`), not `google-oauth-client-jetty`'s receiver, so the app enforces the `state` check and the one-answer rule (security NFR9.10). No Jetty dependency | Design section 9; review R-02 |
-| Logging | SLF4J with Logback, one rolling file appender with a redacting converter, no console appender; `jul-to-slf4j` bridges `java.util.logging` into the same pipeline | Design section 9; security NFR9.5 to NFR9.7 |
+| Google | The Google API clients for Slides and Drive, and the Google OAuth client library for the code exchange and token refresh only (with PKCE). The sign-in loopback is the app's own small server on the JDK's built-in HTTP server (`com.sun.net.httpserver`), not `google-oauth-client-jetty`'s receiver, so the app enforces the `state` check and the one-answer rule (security NFR9.10). No Jetty dependency. **The Google clients' HTTP transport is the app's own `HttpTransport` subclass over `java.net.http.HttpClient`** (`JdkHttpTransport` in `google`), not `NetHttpTransport`, which is `final` and cannot be wrapped; so the same reply cap and deadline cancel cover Google as the other services (added 2026-12-05, review S-03) | Design section 9; review R-02; review S-03 |
+| Logging | SLF4J with Logback, one rolling file appender with a redacting converter, no console appender; `jul-to-slf4j` bridges `java.util.logging` into the same pipeline. The configuration is installed by a Logback `Configurator` registered as a service (`META-INF/services/ch.qos.logback.classic.spi.Configurator`), so it applies before the first logger exists (added 2026-12-05, review S-06) | Design section 9; security NFR9.5 to NFR9.7 |
 | Measuring font | TeX Gyre Adventor, bundled, loaded with `Font.createFont` | Design 9 and 7.4; NFR15 |
 
 ## Requirements this stack meets
@@ -45,7 +45,7 @@ Each requirement carries its inception id with a sub-number.
 
 | Tool | Use |
 |---|---|
-| JUnit 5 (Jupiter) | Every test |
+| JUnit Jupiter (6.x, the line after JUnit 5, as pinned in the version catalog; noted 2026-12-05 from the U2 design review's build-stack check) | Every test |
 | AssertJ | Assertions |
 | No mocking library | Every port has a hand-written fake that behaves as the contract C1, C2 and C11 tables say. Fakes live in each module's `testFixtures` source set and are shared with the modules that use them |
 | JaCoCo | Coverage, with the 80% line rule on `core` only |

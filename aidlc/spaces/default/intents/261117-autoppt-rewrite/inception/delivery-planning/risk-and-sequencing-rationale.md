@@ -17,8 +17,8 @@ The order is **risk first, then a thin end-to-end slice, then breadth**, as the 
 | 2 | B2 U1 the spike record | It builds nothing. It is kept as a Unit so that US17.1 has a place, and U3 needs its results. It follows U2 because the engine takes a root Unit that can run first, and U1 cannot run. |
 | 3 | B3 U3 layout | The paginator is the main technical risk in the design (requirements.md Intent Analysis), and every slide type depends on it. It comes right after the slice, while only the thin version exists, so a failure shows early and costs the least. It needs B2's results. |
 | 4 | B4 U6 template check | It is small and depends only on U2. Running it before the full service builder means tag and font mistakes in the template show up before the full Make slides run is built on top of them. It removes a blocker cheaply (Q3). |
-| 5 | B5 U4 service builder | The most value to operators: a whole service and the full Make slides run. It needs the layouts (U3). |
-| 6 | B6 U5 hymns and sharing | It extends the editors and Settings that U4 builds, and `ReloadAllHymns` calls `ServiceBuilder`. It is a Must Have, but the app can make a PPT with hymns from the cache before the sharing is in place. |
+| 5 | B5 U4 service builder | The most value to operators: a whole service and the full Make slides run. It needs the layouts (U3). Its hymn rows use a read-only hymn picker built in U4 and a test subset of about 5 hymns the developer hand-picks from the archive and commits before the demo, because the shared library has no hymns until U5's migration (changed 2026-12-05, review A-05). |
+| 6 | B6 U5 hymns and sharing | It extends the hymn picker, editors and Settings that U4 builds, and `ReloadAllHymns` and `ShareHymn` call `ServiceBuilder`. It is a Must Have; until it lands, operators choose from the hymns already in the shared library (the test subset). |
 | 7 | B7 U7 packaging | It is only useful once the other Units exist, because it packages and releases them. The update check depends only on U2 by code, so it could move earlier, but a release before the Units exist has nothing to release (Q3). |
 
 ## Risks and how the order handles each

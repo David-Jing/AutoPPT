@@ -149,6 +149,8 @@ Size (starting value): a fixed 560 by 420 pixel window, centred. One step per sc
 │ Step 3 of 4   Sign in with Google                       │
 │                                                         │
 │ [ Sign in with Google ]*  (opens your web browser)      │
+│ ⟳ Waiting for you to sign in in your browser… [ Cancel ]│
+│   (while waiting; Sign in with Google and Back are off) │
 │ ✔ Signed in as grace@example.com   (after sign-in)      │
 │                                                         │
 │                           [ Back ]      [ Next ▸ ]off   │
@@ -156,7 +158,10 @@ Size (starting value): a fixed 560 by 420 pixel window, centred. One step per sc
 ```
 
 - Sign in with Google has the initial focus and is the default button. Next stays off until sign-in succeeds, and then becomes the default button (decided, R-10 fix).
-- A failure caused by the setup file shows "⚠ This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (AC2.2.3).
+- While the app waits for the browser (at most 5 minutes), Sign in with Google and Back are off and a Cancel button (`wizard.signInCancel`) shows and takes focus. Cancel ends the wait at once and the step stays open with "⚠ If Google showed an error, ask the developer for a new setup file." (AC2.2.4; Changed 2026-12-05, review S-01).
+- A failure caused by the setup file (`invalid_client`, `unauthorized_client` or `deleted_client` from Google) shows "⚠ This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (AC2.2.3; Changed 2026-12-05, review S-01).
+- If the person unticks Slides or Drive access on Google's screen, nothing is saved and the step shows "⚠ Please allow all the requested access and sign in again." (AC2.2.5; Changed 2026-12-05, review S-02).
+- Sign in again (M8b) behaves the same way.
 
 ### M1d. Step 4 of 4: Shared library
 
@@ -316,7 +321,15 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 │ │ [Verse 1]                                                               │ │
 │ │ Love incarnate, Love divine …   (your edit, kept)                       │ │
 │ └─────────────────────────────────────────────────────────────────────────┘ │
+│ Newer shared version (read only)                                            │
+│ ┌─────────────────────────────────────────────────────────────────────────┐ │
+│ │ [Verse 1]                                                               │ │
+│ │ Love incarnate, Love divine, …   (saved by someone else)                │ │
+│ └─────────────────────────────────────────────────────────────────────────┘ │
+│                                       [ Use my text on the newer version ]  │
 ```
+
+- Changed 2026-12-05 (verification P-1): with the badge, the newer shared version shows read-only under the edit, and **Use my text on the newer version** (component id `hymn.useMyTextOnNewer`) appears. It keeps the typed text and bases the edit on the version shown, so the next Save for everyone (with its usual confirmation) replaces that version. The badge and the read-only copy then go away. It changes nothing in the shared library by itself. If someone else saves again before that save, the save is refused again with the same message (FR7.4, AC7.2.3).
 
 "New hymn…" opens this dialog:
 
@@ -538,7 +551,8 @@ Each confirmation is a modal dialog, 440 by 200 pixels as a starting value, with
 └─────────────────────────────────────────────────────────────┘
 ┌ Hymn not saved ─────────────────────────────────────────────┐
 │ ⚠ Someone else saved this hymn first. Choose Check for      │
-│   updates, then make your change again.                     │
+│   updates to see their version, then choose Use my text on  │
+│   the newer version, or Discard my changes.                 │
 │                       [ Check for updates ]*   [ Close ]    │
 └─────────────────────────────────────────────────────────────┘
 ┌ Reload all hymns? ──────────────────────────────────────────┐
@@ -549,7 +563,8 @@ Each confirmation is a modal dialog, 440 by 200 pixels as a starting value, with
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- Confirming opens the Reload progress dialog below, and a failure opens the failure message below it.
+- Hymn not saved (changed 2026-12-05, verification P-1 and P-1b): Check for updates refreshes the library and returns to the hymn, which then shows the newer version and Use my text on the newer version (M3e). The same dialog has two other texts. For a new hymn whose title is taken: "Someone else added a hymn with this title first. Choose Check for updates, then Save for everyone again to add yours as a separate hymn." For a refused delete: "Someone else changed this hymn first. Choose Check for updates to see their version, then delete it again if you still want to."
+- Confirming Reload all hymns opens the Reload progress dialog below, and a failure opens the failure message below it.
 
 ```
 ┌ Reloading the hymns ────────────────────────────────────────┐

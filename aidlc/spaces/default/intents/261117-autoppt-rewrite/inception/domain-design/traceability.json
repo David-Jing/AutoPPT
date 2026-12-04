@@ -195,7 +195,7 @@
   {
    "id": "US7.2",
    "status": "OK",
-   "target": "HymnStore"
+   "target": "ShareHymn, HymnStore"
   },
   {
    "id": "US7.3",
@@ -280,7 +280,7 @@
   {
    "id": "US12.4",
    "status": "OK",
-   "target": "PendingTrash"
+   "target": "MakeSlidesRun, SlidesCleaner"
   },
   {
    "id": "US12.5",

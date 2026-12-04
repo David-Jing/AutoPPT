@@ -38,7 +38,7 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | Start-up: library not available (M0d) | Try again, then Quit | Try again | Try again | Not applicable; Escape quits the app |
 | Wizard step 1 (M1a) | Browse, Delete the setup file now, Back, Next | Browse | Next, once on (Escape does nothing) | Not applicable |
 | Wizard step 2 (M1b) | Name field, Back, Next | Name field | Next, once on (Escape does nothing) | Not applicable |
-| Wizard step 3 (M1c) | Sign in with Google, Back, Next | Sign in with Google | Sign in with Google; Next once sign-in succeeds (Escape does nothing) | Not applicable |
+| Wizard step 3 (M1c) | Sign in with Google, Back, Next; while waiting for the browser only Cancel (Sign in with Google and Back are off) (Changed 2026-12-05, S-01) | Sign in with Google; Cancel while waiting, and Sign in with Google again after Cancel | Sign in with Google; Next once sign-in succeeds (Escape does nothing, also while waiting) | Not applicable |
 | Wizard step 4 (M1d) | Back, Finish | Finish, once on | Finish, once on (Escape does nothing) | The main window |
 | Main window (M2) | Top bar (date, New service, Make slides; no order control since 2026-12-04), slide list, Add, Remove, Move up, Move down, settings panel, bottom bar | The slide list | Make slides | A dialog returns focus to the control that opened it |
 | Editors (M3) | Fields in reading order, then the buttons of the panel | The first field of the panel | None, except in the New hymn dialog (Add hymn) | The `?` pop-up and New hymn dialog return focus to their opener |
@@ -52,7 +52,7 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | Hymn not saved (M7) | Check for updates, then Close | Check for updates | Check for updates | The control that was in use |
 | Connection cover (M2d) | Try again, then Quit | Try again | Try again (Escape does nothing) | The control that had focus before the cover |
 | AutoPPT is already open (M8a) | OK | OK | OK (Enter and Escape close it) | Not applicable; the second copy exits |
-| Sign in again (M8b) | Sign in with Google, Back, Next | Sign in with Google | Sign in with Google; Next once sign-in succeeds (Escape does nothing) | The main window |
+| Sign in again (M8b) | Sign in with Google, Back, Next; while waiting only Cancel (Changed 2026-12-05, S-01) | Sign in with Google; Cancel while waiting | Sign in with Google; Next once sign-in succeeds (Escape does nothing) | The main window |
 | Replace setup file result (M8c) | OK | OK | OK | The Settings dialog |
 
 Each cell is a pass or fail check on the built screen. The four check types (tab order, initial focus, default button, focus return) are decided (Q6). The default buttons and Escape results follow the decided rules in `interaction-spec.md`. The tab order and initial focus values are proposals, confirmed when the screens are built, and so are the entries `interaction-spec.md` marks as proposed (such as the library-not-available default). The wizard Escape rule is decided (Q7).

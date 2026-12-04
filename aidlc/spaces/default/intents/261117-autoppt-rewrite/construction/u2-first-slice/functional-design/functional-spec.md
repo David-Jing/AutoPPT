@@ -20,7 +20,7 @@ These are shapes only. The owner of each is in `components.md`, and the files ar
 |---|---|---|---|
 | Keys and the Google refresh token | `secrets.json` in the app-data folder | `SecretStore` only | Contract C8. Atomic write. |
 | The user's name | `settings.json` | `UserSettings` | U2 holds the name only. U4 adds the other settings. |
-| The library cache | `library/` folder, and a marker file `library/complete.json` | `LibrarySync` | Q3. Complete only when the marker exists. The marker holds the library's tree version (the SHA of the listing it was built from), the time it was written, and the number of hymns and configuration files stored. |
+| The library cache | `library/` folder, and a marker file `library/complete.json` | `LibrarySync` | Q3. Complete only when the marker exists. The marker holds the library's tree version (the SHA of the listing it was built from), the time it was written, the number of hymns and configuration files stored, and **the SHA of each stored file** (the per-file index a refresh compares with the listing; added 2026-12-05, review S-04). Downloads arrive in `library/.staging/` and are swapped in with the marker (R8). |
 | The rolling log | `logs/` folder | the logger, through `Redactor` | Up to 5 files of 1 MB each, the oldest removed first, each name starting with `autoppt` (Q5). |
 | Passage text | Memory only, for the session | `EsvClient` | Never stored on disk (FR5.11). |
 
@@ -30,14 +30,14 @@ The **app-data folder** is `AutoPPT` in the system's app-data location: `%APPDAT
 
 ### SM1. Start-up
 
-The start-up screen shows one status line at a time. `Startup` returns the next screen to open. The library refresh runs under "Checking for updates…" and loading the saved keys under "Getting ready…", as FR1.4 says.
+The start-up screen shows one status line at a time. `Startup` returns the next screen to open. The library refresh runs under "Checking for updates…" and reading the configuration under "Getting ready…". The saved keys are loaded earlier, right after the single-copy lock, because the refresh already needs the library token (W1; changed 2026-12-05, review S-07).
 
 | State | Status line or message shown | Enters when | Leaves to |
 |---|---|---|---|
 | S0 Checking connection | "Checking your internet connection…" | The app starts and the single-copy lock was taken | S1 when connected; NC when not |
 | NC No connection | "You're not connected to the internet. Connect, then choose Try again." with Try again and Quit | The probe says not connected | S0 on Try again, or by itself every 5 seconds |
-| S1 Checking updates | "Checking for updates…" | Connected | W when the wizard must run (rule R7); S1d when the keys, name and sign-in are saved but the cache is not complete (rule R8); otherwise the update check and the 5-second refresh (rule R6) run, then S2, UR or S2 with a note |
-| S1d Downloading the library | "Checking for updates…" with a progress bar | The keys, name and sign-in are saved but the cache has no marker, for example after an interrupted first start | S2 when the full download (60 seconds) completes; UR on `NeedsAppUpdate` for `app.yaml` or `slide-types.yaml`; LNA on any other failure, with the error table's message for the kind |
+| S1 Checking updates | "Checking for updates…" | Connected | W when the wizard must run (rule R7); S1d when the keys, name and sign-in are saved but the cache is not complete (rule R8); otherwise the update check and the 5-second refresh (rule R6) run, then S2, UR or S2 with a note; when the refresh reports more changed files than it carries (`fullDownloadNeeded`), S1d (added 2026-12-05, S-04) |
+| S1d Downloading the library | "Checking for updates…" with a progress bar | The keys, name and sign-in are saved but the cache has no marker, for example after an interrupted first start | S2 when the full download (60 seconds) completes. **Entered with no complete cache:** UR on `NeedsAppUpdate` for `app.yaml` or `slide-types.yaml`; LNA on any other failure, with the error table's message for the kind. **Entered from `fullDownloadNeeded` (a complete cache exists):** any failure goes to S2 with the cached copy and the note "Couldn't check for hymn updates", and `NeedsAppUpdate` keeps the readable cached copy too (R9), so this path never shows LNA or UR (changed 2026-12-05, verification N-1) |
 | S2 Getting ready | "Getting ready…" | The library is ready, from the cache or a refresh | MW (the slice window in U2, the main window in U4) |
 | LNA Library not available | The message for the failure kind from the error table (for example "Couldn't get the shared hymn library. Check your connection and choose Try again." for `ServerBusy`, or "Shared library access doesn't work. Ask the developer for a new setup file." for `KeyRejected`), with Try again (default) and Quit | The full download in S1d failed with a kind other than a too-new configuration, and no complete cache exists | S1d on Try again, which runs the full download again; Quit, Escape or closing the window quits the app |
 | UR Update required | "This version of AutoPPT can't read the shared library. Ask the developer for the new version." with Quit | A too-new or unreadable `app.yaml` or `slide-types.yaml` and no readable cached copy of that file (rule R9) | Quit, Escape or closing the window quits the app |
@@ -62,7 +62,7 @@ Step data comes from Q2: the wizard runs whenever a readable `secrets.json` with
 |---|---|---|---|
 | Step 1 Setup file | A file passes both checks (R10) and the keys are saved | none | The offer to delete the setup file shows after the file is accepted |
 | Step 2 Your name | A name is typed | Step 1 | Next is off until a name is typed |
-| Step 3 Sign in with Google | Sign-in succeeded | Step 2 | Sign in with Google is the default and has the focus (Refined Mockups R-10). While waiting for the browser, the button is off, the line "Waiting for you to sign in in your browser…" shows, and Back is off; the wait ends at `SIGNED_IN` or `CANCELLED` (5 minutes at most) |
+| Step 3 Sign in with Google | Sign-in succeeded | Step 2 | Sign in with Google is the default and has the focus (Refined Mockups R-10). While waiting for the browser, the button is off, the line "Waiting for you to sign in in your browser…" shows, Back is off, and a **Cancel** button is on and takes the focus; the wait ends at `SIGNED_IN`, `MISSING_ACCESS` or `CANCELLED` (Cancel, or 5 minutes at most) (changed 2026-12-05, reviews S-01 and S-02) |
 | Step 4a Downloading | (no Next) | off while downloading | The full download (60 seconds) with a progress bar. Finish is off, and the focus is on the progress area |
 | Step 4b Failed | Try again restarts the download (step 4a) | Step 3 | A plain message for the failure kind (table below), and a Try again button that is the default and has the focus |
 | Step 4c Ready | Finish opens the slice window | Step 3 | "Shared library is ready". Finish is the default and has the focus |
@@ -116,13 +116,13 @@ Each workflow is the ordered steps. The step numbers are used in the tests.
 
 ### W1. Launch
 
-1. `SingleInstanceGuard` takes the file lock. If it cannot, show "AutoPPT is already open" (mockup M8a) and exit; the first copy is not changed (R1).
+1. `SingleInstanceGuard` takes the file lock. If it cannot, show "AutoPPT is already open" (mockup M8a) and exit; the first copy is not changed (R1). Then delete the stale temporary files, and load `secrets.json` through `SecretStore`, registering every value with the `Redactor` as it is read, before any call that uses a key (changed 2026-12-05, review S-07).
 2. Open the start-up screen in S0 and ask `ConnectionMonitor` for one probe.
 3. If not connected, go to NC and stop here until connected (R5).
 4. Show "Checking for updates…". Run the update check through `ReleaseCheckerPort` (a fake in U2). Any failure, including a timeout, is ignored (R4).
 5. Decide whether the wizard must run (R7). If yes, open the wizard at its first missing step and stop here. The library is downloaded in its step 4.
-6. Still under "Checking for updates…": if the cache is complete, refresh it through `LibrarySyncPort.refresh` (5 seconds) and handle the result as SM1's table says (R6). If the cache is not complete (no marker), run the full download `LibrarySyncPort.firstDownload` (60 seconds) with a progress bar, and on failure go to LNA, whose Try again runs it again (state S1d, rule R8).
-7. Show "Getting ready…": load the keys through `SecretStore` and read the configuration through `Configuration`.
+6. Still under "Checking for updates…": if the cache is complete, refresh it through `LibrarySyncPort.refresh` (5 seconds) and handle the result as SM1's table says (R6). If the refresh reports `fullDownloadNeeded`, or the cache is not complete (no marker), run the full download `LibrarySyncPort.firstDownload` (60 seconds) with a progress bar, and on failure go to LNA, whose Try again runs it again (state S1d, rule R8). After a `fullDownloadNeeded` failure the complete old cache is still there, so the app opens with it and the note "Couldn't check for hymn updates" instead of LNA.
+7. Show "Getting ready…": read the configuration through `Configuration` (the keys were loaded at step 1; changed 2026-12-05, S-07).
 8. Open the slice window (the main window in U4).
 
 On first start the refresh and "Getting ready…" are skipped, because the wizard's step 4 downloads the library (FR1.4). If the saved keys are missing or replaced, the wizard runs from step 1 and "Getting ready…" is skipped (AC1.1.5).
@@ -138,16 +138,17 @@ On first start the refresh and "Getting ready…" are skipped, because the wizar
 ### W3. Wizard step 2 and 3: the name and Google sign-in
 
 1. Step 2: the name field has focus. Next is off until a name is typed. The name is saved through `UserSettings`.
-2. Step 3: the user chooses Sign in with Google. `GoogleAuth.signIn` opens the system browser and waits up to 5 minutes (C1). While it waits, the button and Back are off and "Waiting for you to sign in in your browser…" shows.
+2. Step 3: the user chooses Sign in with Google. `GoogleAuth.signIn` opens the system browser and waits up to 5 minutes (C1). While it waits, the button and Back are off, "Waiting for you to sign in in your browser…" shows, and **Cancel** (on, with the focus) calls `GoogleAuthPort.cancelSignIn`, which ends the wait at once as `CANCELLED` and stops the loopback server. Google shows a bad client as an error page in the browser and never returns to the app, so Cancel is the way out (changed 2026-12-05, review S-01).
 3. `SIGNED_IN`: show "Signed in with Google" and enable Next. The refresh token was saved through `SecretStore`. The mockup's "Signed in as grace@example.com" needs the account's email, which the sign-in result does not carry (contract C1); the line without the email is used, and adding the email is a later U2 port change if wanted (review R-09 of iteration 1).
-4. `CANCELLED`: stay on step 3 with no error.
-5. `KeyRejected`: show "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (FR2.7).
+4. `CANCELLED`: stay on step 3. Because the browser was opened, show the line "If Google showed an error, ask the developer for a new setup file." (changed 2026-12-05, S-01).
+4a. `MISSING_ACCESS`: the user unticked Slides or Drive access on Google's consent screen. Nothing is saved; stay on step 3 with "⚠ Please allow all the requested access and sign in again." (added 2026-12-05, review S-02).
+5. `KeyRejected` (the token endpoint answered `invalid_client`, `unauthorized_client` or `deleted_client`): show "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (FR2.7; changed 2026-12-05, S-01).
 6. A `ConnectionLost` shows the cover and the step stays as it is. `signIn` does not time out: after 5 minutes it returns `CANCELLED` (R14).
 
 ### W4. Wizard step 4: the library
 
 1. Enter step 4a. Call `LibrarySyncPort.firstDownload` with a progress listener (60 seconds, C1). The bar shows the fraction. Back and Finish are off.
-2. Every file is stored, and the **marker** is written last (R8). Step 4c: Finish turns on and takes the focus.
+2. The archive is unpacked into staging, swapped in, and the **marker** is written last (R8). Step 4c: Finish turns on and takes the focus.
 3. On a failure, step 4b shows the message for the failure kind (SM2) and a Try again button. Try again returns to step 4a. A `ConnectionLost` shows the cover, and the download restarts by itself when the cover closes.
 4. Finish opens the slice window.
 
@@ -166,7 +167,8 @@ The slice window's row is a Bible Passage row with no title and the reference sh
 3. **Then prepare, still before anything is written in Drive.** Split the field on a semicolon. Fetch each piece with `BibleSource.passage` and lay out the row with the thin `PassageLayout` and `Paginator` (R20). If any piece fails, the whole row is left out with its reason (R15, R19): `NotFound` gives "We couldn't find '…'", `TooLarge` and `RateLimited` a plain reason, `KeyRejected` "Ask the developer for a new setup file.", `TimedOut` and `ServerBusy` "Couldn't get the passage. Try Make slides again.", and `ConnectionLost` stops the run.
 4. If no row has a plan, the run ends **Finished, nothing made**: no copy, no `finish`, no browser, and the status area shows the row's reason.
 5. **Then copy.** `TemplateCopyPort.copyTemplate` makes the copy, marked **in-progress** (R17). It is never retried (R16).
-6. Write the row with `SlideWriterPort.writeRow` as one atomic batch. The batch duplicates the tagged slide for each planned slide, fills `{Text}`, and clears the speaker notes of every slide it writes, so no tag shows in the new slides (contract C10). A write failure after its retries leaves the row Problem.
+5a. Clear the notes with `TemplateCopyPort.clearNotes`: the speaker notes of every slide in the copy are cleared once, so every duplicate starts with empty notes and no tag shows in the new slides (contract C10). It is retried like a row write; a failure stops the run with the copy left in progress (added 2026-12-05, reviews S-10 and A-03).
+6. Write the row with `SlideWriterPort.writeRow` as one atomic batch. The batch duplicates the tagged slide for each planned slide with derived ids for the slide and every element on it, the children of groups included (changed 2026-12-05, verification of S-10), fills `{Text}` with `replaceAllText` scoped to the row's new slides, and styles the derived shapes (contract C11). A retry that finds the ids already present, or gets a 400 saying an id is not unique, counts as written. Writes are paced to at most 50 a minute. A write failure after its retries leaves the row Problem (changed 2026-12-05, S-10, A-03, A-08).
 7. If the row was written, call `finish` with the written slides in order. `finish` puts them in order and deletes every original template slide, so the PPT has only the service slides (FR12.2, AC12.1.2). Then call `markFinished`. If the row was not written, the run ends **Finished, row failed after copy** (SM4): `finish` is not called, and the copy stays in-progress and is reported with its link for U4's clean-up.
 8. Fire the run's events to the slice window's status area. On Finished, open the PPT link in the default browser and show it with Copy link.
 9. An expired sign-in (`SignInExpired`) at any call stops the run with "⚠ Please sign in with Google again." and a **Sign in again** button that opens the sign-in-again screen (M8b). When the sign-in succeeds, the person returns to the slice window with the passage still typed (R23).
@@ -184,13 +186,13 @@ Local rule ids `R1` to `R22` are used in the tests and the traceability file. Th
 | Id | Rule | Source |
 |---|---|---|
 | R1 | Only one copy may run. The lock is an operating-system file lock released when the process ends, so a crash never blocks the next launch. A second launch shows "AutoPPT is already open" and exits. | FR3.10, AC3.5.2, AC3.5.3 |
-| R2 | `secrets.json` is written by temporary file then rename. On macOS the mode is 0600, and on Windows the access list is limited to the current user. A full disk fails with a clear message and the previous good file survives. | FR2.5, NFR9, NFR11, AC2.1.4, AC18.5.1, AC18.6.1 |
+| R2 | `secrets.json` is written by temporary file then rename. On macOS the mode is 0600. On Windows the only access entry is the current user's, inherited from the owner-only app-data folder; if the folder could not be limited, a WARN is logged and the result is shown in the support details (changed 2026-12-05, S-08). A full disk fails with a clear message and the previous good file survives. | FR2.5, NFR9, NFR11, AC2.1.4, AC18.5.1, AC18.6.1 |
 | R3 | No secret reaches the log or the support text. The redactor removes the authorization header values, the client secret, the refresh and access tokens, the `key`, `token`, `code` and `client_secret` values, and every value read from the setup file. Passage text is never logged. | FR15.4, AC15.2.2 |
 | R4 | The update check and the version are one request with a 5-second limit. Any failure is silent. | FR16.5, AC1.1.1 |
 | R5 | The internet check is one HTTPS request with a 5-second limit. A captive portal counts as not connected. With no connection, start-up stops at the first line and re-checks every 5 seconds. Escape does nothing. | FR1.2, FR1.3, AC1.2.1 to AC1.2.3 |
 | R6 | The library refresh runs under "Checking for updates…" with a 5-second limit. On failure the app uses the complete cache and shows the note SM1's table names for the failure kind. With no complete cache it runs the full download instead (R8), and if that fails the main window does not open and the LNA message shows. | FR1.4, AC1.1.3, AC1.1.4 |
 | R7 | The wizard runs when a readable `secrets.json` with all five keys, a saved name, or a refresh token is missing. It opens at the first step whose data is missing, keeps what was saved, and shows it filled in. A cache that is not complete does not by itself open the wizard: start-up runs the full download (R8). | FR2.1, AC1.1.5, AC2.1.1, Q2 |
-| R8 | The library cache is complete only when the marker file `library/complete.json` exists. It holds the listing's tree version, the time it was written, and the number of files stored. The first download and every refresh write the marker last, by temporary file then rename. With no marker, the cache counts as absent and start-up (or wizard step 4) runs the full download (60 seconds) again, keeping the files already stored only as a download cache that is checked against the listing. An interrupted refresh keeps the old marker and old files. | FR1.4, FR7.8, Q3 |
+| R8 | The library cache is complete only when the marker file `library/complete.json` exists. It holds the listing's tree version, the time it was written, the number of files stored and the SHA of each file. Every download goes into `library/.staging/` first. **The full download** (wizard step 4, S1d, and a refresh with too many changes) is one archive request: the repository tarball for the commit SHA read with the listing (the listing is `git/trees/{commit.tree.sha}`, so both come from one snapshot), with the 302 followed by hand without the `Authorization` header to `codeload.github.com`, read up to its own 50 MB cap, its single top-level folder stripped, then only `hymns/` and `config/` unpacked into staging (changed 2026-12-05, verification P-5, N-2, N-3). **A refresh** compares the listing with the marker's per-file SHAs and fetches at most 20 changed files one by one into staging; with more, it fetches nothing and asks for the full download. Only when every needed file has arrived is the staged set swapped in: first the old marker is renamed to `library/complete.json.swapping`, then the staged files are moved in, then the new marker is written by temporary file then rename, and the `.swapping` file is deleted. A start that finds `complete.json.swapping` (a crash during the swap) treats the cache as not complete and runs the full download, so a mixed set is never used (changed 2026-12-05, verification N-4). An interrupted refresh or download keeps the old marker and old files; files already staged with the listed SHA are kept for the next try, so repeated refreshes catch up. With no marker, the cache counts as absent and start-up (or wizard step 4) runs the full download (60 seconds) again. (Changed 2026-12-05, reviews S-04, S-05, A-07.) | FR1.4, FR7.8, NFR3, Q3 |
 | R9 | A too-new or unreadable file is never used to replace a readable cached copy. One too-new or malformed hymn is skipped and reported. A too-new or unreadable `app.yaml` or `slide-types.yaml` with no readable cached copy blocks the configuration, and start-up shows UR. A newer app reads older files. | FR7.9, FR7.10, AC7.6.3, NFR12, contract versioning policy |
 | R10 | The setup checks test the candidate keys from the new file before anything is saved, and name the failing part. Next stays off until both pass. The old keys stay in use until then. | FR2.4, FR2.9, AC2.1.3 |
 | R11 | After a file is accepted, the app offers "Delete the setup file now". | FR2.5 |
@@ -218,6 +220,7 @@ The kinds and the caller's action for each call are in contract C2. The U2 calls
 | `LibrarySyncPort.refresh` (complete cache) | `TimedOut`, `ConnectionLost`, `ServerBusy`, `RateLimited`, `Malformed`, `Unexpected` | The cached copy is used with "Couldn't check for hymn updates" (SM1's table; the refresh is not the connection check, so a complete cache wins) |
 | `LibrarySyncPort.refresh` | `KeyRejected` | "Ask the developer for a new setup file." |
 | `LibrarySyncPort.refresh` | `NeedsAppUpdate` | The cached copy is kept and the user is told to update |
+| `firstDownload` at start-up (S1d) entered from `fullDownloadNeeded` (a complete cache exists) | any, including `NeedsAppUpdate` | S2 with the cached copy and the note "Couldn't check for hymn updates"; the old files and marker stay in use (R9; added 2026-12-05, verification N-1). The five rows below apply only when there is no complete cache |
 | `firstDownload` at start-up (S1d) | `ConnectionLost` | LNA with "The internet connection was lost. Connect, then choose Try again." |
 | `firstDownload` at start-up (S1d) | `TimedOut` | LNA with "The download took too long. Check your connection and choose Try again." |
 | `firstDownload` at start-up (S1d) | `NeedsAppUpdate` for `app.yaml` or `slide-types.yaml` | UR |
@@ -229,8 +232,11 @@ The kinds and the caller's action for each call are in contract C2. The U2 calls
 | `checkKey`, `checkToken`, `signIn` | `ConnectionLost` | The cover, and the same step |
 | `checkKey`, `checkToken` | `TimedOut` | The check line shows "⚠ Couldn't check the setup file. Check your connection and drop it in again." and Next stays off |
 | `signIn` | `KeyRejected` | "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." |
-| `signIn` | `CANCELLED` | The step stays, no error |
+| `signIn` | `CANCELLED` (Cancel, `access_denied` or 5 minutes) | The step stays, with "If Google showed an error, ask the developer for a new setup file." (changed 2026-12-05, S-01) |
+| `signIn` | `MISSING_ACCESS` | Nothing saved; "⚠ Please allow all the requested access and sign in again." (added 2026-12-05, S-02) |
+| The run, any Google call | 403 insufficient scope | `SignInExpired`: "⚠ Please sign in with Google again." and Sign in again (R23; added 2026-12-05, S-02) |
 | The run, any call | `SignInExpired` | "⚠ Please sign in with Google again." and Sign in again (R23) |
+| The run, any Google call (including the access-token refresh) | `KeyRejected` (the Google client was rejected) | The run stops with "Ask the developer for a new setup file." (contract C2; added 2026-12-05, verification of S-01) |
 | The run | see rule R16 and contract C2 | The status area shows each event, and the run's end |
 
 ## Corner sweep (the corner checklist)

@@ -192,7 +192,7 @@ components:
         attributes: [reference, canonicalReference, verses]
   - name: LibrarySync
     summary: "Reads the shared hymn library into a local cache and keeps it fresh."
-    behaviour: "Lists the shared library, downloads only files whose version number (SHA) changed, and keeps the cache with each file's SHA (FR7.8). Refresh runs on start (not on first start) and on Check for updates, within 5 seconds for changed files (NFR3). A hymn file is read as UTF-8 and tolerates a byte-order mark and CRLF; a malformed file is skipped and reported (FR7.10). Files newer than the app understands are refused with an update message (FR7.9). For Reload all hymns it offers two steps to ReloadAllHymns: download every hymn into a temporary copy, and swap that copy in as the cache. It never decides to swap on its own (FR14.5). It never writes to the shared library. A newer shared version of a locally edited hymn is reported so the badge can show (FR7.8)."
+    behaviour: "Lists the shared library and compares each file's SHA with the per-file SHA index kept in the cache marker (FR7.8). A refresh downloads the changed files (at most 20) into a staging folder and swaps them in with a new marker only when all have arrived, so an interrupted refresh keeps the old set; staged files survive for the next refresh. When more files changed, the refresh downloads nothing and asks for the full download with progress. The first download, the start-up full download and Reload all hymns fetch the whole library as one archive download, followed by hand without the token to the archive host, unpacked into staging and swapped in with the marker (changed 2026-12-05, reviews S-04, S-05, A-07). Refresh runs on start (not on first start) and on Check for updates, within 5 seconds for changed files (NFR3). Unknown front-matter keys are kept on each Hymn so a save can write them back (A-02). A hymn file is read as UTF-8 and tolerates a byte-order mark and CRLF; a malformed file is skipped and reported (FR7.10). Files newer than the app understands are refused with an update message (FR7.9). For Reload all hymns it offers two steps to ReloadAllHymns: download every hymn into a temporary copy, and swap that copy in as the cache. It never decides to swap on its own (FR14.5). It never writes to the shared library. A newer shared version of a locally edited hymn is reported so the badge can show (FR7.8)."
     responsibilities:
       - "The local library cache and SHAs"
       - "Refresh, first download, and the download and swap steps of Reload all hymns"
@@ -205,7 +205,7 @@ components:
       - component: Startup
         interaction: "Refreshes the shared library (through the LibrarySyncPort port)"
       - component: HymnStore
-        interaction: "Reads the cached SHA and updates the cache after a write"
+        interaction: "Updates the cache after a write"
       - component: Configuration
         interaction: "Reads the configuration files from the cache (through the LibrarySyncPort port)"
       - component: ServiceBuilder
@@ -228,31 +228,50 @@ components:
     entities:
       - name: Hymn
         identifier: hymnId
-        attributes: [hymnId, title, language, aliases, arrangement, blocks, updated, updatedBy, sha]
+        attributes: [hymnId, title, language, aliases, arrangement, blocks, updated, updatedBy, sha, extraFrontMatter]   # extraFrontMatter added 2026-12-05 (A-02)
       - name: LibraryFile
         identifier: path
         attributes: [path, sha, schemaVersion]
   - name: HymnStore
     summary: "Saves, adds and deletes hymns in the shared library with the first-save-wins rule."
-    behaviour: "Save and delete send the last-known SHA, so a stale change is refused (FR7.3, FR7.7). A new hymn whose id already exists is refused (FR7.4, FR7.6). Both refusals give the same plain message and the typed text stays in the service row (FR7.4). The id is a lowercase ASCII slug of the title, with a number added on a clash, checked case-insensitively, and 'hymn-' plus a short random id when no usable letters (FR7.6). The save message names the hymn and the typed user name (FR7.3). It never keeps local edits."
+    behaviour: "Save and delete send the SHA they are given, which ShareHymn chooses (the row's basedOnSha, or for a delete with no edit the version the row showed), never the cache's current SHA read at save time, so a stale change is refused even after a refresh (FR7.3, FR7.4, FR7.7; changed 2026-12-05, review A-01, verification P-1b). A save writes back every front-matter key it does not know, unchanged, with the lowest schemaVersion that can hold the content (1 for every v1 hymn; changed 2026-12-05, A-02 and verification P-2). A new hymn whose id already exists is refused (FR7.4, FR7.6). Each refusal gives its plain message and the typed text stays in the service row (FR7.4). The id is a lowercase ASCII slug of the title, with a number added on a clash, checked case-insensitively, and 'hymn-' plus a short random id when no usable letters (FR7.6). The save message names the hymn and the typed user name (FR7.3). It never keeps local edits."
     responsibilities:
       - "Write, add and delete with the SHA check"
       - "Hymn id generation"
       - "Conflict result"
     depends_on:
       - component: LibrarySync
-        interaction: "Reads the cached SHA and updates the cache after a write"
+        interaction: "Updates the cache after a write"
         style: sync
       - component: SecretStore
         interaction: "Reads the library token"
         style: sync
     dependents:
-      - component: SlideEditors
-        interaction: "Save, add and delete hymns"
+      - component: ShareHymn
+        interaction: "Save, add and delete hymns (through the HymnStorePort port)"
     external_dependencies:
       - name: "Shared library repository (file write and delete)"
         kind: third-party-api
         purpose: "Hymn files"
+    entities: []
+  - name: ShareHymn
+    summary: "Owns the Save, Add and Delete for everyone rules for a hymn row (added 2026-12-05, review A-01)."
+    behaviour: "A core use case between the hymn editor and HymnStorePort, so the rules count toward the coverage floor. Save sends the row's LocalHymnEdit.basedOnSha, never the cache's current SHA (FR7.4). On success it drops the row's local edit in ServiceBuilder, so the row now shows the saved shared version and a later save builds on the new SHA. On Conflict it keeps the edit and reports it together with the newer shared version, so the change can be made again without retyping (FR7.4). Use my text on the newer version (useMyTextOnNewer, changed 2026-12-05, verification P-1) is offered when the cache holds a newer shared version than the edit's basedOnSha, which is the case after Check for updates: it sets basedOnSha to the SHA of the newer version the user is shown and keeps the typed text, so the next confirmed save is a deliberate overwrite of that version, and a save by a third person in between is still refused. A new hymn refused for a taken id makes its id again from the refreshed cache on the next save (FR7.6). Delete for everyone sends the edit's basedOnSha when the row has an edit, otherwise the SHA of the shared version the row showed when the user confirmed (P-1b, FR7.7). It writes nothing itself."
+    responsibilities:
+      - "Choosing the SHA a save or delete is based on"
+      - "Dropping or keeping the local edit after a save"
+      - "Moving an edit's base to the newer shared version when the user chooses Use my text on the newer version"
+    depends_on:
+      - component: HymnStore
+        interaction: "Saves, adds and deletes (through the HymnStorePort port)"
+        style: sync
+      - component: ServiceBuilder
+        interaction: "Reads and clears the row's local edit"
+        style: sync
+    dependents:
+      - component: SlideEditors
+        interaction: "Save, add and delete for everyone"
+    external_dependencies: []
     entities: []
   - name: HymnMigrator
     summary: "One-time developer tool that proposes the first shared hymns from the archive of past services, for the developer to review."
@@ -375,7 +394,7 @@ components:
     entities: []
   - name: ServiceBuilder
     summary: "Owns the service being built: its date and rows."
-    behaviour: "A new service fills the list with the default slide list (the one preset, presets/normal.yaml); there is no order choice. New service starts again from the default list with empty settings and clears local hymn edits (FR3.3, FR7.8). The Holy Communion slides are not in the default list and are added like any other slide type (FR3.5). Rows can be added (any type, repeatable), removed and reordered (FR3.4, FR3.5). Each row has a short summary and a warning reason when it cannot be made (FR3.6). Local hymn edits are kept in the row and shown as 'Only on this computer', and a newer shared version adds a badge without losing the edit (FR7.1, FR7.8). Discard my changes drops the local edit only (FR7.5). When ReloadAllHymns tells it a reload fully succeeded, it clears every local hymn edit, including copies kept in rows, in one step. Without that signal it clears nothing (FR14.5). A deleted hymn's lyrics stay in the row that used it (FR7.7). Empty states are reported (FR3.8)."
+    behaviour: "Each local hymn edit records basedOnSha, the SHA of the shared version it was made from, and ShareHymn drops the edit after a successful save (A-01, 2026-12-05). A new service fills the list with the default slide list (the one preset, presets/normal.yaml); there is no order choice. New service starts again from the default list with empty settings and clears local hymn edits (FR3.3, FR7.8). The Holy Communion slides are not in the default list and are added like any other slide type (FR3.5). Rows can be added (any type, repeatable), removed and reordered (FR3.4, FR3.5). Each row has a short summary and a warning reason when it cannot be made (FR3.6). Local hymn edits are kept in the row and shown as 'Only on this computer', and a newer shared version adds a badge without losing the edit (FR7.1, FR7.8). Discard my changes drops the local edit only (FR7.5). When ReloadAllHymns tells it a reload fully succeeded, it clears every local hymn edit, including copies kept in rows, in one step. Without that signal it clears nothing (FR14.5). A deleted hymn's lyrics stay in the row that used it (FR7.7). Empty states are reported (FR3.8)."
     responsibilities:
       - "Service, rows and row settings"
       - "Local hymn edits and the newer-version badge"
@@ -567,7 +586,7 @@ components:
     entities: []
   - name: MakeSlidesRun
     summary: "Owns a Make slides run and its results."
-    behaviour: "Builds the slide plan for every row in list order and runs it through SlideWriter, one row at a time (FR12.1, FR12.2). Each row ends Done, Problem, Skipped, To do in Google Slides, or is In progress. A run STOPS on a lost connection, a sign-in failure, a template copy failure or a full Google Drive; rows not yet done show Skipped (FR12.3). A run FINISHES when every row was attempted and one bad row does not stop it (FR12.3). Retries a 429 or 5xx up to 3 times with growing waits, then marks that row Problem (FR12.8). Moves last week's PPT to the Trash only after a finished run with no Problem rows, only the newest earlier PPT made by the app and owned by the user (FR12.4). A stopped run tries to trash its half-built PPT, else remembers its id and trashes it on the next successful run, and never touches last week's PPT (FR12.5). Only one run at a time (FR3.9). Rows that cannot be made are left out. A connection error from SlideWriter or SlidesCleaner is treated as the lost-connection stop, and the rows not yet done show Skipped (FR1.6, FR12.3). The template access check runs before the first run and after a failed copy; a 403 or 404 gives the share-the-template message (FR12.6). The template id comes from Configuration (FR13.3)."
+    behaviour: "Builds the slide plan for every row in list order and runs it through SlideWriter, one row at a time (FR12.1, FR12.2). Each row ends Done, Problem, Skipped, To do in Google Slides, or is In progress. A run STOPS on a lost connection, a sign-in failure, a template copy failure or a full Google Drive; rows not yet done show Skipped (FR12.3). A run FINISHES when every row was attempted and one bad row does not stop it (FR12.3). Retries a 429 or 5xx up to 3 times with growing waits, then marks that row Problem (FR12.8). Moves last week's PPT to the Trash only after a finished run with no Problem rows, only the newest earlier PPT made by the app and owned by the user (FR12.4). A stopped run tries to trash its half-built PPT, else leaves it marked in progress; every FINISHED run trashes the user's copies still marked in progress, found in Drive, so no id is remembered locally; a stopped run never touches last week's PPT (FR12.5; changed 2026-12-05, review A-09). Only one run at a time (FR3.9). Rows that cannot be made are left out. A connection error from SlideWriter or SlidesCleaner is treated as the lost-connection stop, and the rows not yet done show Skipped (FR1.6, FR12.3). The template access check runs before the first run and after a failed copy; a 403 or 404 gives the share-the-template message (FR12.6). The template id comes from Configuration (FR13.3)."
     responsibilities:
       - "Run, row results and the stopped or finished rule"
       - "Retries"
@@ -624,12 +643,10 @@ components:
           - entity: Service
             owned_by: ServiceBuilder
             relationship: "each run is for one service"
-      - name: PendingTrash
-        identifier: slidesId
-        attributes: [slidesId]
+      # PendingTrash removed 2026-12-05 (review A-09): leftoversInProgress finds every half-built copy in Drive.
   - name: SlideWriter
     summary: "Writes the slide plan into a copy of the template."
-    behaviour: "Copies the template into the user's Drive and marks the copy as made by the app (FR12.2). Duplicates the tagged slide for each row, fills placeholders and styles in batches, clears speaker notes except the Chinese Monthly Scripture reminder, orders the slides and deletes every original template slide (FR12.2). Superscript and hanging-indent methods follow spike S2 (FR5.8). Reports the PPT link."
+    behaviour: "Copies the template into the user's Drive and marks the copy as made by the app (FR12.2). Right after the copy it clears the speaker notes of every slide once, so duplicates start with empty notes; the Chinese Monthly Scripture reminder is written afterwards. Each row is one atomic batch that duplicates the tagged slide with derived ids for the slide and every element on it, fills placeholders scoped to the row's new slides, and styles the derived shapes; a retry that finds the ids already present (or gets a duplicate-id 400) returns them. It orders the slides one per request and deletes every original template slide (FR12.2; changed 2026-12-05, reviews S-10, A-03). Writes are paced to at most 50 a minute (A-08). Superscript and hanging-indent methods follow spike S2 (FR5.8). Reports the PPT link."
     responsibilities:
       - "Copying the template and writing slides"
     depends_on:
@@ -649,7 +666,7 @@ components:
     entities: []
   - name: SlidesCleaner
     summary: "Finds and trashes earlier PPTs made by the app."
-    behaviour: "Finds the user's most recent earlier PPT made by the app, owned by the user and not the one just made, and moves only that one to the Drive Trash (FR12.4). Moves a named half-built PPT to the Trash (FR12.5). PPTs shared by others are never touched."
+    behaviour: "Finds the user's most recent earlier PPT made by the app, owned by the user and not the one just made, and moves only that one to the Drive Trash (FR12.4). 'Most recent' is by createdTime, so a PPT someone opened and edited later is not taken for last week's (A-10). At the end of a FINISHED run it finds the user's own copies still marked in progress and moves them to the Trash (FR12.5); no file id is remembered locally (changed 2026-12-05, review A-09). PPTs shared by others are never touched."
     responsibilities:
       - "Finding and trashing PPTs"
     depends_on:
@@ -715,15 +732,15 @@ components:
     entities: []
   - name: SlideEditors
     summary: "The seven editor kinds for a slide row."
-    behaviour: "Passage, Hymn, Text blocks, Quote, Schedule, Header and Title-only, chosen by the editor named in the slide type's configuration (Q8). The Hymn editor shows the searchable dropdown, Save for everyone, Discard my changes, Delete for everyone and New hymn, each confirmation with Cancel as the default (FR7.1, FR7.2, FR7.6). The Passage editor has the ? help button (FR5.2). The Text blocks editor has bold, italic, bullet, numbered list and link buttons (FR9.1)."
+    behaviour: "Passage, Hymn, Text blocks, Quote, Schedule, Header and Title-only, chosen by the editor named in the slide type's configuration (Q8). The Hymn editor is built in two parts (the developer's decision, 2026-12-05, review A-05): U4 builds a read-only hymn picker (the searchable dropdown, and the chosen hymn's lyrics shown, with no editing or saving; FR7.1 search); U5 adds editing, Save for everyone, Discard my changes, Delete for everyone and New hymn, each confirmation with Cancel as the default, calling ShareHymn (FR7.1, FR7.2, FR7.6). The Passage editor has the ? help button (FR5.2). The Text blocks editor has bold, italic, bullet, numbered list and link buttons (FR9.1)."
     responsibilities:
       - "Editors for each slide kind"
     depends_on:
       - component: ServiceBuilder
         interaction: "Edits row settings"
         style: sync
-      - component: HymnStore
-        interaction: "Save, add and delete hymns"
+      - component: ShareHymn
+        interaction: "Save, add and delete hymns for everyone"
         style: sync
       - component: LibrarySync
         interaction: "Lists the shared hymns"
@@ -803,6 +820,7 @@ graph TD
     SimpleSlideLayout
     MakeSlidesRun
     ReloadAllHymns
+    ShareHymn
   end
   subgraph google
     GoogleAuth
@@ -830,7 +848,7 @@ graph TD
   GoogleAuth -->|"Reads the client keys and saves the refresh token"| SecretStore
   EsvClient -->|"Reads the ESV key"| SecretStore
   LibrarySync -->|"Reads the library token"| SecretStore
-  HymnStore -->|"Reads the cached SHA and updates the cache after a write"| LibrarySync
+  HymnStore -->|"Updates the cache after a write"| LibrarySync
   HymnStore -->|"Reads the library token"| SecretStore
   Configuration -->|"Reads the configuration files from the cache (through the LibrarySyncPort port)"| LibrarySync
   TemplateReader -->|"Gets authorised access"| GoogleAuth
@@ -879,7 +897,9 @@ graph TD
   ScreenViews -->|"Check for updates"| LibrarySync
   ScreenViews -->|"Starts Reload all hymns and shows its result"| ReloadAllHymns
   SlideEditors -->|"Edits row settings"| ServiceBuilder
-  SlideEditors -->|"Save, add and delete hymns"| HymnStore
+  SlideEditors -->|"Save, add and delete hymns for everyone"| ShareHymn
+  ShareHymn -->|"Saves with the edit's basedOnSha (through the HymnStorePort port)"| HymnStore
+  ShareHymn -->|"Reads and clears the row's local edit"| ServiceBuilder
   SlideEditors -->|"Lists the shared hymns"| LibrarySync
   SlideEditors -->|"Gets the editor kind for a slide type"| Configuration
   SlideEditors -->|"Gets the schedule roles for the Schedule editor"| TemplateReader
@@ -901,7 +921,8 @@ graph TD
 | GoogleAuth | google | Signs the user in with Google and supplies authorised access. | SecretStore | TemplateReader, SlideWriter, SlidesCleaner, ScreenViews | none |
 | EsvClient | esv | Fetches Bible passages from the ESV service. | SecretStore | SetupService, PassageLayout | Passage |
 | LibrarySync | library | Reads the shared hymn library into a local cache and keeps it fresh. | SecretStore | Startup, HymnStore, Configuration, ServiceBuilder, SetupService, ScreenViews, SlideEditors, ReloadAllHymns | Hymn, LibraryFile |
-| HymnStore | library | Saves, adds and deletes hymns in the shared library with the first-save-wins rule. | LibrarySync, SecretStore | SlideEditors | none |
+| HymnStore | library | Saves, adds and deletes hymns in the shared library with the first-save-wins rule. | LibrarySync, SecretStore | ShareHymn | none |
+| ShareHymn | core | Owns the Save, Add and Delete for everyone rules: the edit's basedOnSha, and dropping or keeping the edit (added 2026-12-05, A-01). | HymnStore, ServiceBuilder | SlideEditors | none |
 | HymnMigrator | library | One-time developer tool that proposes the first shared hymns from the archive of past Regular PPTs (legacy database as fallback) into a local folder with a review report; it never writes to the shared library. | none | none | none |
 | Configuration | core | Holds the slide types, presets, layout values and font map. | LibrarySync | TemplateChecker, ServiceBuilder, Paginator, PassageLayout, HymnLayout, MakeSlidesRun, SlideEditors | SlideType, Preset, LayoutSettings, FontMap |
 | TemplateReader | google | Reads the Google Slides template: tags, placeholders, fonts and roles. | GoogleAuth | TemplateChecker, HymnLayout, SimpleSlideLayout, MakeSlidesRun, SlideEditors | TemplateInfo |
@@ -916,11 +937,11 @@ graph TD
 | HymnLayout | core | Lays out hymn slides. | Paginator, Configuration, TemplateReader | MakeSlidesRun | none |
 | TextBlockLayout | core | Lays out announcements, supplications, catechism and Spiritual Wisdom. | Paginator | MakeSlidesRun | none |
 | SimpleSlideLayout | core | Fills the slide types that do not paginate. | ServiceDates, TemplateReader | MakeSlidesRun | none |
-| MakeSlidesRun | core | Owns a Make slides run and its results. | ServiceBuilder, PassageLayout, HymnLayout, TextBlockLayout, SimpleSlideLayout, SlideWriter, SlidesCleaner, ErrorModel, UserSettings, TemplateReader, Configuration | ScreenViews | SlidePlan, RunRecord, PendingTrash |
+| MakeSlidesRun | core | Owns a Make slides run and its results. | ServiceBuilder, PassageLayout, HymnLayout, TextBlockLayout, SimpleSlideLayout, SlideWriter, SlidesCleaner, ErrorModel, UserSettings, TemplateReader, Configuration | ScreenViews | SlidePlan, RunRecord (PendingTrash removed; Changed 2026-12-05, A-09) |
 | SlideWriter | google | Writes the slide plan into a copy of the template. | GoogleAuth | MakeSlidesRun | none |
 | SlidesCleaner | google | Finds and trashes earlier PPTs made by the app. | GoogleAuth | MakeSlidesRun | none |
 | ScreenViews | app | The Swing screens and their view models. | Startup, ConnectionMonitor, SingleInstanceGuard, SetupService, GoogleAuth, UserSettings, ServiceBuilder, MakeSlidesRun, ErrorModel, SlideEditors, LibrarySync, ReloadAllHymns | none | none |
-| SlideEditors | app | The seven editor kinds for a slide row. | ServiceBuilder, HymnStore, LibrarySync, Configuration, TemplateReader | ScreenViews | none |
+| SlideEditors | app | The seven editor kinds for a slide row. | ServiceBuilder, ShareHymn, LibrarySync, Configuration, TemplateReader | ScreenViews | none |
 | HttpsConnectivityProbe | google | Makes the HTTPS request that tells whether the internet works. | none | ConnectionMonitor | none |
 | ReloadAllHymns | core | Owns the all-or-nothing rule of Reload all hymns. | LibrarySync, ServiceBuilder | ScreenViews | none |
 
@@ -933,7 +954,7 @@ These interfaces are owned by `core`. The module column is where the implementat
 | ConnectivityProbe | ConnectionMonitor | HttpsConnectivityProbe | google |
 | BibleSource | PassageLayout, SetupService | EsvClient | esv |
 | LibrarySyncPort | Startup, Configuration, ServiceBuilder, SetupService, ReloadAllHymns | LibrarySync | library |
-| HymnStorePort | none in core today; reserved so hymn saving can be faked in tests (the editors call HymnStore directly) | HymnStore | library |
+| HymnStorePort | ShareHymn (changed 2026-12-05, A-01) | HymnStore | library |
 | ReleaseCheckerPort | Startup | ReleaseChecker | library |
 | SlideWriterPort | MakeSlidesRun | SlideWriter | google |
 | TemplateCopyPort | MakeSlidesRun | SlideWriter (its copy step) | google |
@@ -958,13 +979,12 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | LayoutSettings | Configuration | layoutKey | verseGap, safetyMargin, emptyRoleText, sourceIndent | none |
 | FontMap | Configuration | templateFont | templateFont, measurementFont | none |
 | TemplateInfo | TemplateReader | presentationId | presentationId, slideTags, placeholders, fontsInUse, scheduleRoles | none |
-| Service | ServiceBuilder | serviceId | serviceDate, presetName, rows | none |
+| Service | ServiceBuilder | serviceId | serviceDate, rows (no presetName since 2026-12-04; table fixed 2026-12-05, A-10) | none |
 | SlideRow | ServiceBuilder | rowId | slideTypeTag, settings, summary, warning | SlideType (Configuration); Hymn (LibrarySync) |
 | LocalHymnEdit | ServiceBuilder | rowId | hymnId, editedBlocks, basedOnSha | Hymn (LibrarySync) |
 | SettingsFile | UserSettings | settingsFile | userName, theme, deleteLastWeeks, windowBounds, nameSuggestions | none |
 | SlidePlan | MakeSlidesRun | planId | rows, slides, templateId, templateTag, replacements, styledRanges, notes | SlideRow (ServiceBuilder) |
 | RunRecord | MakeSlidesRun | runId | rowResults, status, slidesId, slidesLink, summary | Service (ServiceBuilder) |
-| PendingTrash | MakeSlidesRun | slidesId | slidesId | none |
 
 ## External Dependencies
 
@@ -1005,6 +1025,7 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | EsvClient | Distinct external service with its own limits |
 | LibrarySync | Distinct concern: reading and caching; changes for different reasons than writing (ADR-003) |
 | HymnStore | Distinct concern: the first-save-wins rule for writes (ADR-003) |
+| ShareHymn | Distinct concern: which SHA a save is based on, and what happens to the local edit after it; in core so it counts toward the coverage floor (ADR-010) |
 | HymnMigrator | Distinct lifecycle: a one-time developer tool |
 | Configuration | Distinct data ownership: the developer-maintained configuration (ADR-004) |
 | TemplateReader | Distinct concern: reading the Google template (ADR-004) |

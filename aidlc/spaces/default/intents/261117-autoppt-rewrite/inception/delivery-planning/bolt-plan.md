@@ -2,21 +2,21 @@
 
 A **Bolt** is one build pass over a piece of the work, ending in something that runs and a clear check that it works. Here each Bolt builds exactly one **Unit of work** (a piece the developer builds, tests and merges as one piece). This plan says the order. The engine builds Units one at a time in the order of the edge block in `unit-of-work-dependency.md`, which lists them in the order below, and it does not read this file for grouping or order.
 
-Inputs: `components.md` (the 32 components, each owned by one Unit, so each Bolt builds whole components or the parts of a component that `unit-of-work.md` assigns to it), `unit-of-work.md`, `unit-of-work-dependency.md`, `unit-of-work-story-map.md`, `contract-summary.md`, `team-practices.md`, and `delivery-planning-questions.md` (Q1 to Q8). Every Bolt traces to a Unit, and every Unit to the stories in `unit-of-work-story-map.md`.
+Inputs: `components.md` (the 33 components since `ShareHymn` was added on 2026-12-05, each owned by one Unit, so each Bolt builds whole components or the parts of a component that `unit-of-work.md` assigns to it), `unit-of-work.md`, `unit-of-work-dependency.md`, `unit-of-work-story-map.md`, `contract-summary.md`, `team-practices.md`, and `delivery-planning-questions.md` (Q1 to Q8). Every Bolt traces to a Unit, and every Unit to the stories in `unit-of-work-story-map.md`.
 
 ## The order
 
 | Bolt | Unit | Size | Walking skeleton | Depends on (Units) |
 |---|---|---|---|---|
 | B1 | U2 `u2-first-slice` | XL | **Yes** | none |
-| B2 | U1 `u1-spikes` | S | no | none |
+| B2 | U1 `u1-spikes` | S | no | U2 (the ordering edge added at the start of Construction; fixed here 2026-12-05, A-10) |
 | B3 | U3 `u3-layout` | L | no | U1, U2 |
 | B4 | U6 `u6-template-check` | S | no | U2 |
 | B5 | U4 `u4-service-builder` | XL | no | U2, U3 |
 | B6 | U5 `u5-hymns-and-sharing` | L | no | U2, U4 |
 | B7 | U7 `u7-packaging` | M | no | U2 |
 
-The order follows the graph: every Bolt comes after the Bolts of the Units it depends on. U1 and U2 are both roots, so B2 before B3 is the only constraint on U1. There is no departure from topological order, so nothing needs a justification beyond the reasons in `risk-and-sequencing-rationale.md`.
+The order follows the graph: every Bolt comes after the Bolts of the Units it depends on. U2 is the only root: the ordering edge `u1-spikes` depends on `u2-first-slice` makes B2 follow B1, and B2 before B3 is the other constraint on U1 (changed 2026-12-05, A-10). There is no departure from topological order, so nothing needs a justification beyond the reasons in `risk-and-sequencing-rationale.md`.
 
 ## Before Construction: the spikes, run by hand
 
@@ -32,7 +32,7 @@ The spikes S1 to S3 run before any Bolt, outside the engine (Q2). The AI develop
 - **Also delivers:** the initial `AutoPPTData` configuration files, committed to the `AutoPPTData` repository: `config/app.yaml` (with the template v3 id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E`), `config/slide-types.yaml`, `config/presets/normal.yaml` (the one default slide list; no `holy-communion.yaml` since 2026-12-04), `config/layout.yaml` (the spike results fill its values), `config/fonts.yaml` and a developer note (`config/README.md`, because the repository's own `README.md` already exists).
 - **Definition of Done:**
   - The automatic check passes: formatting (Spotless), every test with network clients replaced by fakes, and the 80% line-coverage floor on `core`.
-  - Each port in contract C1 has an interface in `core` and an implementation in its module, and each failure kind and time limit in C2 and C1 is tested against a fake.
+  - Every port in contract C1 has an interface in `core`. The ports U2 uses have real implementations in their modules (`ConnectivityProbe`, `BibleSource`, `LibrarySyncPort` reading and full download, `GoogleAuthPort`, `TemplateCopyPort`, `SlideWriterPort`, `TemplateReaderPort`). The rest (`HymnStorePort` for U5, `ReleaseCheckerPort` for U7, `SlidesCleanerPort` for U4, and `LibrarySyncPort`'s reload and write-back steps) have hand-written fakes only. Each failure kind and time limit that U2's real implementations raise is tested against a fake. (Changed 2026-12-05, review A-05: no real U4, U5 or U7 implementation is required.)
   - The initial configuration files exist in `AutoPPTData` and the app reads them.
   - The developer runs the demo below for real and approves the skeleton.
 - **Confidence hypothesis:** the app can be started, set up and signed in, and it can write one passage into a real PPT through the real Google and ESV services. If this holds, every later Bolt builds on a base that connects.
@@ -84,18 +84,19 @@ The spikes S1 to S3 run before any Bolt, outside the engine (Q2). The AI develop
 - **Units:** U4.
 - **Walking skeleton:** no.
 - **What it proves out:** the service, its rows and editors, Settings, the error dialog, and the full Make slides run with progress and clean-up (`ServiceBuilder`, `ServiceStore`, `ErrorModel`, `SlidesCleaner`, the editors, and the completed `MakeSlidesRun`).
-- **Definition of Done:** the stop and finish rules, the retries, the template access check, last week's PPT and half-built PPT clean-up, and the leftover cleanup at the end of a finished run are tested against fakes. Every screen follows the keyboard, contrast and wording rules.
+- **Definition of Done:** the stop and finish rules, the retries and the 50-writes-a-minute pacing (A-08), the template access check, last week's PPT (newest by createdTime, A-10) and the clean-up of half-built and leftover copies through `leftoversInProgress` at the end of a finished run (A-09) are tested against fakes. The read-only hymn picker finds hymns by title, other title and first line. Every screen follows the keyboard, contrast and wording rules.
 - **Confidence hypothesis:** an operator can build a whole service and make the PPT, and a failed row or a lost connection never leaves them without last week's PPT or with a half-built one.
-- **Expected demo:** build a full Sunday service from the Normal order, make the PPT, see it open in the browser with every row done, and see last week's PPT moved to the Trash. Cut the connection mid-run and see the run stop with the rest Skipped.
+- **Expected demo:** build a full Sunday service from the default slide list, choosing each hymn row's hymn in the read-only picker from the test subset, make the PPT, see it open in the browser with every row done, and see last week's PPT moved to the Trash. Cut the connection mid-run and see the run stop with the rest Skipped.
 - **Real check:** the automatic check plus the developer's manual run.
-- **Stories:** the 34 stories that list U4 in the story map.
+- **Stories:** the 35 stories that list U4 in the story map (US7.1's picker part added 2026-12-05).
+- **Blocked by (the developer's tasks):** a test subset of about 5 hymns hand-picked from the archive of past services, committed to `AutoPPTData` before B5's demo, so hymn rows can be chosen before U5's migration exists (the developer's decision, 2026-12-05, review A-05).
 
 ### B6. U5 `u5-hymns-and-sharing`
 
 - **Units:** U5.
 - **Walking skeleton:** no.
-- **What it proves out:** the hymn editor and its confirmations, `HymnStore`, `ReloadAllHymns`, and `HymnMigrator`.
-- **Definition of Done:** first-save-wins is tested against a fake (a stale save is refused with the plain message), Reload all hymns changes nothing on a failed download, local hymn edits survive closing the app, and the migration tool (changed 2026-12-04) is tested on a small sample archive: only Regular PPTs read, newest PPT wins, hymns found by the "(n/N)" title across the mid-2024 order change, a wrong counter still gives one hymn, identical blocks stored once with the sung arrangement, the database used only for hymns in no PPT, and nothing written to the shared library.
+- **What it proves out:** the hymn editor (added to U4's read-only picker) and its confirmations, `ShareHymn`, `HymnStore`, `ReloadAllHymns`, and `HymnMigrator`.
+- **Definition of Done:** first-save-wins is tested against a fake (a stale save is refused with the plain message), including an edit made before a refresh that brought someone else's save (based on the row's `basedOnSha`, A-01), a refused save, then Check for updates, then Use my text on the newer version, then save succeeds, while a third person's save in between is still refused (changed 2026-12-05, verification P-1), a refused new hymn saved again after Check for updates gets a free id, a delete with no local edit sends the SHA the row showed (P-1b), two saves in a row from one row both succeed, an unknown front-matter field survives a save and the hymn is written as `schemaVersion: 1` (A-02, P-2), Reload all hymns changes nothing on a failed download, local hymn edits survive closing the app, and the migration tool (changed 2026-12-04) is tested on a small sample archive: only Regular PPTs read, newest PPT wins, hymns found by the "(n/N)" title across the mid-2024 order change, a wrong counter still gives one hymn, identical blocks stored once with the sung arrangement, the database used only for hymns in no PPT, and nothing written to the shared library.
 - **Confidence hypothesis:** several operators can share hymns safely, a bad edit or a failed reload loses nothing, and the migrated hymns match what was actually sung.
 - **Expected demo:** edit and save a hymn for everyone, see a stale save refused, reload all hymns, and run the migration on the real archive to produce the proposed hymn files and the review report in a local folder, which the developer reviews and commits to `AutoPPTData` by hand.
 - **Real check:** the automatic check plus the developer's manual run against the real `AutoPPTData` repository.

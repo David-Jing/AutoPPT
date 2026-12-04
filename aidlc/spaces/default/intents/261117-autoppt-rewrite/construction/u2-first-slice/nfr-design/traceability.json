@@ -39,6 +39,7 @@
   "NFR9.10",
   "NFR9.11",
   "NFR9.12",
+  "NFR9.12a",
   "NFR9.13",
   "NFR10.1",
   "NFR10.2",
@@ -241,6 +242,11 @@
   },
   {
    "id": "NFR9.12",
+   "status": "OK",
+   "target": "security-design.md S4"
+  },
+  {
+   "id": "NFR9.12a",
    "status": "OK",
    "target": "security-design.md S4"
   },

@@ -9,6 +9,7 @@ As an Operator, I want a start-up screen that shows the app name, the version an
 - AC1.1.1 Given the app has been set up, When I launch it, Then one status line at a time shows "Checking your internet connection…", then "Checking for updates…", then "Getting ready…", and the main window opens.
 - AC1.1.2 Given this is my first start, When I launch the app, Then only the first two status lines show, the shared library loads in the last wizard step, and the wizard opens.
 - AC1.1.3 Given the shared library cannot be refreshed but a cached copy exists, When the app starts, Then it uses the cached copy, shows "Couldn't check for hymn updates", and opens the main window.
+- AC1.1.6 Given many shared-library files changed since my last start (more than one refresh carries), When the app starts, Then it downloads the whole library with a progress bar under "Checking for updates…" instead of failing the refresh, and an interrupted download leaves the previous copy in use. (Added 2026-12-05, S-04.)
 - AC1.1.4 Given the library cannot be refreshed and no cached copy exists, When the app starts, Then the main window does not open and I see "Couldn't get the shared hymn library. Check your connection and choose Try again."
 - AC1.1.5 Given the saved keys are missing or were replaced, When I launch the app, Then the wizard runs again from step 1, only the connection and the app version are checked first, and "Getting ready…" is skipped.
 
@@ -37,7 +38,9 @@ As an Operator, I want to drop in the setup file I was given, so that the app ha
 As an Operator, I want to give my name and sign in with Google, so that slides are made in my own Drive and my hymn saves carry my name. Priority: Must Have. Requirements: FR2.6, FR2.7.
 - AC2.2.1 Given I am on step 2, When the name field is empty, Then Next is disabled, and when I type a name, Then Next is enabled.
 - AC2.2.2 Given I am on step 3, When I choose "Sign in with Google", Then my browser opens for sign-in and, after I sign in, the app shows I am signed in and enables Next.
-- AC2.2.3 Given the Google client was disabled or deleted, When I sign in, Then I see "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file."
+- AC2.2.3 Given Google's token endpoint rejects the client (`invalid_client`, `unauthorized_client` or `deleted_client`), When I sign in, Then I see "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (Changed 2026-12-05, S-01.)
+- AC2.2.4 Given the browser shows a Google error and never comes back to the app, When I choose Cancel while the app waits, Then the wait ends at once, I stay on step 3, and I see "If Google showed an error, ask the developer for a new setup file." (Added 2026-12-05, S-01.)
+- AC2.2.5 Given I untick Slides or Drive access on Google's consent screen, When sign-in returns, Then nothing is saved, I stay on step 3, and I see "Please allow all the requested access and sign in again." (Added 2026-12-05, S-02.)
 
 ### US2.3 Step through the wizard
 As an Operator, I want one step per screen with Back and Next, so that I am never faced with all the setup at once. Priority: Must Have. Requirements: FR2.2, FR2.8, FR2.9.
@@ -164,7 +167,10 @@ As an Operator, I want to find a hymn and change its lyrics for this service, so
 As an Operator, I want to share my hymn change with everyone, so that nobody retypes it. Priority: Must Have. Requirements: FR7.2, FR7.3, FR7.4.
 - AC7.2.1 Given I changed a hymn, When I choose "Save for everyone", Then a confirmation names the hymn and the effect, Cancel is the default button, Escape cancels, and Cancel changes nothing.
 - AC7.2.2 Given I confirm, When the hymn is saved, Then it is written to the shared library with a message such as "Update hymn: Love Incarnate (by Grace)".
-- AC7.2.3 Given someone else saved the hymn first, When I confirm, Then the save is refused with "Someone else saved this hymn first. Choose Check for updates, then make your change again." and my typed text stays in the row.
+- AC7.2.3 Given someone else saved the hymn first, When I confirm, Then the save is refused with "Someone else saved this hymn first. Choose Check for updates to see their version, then choose Use my text on the newer version, or Discard my changes." and my typed text stays in the row; after Check for updates it is shown next to the newer shared version with a "Use my text on the newer version" button, and when I choose it and save again (with the usual confirmation), my text replaces the newer version. (Changed 2026-12-05, P-1.)
+- AC7.2.4 Given I edited a hymn and then Check for updates brought a newer version someone else saved, When I choose "Save for everyone", Then the save is still refused as in AC7.2.3, because the save is based on the version I edited, not the one now in the cache. (Added 2026-12-05, A-01.)
+- AC7.2.5 Given my save succeeded, When I save the same hymn again from the same row, Then the second save also succeeds, because the row now builds on the version I saved. (Added 2026-12-05, A-01.)
+- AC7.2.6 Given a hymn file has a field this app version does not know, When I save it for everyone, Then that field is still in the shared file afterwards. (Added 2026-12-05, A-02.)
 
 ### US7.3 Discard my changes
 As an Operator, I want to undo my local hymn edits, so that I can start again from the shared version. Priority: Must Have. Requirements: FR7.5, FR7.2.
@@ -176,13 +182,13 @@ As an Operator, I want to add a hymn from pasted lyrics, so that new songs join 
 - AC7.4.1 Given I choose "New hymn…" and paste lyrics, When I confirm, Then the lyrics split into blocks on blank lines and `[Chorus]`-style headers.
 - AC7.4.2 Given the title "Love Incarnate", When the id is made, Then it is `love-incarnate`, and a second hymn with that title gets `love-incarnate-2`.
 - AC7.4.3 Given a title with no usable letters such as a Chinese title, When the id is made, Then it is "hymn-" plus a short random id, and a title that differs only by case still counts as a clash.
-- AC7.4.4 Given I made a new hymn whose id was just taken by someone else, When I choose "Save for everyone" and confirm, Then the save is refused with "Someone else saved this hymn first. Choose Check for updates, then make your change again." and my typed text stays in the row.
+- AC7.4.4 Given I made a new hymn whose id was just taken by someone else, When I choose "Save for everyone" and confirm, Then the save is refused with "Someone else added a hymn with this title first. Choose Check for updates, then Save for everyone again to add yours as a separate hymn." and my typed text stays in the row; after Check for updates, the next save adds it under a free id such as `love-incarnate-2`. (Changed 2026-12-05, P-1.)
 
 ### US7.5 Delete a hymn for everyone
 As an Operator, I want to remove a hymn nobody sings, so that the library stays tidy. Priority: Must Have. Requirements: FR7.7, FR7.2.
 - AC7.5.1 Given a hymn, When I choose "Delete for everyone", Then a confirmation asks "Delete 'Love Incarnate' for everyone?", Cancel is the default button, Escape cancels, and Cancel changes nothing.
 - AC7.5.2 Given I confirm, When nobody changed the hymn first, Then it is removed from the shared library, and users cannot undo it.
-- AC7.5.3 Given someone changed the hymn first, When I confirm, Then the delete is refused with the same "Check for updates" message, and a service row already using the hymn keeps its lyrics.
+- AC7.5.3 Given someone changed the hymn after the version my row showed when I confirmed, When I confirm, Then the delete is refused with "Someone else changed this hymn first. Choose Check for updates to see their version, then delete it again if you still want to.", and a service row already using the hymn keeps its lyrics. (Changed 2026-12-05, P-1b: the delete is based on the version the row showed when I confirmed.)
 
 ### US7.6 Keep the library fresh
 As an Operator, I want my hymn list to update, so that I see what others saved. Priority: Must Have. Requirements: FR7.8, FR7.9.
@@ -272,7 +278,7 @@ As an Operator, I want last week's PPT moved to the Trash only when the new one 
 ### US12.4 Clean up a stopped run
 As an Operator, I want a half-built PPT tidied away, so that I do not mistake it for a finished one. Priority: Must Have. Requirements: FR12.5.
 - AC12.4.1 Given a run stopped partway, When the app can reach Drive, Then it moves the half-built PPT to the Trash.
-- AC12.4.2 Given it cannot, When the run ends, Then it leaves the file, tells me it is incomplete and where it is, and moves it to the Trash on my next successful run.
+- AC12.4.2 Given it cannot, When the run ends, Then it leaves the file marked in progress, tells me it is incomplete and where it is, and my next successful run finds it in Drive and moves it to the Trash, even if the app's local files were lost in between. (Changed 2026-12-05, A-09.)
 - AC12.4.3 Given a half-built PPT is still in my Drive, When the next run finishes and last week's PPT is looked for, Then the half-built PPT is never taken to be last week's PPT, and only the most recent finished PPT made by the app can be moved to the Trash.
 
 ### US12.5 Template access
@@ -285,7 +291,8 @@ As the Developer, I want made PPTs to follow the intended layout and not the old
 
 ### US12.7 Handle Google limits
 As an Operator, I want the app to wait and retry when Google is busy, so that one busy moment does not ruin a run. Priority: Must Have. Requirements: FR12.8.
-- AC12.7.1 Given Google answers with a rate limit or server error, When a row is being made, Then the app retries up to 3 times with increasing waits and then marks the row Problem.
+- AC12.7.1 Given Google answers with a rate limit or server error, When a row is being made, Then the app retries up to 3 times with increasing waits and then marks the row Problem; a rate limit with no wait hint is retried over at least one minute.
+- AC12.7.3 Given I press Make slides again right after a run, When the rows are written, Then the app sends no more than 50 slide writes in any minute, so Google's 60-a-minute limit is not reached. (Added 2026-12-05, A-08.)
 - AC12.7.2 Given Google says my Drive is full, When I make slides, Then the run stops with "Your Google Drive is full".
 
 ## Group 13: Template and configuration (FR13)
@@ -304,7 +311,7 @@ As a Developer, I want the configuration to live in the shared library and be re
 ### US13.3 Check the template
 As a Developer, I want a "Check template" command, so that I find template mistakes before an operator does. Priority: Must Have. Requirements: FR13.4, FR13.5.
 - AC13.3.1 Given a template copy with a missing tag, a missing placeholder and an unknown font in a placeholder box, When I run the check, Then it reports all three.
-- AC13.3.2 Given the check passes on a copy, When I put the copy's id in the configuration, Then operators generate from it and not from a half-edited template.
+- AC13.3.2 Given the check passes on a copy that sits in the shared template folder, When I put the copy's id in the configuration, Then operators generate from it and not from a half-edited template, and an operator's run does not stop with the share-the-template message. (Changed 2026-12-05, A-06.)
 - AC13.3.3 Given a different font in a fixed static text box, When I run the check, Then it is not reported, because static text is never measured and only fonts in placeholder boxes are checked.
 
 ## Group 14: Settings (FR14)

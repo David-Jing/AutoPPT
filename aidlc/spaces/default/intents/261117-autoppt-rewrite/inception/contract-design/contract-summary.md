@@ -1,6 +1,6 @@
 # Contract Summary: AutoPPT Rewrite
 
-Inputs: `unit-of-work.md` and `unit-of-work-dependency.md` (7 Units, 8 edges), `components.md` (32 components, the Ports table, ADR-001), `requirements.md`, `high-level-design.md` sections 2.3, 8, 9, 10 and F2 to F4, and `contract-design-questions.md` (Q1 to Q8). Names say "slide(s)" and never "Ppt" or "Deck" in a component, type or tag name.
+Inputs: `unit-of-work.md` and `unit-of-work-dependency.md` (7 Units, 8 edges), `components.md` (33 components since `ShareHymn` was added on 2026-12-05, the Ports table, ADR-001), `requirements.md`, `high-level-design.md` sections 2.3, 8, 9, 10 and F2 to F4, and `contract-design-questions.md` (Q1 to Q8). Names say "slide(s)" and never "Ppt" or "Deck" in a component, type or tag name.
 
 This app is one desktop program. It opens no server and exposes no API to anyone outside it (NFR10). The contracts are of three kinds:
 
@@ -42,7 +42,8 @@ Every file the app reads carries a whole-number `schemaVersion` (Q4): the hymn f
 - **One too-new hymn** is skipped and reported, like a malformed one (FR7.10). **A too-new configuration file** (`app.yaml`, `slide-types.yaml`, a preset, `layout.yaml` or `fonts.yaml`) blocks that file: the app keeps the readable cached copy of it, or when none exists, blocks the configuration and says to update.
 - A too-new setup file is refused with an update message.
 - **A too-new `secrets.json` is never overwritten.** Loading it counts as nothing saved, and every `SecretStore` change (saving the keys, saving the refresh token, removing it) fails with `NeedsAppUpdate` and leaves the file byte for byte as it was (C8). Added 2026-12-04, review fix.
-- Unknown fields are ignored while the version is one the app knows.
+- Unknown fields are ignored for reading while the version is one the app knows. **A file the app rewrites keeps them:** the hymn file (Save for everyone), `secrets.json`, the settings file and the service file are read with their unknown keys kept and written back with those keys unchanged, so an older app never drops a field a newer one added. (Changed 2026-12-05, review A-02.)
+- **Which version a write uses (one rule; changed 2026-12-05, verification P-2).** A shared file (a hymn file, or a configuration file in the shared library) is written, new or rewritten, with the lowest `schemaVersion` that can hold its content, so every older app that can read the content still can; in v1 every hymn is written as 1. A local file (`secrets.json`, the settings file, the service file) may be written with the app's own version, since one app owns it; its unknown keys are still kept.
 
 ## C1. Ports owned by `core` (U2)
 
@@ -75,19 +76,31 @@ public interface BibleSource {
  *  Used by Startup, Configuration, ServiceBuilder, SetupService and ReloadAllHymns.
  *  It never writes to the shared library. */
 public interface LibrarySyncPort {
-  /** Lists the library, downloads only files whose SHA changed, and updates the cache.
+  /** Lists the library and compares each file's SHA with the per-file SHA index in the cache
+   *  marker. Changed files are downloaded one by one into library/.staging/, and only when every
+   *  changed file has arrived is the new set swapped in together with its new marker, so a
+   *  timeout or failure keeps the old set and the old marker. During the swap the old marker is
+   *  renamed to complete.json.swapping, so a crash mid-swap leaves no complete marker and the
+   *  next start runs the full download (changed 2026-12-05, verification N-4). Files already staged with the
+   *  listed SHA are kept for the next refresh, so repeated refreshes catch up. When more files
+   *  changed than the 5 s budget carries (more than 20), it downloads nothing and returns
+   *  fullDownloadNeeded = true; the caller then runs firstDownload with progress (60 s).
    *  Time limit 5 s (FR1.4). Every file it can read is kept in the cache even when other files
    *  are too new or malformed; those are listed in the result. It throws NeedsAppUpdate only
-   *  when a too-new app.yaml or slide-types.yaml leaves no readable cached copy of that file. */
+   *  when a too-new app.yaml or slide-types.yaml leaves no readable cached copy of that file.
+   *  (Changed 2026-12-05, review S-04.) */
   RefreshResult refresh() throws PortFailure;
-  /** First full download (wizard step 4). Reports progress 0..1. Time limit 60 s (the NFR3 target
-   *  stays 30 s). Uses the saved keys. */
+  /** Full download (wizard step 4, start-up S1d, and a refresh with too many changes). One
+   *  archive request (the repository tarball for the listed commit SHA, capped at 50 MB, its
+   *  top-level folder stripped), unpacked into library/.staging/, then swapped in with the
+   *  marker (changed 2026-12-05, verification P-5, N-2, N-3). Reports progress 0..1. Time limit 60 s (the NFR3 target stays 30 s). Uses
+   *  the saved keys. (Changed 2026-12-05, review S-05 and A-07.) */
   void firstDownload(ProgressListener listener) throws PortFailure;
   /** Checks a CANDIDATE library token and repository with one inexpensive request,
    *  before anything is saved (FR2.4, FR2.9). KeyRejected if refused. Time limit 10 s. */
   void checkToken(String candidateLibraryToken, String candidateLibraryRepository) throws PortFailure;
   /** Reload step 1: downloads every hymn into a temporary copy and never touches the cache.
-   *  Time limit 60 s. A malformed or too-new hymn is skipped and listed in the copy; it does not
+   *  The same one archive request as firstDownload (changed 2026-12-05). Time limit 60 s. A malformed or too-new hymn is skipped and listed in the copy; it does not
    *  fail the reload. A failed transfer of any other hymn fails the call and keeps nothing. */
   TemporaryLibrary downloadAllToTemporary(ProgressListener listener) throws PortFailure;
   /** Reload step 2: replaces the cache with the temporary copy in one step. Local only, no network, no time limit. */
@@ -103,16 +116,21 @@ public interface LibrarySyncPort {
 }
 
 /** Implemented in library (HymnStore). U2 owns the signature, U5 builds the implementation.
- *  Time limit for each call 30 s. After a success, the implementation calls
- *  LibrarySyncPort.recordWritten or recordDeleted (R-11). */
+ *  Called by the core use case ShareHymn (U5), never directly by the editor (changed
+ *  2026-12-05, review A-01). Time limit for each call 30 s. After a success, the implementation
+ *  calls LibrarySyncPort.recordWritten or recordDeleted (R-11). */
 public interface HymnStorePort {
-  /** Writes an edited hymn using the last-known SHA. First save wins.
+  /** Writes an edited hymn. lastKnownSha is the SHA the local edit was based on
+   *  (LocalHymnEdit.basedOnSha), never the cache's current SHA, so an edit made against an older
+   *  version is refused even after a refresh brought the newer one. First save wins.
    *  Conflict if someone changed the hymn first. The message names the hymn and the typed
    *  user name (FR7.3). Returns the new SHA. */
   String save(Hymn edited, String lastKnownSha, String userName) throws PortFailure;
   /** Adds a new hymn with no SHA. Conflict if the id already exists. Returns the new SHA. */
   String create(Hymn added, String userName) throws PortFailure;
-  /** Deletes a hymn using the last-known SHA. Conflict if someone changed it first. */
+  /** Deletes a hymn. lastKnownSha is chosen by ShareHymn: the local edit's basedOnSha when the
+   *  row has an edit, otherwise the SHA of the shared version the row showed when the user
+   *  confirmed (changed 2026-12-05, verification P-1b). Conflict if someone changed it first. */
   void delete(String hymnId, String lastKnownSha, String userName) throws PortFailure;
 }
 
@@ -127,18 +145,25 @@ public interface ReleaseCheckerPort {
 /** Implemented in google (GoogleAuth). Used by the wizard and by the other google implementations. */
 public interface GoogleAuthPort {
   /** Opens the system browser and waits for the loopback redirect. Time limit 5 minutes, because
-   *  it waits on the user. Returns CANCELLED when the user closes or refuses the consent screen,
-   *  and also when the 5 minutes pass (the caller shows no error and stays on the sign-in step).
-   *  Saves the refresh token through SecretStore when it returns SIGNED_IN.
-   *  KeyRejected when the Google client is disabled or deleted (FR2.7). */
+   *  it waits on the user. Returns CANCELLED when the user refuses the consent screen
+   *  (access_denied), when cancelSignIn() is called, and when the 5 minutes pass (the caller
+   *  stays on the sign-in step). After the code exchange it checks the granted scopes: when
+   *  presentations or drive is missing it saves nothing and returns MISSING_ACCESS.
+   *  Saves the refresh token through SecretStore only when it returns SIGNED_IN.
+   *  KeyRejected when the token endpoint answers invalid_client, unauthorized_client or
+   *  deleted_client (FR2.7). (Changed 2026-12-05, reviews S-01 and S-02.) */
   SignInResult signIn() throws PortFailure;
-  /** An access token that is valid now. SignInExpired when the refresh token no longer works.
-   *  Time limit 30 s. */
+  /** Ends a waiting signIn() as CANCELLED and stops the loopback server. Local only; does
+   *  nothing when no sign-in is waiting. (Added 2026-12-05, review S-01.) */
+  void cancelSignIn();
+  /** An access token that is valid now. SignInExpired when the refresh token no longer works
+   *  (invalid_grant). KeyRejected when the token endpoint answers invalid_client,
+   *  unauthorized_client or deleted_client. Time limit 30 s. */
   AccessToken accessToken() throws PortFailure;
   /** Removes the refresh token through SecretStore (FR14.2). Local only. */
   void signOut();
 }
-public enum SignInResult { SIGNED_IN, CANCELLED }
+public enum SignInResult { SIGNED_IN, CANCELLED, MISSING_ACCESS }   // MISSING_ACCESS added 2026-12-05 (S-02)
 
 /** Implemented in google (SlideWriter). Used by MakeSlidesRun. */
 public interface TemplateCopyPort {
@@ -148,18 +173,29 @@ public interface TemplateCopyPort {
    *  Time limit 30 s. NEVER RETRIED: a TimedOut (or any other failure) stops the run, because a lost
    *  reply could leave a second copy behind (R-13). */
   SlidesFile copyTemplate(String templateId) throws PortFailure;
+  /** Clears the speaker notes of every slide in the copy in one batchUpdate, right after
+   *  copyTemplate and before the first writeRow, so every duplicate starts with empty notes and
+   *  no tag reaches Presenter View. Idempotent, so it is retried like writeRow. A failure stops
+   *  the run with the copy left in progress. Time limit 30 s. (Added 2026-12-05, reviews S-10
+   *  and A-03.) */
+  void clearNotes(SlidesFile copy) throws PortFailure;
 }
 public interface SlideWriterPort {
   /** Writes ALL slides of one row in ONE atomic batchUpdate: all of them or none.
    *  A failed call leaves nothing of the row in the copy, so a row that fails is simply left out.
-   *  A retry is safe: the new slides get object ids derived from the row id and the slide's
-   *  position, so a retry after a reply was lost finds those ids already present and returns
-   *  them without writing again. Returns the object ids of the slides it wrote, in order.
-   *  Time limit 30 s. */
+   *  Every element of each new slide (the slide, each of its page elements, and the children
+   *  of groups; group children added 2026-12-05, verification of S-10) gets an object id
+   *  derived from the source element id, the row id and the slide's position, so later requests
+   *  in the same batch can name the new shapes; replaceAllText is scoped to the row's new slides
+   *  with pageObjectIds (C11). A retry is safe: a retry after a reply was lost finds those ids
+   *  already present (or gets a 400 saying an id is not unique) and returns them without writing
+   *  again. Returns the object ids of the slides it wrote, in order. Time limit 30 s.
+   *  (Changed 2026-12-05, reviews S-10 and A-03.) */
   List<SlideRef> writeRow(SlidesFile target, PlannedRow row) throws PortFailure;
-  /** Final step. Puts the written slides in list order (updateSlidesPosition) and deletes
-   *  every original template slide. orderedSlides is the concatenation of every successful
-   *  writeRow result in row order. Time limit 30 s. */
+  /** Final step. Puts the written slides in list order with one updateSlidesPosition request per
+   *  slide (insertionIndex i, in row order) and deletes every original template slide.
+   *  orderedSlides is the concatenation of every successful writeRow result in row order.
+   *  Time limit 30 s. */
   void finish(SlidesFile target, List<SlideRef> orderedSlides) throws PortFailure;
   /** Marks the copy FINISHED (app property autoppt = slides), only after a run whose every row
    *  was attempted. A STOPPED run is never marked, so it is never taken for last week's file.
@@ -172,11 +208,14 @@ public interface SlideWriterPort {
 /** Implemented in google (SlidesCleaner). Used by MakeSlidesRun. Time limit for each call 30 s. */
 public interface SlidesCleanerPort {
   /** The user's most recent earlier file that is marked FINISHED (autoppt = slides), owned by
-   *  the user, and not justMade. A file marked in-progress is never returned (R-05).
+   *  the user, and not justMade, newest by createdTime (orderBy=createdTime desc), so a PPT
+   *  someone opened and edited later is not taken for last week's (changed 2026-12-05, A-10).
+   *  A file marked in-progress is never returned (R-05).
    *  Empty when none. Never returns a file shared by someone else. */
   Optional<SlidesFile> mostRecentEarlier(SlidesFile justMade) throws PortFailure;
-  /** Moves one file to the Drive Trash, by id, so a half-built file that was remembered locally
-   *  can be trashed. NotFound means it is already gone and counts as success. */
+  /** Moves one file to the Drive Trash, by id: last week's file, or a leftover that
+   *  leftoversInProgress returned. NotFound means it is already gone and counts as success.
+   *  No file id is remembered locally (changed 2026-12-05, A-09). */
   void moveToTrash(String fileId) throws PortFailure;
   /** The user's own files marked IN PROGRESS (autoppt = in-progress), other than justMade.
    *  These are leftovers: a half-built copy of a stopped run, or an orphan copy from any cause
@@ -210,12 +249,12 @@ Time limits, whole call (a limit is "none" only where the call is local or user 
 | `HymnStorePort.save`, `create`, `delete` | 30 s | working value |
 | `ReleaseCheckerPort.newerThan` | 5 s | FR16.3 |
 | `GoogleAuthPort.signIn` | 5 minutes | waits on the browser; ends as `CANCELLED` |
-| `GoogleAuthPort.accessToken` and every Google call (`copyTemplate`, `writeRow`, `finish`, `markFinished`, `mostRecentEarlier`, `moveToTrash`, `checkAccess`, `read`) | 30 s each | working value |
-| `GoogleAuthPort.signOut`, `SlideWriterPort.link` | local | no network |
+| `GoogleAuthPort.accessToken` and every Google call (`copyTemplate`, `clearNotes`, `writeRow`, `finish`, `markFinished`, `mostRecentEarlier`, `moveToTrash`, `leftoversInProgress`, `checkAccess`, `read`) | 30 s each | working value. For a retried call (`writeRow`, `clearNotes`) the limit covers one attempt; retry and pacing waits are outside it (C2; changed 2026-12-05, P-4) |
+| `GoogleAuthPort.signOut`, `GoogleAuthPort.cancelSignIn`, `SlideWriterPort.link` | local | no network |
 
 Notes on the ports:
 
-- `GoogleAuthPort` is used by the other `google` implementations and by the wizard's sign-in step. `HymnStorePort` is called by the hymn editor in `app`. Neither has a user inside `core` today, which `components.md` already recorded; this stage gives each its methods.
+- `HymnStorePort` is called by the core use case `ShareHymn` (U5), which owns the save and conflict rules (A-01). `GoogleAuthPort` is used by the other `google` implementations and by the wizard's sign-in and sign-in-again view models, which are tested without Swing or Google against `FakeGoogleAuth`. That test seam is why it stays a port; no other port is added for a caller outside `core` (review A-09, 2026-12-05).
 - A port never returns a Google, ESV or shared-library type. Every type it returns is defined in `core` (Domain Design ADR-001).
 - **Setup checks use candidate values** (R-01). The wizard (FR2.4) and Replace setup file (FR2.9) pass the key, token and repository from the new file into `checkKey` and `checkToken`, so nothing is saved and the old keys stay in use until both checks pass. `SetupService` then saves through `SecretStore`.
 - **A row write is atomic and idempotent** (R-02). `MakeSlidesRun` keeps each `writeRow` result and passes them in row order to `finish`, so the order of slides never depends on hidden state in `SlideWriter`.
@@ -255,7 +294,10 @@ Rules for the kinds (Q5, Q6):
 - `Conflict` covers a GitHub 409. A 422 is `Conflict` only when the body says the file already exists or the SHA was not supplied. Any other 422 is `Unexpected`.
 - `DriveFull` is Google Drive storage only. A local disk-full is handled inside `ServiceStore` and never crosses a port.
 - A timeout is `TimedOut`. `ConnectionLost` stops a Make slides run, and is used only when the probe failed or the error is a real network failure.
-- **Retry:** `RateLimited`, `ServerBusy` and `TimedOut` on `writeRow` retry up to 3 times with increasing waits (FR12.8). `copyTemplate` is never retried (R-13): any failure of the copy stops the run. Other Google calls are not retried either, and their failures are handled as the table says. When a `RateLimited` wait hint is longer than 60 s, the retries stop and the call counts as failed. A retry is safe only because `writeRow` is atomic and idempotent (C1).
+- **Retry:** `RateLimited`, `ServerBusy` and `TimedOut` on `writeRow` and `clearNotes` retry up to 3 times with increasing waits (FR12.8). `copyTemplate` is never retried (R-13): any failure of the copy stops the run. Other Google calls are not retried either, and their failures are handled as the table says. A `RateLimited` with a wait hint waits the hint; when the hint is longer than 60 s, the retries stop and the call counts as failed. A `RateLimited` with no hint waits 10 s, 20 s and 40 s, so the waits together cover Slides' 60-second quota window; `ServerBusy` and `TimedOut` wait 1 s, 2 s and 4 s. A retry is safe only because `writeRow` is atomic and idempotent (C1). (Changed 2026-12-05, review A-08.)
+- **Pacing:** the app sends at most 50 Slides write requests (`batchUpdate` calls) in any rolling 60 seconds, below Slides' 60 writes per minute per user, so a re-run soon after a run does not hit the quota. A call that would pass the limit waits for the window. (Added 2026-12-05, review A-08.)
+- **Time limits and waits (changed 2026-12-05, verification P-4):** the 30 s limit of a Google call covers one attempt only. Retry waits (`RetryPolicy`, in `MakeSlidesRun`) and pacing waits (`WritePacer`) happen between attempts, outside the limit, and each new attempt gets a fresh 30 s.
+- **Insufficient scope:** a Google 403 whose reason is insufficient scope (`ACCESS_TOKEN_SCOPE_INSUFFICIENT` or `insufficientPermissions`) is `SignInExpired`, never `AccessDenied`, so the user is asked to sign in again and allow all access instead of being told to ask the developer to share the template. (Added 2026-12-05, review S-02.) The reason is matched exactly: Drive's `insufficientFilePermissions` is a file-access error and stays `AccessDenied`. The granted `scope` of a token reply is split on spaces and compared as list members against the full scope URLs, never as substrings (changed 2026-12-05, verification of S-02).
 
 How each caller treats a kind. Only the combinations that can reach a user or change a run are listed; any other kind from a call is `Unexpected` to the caller and shows the error dialog.
 
@@ -268,10 +310,13 @@ How each caller treats a kind. Only the combinations that can reach a user or ch
 | `LibrarySyncPort.refresh` | `NeedsAppUpdate` | Keep the cached copy, tell the user to update (the contract of `refresh` in C1) |
 | `LibrarySyncPort.firstDownload`, `checkToken`; `BibleSource.checkKey`; `GoogleAuthPort.signIn` (in the wizard or Replace setup file) | `ConnectionLost`, `TimedOut` | Show the connection cover and stay on the same step with what was typed (FR1.6). For `signIn`, `TimedOut` is not raised: after 5 minutes it returns `CANCELLED` |
 | `LibrarySyncPort.checkToken`, `BibleSource.checkKey` | `KeyRejected` | Name the part that failed in plain words and keep Next off; the old keys stay in use (FR2.4, FR2.9) |
-| `GoogleAuthPort.signIn` | `CANCELLED` (a result) | Stay on the sign-in step with no error |
+| `GoogleAuthPort.signIn` | `CANCELLED` (a result) | Stay on the sign-in step. When the browser was opened, show one line: "If Google showed an error, ask the developer for a new setup file." (changed 2026-12-05, S-01) |
+| `GoogleAuthPort.signIn` | `MISSING_ACCESS` (a result) | Nothing is saved; stay on the sign-in step with "Please allow all the requested access and sign in again." (added 2026-12-05, S-02) |
 | `GoogleAuthPort.signIn` | `KeyRejected` | "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (FR2.7) |
 | `LibrarySyncPort.downloadAllToTemporary`, `swapIn` | any | Nothing changes; "Couldn't reload the hymns. Nothing was changed." (FR14.5) |
-| `HymnStorePort.save`, `create`, `delete` | `Conflict` | "Someone else saved this hymn first…" and the typed text stays in the row (FR7.4) |
+| `HymnStorePort.save` | `Conflict` | "Someone else saved this hymn first. Choose Check for updates to see their version, then choose Use my text on the newer version, or Discard my changes." The typed text stays in the row; after Check for updates, `ShareHymn.useMyTextOnNewer` can move the edit's base to the newer SHA (FR7.4; changed 2026-12-05, verification P-1) |
+| `HymnStorePort.create` | `Conflict` | "Someone else added a hymn with this title first. Choose Check for updates, then Save for everyone again to add yours as a separate hymn." The next save makes the id again (FR7.4, FR7.6; changed 2026-12-05, P-1) |
+| `HymnStorePort.delete` | `Conflict` | "Someone else changed this hymn first. Choose Check for updates to see their version, then delete it again if you still want to." (FR7.7; changed 2026-12-05, P-1b) |
 | `HymnStorePort.*` | `KeyRejected` | Refuse the save or delete with "Ask the developer for a new setup file." (FR15.5); the typed text stays |
 | `HymnStorePort.*` | `ConnectionLost`, `TimedOut` | The action ends as Problem with "The internet connection was lost" or a timeout message (FR1.6) |
 | `HymnStorePort.*` | `ServerBusy`, `RateLimited`, `Malformed`, `Unexpected` | The action ends as Problem with a plain reason; the typed text stays; no retry |
@@ -280,11 +325,13 @@ How each caller treats a kind. Only the combinations that can reach a user or ch
 | `SlideWriterPort.finish`, `markFinished` | any failure | The run STOPS (FR12.3); the rows not yet done show Skipped |
 | `SlideWriterPort.writeRow` | `RateLimited`, `ServerBusy`, `TimedOut` | Retry up to 3 times, then that row is Problem and its slides are left out (FR12.8) |
 | `SlideWriterPort.writeRow` | `Unexpected`, `Malformed` | That row is Problem; the run goes on |
-| `SlidesCleanerPort.*` | any | A Trash failure (last week's file, a half-built file or a leftover) is reported in the summary and never changes the outcome of a FINISHED run; a half-built file that cannot be trashed is remembered locally and trashed on the next successful run (FR12.4, FR12.5) |
-| End of every FINISHED run (after `markFinished`) | (a step, not a failure) | `MakeSlidesRun` calls `leftoversInProgress(justMade)` and moves each file it returns, and each remembered half-built file id, to the Trash with `moveToTrash`, so an orphan copy from any cause is cleaned up (R-13). A failure of this step is a notice in the summary and changes nothing else. |
+| `TemplateCopyPort.clearNotes` | `RateLimited`, `ServerBusy`, `TimedOut` | Retried like `writeRow`; after the retries, or on any other failure, the run STOPS with the copy left in progress and reported as incomplete (added 2026-12-05) |
+| `SlidesCleanerPort.*` | any | A Trash failure (last week's file or a leftover) is reported in the summary and never changes the outcome of a FINISHED run. A half-built copy is left marked in progress and is found again by `leftoversInProgress` at the end of the next FINISHED run; no file id is remembered locally (FR12.4, FR12.5; changed 2026-12-05, review A-09) |
+| End of every FINISHED run (after `markFinished`) | (a step, not a failure) | `MakeSlidesRun` calls `leftoversInProgress(justMade)` and moves each file it returns to the Trash with `moveToTrash`, so a half-built copy or an orphan copy from any cause is cleaned up (R-13). A failure of this step is a notice in the summary and changes nothing else. |
 | any Make slides call | `ConnectionLost` | Stop the run; the rows not yet done show Skipped (FR1.6, FR12.3) |
 | any Make slides call | `SignInExpired` | Stop the run and ask the user to sign in again (FR15.5) |
 | any Make slides call | `DriveFull` | Stop the run with "Your Google Drive is full" (FR12.8) |
+| any Make slides Google call (including the access-token refresh) | `KeyRejected` (the Google client was rejected, for example deleted) | Stop the run; the rows not yet done show Skipped, and the run shows "Ask the developer for a new setup file." (FR15.5; added 2026-12-05, verification of S-01). An ESV `KeyRejected` stays a row Problem (below) |
 | `BibleSource.passage` | `NotFound` | The row shows "We couldn't find '…'" and is left out (FR5.10) |
 | `BibleSource.passage` | `KeyRejected` | That row is Problem with "Ask the developer for a new setup file." (FR15.5); the run goes on |
 | `BibleSource.passage` | `TooLarge`, `RateLimited` | The row shows a plain reason and the run continues (FR5.11) |
@@ -341,9 +388,9 @@ These types are defined in `core` and cross the ports (ADR-001). The owning comp
 
 | Type | Owner component | Fields |
 |---|---|---|
-| `Hymn` | `LibrarySync` | `hymnId`, `title`, `language`, `aliases`, `arrangement`, `blocks`, `updated`, `updatedBy`, `sha` |
+| `Hymn` | `LibrarySync` | `hymnId`, `title`, `language`, `aliases`, `arrangement`, `blocks`, `updated`, `updatedBy`, `sha`, `extraFrontMatter` (every front-matter key this app does not know, kept as read and written back unchanged; added 2026-12-05, review A-02) |
 | `LibraryFile` | `LibrarySync` | `path`, `sha`, `schemaVersion`, `content` (the file's UTF-8 text, so `Configuration` can read the YAML) |
-| `RefreshResult` | `LibrarySync` | `changedPaths`, `skipped` (a list of `SkippedFile`), `tooNew` (paths of files too new for this app) |
+| `RefreshResult` | `LibrarySync` | `changedPaths`, `skipped` (a list of `SkippedFile`), `tooNew` (paths of files too new for this app), `fullDownloadNeeded` (true when more files changed than one refresh carries, so the caller runs `firstDownload` with progress; added 2026-12-05, review S-04) |
 | `SkippedFile` | `LibrarySync` | `path`, `reason` (`Malformed` or `NeedsAppUpdate`) |
 | `TemporaryLibrary` | `LibrarySync` | An opaque handle to a downloaded copy: `hymnCount`, `skipped`; it discards itself when closed without `swapIn` |
 | `ProgressListener` | `core` | `progress(double fraction)`, a fraction from 0 to 1, called from the downloading thread |
@@ -385,6 +432,8 @@ rules:
   - A file whose schemaVersion is higher than the app knows is skipped and reported, and a cached copy is kept.
   - The id is derived from the title; a number is added when the id exists (love-incarnate-2); clashes are checked case-insensitively (FR7.6).
   - The save message reads "Update hymn: <title> (by <name>)" (FR7.3).
+  - Front-matter keys this app does not know are kept as read and written back unchanged on Save for everyone, so an older app never drops a field a newer app added. A save, new or rewrite, writes the lowest schemaVersion that can hold the content: 1 for every v1 hymn, and higher only when the hymn holds a field an older app would get wrong (FR7.9; added 2026-12-05, review A-02; changed 2026-12-05, verification P-2: one rule with the Versioning policy).
+  - A save sends the SHA the local edit was based on (LocalHymnEdit.basedOnSha), never the cache's current SHA (HymnStorePort, ShareHymn; FR7.4; added 2026-12-05, review A-01). basedOnSha moves forward only when the user chooses Use my text on the newer version after seeing that version (ShareHymn.useMyTextOnNewer; changed 2026-12-05, verification P-1). A delete with no local edit sends the SHA of the version the row showed when the user confirmed (P-1b).
   - Files proposed by the one-time migration (HymnMigrator, U5) use this same format. Each distinct block is stored once and the sung order is the arrangement; lyrics keep repeat marks such as "(x2)" as written. The title never carries a slide counter "(n/N)"; the counter is added when slides are made (FR6.4) (FR8.4; added 2026-12-04).
 ```
 
@@ -451,7 +500,9 @@ secrets-file:                   # secrets.json in the OS app-data folder; only S
   libraryRepository: string
   googleRefreshToken: string    # added by GoogleAuth through SecretStore
 rules:
-  - SecretStore is the only writer: write a temporary file, then rename. macOS file mode 0600; Windows access list limited to the current user.
+  - SecretStore is the only writer: write a temporary file, then rename. macOS file mode 0600. Windows: the only access entry is the current user's, inherited from the owner-only app-data folder (changed 2026-12-05, review S-08).
+  - A rewrite keeps every key it does not know, unchanged (versioning policy; added 2026-12-05, review A-02). As a local file it is written with the app's own schemaVersion; a file newer than the app is never rewritten (changed 2026-12-05, verification P-2).
+  - secrets.json is loaded right after the single-copy lock and the temporary-file clean-up, before any call that uses a key, and every value is registered with the Redactor as it is loaded (functional-spec W1; changed 2026-12-05, review S-07).
   - A setup file with a higher schemaVersion is refused with an update message (NeedsAppUpdate).
   - A secrets.json with a higher schemaVersion is never overwritten. SecretStore.load() returns empty for it, and every SecretStore mutation (saveKeys, saveRefreshToken, removeRefreshToken) throws PortFailure NeedsAppUpdate without changing the file. The three mutations declare PortFailure as well as IOException; a missing or unreadable (not too-new) file may be replaced. Added 2026-12-04, review fix.
   - Every secret value is given to the Redactor before it is used. No secret reaches the log or the support details.
@@ -477,6 +528,9 @@ settings-file:                  # owner: U2 holds the name, U4 adds the rest (Us
   nameSuggestions: [string]
 rules:
   - A file with a higher schemaVersion than the app knows is not overwritten; the app tells the user to update.
+  - A rewrite keeps every key it does not know, unchanged (versioning policy; added 2026-12-05, review A-02). As a local file it is written with the app's own schemaVersion (changed 2026-12-05, verification P-2).
+  - A hymn row's local edit carries basedOnSha, the SHA of the shared version it was edited from; Save for everyone sends it (C6, FR7.4; added 2026-12-05, review A-01).
+  - The service file does not remember half-built copies: a half-built copy is found again in Drive by leftoversInProgress (changed 2026-12-05, review A-09).
   - A local disk-full is handled inside ServiceStore and never crosses a port.
 ```
 
@@ -500,7 +554,8 @@ Rules for the template contract:
 - **Placeholders:** each tagged slide has the placeholders its layout kind needs. There is no `{Reference}` placeholder (FR13.2).
 - **Schedule roles are read from the template's schedule table** and are not a closed list (FR10.1). Today's names (the left-column text of slide 17) are only the current example. A new role in the template becomes a new field in the Schedule editor with no code change. Each role is read with its label and its placeholder key (`ScheduleRole`, C5).
 - **Measurement fonts:** every font used in a placeholder box needs a measurement font in `fonts.yaml`, and a font without one is an error. Fonts in fixed static text are never measured and are not checked (FR13.4; NFR15).
-- **Notes:** the app clears speaker notes on every generated slide, so tags never reach Presenter View, and writes back only the Chinese Monthly Scripture reminder (FR12.2).
+- **Notes:** the app clears the speaker notes of every slide in the copy once, right after the copy (`TemplateCopyPort.clearNotes`), so every duplicate starts with empty notes and tags never reach Presenter View. The tags were already read from the template. The Chinese Monthly Scripture reminder (U3/U4) is written in a later call after reading that slide's `speakerNotesObjectId` (FR12.2; changed 2026-12-05, reviews S-10 and A-03).
+- **Sharing of template versions:** every template version lives in one Drive folder shared as Viewer with every operator, and each version keeps "Viewers and commenters can see the option to download, print, and copy" on (`copyRequiresWriterPermission=false`). A Drive copy does not carry the original's sharing, only what it inherits from its folder, so a template edited on a copy outside that folder would stop every operator's run (FR13.5; added 2026-12-05, review A-06).
 - **Marker on made slides:** the copy carries a Drive app property with key `autoppt`. At copy time its value is `in-progress`, and only after a run whose every row was attempted does the app set the value to `slides` (the app marker). A stopped run's copy stays `in-progress`, so it is never taken for last week's file (R-05, FR12.5). The design document names the value `deck`; this contract uses `slides` to follow the wording rule. See Assumptions.
 
 ## C11. Third-party calls the app depends on (U2 pins the tables; each Unit that implements a port keeps its table true)
@@ -520,8 +575,9 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 
 | Call | We send | We read | Error mapping | Caller's action |
 |---|---|---|---|---|
-| Sign in | Opens the system browser; a loopback redirect on `127.0.0.1`; scopes `presentations` and `drive` | An authorization code, then an access token and a refresh token | `invalid_client` or a disabled or deleted client is `KeyRejected`. A user who closes or refuses the consent screen (`access_denied`), or 5 minutes without an answer, is the result `CANCELLED`. | `KeyRejected`: "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (FR2.7). `CANCELLED`: stay on the sign-in step, no error. |
-| Refresh the access token | The refresh token | A new access token | `invalid_grant` (revoked, expired or signed out) is `SignInExpired`. A network failure is `ConnectionLost`. | A run stops and asks the user to sign in again (FR15.5). |
+| Sign in | Opens the system browser; a loopback redirect on `127.0.0.1`; scopes `presentations` and `drive` | An authorization code, then from the token endpoint an access token, a refresh token and the granted `scope` | A deleted, disabled or invalid client, or a redirect mismatch, is shown by Google as an error page in the browser and never reaches the loopback (RFC 6749 §4.1.2.1), so the wait ends by the user's **Cancel**, by `access_denied`, or after 5 minutes, all as the result `CANCELLED`. At the token endpoint (the code exchange), `invalid_client`, `unauthorized_client` and `deleted_client` are `KeyRejected`. When the granted `scope` lacks `presentations` or `drive`, nothing is saved and the result is `MISSING_ACCESS`. | `KeyRejected`: "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (FR2.7). `CANCELLED`: stay on the sign-in step; after an opened browser, one line "If Google showed an error, ask the developer for a new setup file." `MISSING_ACCESS`: "Please allow all the requested access and sign in again." (Changed 2026-12-05, reviews S-01 and S-02.) |
+| Refresh the access token | The refresh token | A new access token | `invalid_grant` (revoked, expired or signed out) is `SignInExpired`. `invalid_client`, `unauthorized_client` and `deleted_client` are `KeyRejected`. A network failure is `ConnectionLost`. | `SignInExpired`: a run stops and asks the user to sign in again (FR15.5). `KeyRejected`: "Ask the developer for a new setup file." (changed 2026-12-05, S-01) |
+| Any Drive or Slides call | | | A 403 whose reason is insufficient scope (`ACCESS_TOKEN_SCOPE_INSUFFICIENT`, `insufficientPermissions`) is `SignInExpired`, checked before the `AccessDenied` mapping below (added 2026-12-05, S-02) | Sign in again and allow all access |
 
 ### Google Drive (`google`; source: Drive API documentation)
 
@@ -529,26 +585,28 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 |---|---|---|---|---|
 | Copy the template | `files.copy` of the template id, setting the app property `autoppt` to `in-progress` on the copy | The new file id and link | 403 or 404 on the template is `AccessDenied` or `NotFound`. 403 with reason `storageQuotaExceeded` is `DriveFull`. 403 with reason `rateLimitExceeded` or `userRateLimitExceeded`, and 429, are `RateLimited`. 5xx is `ServerBusy`. 401 is `SignInExpired`. | A failed copy STOPS the run (FR12.3). `AccessDenied` or `NotFound` gives the share-the-template message (FR12.6). `DriveFull` stops with no retry. The copy is never retried, so a rate limit, a 5xx or a timeout also stops the run (R-13). |
 | Mark finished | `files.update` setting the app property `autoppt` to `slides` | Confirmation | As above | Failure stops the run's finish and is reported; the copy stays `in-progress` and is not taken for last week's file |
-| Find last week's | `files.list` for files owned by the user with the app property `autoppt` equal to `slides`, newest first, excluding the one just made | File ids and names | As above | A failure never changes the outcome of a finished run; the summary says last week's slides were not moved |
+| Find last week's | `files.list` for files owned by the user with the app property `autoppt` equal to `slides`, `orderBy=createdTime desc` (changed 2026-12-05, A-10: `modifiedTime` would pick a PPT someone edited later), excluding the one just made | File ids and names | As above | A failure never changes the outcome of a finished run; the summary says last week's slides were not moved |
 | Find leftovers | `files.list` for files owned by the user with the app property `autoppt` equal to `in-progress`, excluding the one just made | File ids and names | As above | Each file is moved to the Trash by id at the end of a FINISHED run. A failure is a notice and changes nothing else (R-13). |
-| Move to Trash | `files.update` setting `trashed` on one file id | Confirmation | As above. 404 means already gone and counts as success. | A failure never changes the outcome of a finished run. A half-built file that cannot be trashed is left, reported, and remembered locally for the next successful run (FR12.5). |
+| Move to Trash | `files.update` setting `trashed` on one file id | Confirmation | As above. 404 means already gone and counts as success. | A failure never changes the outcome of a finished run. A leftover that cannot be trashed stays marked in progress and is found again by "Find leftovers" at the end of the next FINISHED run; no id is remembered locally (FR12.5; changed 2026-12-05, A-09). |
 
 ### Google Slides (`google`; source: Slides API documentation)
 
 | Call | We send | We read | Error mapping | Caller's action |
 |---|---|---|---|---|
 | Read the template | `presentations.get` | Slides, speaker notes, placeholders and fonts in placeholder boxes | 403 or 404 is `AccessDenied` or `NotFound`. | Template message (FR12.6) |
-| Write one row | One `batchUpdate` for the whole row (`duplicateObject` with object ids derived from the row id and position, `replaceAllText`, text style and paragraph style requests). A batchUpdate is applied entirely or not at all. | The reply for each request | A Slides quota 429 is `RateLimited`. 5xx is `ServerBusy`. 401 is `SignInExpired`. | Retry up to 3 times with increasing waits. A retry first reads the copy: slides already present under the derived ids mean the first attempt was applied, and no second write is made. After 3 failures that row is Problem (FR12.8). |
-| Finish | One `batchUpdate` with `updateSlidesPosition` for each written slide in row order, then `deleteObject` for each original template slide | Confirmation | As above | A failure stops the run (FR12.3) |
+| Clear the notes | Right after the copy: one `batchUpdate` with `deleteText` (type `ALL`) on the notes body shape (`speakerNotesObjectId`) of every slide in the copy that has notes text | The reply | As for "Write one row" | Retried like a row write; a failure stops the run with the copy left in progress (added 2026-12-05, S-10, A-03) |
+| Write one row | One `batchUpdate` for the whole row: `duplicateObject` of the tagged slide with `objectIds` mapping the slide **and every page element on it, including the children of groups** (changed 2026-12-05, verification of S-10) to ids derived from the source element id, the row id and the slide index (5 to 50 characters, pattern `[a-zA-Z0-9_][a-zA-Z0-9_-:]*`; a longer source id is shortened by a stable hash); then `replaceAllText` for each placeholder with `pageObjectIds` set to the row's new slides only, so the template slide keeps its placeholders; then text style and paragraph style requests naming the derived shape ids. A batchUpdate is applied entirely or not at all. | The reply for each request | A Slides quota 429 is `RateLimited`. 5xx is `ServerBusy`. 401 is `SignInExpired`. On a **retry**, a 400 saying an object id is not unique means the earlier attempt was applied: the writer re-reads the copy and returns the refs. Any other 400 is `Unexpected`. | The app paces writes to at most 50 per rolling minute (C2). Retry up to 3 times (C2 waits). A retry first reads the copy: slides already present under the derived ids mean the first attempt was applied, and no second write is made. After 3 failures that row is Problem (FR12.8). Spike S2 proves one full row batch (duplicate with mapped child ids, scoped replace, text and paragraph styles) against the real template. (Changed 2026-12-05, S-10, A-03.) |
+| Finish | One `batchUpdate`: one `updateSlidesPosition` request per written slide, in row order, each moving one slide to `insertionIndex` i (a request with several slides must list them in their current order, so one slide per request); then `deleteObject` for each original template slide | Confirmation | As above | A failure stops the run (FR12.3) (changed 2026-12-05, A-03) |
 
 ### Shared library file service (`library`; source: the file service's contents documentation)
 
 | Call | We send | We read | Error mapping | Caller's action |
 |---|---|---|---|---|
-| List the library | The tree listing of the repository | Each file's path and SHA | 404 on the private repository listing is `KeyRejected`. 401 is `KeyRejected`. 403 with rate-limit headers, and 429, are `RateLimited`. 403 saying the token cannot access the resource is `KeyRejected`. 5xx is `ServerBusy`. | Refresh keeps the cache on failure (FR1.4) |
-| Read a file | The file's blob by SHA, only for files whose SHA changed | The file content | 404 for one hymn while the listing works is `NotFound`. Others as above. | A hymn that is `NotFound` or `Malformed` is skipped and reported |
+| List the library | The branch's latest commit (`GET /repos/{owner}/{repo}/commits/{branch}`), then the tree listing `GET /repos/{owner}/{repo}/git/trees/{commit.tree.sha}?recursive=1`, so the listing and a later full download come from one snapshot (changed 2026-12-05, verification P-5/N-2) | The commit SHA, and each file's path and SHA, compared with the per-file SHA index in the cache marker | 404 on the private repository listing is `KeyRejected`. 401 is `KeyRejected`. 403 with rate-limit headers, and 429, are `RateLimited`; the wait hint comes from `x-ratelimit-reset`, and `x-ratelimit-remaining` is logged. 403 saying the token cannot access the resource is `KeyRejected`. 5xx is `ServerBusy`. | Refresh keeps the cache on failure (FR1.4) |
+| Read a file (refresh only) | The file's blob by SHA, only for files whose SHA changed, at most 20 per refresh, into `library/.staging/` | The file content | 404 for one hymn while the listing works is `NotFound`. Others as above. | A hymn that is `NotFound` or `Malformed` is skipped and reported. More than 20 changed files: no blob is read and the caller runs the full download (changed 2026-12-05, S-04) |
+| Full download (first download, S1d, Reload all hymns, and a refresh with too many changes) | `GET /repos/{owner}/{repo}/tarball/{commit sha}` with the token, where the commit SHA is the one just read for the listing (GitHub documents `ref` as a commit, branch or tag; changed 2026-12-05, verification P-5/N-2: not the tree SHA). The 302 reply is followed **by hand, without the `Authorization` header**, to its `codeload.github.com` link, which is temporary (5 minutes for a private repository). | The repository archive, read up to its own **50 MB** cap (the archive holds the whole repository; other replies keep 10 MB; changed 2026-12-05, N-3) and unpacked into `library/.staging/` (or the reload's temporary copy). The archive's single top-level folder (`<owner>-<repo>-<sha>/`) is stripped first; then entries outside `hymns/` and `config/`, links, and paths with `..` are ignored. An archive with more than one top-level folder is `Malformed` (changed 2026-12-05, P-5) | As for "List the library". A redirect to any host other than `codeload.github.com` is `Unexpected` and is not followed. | One request replaces about 500, so NFR3.2's 30 s is reachable and the token's 5,000 requests an hour are not used up by setups. (Added 2026-12-05, S-05, A-07.) |
 | Write or add a hymn | A contents write with the last-known SHA (none for a new hymn) and a message naming the hymn and the user | The new SHA | 409 is `Conflict`. 422 is `Conflict` only when the body says the file already exists or the SHA was not supplied; any other 422 is `Unexpected`. 401 and a 403 saying the token cannot access the resource are `KeyRejected`. 403 with rate-limit headers, and 429, are `RateLimited`. 5xx is `ServerBusy`. | `Conflict`: "Someone else saved this hymn first…" (FR7.4). `KeyRejected`: "Ask the developer for a new setup file." The new SHA is recorded in the cache (C1, R-11). |
-| Delete a hymn | A contents delete with the last-known SHA | Confirmation | 409 is `Conflict`. 404 is `NotFound` (already gone). Others as above. | Same message as a stale save (FR7.7) |
+| Delete a hymn | A contents delete with the SHA `ShareHymn` chose: the edit's `basedOnSha`, or the version the row showed when the user confirmed (changed 2026-12-05, P-1b) | Confirmation | 409 is `Conflict`. 404 is `NotFound` (already gone). Others as above. | Its own refusal message (C2; FR7.7) |
 | Key check (a candidate token and repository) | One inexpensive listing request with the candidate values | Any 200 | 401, 404 on the listing, and 403 saying the token cannot access the resource are `KeyRejected` | Names the failing part in the wizard (FR2.4) |
 
 ### Update check and connectivity (`library`, `google`)
@@ -581,7 +639,10 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 - [assumption] `SlidePlan` here is a record with `planId`, `templateId` and a list of nested `PlannedRow` and `PlannedSlide`, and `PlannedSlide` carries `backgroundIndex`. `components.md` lists the `SlidePlan` entity with identifier `planId` and a flat list of attributes (`rows`, `slides`, `templateId`, `templateTag`, `replacements`, `styledRanges`, `notes`). The nesting is the same data, and `planId` is kept. Functional Design updates the entity listing to match.
 - [assumption] `TooLarge` is a new failure kind added at this review (14 kinds in all), so the FR5.11 plain reason for a request over 500 verses has a kind. It goes beyond the list in your Q5 answer.
 - [assumption] `refresh()` keeps every readable file it downloaded, even when other files are too new or malformed. It throws `NeedsAppUpdate` only when a too-new `app.yaml` or `slide-types.yaml` leaves no readable cached copy of that file.
-- Open: the exact request bodies for the Slides `batchUpdate` depend on spike S2 (the hanging indent and superscript method) and S1 (line spacing and padding). They are set when U1 records its results, and the contract for `SlideWriterPort` is unchanged.
+- Open: the exact request bodies for the Slides `batchUpdate` depend on spike S2 (the hanging indent and superscript method) and S1 (line spacing and padding). They are set when U1 records its results, and the contract for `SlideWriterPort` is unchanged. Spike S2 must also prove one full row batch: a `duplicateObject` whose `objectIds` names every child element, `replaceAllText` scoped by `pageObjectIds`, and text and paragraph styles on the derived shape ids (added 2026-12-05, S-10, A-03).
+- [decided] The shared-library token (Contents read/write on `AutoPPTData`) can also force-push or delete branches, and branch protection needs GitHub Pro on a private repository. **Accepted risk** (the developer's decision, 2026-12-05, review A-04): the users are trusted; there is no backup mirror and no GitHub Pro; the developer backs `AutoPPTData` up locally now and then. Git history is therefore not a guaranteed undo.
+- [decided] `HymnMigrator` stays in U5. U4 gets a read-only hymn picker (choose a hymn, its lyrics shown; no editing or saving) and a test subset of about 5 hymns hand-picked from the archive, committed to `AutoPPTData` before B5, so the U4 demo can run (the developer's decision, 2026-12-05, review A-05).
+- [decided] The duplicate half-built tracking (a locally remembered file id, `PendingTrash`) is dropped: `leftoversInProgress` finds every half-built copy in Drive, also when the local file is lost. No port is added for a caller outside `core`; `HymnStorePort` now has `ShareHymn` as its core caller and `GoogleAuthPort` stays for the view-model test seam (2026-12-05, review A-09).
 - Open: which Unit owns the failure code strings in the error dialog (`PortFailure.code`). `ErrorModel` (U4) uses them. U2 defines the field only.
 
 | Contract | Question | Blocks |

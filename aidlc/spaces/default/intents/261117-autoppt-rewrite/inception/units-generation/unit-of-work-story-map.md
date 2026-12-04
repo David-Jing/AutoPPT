@@ -29,7 +29,7 @@ One row for each user story. A Unit is named on a row only when it implements pa
 | US6.1 | U3 | u3-layout |
 | US6.2 | U3 | u3-layout |
 | US6.3 | U3 | u3-layout |
-| US7.1 | U5 | u5-hymns-and-sharing |
+| US7.1 | U4; U5 | u4-service-builder; u5-hymns-and-sharing |
 | US7.2 | U5 | u5-hymns-and-sharing |
 | US7.3 | U5 | u5-hymns-and-sharing |
 | US7.4 | U5 | u5-hymns-and-sharing |
@@ -81,6 +81,7 @@ One row for each user story. A Unit is named on a row only when it implements pa
 - US1.1: U2 builds the start-up screen and runs the "Checking for updates…" line against a fake `ReleaseCheckerPort`. U7 adds the real update check (`ReleaseChecker`).
 - US3.1: U4 builds the main window and the service. U3 owns the date rule (`ServiceDates`) that gives the default service date.
 - US2.3: U2 builds the wizard steps and the progress bar. U4 adds Replace setup file in Settings (AC2.3.3).
+- US7.1: U4 builds the read-only hymn picker (search by title, other title or first line, and the lyrics shown, AC7.1.1). U5 adds the "Only on this computer" edit (AC7.1.2). AC7.1.3 (skipping a malformed file) is U2's reader. (Added 2026-12-05, review A-05.)
 - US3.5: U2 holds the single-copy lock. U4 holds the one-run-at-a-time rule.
 - US4.2, US9.3, US9.4, US10.1 and US11.1: U3 does the layout, and U4 does the editor.
 - US5.1, US5.5 and US5.7: U3 does the layout and U4 does the editor. U2 reports the missing-passage error (US5.5).
