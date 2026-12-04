@@ -16,8 +16,8 @@ Inputs: `requirements.md`, `team-practices.md`, and `user-stories-questions.md` 
 
 ## Developer
 
-- **Role:** the sole decision-maker for scope and priority. Maintains the template, slide types, presets, measurement fonts and setup files, and fixes reported errors (requirements.md FR13; design document section 4).
-- **Goals:** keep the app correct without code changes when the template changes, migrate the 116 legacy hymns once, run the spikes first, and publish each release safely (FR8, FR13, FR17, NFR17).
+- **Role:** the sole decision-maker for scope and priority. Maintains the template, slide types, the default slide list, measurement fonts and setup files, and fixes reported errors (requirements.md FR13; design document section 4).
+- **Goals:** keep the app correct without code changes when the template changes, migrate the hymns once from the archive of past services (reviewing the result before it is shared), run the spikes first, and publish each release safely (FR8, FR13, FR17, NFR17).
 - **Pain points:** a template that drifts from the app, text measurement that does not match what Slides renders, and a release that reaches operators before it is checked.
 - **Context:** Google Slides, the `AutoPPTData` repository, GitHub Actions, and this repository. Comfortable with the whole stack (feasibility-questions.md Q3).
 

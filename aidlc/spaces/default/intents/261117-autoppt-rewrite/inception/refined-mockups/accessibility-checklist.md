@@ -40,7 +40,7 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | Wizard step 2 (M1b) | Name field, Back, Next | Name field | Next, once on (Escape does nothing) | Not applicable |
 | Wizard step 3 (M1c) | Sign in with Google, Back, Next | Sign in with Google | Sign in with Google; Next once sign-in succeeds (Escape does nothing) | Not applicable |
 | Wizard step 4 (M1d) | Back, Finish | Finish, once on | Finish, once on (Escape does nothing) | The main window |
-| Main window (M2) | Top bar (date, order, New service, Make slides), slide list, Add, Remove, Move up, Move down, settings panel, bottom bar | The slide list | Make slides | A dialog returns focus to the control that opened it |
+| Main window (M2) | Top bar (date, New service, Make slides; no order control since 2026-12-04), slide list, Add, Remove, Move up, Move down, settings panel, bottom bar | The slide list | Make slides | A dialog returns focus to the control that opened it |
 | Editors (M3) | Fields in reading order, then the buttons of the panel | The first field of the panel | None, except in the New hymn dialog (Add hymn) | The `?` pop-up and New hymn dialog return focus to their opener |
 | Progress dialog (M4) | Open in browser, Copy link, Close | None during a run; Close once the run ends | Close (once on) | The Make slides button |
 | Error dialog (M5) | Copy details for support, Open log folder, OK | OK | OK | The control that was in use |

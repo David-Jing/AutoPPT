@@ -20,7 +20,7 @@ Inputs: `components.md` and `decisions.md` (Domain Design), `requirements.md`, `
 
 Runs the three experiments and records pass or fail and the values they set. No app code.
 
-- **Depends on:** none.
+- **Depends on:** u2-first-slice (an ordering edge only, so that the engine builds the runnable slice first; U1 needs no code from U2).
 - **Responsibilities:**
   - Run S1 (text measurement against what Slides renders), S2 (the hanging indent with a superscript number and the source-line alignment) and S3 (Google sign-in as an unverified app).
   - Record a pass or fail for each, and the values they set: the safety margin, the inner padding, the indent method, and whether the fallback sign-in is used (FR17.1; US17.1).
@@ -41,7 +41,7 @@ The running app end to end: build and checks, start-up, wizard, sign-in, templat
   - The wizard: setup file, name and Google sign-in (FR2), with `SecretStore`, `Redactor` and `GoogleAuth`; the name is kept in `UserSettings`.
   - A read-only shared library and configuration: download, cache, refresh and schema checks (`LibrarySync`, `Configuration`).
   - The template reader and the ESV client, and a thin Make slides run that writes one Bible passage row into a real PPT (`MakeSlidesRun`, `SlideWriter`, thin `PassageLayout` and `Paginator`) (FR17.2).
-  - **The initial `AutoPPTData` configuration files**, committed to the `AutoPPTData` repository (added at Delivery Planning Q6, by the developer): `config/app.yaml` (with the template v3 id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E`), `config/slide-types.yaml`, `config/presets/normal.yaml`, `config/presets/holy-communion.yaml`, `config/layout.yaml` (the spike results fill its values), `config/fonts.yaml` and `README.md`. They follow contract C7 (`contract-summary.md`). This is a deliverable of U2, not a component.
+  - **The initial `AutoPPTData` configuration files**, committed to the `AutoPPTData` repository (added at Delivery Planning Q6, by the developer): `config/app.yaml` (with the template v3 id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E`), `config/slide-types.yaml`, `config/presets/normal.yaml` (the one default slide list), `config/layout.yaml` (the spike results fill its values), `config/fonts.yaml` and a developer note. They follow contract C7 (`contract-summary.md`). U2 does not write `config/presets/holy-communion.yaml`: the Holy Communion preset was dropped on 2026-12-04, and its slides stay as the static `holy-communion` slide type. This is a deliverable of U2, not a component.
 - **Boundaries:** Everything needed to start the app, sign in and make one passage slide, and the initial `AutoPPTData` configuration files. Does not make hymn, text or service-builder screens, and does not edit hymns. U2 writes to a second repository (`AutoPPTData`), which must join the work before U2's Code Generation (`aidlc engine intent add-repo`).
 - **Deployment model:** embedded in the one app image for each platform.
 - **Complexity:** XL.
@@ -67,7 +67,7 @@ The service, its rows and editors for passage and text slide types, Settings, th
 
 - **Depends on:** u2-first-slice, u3-layout.
 - **Responsibilities:**
-  - The service: order presets, rows, reorder, autosave and the row warnings (`ServiceBuilder`, `ServiceStore`).
+  - The service: a new service and New service start from the one default slide list (no order or preset choice, and no preset in the service file; changed 2026-12-04), rows, reorder, autosave and the row warnings (`ServiceBuilder`, `ServiceStore`).
   - The main window, the progress dialog, the error dialog and Settings (name, theme, clean-up, replace setup file, sign out, version), added to `ScreenViews`.
   - The editors for passage, text blocks, quote, schedule, header and title-only slide types (`SlideEditors`).
   - The full Make slides run: stop and finish rules, retries, the template access check, last week's PPT and half-built PPT clean-up (`MakeSlidesRun`, `SlidesCleaner`).
@@ -86,8 +86,8 @@ The hymn editor, saving, adding and deleting hymns, Reload all hymns, and the on
   - The hymn editor and its confirmations: save, discard, delete and New hymn, with the first-save-wins rule (`HymnStore`).
   - Reload all hymns: the download and swap steps added to `LibrarySync`, the all-or-nothing rule in `ReloadAllHymns`, and its Settings button and confirmations.
   - The local hymn edits, the clearing rule in `ServiceBuilder`, and the newer-version badge.
-  - The one-time migration of the 116 legacy hymns (`HymnMigrator`).
-- **Boundaries:** Owns hymn writing and Reload all hymns. Reading the library stays in U2.
+  - The one-time hymn migration (`HymnMigrator`, a developer tool run on the developer's Mac; changed 2026-12-04): it reads only the `*-Regular.pptx` files of the archive of past services (`/Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service`, one folder per Sunday since 2020), finds hymns by a title ending in "(n/N)" rather than by slide position, groups consecutive slides with the same title, stores identical blocks once with the sung order as the arrangement, keeps lyrics as written, lets the newest PPT win, and falls back to the legacy `HymnDatabase.db` only for hymns in no Regular PPT. It writes the proposed `hymns/*.md` files and a review report to a local folder and never writes to the shared library; the developer commits the reviewed files (FR8.1 to FR8.6).
+- **Boundaries:** Owns hymn writing and Reload all hymns. Reading the library stays in U2. The migration tool does not use `HymnStore` and never writes to the shared library.
 - **Deployment model:** embedded in the one app image for each platform.
 - **Complexity:** L.
 - **Implementation notes and constraints:** `LibrarySync` is owned by U2. This Unit only adds the two Reload steps behind the existing library port.

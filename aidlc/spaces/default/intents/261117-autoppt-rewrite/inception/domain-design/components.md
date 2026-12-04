@@ -247,8 +247,6 @@ components:
         interaction: "Reads the library token"
         style: sync
     dependents:
-      - component: HymnMigrator
-        interaction: "Adds the converted hymns"
       - component: SlideEditors
         interaction: "Save, add and delete hymns"
     external_dependencies:
@@ -257,19 +255,25 @@ components:
         purpose: "Hymn files"
     entities: []
   - name: HymnMigrator
-    summary: "One-time developer tool that converts the legacy hymn database."
-    behaviour: "Converts the 116 hymns of the legacy HymnDatabase.db to one file each (id, title, language, aliases, optional arrangement, update fields, blocks) (FR8.1). A hymn that cannot be converted is listed and does not stop the others (FR8.2)."
+    summary: "One-time developer tool that proposes the first shared hymns from the archive of past services, for the developer to review."
+    behaviour: "Run on the developer's Mac. Reads only the *-Regular.pptx file in each Sunday folder of the archive /Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service (FR8.1). Finds hymn slides by a title ending in (n/N), not by slide position, and groups consecutive slides with the same title, ignoring the counter, into one hymn (FR8.3). Splits blocks on empty paragraphs, stores identical blocks once and records the sung order as the arrangement, keeping lyrics as written (FR8.4). The newest PPT containing a hymn wins; the legacy HymnDatabase.db is used only for hymns in no Regular PPT (FR8.1, FR8.5). Writes the proposed hymns/*.md files and a review report (every hymn with its source date or the database, merged title variants, possible duplicates, blocks that differ between occurrences, unreadable slides) to a local folder, and never writes to the shared library; the developer commits the reviewed files by hand (FR8.6). An unreadable PPT or slide is listed and does not stop the others (FR8.2). (Changed 2026-12-04.)"
     responsibilities:
-      - "Legacy hymn conversion"
-    depends_on:
-      - component: HymnStore
-        interaction: "Adds the converted hymns"
-        style: sync
+      - "Reading the archive of past Regular PPTs"
+      - "Grouping hymn slides into hymns and blocks, newest PPT wins"
+      - "Legacy database fallback"
+      - "Proposed hymn files and the review report in a local folder"
+    depends_on: []
     dependents: []
     external_dependencies:
+      - name: "Archive of past services (OneDrive FCNABC/Sunday Service, Regular PPTs)"
+        kind: other
+        purpose: "Primary source of hymn lyrics, newest PPT wins; must be downloaded to the Mac first"
       - name: "Legacy HymnDatabase.db"
         kind: database
-        purpose: "Source of the 116 hymns"
+        purpose: "Fallback for the hymns that never appear in a Regular PPT (116 hymns in all)"
+      - name: "Local review folder"
+        kind: other
+        purpose: "Proposed hymns/*.md files and the review report; the shared library is never written"
     entities: []
   - name: Configuration
     summary: "Holds the slide types, presets, layout values and font map."
@@ -285,7 +289,7 @@ components:
       - component: TemplateChecker
         interaction: "Reads the slide types and fonts"
       - component: ServiceBuilder
-        interaction: "Gets slide types and presets"
+        interaction: "Gets slide types and the default slide list"
       - component: Paginator
         interaction: "Reads layout values and the font map"
       - component: PassageLayout
@@ -303,6 +307,7 @@ components:
       - name: Preset
         identifier: presetName
         attributes: [presetName, defaultRows]
+        notes: "Only one preset exists, normal (presets/normal.yaml), and it is the default slide list for every new service; there is no preset choice in the app. The presets folder stays so a Chinese template can have its own list later (FR3.3; changed 2026-12-04)."
         references:
           - entity: SlideType
             owned_by: Configuration
@@ -369,15 +374,15 @@ components:
         interaction: "Formats the date"
     entities: []
   - name: ServiceBuilder
-    summary: "Owns the service being built: its date, order and rows."
-    behaviour: "Choosing an order fills the list with the preset's default rows; New service starts again from the preset with empty settings and clears local hymn edits (FR3.3, FR7.8). Rows can be added (any type, repeatable), removed and reordered (FR3.4, FR3.5). Each row has a short summary and a warning reason when it cannot be made (FR3.6). Local hymn edits are kept in the row and shown as 'Only on this computer', and a newer shared version adds a badge without losing the edit (FR7.1, FR7.8). Discard my changes drops the local edit only (FR7.5). When ReloadAllHymns tells it a reload fully succeeded, it clears every local hymn edit, including copies kept in rows, in one step. Without that signal it clears nothing (FR14.5). A deleted hymn's lyrics stay in the row that used it (FR7.7). Empty states are reported (FR3.8)."
+    summary: "Owns the service being built: its date and rows."
+    behaviour: "A new service fills the list with the default slide list (the one preset, presets/normal.yaml); there is no order choice. New service starts again from the default list with empty settings and clears local hymn edits (FR3.3, FR7.8). The Holy Communion slides are not in the default list and are added like any other slide type (FR3.5). Rows can be added (any type, repeatable), removed and reordered (FR3.4, FR3.5). Each row has a short summary and a warning reason when it cannot be made (FR3.6). Local hymn edits are kept in the row and shown as 'Only on this computer', and a newer shared version adds a badge without losing the edit (FR7.1, FR7.8). Discard my changes drops the local edit only (FR7.5). When ReloadAllHymns tells it a reload fully succeeded, it clears every local hymn edit, including copies kept in rows, in one step. Without that signal it clears nothing (FR14.5). A deleted hymn's lyrics stay in the row that used it (FR7.7). Empty states are reported (FR3.8)."
     responsibilities:
       - "Service, rows and row settings"
       - "Local hymn edits and the newer-version badge"
       - "Row warnings"
     depends_on:
       - component: Configuration
-        interaction: "Gets slide types and presets"
+        interaction: "Gets slide types and the default slide list"
         style: sync
       - component: LibrarySync
         interaction: "Points hymn rows at shared hymns (through the LibrarySyncPort port)"
@@ -400,7 +405,7 @@ components:
     entities:
       - name: Service
         identifier: serviceId
-        attributes: [serviceDate, presetName, rows]
+        attributes: [serviceDate, rows]   # no presetName since 2026-12-04: the service file stores no preset
       - name: SlideRow
         identifier: rowId
         attributes: [slideTypeTag, settings, summary, warning]
@@ -512,7 +517,7 @@ components:
     entities: []
   - name: HymnLayout
     summary: "Lays out hymn slides."
-    behaviour: "Blocks share a slide with a gap; a block that does not fit moves on; a taller block is split evenly (FR6.1). Lines split at punctuation between 40% and 80% of their length, otherwise at the space nearest the middle (FR6.2). Repeats collapse to (x2) and adjacent short blocks merge (FR6.3). Titles read TITLE (n/N) (FR6.4). One background per hymn chosen at random, with no repeat within a service until the pool is used (FR6.5). Uses the arrangement when present (FR6.6). No CCLI or credits (FR6.7)."
+    behaviour: "Blocks share a slide with a gap; a block that does not fit moves on; a taller block is split evenly (FR6.1). Lines split at punctuation between 40% and 80% of their length, otherwise at the space nearest the middle (FR6.2). Repeats collapse to (x2) and adjacent short blocks merge (FR6.3). Titles read TITLE (n/N) on every slide of a hymn of two or more slides; a one-slide hymn shows the title only, with no counter (FR6.4, H5). One background per hymn chosen at random, with no repeat within a service until the pool is used (FR6.5). Uses the arrangement when present (FR6.6). No CCLI or credits (FR6.7)."
     responsibilities:
       - "Hymn slide layout"
       - "Background choice"
@@ -827,12 +832,11 @@ graph TD
   LibrarySync -->|"Reads the library token"| SecretStore
   HymnStore -->|"Reads the cached SHA and updates the cache after a write"| LibrarySync
   HymnStore -->|"Reads the library token"| SecretStore
-  HymnMigrator -->|"Adds the converted hymns"| HymnStore
   Configuration -->|"Reads the configuration files from the cache (through the LibrarySyncPort port)"| LibrarySync
   TemplateReader -->|"Gets authorised access"| GoogleAuth
   TemplateChecker -->|"Reads the slide types and fonts"| Configuration
   TemplateChecker -->|"Reads the template to compare (through the TemplateReaderPort port)"| TemplateReader
-  ServiceBuilder -->|"Gets slide types and presets"| Configuration
+  ServiceBuilder -->|"Gets slide types and the default slide list"| Configuration
   ServiceBuilder -->|"Points hymn rows at shared hymns (through the LibrarySyncPort port)"| LibrarySync
   ServiceBuilder -->|"Gets the default service date"| ServiceDates
   ServiceBuilder -->|"Autosaves the service"| ServiceStore
@@ -897,8 +901,8 @@ graph TD
 | GoogleAuth | google | Signs the user in with Google and supplies authorised access. | SecretStore | TemplateReader, SlideWriter, SlidesCleaner, ScreenViews | none |
 | EsvClient | esv | Fetches Bible passages from the ESV service. | SecretStore | SetupService, PassageLayout | Passage |
 | LibrarySync | library | Reads the shared hymn library into a local cache and keeps it fresh. | SecretStore | Startup, HymnStore, Configuration, ServiceBuilder, SetupService, ScreenViews, SlideEditors, ReloadAllHymns | Hymn, LibraryFile |
-| HymnStore | library | Saves, adds and deletes hymns in the shared library with the first-save-wins rule. | LibrarySync, SecretStore | HymnMigrator, SlideEditors | none |
-| HymnMigrator | library | One-time developer tool that converts the legacy hymn database. | HymnStore | none | none |
+| HymnStore | library | Saves, adds and deletes hymns in the shared library with the first-save-wins rule. | LibrarySync, SecretStore | SlideEditors | none |
+| HymnMigrator | library | One-time developer tool that proposes the first shared hymns from the archive of past Regular PPTs (legacy database as fallback) into a local folder with a review report; it never writes to the shared library. | none | none | none |
 | Configuration | core | Holds the slide types, presets, layout values and font map. | LibrarySync | TemplateChecker, ServiceBuilder, Paginator, PassageLayout, HymnLayout, MakeSlidesRun, SlideEditors | SlideType, Preset, LayoutSettings, FontMap |
 | TemplateReader | google | Reads the Google Slides template: tags, placeholders, fonts and roles. | GoogleAuth | TemplateChecker, HymnLayout, SimpleSlideLayout, MakeSlidesRun, SlideEditors | TemplateInfo |
 | TemplateChecker | core | Developer-only check that the template matches the configuration. | Configuration, TemplateReader | none | none |

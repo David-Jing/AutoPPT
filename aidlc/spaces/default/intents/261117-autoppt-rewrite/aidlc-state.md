@@ -46,6 +46,22 @@
 
 - **Construction Verification Command**: ./gradlew build
 
+- **Unit Ownership**: solo
+
+- **Skeleton Stance**: on
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -106,7 +122,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-11-20T05:06:04Z
+- **Last Updated**: 2026-12-04T04:52:18Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning

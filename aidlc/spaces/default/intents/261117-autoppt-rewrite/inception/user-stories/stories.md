@@ -48,9 +48,9 @@ As an Operator, I want one step per screen with Back and Next, so that I am neve
 ## Group 3: Service builder (FR3)
 
 ### US3.1 Start a service
-As an Operator, I want the date and an order to fill in the usual slides, so that I start from what the church normally does. Priority: Must Have. Requirements: FR3.2, FR3.3.
+As an Operator, I want the date and the usual slides filled in, so that I start from what the church normally does. Priority: Must Have. Requirements: FR3.2, FR3.3. (Changed 2026-12-04: one default slide list, no order choice.)
 - AC3.1.1 Given today is a Sunday, When I start a service, Then the date is today, and on any other day it is the next Sunday, using my computer's local time zone.
-- AC3.1.2 Given I choose the Normal or the Holy Communion order, When I confirm, Then the slide list fills with that order's default slides, and the Normal order includes the Offering.
+- AC3.1.2 Given I start a service or choose "New service", When the slide list appears, Then it holds the default slide list in today's order, including the Offering and not the Holy Communion slides, and the main window has no order or preset control.
 - AC3.1.3 Given I choose "New service", When it starts, Then the settings are empty and nothing is copied from earlier services or PPTs.
 
 ### US3.2 Arrange the slide list
@@ -145,6 +145,7 @@ As an Operator, I want correct slide counts in hymn titles and varied background
 - AC6.2.1 Given a five-slide hymn, When the PPT is made, Then the slide titles read "TITLE (1/5)" to "TITLE (5/5)", and a long title uses a second size or the body moves down.
 - AC6.2.2 Given a service with more hymns than backgrounds, When the PPT is made, Then each hymn has one background shared by its slides, and none repeats until every one has been used.
 - AC6.2.3 Given any hymn, When the PPT is made, Then no CCLI number, copyright line, song credit or credits slide appears.
+- AC6.2.4 Given a hymn that fits on one slide, When the PPT is made, Then its slide title is the title only, with no counter, and a hymn on two or more slides shows "TITLE (n/N)" on every slide. (Added 2026-12-04, H5.)
 
 ### US6.3 Hymn order of blocks
 As an Operator, I want a hymn's saved order of verses and choruses followed, so that it is sung in the right order. Priority: Must Have. Requirements: FR6.6.
@@ -191,10 +192,15 @@ As an Operator, I want my hymn list to update, so that I see what others saved. 
 
 ## Group 8: Hymn migration (FR8)
 
-### US8.1 Migrate the legacy hymns
-As a Developer, I want a one-time tool that converts the 116 legacy hymns, so that operators have their hymns on day one. Priority: Must Have. Requirements: FR8.1, FR8.2.
-- AC8.1.1 Given the legacy `HymnDatabase.db`, When I run the tool, Then it creates 116 hymn files, and a spot check of five hymns matches the database.
-- AC8.1.2 Given one row that cannot be converted, When I run the tool, Then it lists that row and the others still convert.
+### US8.1 Migrate the hymns from past services
+As a Developer, I want a one-time tool that builds the first shared library from the hymns actually sung in past services, and lets me review it before anything is shared, so that operators have correct hymns on day one. Priority: Must Have. Requirements: FR8.1 to FR8.6. (Changed 2026-12-04: the archive of past PPTs is the source, and the legacy database is a fallback only.)
+- AC8.1.1 Given the archive folder `/Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service` with one folder per Sunday, each holding Regular, Stream and Projected PPTs, When I run the tool, Then it reads only the `*-Regular.pptx` files, and for a hymn found in several PPTs it proposes the lyrics from the newest PPT that contains it.
+- AC8.1.2 Given one PPT or slide that cannot be read, When I run the tool, Then the report lists it and the other PPTs and hymns are still processed.
+- AC8.1.3 Given PPTs from before and after the mid-2024 change of service order, When I run the tool, Then it finds hymn slides by a title ending in "(n/N)", not by slide position, and treats consecutive slides with the same title, ignoring the counter, as one hymn, so a wrong counter such as "(1/1)" on five slides still gives one five-slide hymn.
+- AC8.1.4 Given a hymn whose slides hold blocks separated by an empty paragraph, sometimes two on one slide, and whose chorus is sung several times, When I run the tool, Then each distinct block is stored once, the sung order becomes the hymn's `arrangement`, and the lyrics are kept as written, including "(x2)".
+- AC8.1.5 Given a hymn that is in the legacy `HymnDatabase.db` but in no Regular PPT, When I run the tool, Then that hymn is taken from the database, and a hymn that is in both is taken from the PPT.
+- AC8.1.6 Given a finished run, When I look at the shared library, Then nothing has changed, and a local folder holds the proposed `hymns/*.md` files and a report listing every hymn with its source (PPT date or database), merged title variants, possible duplicates, blocks that differ between occurrences, and unreadable slides.
+- AC8.1.7 Given I have reviewed and edited the proposed files, When I commit them to the shared library myself, Then the app loads them as the shared hymns.
 
 ## Group 9: Text blocks (FR9)
 

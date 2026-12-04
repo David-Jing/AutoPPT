@@ -58,7 +58,7 @@ The rewrite replaces the legacy Python console app, which was driven by a hand-e
 | Legacy behaviour | New design |
 |---|---|
 | Three output variants | **Changed:** Regular only (D2) |
-| Ordering presets `0` Normal and `1` Holy Communion | **Kept** as starting points. Users can then reorder, add and remove slides (F1). |
+| Ordering presets `0` Normal and `1` Holy Communion | **Changed:** one default slide list, today's order (the order used since mid-2024). There is no Holy Communion preset; its slides are slide types the user adds anywhere (F1). Users can reorder, add and remove slides. |
 | Fixed Hymn 1–4 slots | **Changed:** any number of hymns |
 | Title + date headers with a superscript ordinal ("September 27th, 2026", with "th" raised) | **Kept** (§7.1) |
 | Single-slide scripture (Monthly Scripture) | **Changed:** multi-slide only (D3) |
@@ -88,7 +88,7 @@ Other conventions taken from the decks:
 - long announcements continue on a second slide at a sentence boundary;
 - Psalm poetry is flattened (D3);
 - empty schedule roles print "N/A";
-- a hymn's slide count covers all its slides. In the 4 Oct deck, "HE WILL HOLD ME FAST (1/1)" on five slides was a manual error; it should read (1/5)…(5/5) (H5).
+- a hymn's slide count covers all its slides. In the 4 Oct deck, "HE WILL HOLD ME FAST (1/1)" on five slides was a manual error; it should read (1/5)…(5/5) (H5). A one-slide hymn has no counter.
 
 ### 2.3 Regular template slides after the developer's update
 
@@ -180,7 +180,7 @@ The main window is a master–detail view. The left side lists the service's sli
 
 ```
 ┌ AutoPPT ─────────────────────────────────────────────────────────────────────┐
-│ Hi Grace   Sunday 22 Nov 2026 ▾   Order: Normal ▾             [Make slides ▸]│
+│ Hi Grace   Sunday 22 Nov 2026 ▾                               [Make slides ▸]│
 ├──────────────────────────────┬───────────────────────────────────────────────┤
 │ ≡ Opening Passage  John 8:12 │ Hymn                                          │
 │ ≡ Sunday Service Header      │ ┌───────────────────────────────────────────┐ │
@@ -199,12 +199,12 @@ The main window is a master–detail view. The left side lists the service's sli
 (✎ = the user finishes this slide in Google Slides.)
 
 - **Greeting.** The top bar greets the user by the name entered at first start ("Hi Grace"). The name can be changed in Settings (F10).
-- **Service.** The date defaults to the coming Sunday: today if today is Sunday, otherwise the next Sunday. Choosing an order (Normal, Holy Communion) fills the list with that preset's default slides.
+- **Service.** The date defaults to the coming Sunday: today if today is Sunday, otherwise the next Sunday. A new service starts with the default slide list (F6). There is no order or preset choice.
 - **Reorder.** Drag a row by its ≡ handle, or use Move up / Move down (Alt+↑/↓).
-- **Add.** "+ Add slide" lists the slide types from config. Any type can appear more than once.
+- **Add.** "+ Add slide" lists the slide types from config. Any type can appear more than once. The Holy Communion slides (heading, and 1 Corinthians 11:23-29) are not in the default list; the user adds them where that service needs them.
 - **Remove.** Removes a row from this service only. New slide types cannot be created (D19).
 - **Row status.** Each row shows a short summary. A row that cannot be generated shows ⚠ with a plain reason ("Choose a hymn", "We couldn't find 'Jhon 3:16'").
-- **Autosave.** The service being edited is saved locally, so closing the app loses nothing. "New service" starts again from the chosen preset with empty settings. Nothing is copied from earlier services or decks (D23).
+- **Autosave.** The service being edited is saved locally, so closing the app loses nothing. "New service" starts again from the default slide list with empty settings. Nothing is copied from earlier services or decks (D23).
 - **Settings for each slide type:**
 
 | Slide type | Settings |
@@ -220,7 +220,7 @@ The main window is a master–detail view. The left side lists the service's sli
 | Spiritual Wisdom | Title, quote text (several paragraphs) and source line (F5a). |
 | Header / Sermon Header | Title (plus speaker). The date fills in automatically. |
 | Next Week's Schedule | The date, plus one name field per role in the template (F7). |
-| Static (Lord's Prayer, Creed, Holy Communion, Offering, Doxology, Benediction) | No settings: "This slide is copied as-is." |
+| Static (Lord's Prayer, Creed, Holy Communion, Doxology, Benediction) | No settings: "This slide is copied as-is." |
 
 ### F2. Make slides (M)
 - "Make slides" builds a new deck from the template every time, then opens it in the default browser (D15). The link can also be copied. The button is disabled while a run is in progress.
@@ -248,7 +248,13 @@ The main window is a master–detail view. The left side lists the service's sli
 - **Updates.** The shared library is refreshed on start and on "Check for updates". The local copy is a cache that makes start-up fast; the app does not run offline (F0).
 - **Conflict.** The first save wins (D24). A later save based on an older copy, or a new hymn whose id already exists, is refused with "Someone else saved this hymn first. Choose Check for updates, then make your change again." (§8.3).
 - **New hymn id.** Derived from the title (`love-incarnate`). If that id already exists in the library, a number is added (`love-incarnate-2`).
-- **Migration.** A one-time developer tool converts the legacy `HymnDatabase.db` (116 hymns).
+- **Migration.** A one-time developer tool, run on the developer's Mac, builds the first shared library. Nothing is saved to `AutoPPTData` until the developer has reviewed the result.
+  - **Source.** The archive of past services (OneDrive `FCNABC/Sunday Service`, one folder per Sunday since 2020) is the source of truth. Only the `…-Regular.pptx` file in each folder is read; the Stream and Projected variants have the same content. The folder must be downloaded first ("Always Keep on This Device").
+  - **Newest wins.** Every Regular PPT is scanned. When a hymn appears in several PPTs, the newest PPT's lyrics are used.
+  - **Finding hymns.** A hymn slide has a title ending in "(n/N)" (or a one-slide hymn's bare title, matched against titles seen elsewhere). Consecutive slides with the same title, ignoring the counter, form one hymn, so manual counter mistakes such as "(1/1)" on five slides don't matter. Older PPTs (before the order change in mid-2024) may lay hymns out differently; the tool finds hymns by title, not slide position.
+  - **Blocks.** Within a slide, an empty paragraph separates blocks, and a slide can hold more than one. Identical blocks are stored once; the order they were sung becomes the hymn's `arrangement` (§8.2). Lyrics are kept as written, including "(x2)".
+  - **Fallback.** Hymns in the legacy `HymnDatabase.db` (116 hymns) that never appear in a Regular PPT are taken from the database.
+  - **Review report.** Before anything is saved, the tool writes a report and the proposed `hymns/*.md` files to a local folder. The report lists every hymn with its source (PPT date or database), title variants merged together, possible duplicates, blocks that differ slightly between occurrences, and slides it could not read. The developer edits or deletes files as needed, then commits them to `AutoPPTData`.
 - **Delete for everyone.** Removes a hymn from the shared library after a confirmation ("Delete 'Love Incarnate' for everyone?"). It is a Contents API `DELETE` with the last-known `sha`, so the first-save-wins rule (D24) applies: if someone changed the hymn first, the delete is refused with the same "Check for updates" message. A service row already using the hymn keeps its lyrics for that service. Users cannot undo a delete (D13); the developer can restore it from history.
 
 ### F4. Bible passages (M)
@@ -287,7 +293,7 @@ The main window is a master–detail view. The left side lists the service's sli
 - `config/app.yaml` names the template presentation ID. It holds a `templates` list so a Chinese template can be added later (§11).
 - Template slides are found by a **tag** in their speaker notes (§2.3). The app clears notes in the generated deck (F2), so tags never reach Presenter View. The placeholders `{Title}`, `{Text}` and the schedule roles stay as they are.
 - `slide-types.yaml` defines each slide type: its template tag, layout kind, default title and editor. Layout kinds: passage, hymn, text-blocks, quote, header, static, schedule, title-only. "+ Add slide" is built from this file.
-- `presets/*.yaml` lists the default slides for each order. Normal includes Opening Passage, Chinese Monthly Scripture, the catechism rows, Spiritual Wisdom and Offering.
+- `presets/normal.yaml` is the default slide list for a new service, in today's order. It includes Opening Passage, Chinese Monthly Scripture, the catechism rows, Spiritual Wisdom and Offering, and not the Holy Communion slides. It is the only preset; the folder stays so a Chinese template can have its own list later (§11).
 - `layout.yaml` holds values the template cannot express: the gap between verses, the measurement safety margin, the "N/A" text and the source-line indent.
 - `fonts.yaml` maps each template font to its measurement font (§7.4).
 - A developer-only "Check template" command confirms that:
@@ -414,7 +420,7 @@ The setup screens appear only on first start, or when the saved keys are missing
 - H2. A block that does not fit moves to the next slide. A block taller than a slide is split evenly.
 - H3. Lines are split so their lengths on a slide stay similar. Text is never left to soft-wrap.
 - H4. Repeats collapse to "(x2)". Adjacent short blocks merge when they fit.
-- H5. Slide titles read "TITLE (n/N)", where N is the total number of slides for that hymn: (1/5), (2/5) … (5/5). Long titles are handled as in §7.2.
+- H5. Slide titles read "TITLE (n/N)", where N is the total number of slides for that hymn: (1/5), (2/5) … (5/5). A hymn that fits on one slide shows the title only, with no counter. Long titles are handled as in §7.2.
 - H6. Each hymn gets one background, chosen at random and shared by all its slides. No background repeats within a service until every one in the pool has been used; after that, picks start again from the full pool.
 
 **Text blocks** (announcements, supplications, catechism, Spiritual Wisdom)
@@ -454,8 +460,7 @@ AutoPPTData/                          (private)
   config/
     app.yaml                          # schemaVersion, templates[{id, language, presentationId}]
     slide-types.yaml                  # tag, layout kind, editor, default titles
-    presets/normal.yaml
-    presets/holy-communion.yaml
+    presets/normal.yaml               # the default slide list (the only preset)
     layout.yaml                       # verse gap, safety margin, "N/A", source-line indent
     fonts.yaml                        # template font → bundled measurement font (§7.4)
   README.md                           # for the developer
@@ -484,7 +489,7 @@ Love incarnate, Love divine
 ```
 
 ### 8.3 Local files and sync
-- **Service file** (JSON, app-data folder, never shared). It holds the date, the preset, and ordered `{id, type, settings}` rows. Row settings can be:
+- **Service file** (JSON, app-data folder, never shared). It holds the date and ordered `{id, type, settings}` rows. Row settings can be:
   - a hymn id plus local edits;
   - a reference;
   - text blocks (announcements, supplications, catechism);

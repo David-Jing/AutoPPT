@@ -15,6 +15,7 @@ graph TD
   U5["U5 u5-hymns-and-sharing"]
   U6["U6 u6-template-check"]
   U7["U7 u7-packaging"]
+  U1 --> U2
   U3 --> U1
   U3 --> U2
   U4 --> U2
@@ -34,7 +35,7 @@ units:
     depends_on: []
   - name: u1-spikes
     kind: spec
-    depends_on: []
+    depends_on: [u2-first-slice]
   - name: u3-layout
     kind: library
     depends_on: [u1-spikes, u2-first-slice]
@@ -52,13 +53,14 @@ units:
     depends_on: [u2-first-slice]
 ```
 
-The units in the edge block above are listed in the order Delivery Planning chose (U2, U1, U3, U6, U4, U5, U7), so that the engine, which takes the first unit it can build, builds U2 first. The order changes no edge. Delivery Planning Q2 and Q3 are the reason.
+The units in the edge block above are listed in the order Delivery Planning chose (U2, U1, U3, U6, U4, U5, U7). The engine does not build in listing order: with two Units that have no dependencies it took U1 first. So an ordering edge was added at the start of Construction (the developer's decision): `u1-spikes` depends on `u2-first-slice`. U2 is now the only Unit with no dependencies, so the engine builds it first. This edge is about build order, not code: U1 builds no code and needs nothing from U2. The spikes themselves still run by hand before Construction (Delivery Planning Q2), and U1 only records their results.
 
 ## Why each edge exists
 
 | Unit | Depends on | Reason |
 |---|---|---|
-| u2-first-slice | none | The runnable thin slice is a root and the first runnable Unit. It does not wait for the spikes: S3 (sign-in) has a documented fallback, so U2 builds the primary sign-in and switches to the fallback if S3 fails. Delivery Planning may still schedule the spikes first. |
+| u1-spikes | u2-first-slice | An ordering edge, not a code edge. U1 builds no code and needs nothing from U2. It makes U2 the only root, so the engine builds the runnable slice first and the walking-skeleton ceremony runs on U2. The spikes run by hand before Construction, and U1 only records their results. |
+| u2-first-slice | none | The runnable thin slice is the only root and the first runnable Unit. It does not wait for the spikes: S3 (sign-in) has a documented fallback, so U2 builds the primary sign-in and switches to the fallback if S3 fails. Delivery Planning may still schedule the spikes first. |
 | u3-layout | u1-spikes, u2-first-slice | Needs the font and padding results of S1 (and the indent method of S2) from U1 for the paginator, and completes the thin `Paginator` and `PassageLayout` that U2 starts. |
 | u4-service-builder | u2-first-slice, u3-layout | Completes the thin `MakeSlidesRun` of U2, adds screens to `ScreenViews`, and its Make slides run calls every layout of U3. |
 | u5-hymns-and-sharing | u2-first-slice, u4-service-builder | Adds steps to `LibrarySync` (U2), adds the hymn editor to `SlideEditors` and the Reload button to Settings (U4), and `ReloadAllHymns` calls `ServiceBuilder` (U4). |
@@ -90,17 +92,17 @@ Some calls in `components.md` run from a component built in an earlier Unit to a
 
 Units with no edge between them, and no chain of edges, may be built at the same time, each in its own copy of the project. The valid sets are:
 
-- U1 and U2 are both roots, so they may be built at the same time. U1 is a spec Unit with no app code.
-- After U2: U6 and U7 may be built at once, and with U1 and U2 done, U3 too. U3, U6 and U7 have no edge between them.
+- U2 is the only root. After U2, U1, U6 and U7 have no edge between them and may be built at once, and U3 follows U1 and U2. U1 is a spec Unit with no app code.
+- U3, U6 and U7 have no edge between them, but U3 also waits for U1.
 - U6 and U7 have no edge to U4 or U5 either.
 - U5 has no direct edge to U3, but it depends on U4, which depends on U3, so it follows U3 in every valid order.
-- Only U3 waits for U1, so S1 and S2 must be recorded before the paginator is built. U2, U6 and U7 do not wait for any spike.
+- Only U3 needs U1's results, so S1 and S2 must be recorded before the paginator is built. U2, U6 and U7 do not need any spike result.
 
 Several orderings are valid. Delivery Planning chooses one.
 
 ## First slice and the walking skeleton
 
-U2 is a root of the graph and is the first Unit that runs end to end, as Q3 chose. The team's walking skeleton is this slice (team.md). U1 is also a root, but it is a `spec` Unit with no app code and cannot run, so it is not the slice. The owner removed the edge from U2 to U1 so that the runnable slice is the first runnable Unit. Delivery Planning may still schedule the spikes before the slice.
+U2 is the only root of the graph and is the first Unit that runs end to end, as Q3 chose. The team's walking skeleton is this slice (team.md). U1 is a `spec` Unit with no app code and cannot run, so it is not the slice. The owner first removed the edge from U2 to U1, and then added the ordering edge from U1 to U2 so that the engine starts with U2 (see the note under the edge block).
 
 ## Sources
 
@@ -111,6 +113,6 @@ U2 is a root of the graph and is the first Unit that runs end to end, as Q3 chos
 
 - [assumption] U4 depends on U3 because its Make slides run plans every row type through the layouts. If Delivery Planning builds a U4 version that only makes passage slides first, that is a decision about order, not about the edge.
 - [assumption] U7 depends only on U2 by code. The release is useful only after the other Units are done, which is an order decision for Delivery Planning, not an edge.
-- [assumption] U2 does not depend on U1. If S3 fails, U2's sign-in is changed to the documented fallback (the restricted `drive` scope is replaced by `drive.file` with the Google Picker), and that change belongs to U2. This is rework risk, accepted by the owner.
+- [assumption] U2 does not depend on U1 for code. If S3 fails, U2's sign-in is changed to the documented fallback (the restricted `drive` scope is replaced by `drive.file` with the Google Picker), and that change belongs to U2. This is rework risk, accepted by the owner.
 
-The graph has 7 Units and 8 edges, and no cycle.
+The graph has 7 Units and 9 edges, and no cycle.

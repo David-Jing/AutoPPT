@@ -11,9 +11,9 @@ Everything the design document marks M (Q1, Q3). Every feature must be present b
 | Feature | Capability | Source |
 |---------|------------|--------|
 | F0 | Start-up and internet connection: a start-up screen on every launch, internet required for the whole app with no offline mode, a stop screen with Try again and Quit when not connected, and a connection-lost cover over the main window and the first-start wizard. Built in proto-Unit 1, with the thin end-to-end path | Q1; rough-mockups-questions.md Q9; design document F0; intent-backlog.md proto-Unit 1 |
-| F1 | Service builder: ordered slide list, presets, reorder, add and remove rows, autosave, and the "Hi [name]" greeting in the main window's top bar. The greeting is built in proto-Unit 5, with the service builder | Q1; rough-mockups-questions.md Q9; design document F1; intent-backlog.md proto-Unit 5 |
+| F1 | Service builder: ordered slide list starting from the one default slide list (no order or preset choice; changed 2026-12-04), reorder, add and remove rows, autosave, and the "Hi [name]" greeting in the main window's top bar. The greeting is built in proto-Unit 5, with the service builder | Q1; rough-mockups-questions.md Q9; design document F1; intent-backlog.md proto-Unit 5 |
 | F2 | Make slides: build the PPT from the church template in the user's Google Drive and open it in the browser. This covers the full assembly order, removal of leftover template slides, clearing speaker notes, a progress view where a failed row does not stop the run, the template access check, and "Delete last week's slides" | Q1 |
-| F3 | Hymn editing and sharing, including the one-time migration of the 116 legacy hymns and "Delete for everyone" (a confirmation, then a Contents API `DELETE` with the last-known `sha` under the first-save-wins rule; service rows already using the hymn keep their lyrics; users cannot undo it) | Q1, Q4; design document F3 |
+| F3 | Hymn editing and sharing, including the one-time migration of the hymns from the archive of past services' Regular PPTs, with the 116-hymn legacy database as a fallback and a review by the developer before anything is shared (changed 2026-12-04), and "Delete for everyone" (a confirmation, then a Contents API `DELETE` with the last-known `sha` under the first-save-wins rule; service rows already using the hymn keep their lyrics; users cannot undo it) | Q1, Q4; design document F3 |
 | F4 | Bible passages from the ESV API | Q1 |
 | F4a | Catechism slides | Q1 |
 | F5 | Announcements and supplications | Q1 |
@@ -26,7 +26,7 @@ Everything the design document marks M (Q1, Q3). Every feature must be present b
 | F11 | Distribution and update check: a zipped self-contained app image per platform (Windows x64, macOS Apple Silicon, macOS Intel), with no installer. On start-up the app makes one request to GitHub's public latest-release endpoint, with a 5-second timeout. Only the latest published release counts, and "newer" means a higher major.minor.patch version. If the release is newer, the start-up screen shows "A new version of AutoPPT is available (x.y.z)" with Download (opens the zip for this computer in the browser) and Continue. If the check fails, start-up carries on silently. The app never downloads or replaces itself | Q1; constraint-register.md C-T3; design document F11 |
 | F12 | Chinese Monthly Scripture slide with an empty body | Q1 |
 
-Migrating the 116 legacy hymns is must-have for the first release (Q4). Nothing in the first version is marked nice-to-have (Q5).
+Migrating the hymns is must-have for the first release (Q4); since 2026-12-04 the source is the archive of past services, with the 116 legacy hymns as a fallback. Nothing in the first version is marked nice-to-have (Q5).
 
 ### Out of the first version
 

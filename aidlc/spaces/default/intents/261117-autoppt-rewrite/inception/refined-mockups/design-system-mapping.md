@@ -22,7 +22,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | List and settings split | `JSplitPane` with a fixed left width of 320 | The divider is fixed in the first version (proposed) |
 | Slide list | `JList` in a `JScrollPane`, with drag and drop through a `TransferHandler`, and visible Add, Remove, Move up and Move down `JButton`s under it (Q6) | A custom row renderer draws the handle, type and summary |
 | Row warning mark | A symbol and a word in the row renderer | Q5 |
-| Top bar | `JPanel` with a `JLabel` greeting, a date picker, `JComboBox` order, and `JButton`s | Make slides is the frame's default button |
+| Top bar | `JPanel` with a `JLabel` greeting, a date picker and `JButton`s (no order `JComboBox`: removed 2026-12-04 with the Holy Communion preset) | Make slides is the frame's default button |
 | Date picker | A `JSpinner` with a date model, or a small date field with a drop-down calendar | proposed; decided when coding |
 | Bottom bar | `JPanel` with `JButton` links | Check for updates, Settings, and a `JLabel` for the account |
 | Settings panel | `JPanel` in a `JScrollPane` | Swapped by the row's slide type |

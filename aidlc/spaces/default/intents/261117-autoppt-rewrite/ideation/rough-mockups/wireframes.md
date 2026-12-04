@@ -165,7 +165,7 @@ There is no separate offline state for the wizard. The wizard opens only after t
 
 ```
 ┌ AutoPPT ─────────────────────────────────────────────────────────────────────┐
-│ Hi Grace   Sunday 22 Nov 2026 ▾   Order: Normal ▾ [New service] [Make slides ▸]│
+│ Hi Grace   Sunday 22 Nov 2026 ▾                 [New service] [Make slides ▸]│
 ├──────────────────────────────┬───────────────────────────────────────────────┤
 │ ≡ Opening Passage  John 8:12 │ Hymn                                          │
 │ ≡ Offering         Ps 96:8-9 │                                               │
@@ -185,8 +185,8 @@ There is no separate offline state for the wizard. The wizard opens only after t
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- The Normal order includes the Offering row (user-stories-questions.md Q6).
-- This is the design document's F1 sketch, with the bottom bar and "Delete for everyone" added for the first version. The top bar greets the user with "Hi [name]", using the name entered at first start (S1b), and the name can be changed in Settings (S6) (Q6; design document F1). The main window opens only after the start-up screen has confirmed an internet connection (S0a). The `Order` dropdown offers Normal and Holy Communion. The date defaults to the coming Sunday (today if today is a Sunday).
+- The default slide list includes the Offering row (user-stories-questions.md Q6).
+- This is the design document's F1 sketch, with the bottom bar and "Delete for everyone" added for the first version. The top bar greets the user with "Hi [name]", using the name entered at first start (S1b), and the name can be changed in Settings (S6) (Q6; design document F1). The main window opens only after the start-up screen has confirmed an internet connection (S0a). There is no `Order` dropdown: a new service starts from the one default slide list, and the Holy Communion slides are added with "+ Add slide" when needed (changed 2026-12-04). The date defaults to the coming Sunday (today if today is a Sunday).
 - Reorder by dragging the ≡ handle, or with Move up and Move down (Alt+Up and Alt+Down). Each row shows a short summary; a row that cannot be made shows ⚠ and a plain reason.
 - Accessibility: h1 is the window title with the service date; the slide list is the navigation region and the settings panel is the main region; keyboard entry point is the slide list, with Tab moving to the settings panel and the Make slides button.
 

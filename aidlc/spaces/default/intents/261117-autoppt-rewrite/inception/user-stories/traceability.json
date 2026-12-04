@@ -1,6 +1,6 @@
 {
   "stage": "user-stories",
-  "upstream_ids": ["FR1.1","FR1.2","FR1.3","FR1.4","FR1.5","FR1.6","FR1.7","FR2.1","FR2.2","FR2.3","FR2.4","FR2.5","FR2.6","FR2.7","FR2.8","FR2.9","FR3.1","FR3.2","FR3.3","FR3.4","FR3.5","FR3.6","FR3.7","FR3.8","FR3.9","FR3.10","FR4.1","FR4.2","FR4.3","FR4.4","FR5.1","FR5.2","FR5.3","FR5.4","FR5.5","FR5.6","FR5.7","FR5.8","FR5.9","FR5.10","FR5.11","FR5.12","FR6.1","FR6.2","FR6.3","FR6.4","FR6.5","FR6.6","FR6.7","FR7.1","FR7.2","FR7.3","FR7.4","FR7.5","FR7.6","FR7.7","FR7.8","FR7.9","FR7.10","FR8.1","FR8.2","FR9.1","FR9.2","FR9.3","FR9.4","FR9.5","FR9.6","FR9.7","FR9.8","FR10.1","FR10.2","FR10.3","FR11.1","FR11.2","FR12.1","FR12.2","FR12.3","FR12.4","FR12.5","FR12.6","FR12.7","FR12.8","FR13.1","FR13.2","FR13.3","FR13.4","FR13.5","FR13.6","FR14.1","FR14.2","FR14.3","FR14.4","FR14.5","FR15.1","FR15.2","FR15.3","FR15.4","FR15.5","FR15.6","FR15.7","FR16.1","FR16.2","FR16.3","FR16.4","FR16.5","FR16.6","FR17.1","FR17.2","NFR1","NFR2","NFR3","NFR4","NFR5","NFR6","NFR7","NFR8","NFR9","NFR10","NFR11","NFR12","NFR13","NFR14","NFR15","NFR16","NFR17","NFR18"],
+  "upstream_ids": ["FR1.1","FR1.2","FR1.3","FR1.4","FR1.5","FR1.6","FR1.7","FR2.1","FR2.2","FR2.3","FR2.4","FR2.5","FR2.6","FR2.7","FR2.8","FR2.9","FR3.1","FR3.2","FR3.3","FR3.4","FR3.5","FR3.6","FR3.7","FR3.8","FR3.9","FR3.10","FR4.1","FR4.2","FR4.3","FR4.4","FR5.1","FR5.2","FR5.3","FR5.4","FR5.5","FR5.6","FR5.7","FR5.8","FR5.9","FR5.10","FR5.11","FR5.12","FR6.1","FR6.2","FR6.3","FR6.4","FR6.5","FR6.6","FR6.7","FR7.1","FR7.2","FR7.3","FR7.4","FR7.5","FR7.6","FR7.7","FR7.8","FR7.9","FR7.10","FR8.1","FR8.2","FR8.3","FR8.4","FR8.5","FR8.6","FR9.1","FR9.2","FR9.3","FR9.4","FR9.5","FR9.6","FR9.7","FR9.8","FR10.1","FR10.2","FR10.3","FR11.1","FR11.2","FR12.1","FR12.2","FR12.3","FR12.4","FR12.5","FR12.6","FR12.7","FR12.8","FR13.1","FR13.2","FR13.3","FR13.4","FR13.5","FR13.6","FR14.1","FR14.2","FR14.3","FR14.4","FR14.5","FR15.1","FR15.2","FR15.3","FR15.4","FR15.5","FR15.6","FR15.7","FR16.1","FR16.2","FR16.3","FR16.4","FR16.5","FR16.6","FR17.1","FR17.2","NFR1","NFR2","NFR3","NFR4","NFR5","NFR6","NFR7","NFR8","NFR9","NFR10","NFR11","NFR12","NFR13","NFR14","NFR15","NFR16","NFR17","NFR18"],
   "coverage": [
     { "id": "FR1.1", "status": "OK", "target": "US1.1" },
     { "id": "FR1.2", "status": "OK", "target": "US1.2" },
@@ -63,6 +63,10 @@
     { "id": "FR7.10", "status": "OK", "target": "US7.1" },
     { "id": "FR8.1", "status": "OK", "target": "US8.1" },
     { "id": "FR8.2", "status": "OK", "target": "US8.1" },
+    { "id": "FR8.3", "status": "OK", "target": "US8.1" },
+    { "id": "FR8.4", "status": "OK", "target": "US8.1" },
+    { "id": "FR8.5", "status": "OK", "target": "US8.1" },
+    { "id": "FR8.6", "status": "OK", "target": "US8.1" },
     { "id": "FR9.1", "status": "OK", "target": "US9.1" },
     { "id": "FR9.2", "status": "OK", "target": "US9.1" },
     { "id": "FR9.3", "status": "OK", "target": "US9.2" },

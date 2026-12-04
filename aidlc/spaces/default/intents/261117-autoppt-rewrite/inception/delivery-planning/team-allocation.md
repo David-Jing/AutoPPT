@@ -15,7 +15,7 @@ There is one builder: the developer, working with the AI developer agent (`aidlc
 | B3 | U3 `u3-layout` | AI developer agent | Looks at the made PPT for overflow. |
 | B4 | U6 `u6-template-check` | AI developer agent | Runs Check template on the real template. |
 | B5 | U4 `u4-service-builder` | AI developer agent | Runs the full demo, including a cut connection. |
-| B6 | U5 `u5-hymns-and-sharing` | AI developer agent | Provides the legacy `HymnDatabase.db`, and runs the demo against the real `AutoPPTData`. |
+| B6 | U5 `u5-hymns-and-sharing` | AI developer agent | Downloads the archive of past services to the Mac and provides the legacy `HymnDatabase.db` as the fallback, reviews the migration report and the proposed hymn files and commits them to `AutoPPTData`, and runs the demo against the real `AutoPPTData`. |
 | B7 | U7 `u7-packaging` | AI developer agent | Publishes the draft release by hand after checking the zips, and runs each zip on a clean machine. |
 
 ## Working rules

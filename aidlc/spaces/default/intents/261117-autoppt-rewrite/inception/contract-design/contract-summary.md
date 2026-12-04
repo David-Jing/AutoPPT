@@ -357,7 +357,7 @@ These types are defined in `core` and cross the ports (ADR-001). The owning comp
 | `HymnBackground` | `TemplateReader` | `index` (its position within the pool, from 0), `objectId` |
 | `ScheduleRole` | `TemplateReader` | `label` (the left-column text), `placeholderKey` (the key `SimpleSlideLayout` uses in `PlannedSlide.replacements`) |
 | `Style` | `core` | One of: `Bold`, `Italic`, `Superscript`, `HangingIndent(start, firstLine)`, `AlignEnd`, `Link(url)`, `BulletList`, `NumberedList` (FR5.8, FR5.9, FR9.1, FR9.6) |
-| `SlideType`, `Preset`, `LayoutSettings`, `FontMap` | `Configuration` | as C7 |
+| `SlideType`, `Preset`, `LayoutSettings`, `FontMap` | `Configuration` | as C7. `SlideType` is identified by its `key`, and carries `tag` or an ordered `tags` list |
 
 `TemplateInfo.slides` lists tags as written, including duplicates, so `TemplateChecker` can report a tag that is not unique (FR13.1).
 
@@ -384,6 +384,7 @@ rules:
   - A file whose schemaVersion is higher than the app knows is skipped and reported, and a cached copy is kept.
   - The id is derived from the title; a number is added when the id exists (love-incarnate-2); clashes are checked case-insensitively (FR7.6).
   - The save message reads "Update hymn: <title> (by <name>)" (FR7.3).
+  - Files proposed by the one-time migration (HymnMigrator, U5) use this same format. Each distinct block is stored once and the sung order is the arrangement; lyrics keep repeat marks such as "(x2)" as written. The title never carries a slide counter "(n/N)"; the counter is added when slides are made (FR6.4) (FR8.4; added 2026-12-04).
 ```
 
 ## C7. Configuration files (shared with the developer; U2 reads)
@@ -400,12 +401,16 @@ config:
   slide-types.yaml:
     schemaVersion: 1
     types:                     # "+ Add slide" is built from this list (FR3.5)
-      - tag: "autoppt:opening-passage"
+      - key: opening-passage   # the identity of the type: presets and the service file store this key
+        tag: "autoppt:opening-passage"   # a property of the type; several types may share one layout tag
         layoutKind: passage    # passage | hymn | text-blocks | quote | header | static | schedule | title-only
         editor: passage        # passage | hymn | text-blocks | quote | schedule | header | title-only
         defaultTitle: null
-  presets/normal.yaml: { schemaVersion: 1, rows: [ { type: "autoppt:opening-passage" } ] }
-  presets/holy-communion.yaml: { schemaVersion: 1, rows: [] }
+      - key: lords-prayer      # a static type that spans several template slides
+        tags: ["autoppt:static lords-prayer 1", "autoppt:static lords-prayer 2"]   # ordered; used instead of tag
+        layoutKind: static
+        editor: null
+  presets/normal.yaml: { schemaVersion: 1, rows: [ { type: "opening-passage" }, { type: "bible-passage", title: "Call to Worship" } ] }   # the only preset: the default slide list (FR3.3)
   layout.yaml:
     schemaVersion: 1
     verseGap: 0                # set by spike S1
@@ -417,6 +422,9 @@ config:
     fonts:                     # every font used in a placeholder box needs an entry (FR13.4)
       "Century Gothic": "TeX Gyre Adventor"
 rules:
+  - The slide-type key is the identity of a type. Keys are unique in slide-types.yaml. A preset row and a service-file row name a type by its key; the tag (or the ordered tags list) is a property of the type, and several types may share one layout tag. Changed at U2's Functional Design (review R-13, the developer's decision; a U2-owned change).
+  - A preset row whose key is not in slide-types.yaml is skipped and reported, and the rest of the preset loads.
+  - presets/normal.yaml is the only preset and the default slide list for every new service; the app offers no preset choice, and it does not read any other file in presets/. The presets/ folder stays so a later Chinese template can have its own list (FR3.3, FR13.6). There is no presets/holy-communion.yaml; the Holy Communion slides are the static type holy-communion, added with "+ Add slide". Changed 2026-12-04 (the developer's decision).
   - A too-new app.yaml or slide-types.yaml blocks that configuration; the app keeps the cached copy and tells the user to update.
   - A font in a placeholder box with no entry in fonts.yaml is an error that Check template reports; fonts in fixed static text are not checked.
 ```
@@ -452,11 +460,10 @@ rules:
 # shared-schema: local files, never shared. Written by temporary file and rename. A full disk keeps the previous good file (NFR11).
 service-file:                   # owner: U4 (ServiceStore)
   schemaVersion: 1
-  serviceDate: date
-  preset: string
+  serviceDate: date               # no preset field: removed 2026-12-04 before the file shipped, so schemaVersion stays 1
   rows:
     - id: string
-      type: string              # a slide-type tag
+      type: string              # a slide-type key (the identity of the type, C7); not a tag
       settings: object          # hymn id plus local edits, reference, text blocks, quote and source, schedule names, or a title
 settings-file:                  # owner: U2 holds the name, U4 adds the rest (UserSettings)
   schemaVersion: 1

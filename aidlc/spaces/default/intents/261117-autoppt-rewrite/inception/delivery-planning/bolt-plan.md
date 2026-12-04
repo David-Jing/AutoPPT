@@ -29,7 +29,7 @@ The spikes S1 to S3 run before any Bolt, outside the engine (Q2). The AI develop
 - **Units:** U2.
 - **Walking skeleton:** yes. It proves the whole chain connects: the app starts, the wizard saves the keys, Google signs the user in, the template reader finds the slide, the ESV service returns text, and a real PPT is written in the user's Drive.
 - **What it proves out:** the Gradle build with its checks; start-up and the internet check; the connection cover; the single-copy lock; the wizard (setup file, name, sign-in); `SecretStore`, `Redactor` and `GoogleAuth`; the read-only shared library and `Configuration`; `TemplateReader`; `EsvClient`; a thin `MakeSlidesRun` and `SlideWriter` with thin `PassageLayout` and `Paginator`; and every port in `contract-summary.md` C1, which all later Units use.
-- **Also delivers:** the initial `AutoPPTData` configuration files, committed to the `AutoPPTData` repository: `config/app.yaml` (with the template v3 id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E`), `config/slide-types.yaml`, `config/presets/normal.yaml`, `config/presets/holy-communion.yaml`, `config/layout.yaml` (the spike results fill its values), `config/fonts.yaml` and `README.md`.
+- **Also delivers:** the initial `AutoPPTData` configuration files, committed to the `AutoPPTData` repository: `config/app.yaml` (with the template v3 id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E`), `config/slide-types.yaml`, `config/presets/normal.yaml` (the one default slide list; no `holy-communion.yaml` since 2026-12-04), `config/layout.yaml` (the spike results fill its values), `config/fonts.yaml` and a developer note (`config/README.md`, because the repository's own `README.md` already exists).
 - **Definition of Done:**
   - The automatic check passes: formatting (Spotless), every test with network clients replaced by fakes, and the 80% line-coverage floor on `core`.
   - Each port in contract C1 has an interface in `core` and an implementation in its module, and each failure kind and time limit in C2 and C1 is tested against a fake.
@@ -95,12 +95,12 @@ The spikes S1 to S3 run before any Bolt, outside the engine (Q2). The AI develop
 - **Units:** U5.
 - **Walking skeleton:** no.
 - **What it proves out:** the hymn editor and its confirmations, `HymnStore`, `ReloadAllHymns`, and `HymnMigrator`.
-- **Definition of Done:** first-save-wins is tested against a fake (a stale save is refused with the plain message), Reload all hymns changes nothing on a failed download, local hymn edits survive closing the app, and the one-time migration converts the 116 legacy hymns with a spot check of five.
-- **Confidence hypothesis:** several operators can share hymns safely, and a bad edit or a failed reload loses nothing.
-- **Expected demo:** edit and save a hymn for everyone, see a stale save refused, reload all hymns, and migrate the legacy hymns.
+- **Definition of Done:** first-save-wins is tested against a fake (a stale save is refused with the plain message), Reload all hymns changes nothing on a failed download, local hymn edits survive closing the app, and the migration tool (changed 2026-12-04) is tested on a small sample archive: only Regular PPTs read, newest PPT wins, hymns found by the "(n/N)" title across the mid-2024 order change, a wrong counter still gives one hymn, identical blocks stored once with the sung arrangement, the database used only for hymns in no PPT, and nothing written to the shared library.
+- **Confidence hypothesis:** several operators can share hymns safely, a bad edit or a failed reload loses nothing, and the migrated hymns match what was actually sung.
+- **Expected demo:** edit and save a hymn for everyone, see a stale save refused, reload all hymns, and run the migration on the real archive to produce the proposed hymn files and the review report in a local folder, which the developer reviews and commits to `AutoPPTData` by hand.
 - **Real check:** the automatic check plus the developer's manual run against the real `AutoPPTData` repository.
 - **Stories:** the 11 stories that list U5 in the story map.
-- **Blocked by (the developer's tasks):** the legacy `HymnDatabase.db`, for the migration.
+- **Blocked by (the developer's tasks):** the archive of past services downloaded to the Mac ("Always Keep on This Device" on the OneDrive folder) and the legacy `HymnDatabase.db` as the fallback, for the migration; the developer's review of the report before the commit.
 
 ### B7. U7 `u7-packaging`
 
@@ -134,7 +134,6 @@ Construction Iteration is unit-major (each Unit's design stages and code, one Un
 
 ## Assumptions & Open Questions
 
-- [assumption] The edge block of `unit-of-work-dependency.md` was reordered so that the engine takes U2 first and U1 second. The engine takes the first unit it can build. If the engine does not follow that order, the fix is to revisit Units Generation, as Q2 said.
+- [decided] The engine does not follow edge-block listing order: with two Units that have no dependencies it started with U1. At the start of Construction the developer added an ordering edge, `u1-spikes` depends on `u2-first-slice` (`unit-of-work-dependency.md`), so U2 is the only root and is built first. The edge is about order only: U1 builds no code. The edge block is also listed in the Bolt order.
 - [decided] B1 writes the initial configuration files to `/Users/david/Documents/AutoPPTData` by explicit path (developer's choice A). `aidlc engine intent add-repo AutoPPTData` was refused ("this piece of work treats the workspace folder itself as its code repo, so it records no repos to change"), so `AutoPPTData` is not a recorded repository of this work. B1's Code Generation plan names each file in `AutoPPTData` in its source manifest, the developer approves that plan, and the developer commits the files in that repository. The AI developer agent does not commit there.
 - [assumption] The developer runs the spikes before B1 starts, so `layout.yaml` has measured values when U2 writes it. If they are not done, U2 writes placeholder values and B2 or B3 fills them.
-- Open: whether the engine, with two root Units, builds U1 before U2 despite the listing order. Checked when Construction starts.

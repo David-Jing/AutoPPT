@@ -180,7 +180,7 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 
 ```
 ┌ AutoPPT ─────────────────────────────────────────────────────────────────────────┐
-│ Hi Grace    Sunday 22 Nov 2026 ▾    Order: Normal ▾    [ New service ]  [ Make slides ▸ ]* │
+│ Hi Grace    Sunday 22 Nov 2026 ▾          [ New service ]  [ Make slides ▸ ]*    │
 ├────────────────────────────────┬─────────────────────────────────────────────────┤
 │ ≡ Opening Passage   John 8:12  │ Hymn                                            │
 │ ≡ Offering          Ps 96:8-9  │                                                 │
@@ -203,10 +203,11 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top bar:** "Hi [name]" first, then the service date (a drop-down date picker defaulting to the coming Sunday), the order drop-down (Normal, Holy Communion), New service, and Make slides as the default button (FR3.1, FR3.2).
+- **Top bar:** "Hi [name]" first, then the service date (a drop-down date picker defaulting to the coming Sunday), New service, and Make slides as the default button (FR3.1, FR3.2). There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
+- **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **List rows:** a drag handle, the slide type, and a short summary. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol.
 - **Bottom bar:** Check for updates, Settings, and the signed-in account. The note "Couldn't check for hymn updates" shows here when the start-up refresh failed (FR1.4).
-- **Offering row:** the Normal order includes it (FR3.3).
+- **Offering row:** the default slide list includes it (FR3.3).
 - **Reorder:** drag the handle, use the visible Move up and Move down buttons, or select a row and press Alt+Up or Alt+Down (FR3.4; Q6). The buttons sit under the list beside Add and Remove, as in the layout below.
 
 ### M2a. Row warnings
