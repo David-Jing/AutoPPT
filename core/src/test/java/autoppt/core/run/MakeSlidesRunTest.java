@@ -1,6 +1,7 @@
 package autoppt.core.run;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import autoppt.core.config.FontMap;
 import autoppt.core.config.LayoutSettings;
@@ -12,15 +13,19 @@ import autoppt.core.layout.TextMeasurer;
 import autoppt.core.model.BoxSize;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Placeholder;
+import autoppt.core.model.PlannedRow;
 import autoppt.core.model.RowId;
 import autoppt.core.model.SlideRef;
 import autoppt.core.model.SlidesFile;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
+import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.PortFailure.Kind;
+import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.testing.U2;
 import autoppt.core.time.RetryPolicy;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,7 +61,7 @@ class MakeSlidesRunTest {
     PassageLayout layout =
         new PassageLayout(
             TextMeasurer.bundled(),
-            new LayoutSettings(0, 0, 0, "N/A"),
+            new LayoutSettings(0, 0, 0, 0, "N/A"),
             new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
     MakeSlidesRun run =
         new MakeSlidesRun(slides, slides, slides, bible, new RetryPolicy(d -> {}, () -> 0), layout);
@@ -144,6 +149,151 @@ class MakeSlidesRunTest {
 
     assertThat(listener.events()).contains("done r1");
     assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
+  }
+
+  private static final String UNEXPECTED = "Something went wrong. Try Make slides again.";
+
+  private MakeSlidesRun runWith(BibleSource source, SlideWriterPort writer) {
+    PassageLayout layout =
+        new PassageLayout(
+            TextMeasurer.bundled(),
+            new LayoutSettings(0, 0, 0, 0, "N/A"),
+            new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
+    return new MakeSlidesRun(
+        slides, slides, writer, source, new RetryPolicy(d -> {}, () -> 0), layout);
+  }
+
+  @Test
+  void anUnexpectedErrorBeforeTheCopyEndsTheRunStoppedAndDoesNotThrow() {
+    BibleSource broken =
+        new BibleSource() {
+          @Override
+          public Passage passage(String reference) {
+            throw new IllegalStateException("adapter bug with secret-xyz");
+          }
+
+          @Override
+          public void checkKey(String candidateEsvKey) {}
+        };
+
+    assertThatCode(
+            () ->
+                runWith(broken, slides).run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener))
+        .doesNotThrowAnyException();
+
+    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(listener.outcome().stopReason()).contains(Kind.Unexpected);
+    assertThat(listener.outcome().notices()).containsExactly(UNEXPECTED);
+    assertThat(slides.calls()).doesNotContain("copyTemplate");
+  }
+
+  @Test
+  void anUnexpectedErrorAfterTheCopyReportsTheIncompleteCopy() {
+    SlideWriterPort broken =
+        new SlideWriterPort() {
+          @Override
+          public List<SlideRef> writeRow(SlidesFile target, PlannedRow row) {
+            throw new NullPointerException();
+          }
+
+          @Override
+          public void finish(SlidesFile target, List<SlideRef> orderedSlides) {}
+
+          @Override
+          public void markFinished(SlidesFile target) {}
+
+          @Override
+          public URI link(SlidesFile target) {
+            return slides.link(target);
+          }
+        };
+
+    runWith(bible, broken).run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
+
+    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(listener.outcome().stopReason()).contains(Kind.Unexpected);
+    assertThat(listener.outcome().notices().getFirst()).isEqualTo(UNEXPECTED);
+    assertThat(listener.outcome().notices().get(1)).contains("incomplete").contains("copy1");
+    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
+  }
+
+  /** The fake's writer, except that link throws on its first {@code failures} calls. */
+  private SlideWriterPort linkFailing(int failures, int[] linkCalls) {
+    return new SlideWriterPort() {
+      @Override
+      public List<SlideRef> writeRow(SlidesFile target, PlannedRow row)
+          throws autoppt.core.ports.PortFailure {
+        return slides.writeRow(target, row);
+      }
+
+      @Override
+      public void finish(SlidesFile target, List<SlideRef> orderedSlides)
+          throws autoppt.core.ports.PortFailure {
+        slides.finish(target, orderedSlides);
+      }
+
+      @Override
+      public void markFinished(SlidesFile target) throws autoppt.core.ports.PortFailure {
+        slides.markFinished(target);
+      }
+
+      @Override
+      public URI link(SlidesFile target) {
+        linkCalls[0]++;
+        if (linkCalls[0] <= failures) {
+          throw new IllegalStateException("bad file id");
+        }
+        return slides.link(target);
+      }
+    };
+  }
+
+  private void assertStoppedBeforeFinishing(int[] linkCalls) {
+    assertThat(linkCalls[0]).isEqualTo(1);
+    assertThat(slides.calls()).doesNotContain("finish", "markFinished");
+    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
+    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(listener.outcome().stopReason()).contains(Kind.Unexpected);
+    assertThat(listener.outcome().notices())
+        .containsExactly(UNEXPECTED, "The PPT is incomplete and is still in your Google Drive.");
+  }
+
+  @Test
+  void aLinkThatFailsOnceStopsTheRunBeforeTheCopyIsFinished() {
+    int[] linkCalls = {0};
+
+    runWith(bible, linkFailing(1, linkCalls))
+        .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
+
+    assertStoppedBeforeFinishing(linkCalls);
+  }
+
+  @Test
+  void aLinkThatAlwaysFailsIsAskedForOnceAndTheRowStillGetsOneEnd() {
+    int[] linkCalls = {0};
+
+    runWith(bible, linkFailing(Integer.MAX_VALUE, linkCalls))
+        .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
+
+    assertStoppedBeforeFinishing(linkCalls);
+  }
+
+  @Test
+  void anErrorAfterTheCopyIsMarkedFinishedStillEndsFinishedWithItsLink() {
+    RecordingRunListener throwingOnDone =
+        new RecordingRunListener() {
+          @Override
+          public synchronized void rowDone(RowId row) {
+            super.rowDone(row);
+            throw new IllegalStateException("screen bug");
+          }
+        };
+
+    runWith(bible, slides).run(new RunRequest("t1", ROW, TAG, "John 8:12"), throwingOnDone);
+
+    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
+    assertThat(throwingOnDone.events()).containsExactly("started r1", "done r1", "ended FINISHED");
+    assertThat(throwingOnDone.outcome().link()).isPresent();
   }
 
   @Test

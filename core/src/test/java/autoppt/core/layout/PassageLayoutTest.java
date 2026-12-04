@@ -33,7 +33,7 @@ class PassageLayoutTest {
 
   private final TextMeasurer measurer = TextMeasurer.bundled();
   private final double line = measurer.lineHeight(TextMeasurer.BUNDLED_FAMILY, SIZE);
-  private final LayoutSettings settings = new LayoutSettings(0, 0, 0, "N/A");
+  private final LayoutSettings settings = new LayoutSettings(0, 0, 0, 0, "N/A");
   private final FontMap fonts = new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY));
 
   /** A template whose {Text} box holds exactly the given number of lines. */
@@ -99,10 +99,85 @@ class PassageLayoutTest {
 
     PlannedRow row = layout(narrow, passage("Gen 1:2", longVerse));
 
-    assertThat(row.slides()).hasSizeGreaterThan(1);
+    assertThat(row.slides()).hasSizeGreaterThan(2);
+    assertThat(text(row.slides().getFirst())).doesNotContain("upon the deep");
+    for (PlannedSlide slide : row.slides()) {
+      assertThat(lineCount(text(slide), 250)).isLessThanOrEqualTo(2);
+    }
     String all =
         row.slides().stream().map(PassageLayoutTest::text).reduce("", (a, b) -> a + " " + b);
     assertThat(all.replaceAll("\\s+", " ")).contains("without form").contains("\u2014Gen 1:2");
+  }
+
+  @Test
+  void everySlideOfSeveralPassagesFitsItsBox() throws LayoutException {
+    double width = 520;
+    double gap = 6;
+    double margin = 4;
+    LayoutSettings spaced = new LayoutSettings(gap, margin, 0, 0, "N/A");
+    BoxSize box = new BoxSize(width, 5 * line + margin, SIZE);
+    TemplateInfo template =
+        template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
+    Passage psalm =
+        passage(
+            "Ps 1:1-3",
+            "Blessed is the man who walks not in the counsel of the wicked, nor stands in the way"
+                + " of sinners, nor sits in the seat of scoffers",
+            "but his delight is in the law of the Lord, and on his law he meditates day and night",
+            "He is like a tree planted by streams of water that yields its fruit in its season,"
+                + " and its leaf does not wither. In all that he does, he prospers.");
+    Passage john = passage("John 3:16", "For God so loved the world, that he gave his only Son");
+
+    PlannedRow row =
+        new PassageLayout(measurer, spaced, fonts).layout(ROW, TAG, List.of(psalm, john), template);
+
+    double capacity = box.heightPt() - margin;
+    for (PlannedSlide slide : row.slides()) {
+      String[] paragraphs = text(slide).split("\n");
+      int lines = 0;
+      for (String paragraph : paragraphs) {
+        lines += lineCount(paragraph, width);
+      }
+      double height = lines * line + gap * (paragraphs.length - 1);
+      assertThat(height).isLessThanOrEqualTo(capacity + 1e-6);
+    }
+  }
+
+  @Test
+  void aWordBrokenInsideIsJoinedBackWithoutASpace() throws LayoutException {
+    String word = "Mahershalalhashbazmahershalalhashbazxxxx";
+    BoxSize box = new BoxSize(80, 2 * line, SIZE);
+    TemplateInfo narrow =
+        template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
+
+    PlannedRow row = layout(narrow, passage("Isa 8:1", word));
+
+    String all = row.slides().stream().map(PassageLayoutTest::text).reduce("", String::concat);
+    assertThat(all.replace("\n", "")).startsWith("1 " + word);
+  }
+
+  @Test
+  void sideInsetIsTakenOffBothSidesOfTheWrapWidth() throws LayoutException {
+    String verse = "I am the light of the world";
+    double fits = measurer.width(TextMeasurer.BUNDLED_FAMILY, "1 " + verse, SIZE) + 5;
+    BoxSize box = new BoxSize(fits, 2 * line, SIZE);
+    TemplateInfo template =
+        template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
+    LayoutSettings inset = new LayoutSettings(0, 0, 10, 0, "N/A");
+
+    PlannedRow full = layout(template, passage("John 8:12", verse));
+    PlannedRow narrowed =
+        new PassageLayout(measurer, inset, fonts)
+            .layout(ROW, TAG, List.of(passage("John 8:12", verse)), template);
+
+    assertThat(full.slides()).hasSize(1);
+    assertThat(narrowed.slides()).hasSize(2);
+    assertThat(text(narrowed.slides().getFirst())).doesNotContain("\u2014");
+  }
+
+  /** The lines the paragraph wraps to at the given width. */
+  private int lineCount(String paragraph, double width) {
+    return measurer.wrap(TextMeasurer.BUNDLED_FAMILY, paragraph, SIZE, width).size();
   }
 
   @Test

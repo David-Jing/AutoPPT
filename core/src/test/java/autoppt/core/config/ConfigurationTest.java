@@ -91,8 +91,28 @@ class ConfigurationTest {
   void layoutAndFontsAreRead() throws PortFailure {
     ConfigurationSnapshot config = new Configuration(library()).load();
 
-    assertThat(config.layout()).isEqualTo(new LayoutSettings(2, 3, 4, "N/A"));
+    assertThat(config.layout())
+        .isEqualTo(new LayoutSettings(2, 3, LayoutSettings.DEFAULT_SIDE_INSET, 4, "N/A"));
     assertThat(config.fonts().measurementFont("Century Gothic")).contains("TeX Gyre Adventor");
+  }
+
+  @Test
+  void sideInsetIsReadWhenGivenAndDefaultsToATenthOfAnInch() throws PortFailure {
+    FakeLibrarySync library =
+        library().withFile(file(Configuration.LAYOUT, LAYOUT + "sideInset: 5.5\n"));
+
+    assertThat(new Configuration(library).load().layout().sideInset()).isEqualTo(5.5);
+    assertThat(LayoutSettings.DEFAULT_SIDE_INSET).isEqualTo(7.2);
+  }
+
+  @Test
+  void negativeSideInsetIsMalformed() {
+    FakeLibrarySync library =
+        library().withFile(file(Configuration.LAYOUT, LAYOUT + "sideInset: -1\n"));
+
+    assertThatThrownBy(() -> new Configuration(library).load())
+        .isInstanceOfSatisfying(
+            PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.Malformed));
   }
 
   @Test

@@ -2,6 +2,7 @@ package autoppt.core.log;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import autoppt.core.ports.PortFailure;
 import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,50 @@ class RedactorTest {
     assertThat(redactor.redact("GET /cb?code=4/0Ab12&state=s1 key=k1 token=t1&client_secret=cs1"))
         .isEqualTo(
             "GET /cb?code=[removed]&state=s1 key=[removed] token=[removed]&client_secret=[removed]");
+  }
+
+  @Test
+  void stableErrorCodesStayVisible() {
+    assertThat(redactor.redact("run write code=RETRY_INTERRUPTED kind=Unexpected"))
+        .isEqualTo("run write code=RETRY_INTERRUPTED kind=Unexpected");
+  }
+
+  @Test
+  void formattedFailureKeepsItsCodeAfterRedaction() {
+    String formatted =
+        new SafeThrowableFormatter()
+            .format(new PortFailure(PortFailure.Kind.Malformed, "CONFIG_TOO_DEEP"));
+
+    assertThat(redactor.redact(formatted)).startsWith("code=CONFIG_TOO_DEEP kind=Malformed");
+  }
+
+  @Test
+  void oauthCodeInAFormBodyAfterAnotherFieldIsRemoved() {
+    assertThat(redactor.redact("grant_type=authorization_code&code=4/0Ab12&redirect_uri=x"))
+        .isEqualTo("grant_type=authorization_code&code=[removed]&redirect_uri=x");
+  }
+
+  @Test
+  void oauthCodeAsTheFirstFormFieldIsRemoved() {
+    assertThat(redactor.redact("code=oauth-secret&grant_type=authorization_code"))
+        .isEqualTo("code=[removed]&grant_type=authorization_code");
+    assertThat(redactor.redact("code=4/0Ab12&redirect_uri=http://127.0.0.1:5000/callback"))
+        .isEqualTo("code=[removed]&redirect_uri=http://127.0.0.1:5000/callback");
+  }
+
+  @Test
+  void oauthCodeAsTheFirstFieldOfABodyLaterInTheLineIsRemoved() {
+    assertThat(redactor.redact("POST /token body: code=oauth-secret&grant_type=authorization_code"))
+        .isEqualTo("POST /token body: code=[removed]&grant_type=authorization_code");
+  }
+
+  @Test
+  void urlQueryCodesAreStillRemovedAndLogCodesStayVisible() {
+    assertThat(redactor.redact("GET http://127.0.0.1:5000/callback?code=4/0Ab12"))
+        .isEqualTo("GET http://127.0.0.1:5000/callback?code=[removed]");
+    assertThat(redactor.redact("code=RETRY_INTERRUPTED kind=Unexpected"))
+        .isEqualTo("code=RETRY_INTERRUPTED kind=Unexpected");
+    assertThat(redactor.redact("code=RETRY_INTERRUPTED")).isEqualTo("code=RETRY_INTERRUPTED");
   }
 
   @Test

@@ -39,6 +39,25 @@ class SchemaVersionReaderTest {
   }
 
   @Test
+  void hugeVersionsNeedAnAppUpdateInsteadOfWrapping() {
+    // 4294967297 wraps to 1 and 2147483648 to a negative number in a 32-bit int.
+    assertThat(kindOf(() -> reader.readYaml("schemaVersion: 4294967297\n", 1)))
+        .isEqualTo(Kind.NeedsAppUpdate);
+    assertThat(kindOf(() -> reader.readJson("{\"schemaVersion\": 2147483648}", 1)))
+        .isEqualTo(Kind.NeedsAppUpdate);
+    assertThat(kindOf(() -> reader.readJson("{\"schemaVersion\": 1e30}", 1)))
+        .isEqualTo(Kind.NeedsAppUpdate);
+  }
+
+  @Test
+  void zeroNegativeAndFractionalVersionsAreMalformed() {
+    assertThat(kindOf(() -> reader.readYaml("schemaVersion: 0\n", 1))).isEqualTo(Kind.Malformed);
+    assertThat(kindOf(() -> reader.readYaml("schemaVersion: -3\n", 1))).isEqualTo(Kind.Malformed);
+    assertThat(kindOf(() -> reader.readJson("{\"schemaVersion\": 1.5}", 1)))
+        .isEqualTo(Kind.Malformed);
+  }
+
+  @Test
   void missingVersionIsMalformed() {
     assertThat(kindOf(() -> reader.readJson("{\"name\": \"x\"}", 1))).isEqualTo(Kind.Malformed);
   }

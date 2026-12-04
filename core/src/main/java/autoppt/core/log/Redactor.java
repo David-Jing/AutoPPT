@@ -10,8 +10,11 @@ import java.util.regex.Pattern;
 /**
  * Removes secrets from text before it reaches the log or the support details (functional-spec R3,
  * security-design S3). It holds a thread-safe set of registered secret values plus fixed patterns:
- * authorization header values, bearer tokens, and the {@code key}, {@code token}, {@code code} and
- * {@code client_secret} query, form and JSON values. Each match becomes {@code [removed]}.
+ * authorization header values, bearer tokens, the {@code key}, {@code token} and {@code
+ * client_secret} query, form and JSON values, and the OAuth {@code code} in a URL query or form
+ * body ({@code ?code=}, {@code &code=}, or a leading {@code code=} followed by another {@code
+ * &name=} field). A stable error code written as {@code code=...} with no form field after it stays
+ * visible. Each match becomes {@code [removed]}.
  */
 public final class Redactor {
 
@@ -21,15 +24,26 @@ public final class Redactor {
   /** Values shorter than this are not registered: they would remove ordinary words. */
   static final int SHORTEST_SECRET = 4;
 
-  private static final String NAMES =
-      "key|token|code|client_secret|access_token|refresh_token|id_token";
+  /** Names whose value is removed wherever {@code name=} appears. */
+  private static final String NAMES = "key|token|client_secret|access_token|refresh_token|id_token";
+
+  /** JSON field names whose string value is removed. */
+  private static final String JSON_NAMES = NAMES + "|code";
+
   private static final List<Pattern> PATTERNS =
       List.of(
           Pattern.compile(
               "(?i)(authorization\\s*[:=]\\s*)(?:(?:bearer|token|basic)\\s+)?[^\\s,;\"']+"),
           Pattern.compile("(?i)(\\bbearer\\s+)[A-Za-z0-9._~+/=-]+"),
           Pattern.compile("(?i)(\\b(?:" + NAMES + ")=)[^&\\s\"']+"),
-          Pattern.compile("(?i)(\"(?:" + NAMES + ")\"\\s*:\\s*\")[^\"]*"));
+          // The OAuth authorization code only in a URL query or form body, so the stable error
+          // codes written as "code=..." in log lines and support details stay visible (C2).
+          Pattern.compile("(?i)([?&]code=)[^&\\s\"']+"),
+          // A form body whose first field is the code: "code=..." at the start of the text or of
+          // a word, followed by another "&name=" field. A log line's "code=X kind=Y" has no such
+          // field after it, so it stays visible.
+          Pattern.compile("(?i)(?<![\\w&?])(code=)[^&\\s\"']+(?=&\\w[\\w.-]*=)"),
+          Pattern.compile("(?i)(\"(?:" + JSON_NAMES + ")\"\\s*:\\s*\")[^\"]*"));
 
   private final Set<String> secrets = ConcurrentHashMap.newKeySet();
 

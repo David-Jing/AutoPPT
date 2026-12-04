@@ -34,13 +34,14 @@ This app is one desktop program. It opens no server and exposes no API to anyone
 
 ## Versioning policy for data files
 
-Every file the app reads carries a whole-number `schemaVersion` (Q4): the hymn file, each configuration file, the setup file, the service file and the settings file.
+Every file the app reads carries a whole-number `schemaVersion` (Q4): the hymn file, each configuration file, the setup file, `secrets.json`, the service file and the settings file. A version that is not a whole number, or is 0 or less, is `Malformed`; any whole number above the known version, however large, is too new (`NeedsAppUpdate`).
 
 - Adding an optional field keeps the version. Removing or renaming a field, or changing what a field means, raises it.
 - An app that finds a version higher than it knows treats the file as too new. A newer app reads every lower version it has shipped.
 - **A too-new shared-library file never replaces a cached copy the app can still read.** The app keeps the cached file and tells the user to update, as FR1.4 does for a failed refresh.
 - **One too-new hymn** is skipped and reported, like a malformed one (FR7.10). **A too-new configuration file** (`app.yaml`, `slide-types.yaml`, a preset, `layout.yaml` or `fonts.yaml`) blocks that file: the app keeps the readable cached copy of it, or when none exists, blocks the configuration and says to update.
 - A too-new setup file is refused with an update message.
+- **A too-new `secrets.json` is never overwritten.** Loading it counts as nothing saved, and every `SecretStore` change (saving the keys, saving the refresh token, removing it) fails with `NeedsAppUpdate` and leaves the file byte for byte as it was (C8). Added 2026-12-04, review fix.
 - Unknown fields are ignored while the version is one the app knows.
 
 ## C1. Ports owned by `core` (U2)
@@ -414,7 +415,8 @@ config:
   layout.yaml:
     schemaVersion: 1
     verseGap: 0                # set by spike S1
-    safetyMargin: 0            # set by spike S1
+    safetyMargin: 0            # set by spike S1; taken off the box height
+    sideInset: 7.2             # optional (added 2026-12-04, review C-06; additive, so schemaVersion stays 1): points taken off EACH side of the box width for Google Slides' inner text padding; absent means 7.2 (0.1 inch), provisional until spike S1 measures it together with safetyMargin
     emptyRoleText: "N/A"
     sourceIndent: 0
   fonts.yaml:
@@ -451,6 +453,7 @@ secrets-file:                   # secrets.json in the OS app-data folder; only S
 rules:
   - SecretStore is the only writer: write a temporary file, then rename. macOS file mode 0600; Windows access list limited to the current user.
   - A setup file with a higher schemaVersion is refused with an update message (NeedsAppUpdate).
+  - A secrets.json with a higher schemaVersion is never overwritten. SecretStore.load() returns empty for it, and every SecretStore mutation (saveKeys, saveRefreshToken, removeRefreshToken) throws PortFailure NeedsAppUpdate without changing the file. The three mutations declare PortFailure as well as IOException; a missing or unreadable (not too-new) file may be replaced. Added 2026-12-04, review fix.
   - Every secret value is given to the Redactor before it is used. No secret reaches the log or the support details.
 ```
 

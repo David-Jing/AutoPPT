@@ -54,14 +54,31 @@ public final class TextMeasurer {
   }
 
   /**
-   * The lines of the text wrapped at spaces within the width. A word wider than the width is broken
-   * inside the word.
+   * One wrapped line.
+   *
+   * @param endsMidWord true when the line ends inside a word that was too wide for the box, so it
+   *     joins the next line with no space
    */
+  public record Line(String text, boolean endsMidWord) {}
+
+  /** The lines of the text wrapped at spaces within the width; see {@link #wrapLines}. */
   public List<String> wrap(String family, String text, double sizePt, double widthPt) {
+    return wrapLines(family, text, sizePt, widthPt).stream().map(Line::text).toList();
+  }
+
+  /**
+   * The lines of the text wrapped at spaces within the width. A word wider than the width is broken
+   * inside the word, only between code points, and the line before the break is marked.
+   */
+  public List<Line> wrapLines(String family, String text, double sizePt, double widthPt) {
     Font font = font(family, sizePt);
-    List<String> lines = new ArrayList<>();
+    List<Line> lines = new ArrayList<>();
+    String stripped = text.strip();
+    if (stripped.isEmpty()) {
+      return lines;
+    }
     StringBuilder line = new StringBuilder();
-    for (String word : text.strip().split("\\s+")) {
+    for (String word : stripped.split("\\s+")) {
       String candidate = line.isEmpty() ? word : line + " " + word;
       if (fits(font, candidate, widthPt)) {
         line.setLength(0);
@@ -69,26 +86,42 @@ public final class TextMeasurer {
         continue;
       }
       if (!line.isEmpty()) {
-        lines.add(line.toString());
+        lines.add(new Line(line.toString(), false));
         line.setLength(0);
       }
-      String rest = breakLongWord(font, word, widthPt, lines);
-      line.append(rest);
+      line.append(breakLongWord(font, word, widthPt, lines));
     }
     if (!line.isEmpty()) {
-      lines.add(line.toString());
+      lines.add(new Line(line.toString(), false));
     }
     return lines;
   }
 
-  private static String breakLongWord(Font font, String word, double widthPt, List<String> lines) {
-    String rest = word;
-    while (!fits(font, rest, widthPt) && rest.length() > 1) {
-      int end = 1;
-      while (end < rest.length() && fits(font, rest.substring(0, end + 1), widthPt)) {
-        end++;
+  /** The text of the lines joined back: a space between lines, none after a mid-word break. */
+  public static String join(List<Line> lines) {
+    StringBuilder out = new StringBuilder();
+    for (int i = 0; i < lines.size(); i++) {
+      out.append(lines.get(i).text());
+      if (i < lines.size() - 1 && !lines.get(i).endsMidWord()) {
+        out.append(' ');
       }
-      lines.add(rest.substring(0, end));
+    }
+    return out.toString();
+  }
+
+  /** Breaks the word at code-point boundaries; each full part is a mid-word line. */
+  private static String breakLongWord(Font font, String word, double widthPt, List<Line> lines) {
+    String rest = word;
+    while (!fits(font, rest, widthPt) && rest.codePointCount(0, rest.length()) > 1) {
+      int end = rest.offsetByCodePoints(0, 1);
+      while (end < rest.length()) {
+        int next = rest.offsetByCodePoints(end, 1);
+        if (!fits(font, rest.substring(0, next), widthPt)) {
+          break;
+        }
+        end = next;
+      }
+      lines.add(new Line(rest.substring(0, end), true));
       rest = rest.substring(end);
     }
     return rest;

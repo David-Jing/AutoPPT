@@ -23,6 +23,9 @@ public final class TemplateInfoCache implements TemplateReaderPort {
   private final MonotonicClock clock;
   private final Map<String, Entry> entries = new HashMap<>();
 
+  /** Raised by every {@link #clear()}; guarded by {@code this}. */
+  private long generation;
+
   public TemplateInfoCache(TemplateReaderPort reader, MonotonicClock clock) {
     this.reader = reader;
     this.clock = clock;
@@ -36,15 +39,21 @@ public final class TemplateInfoCache implements TemplateReaderPort {
   @Override
   public TemplateInfo read(String templateId) throws PortFailure {
     long now = clock.nanoTime();
+    long startedIn;
     synchronized (this) {
       Entry entry = entries.get(templateId);
       if (entry != null && now - entry.readAtNanos() < LIFETIME.toNanos()) {
         return entry.info();
       }
+      startedIn = generation;
     }
     TemplateInfo info = reader.read(templateId);
     synchronized (this) {
-      entries.put(templateId, new Entry(info, now));
+      // A clear() during the read (sign-out, another account) means the result belongs to the
+      // previous account: it is returned to this caller but never kept.
+      if (generation == startedIn) {
+        entries.put(templateId, new Entry(info, now));
+      }
     }
     return info;
   }
@@ -52,5 +61,6 @@ public final class TemplateInfoCache implements TemplateReaderPort {
   /** Empties the cache, on sign-out or when another account signs in. */
   public synchronized void clear() {
     entries.clear();
+    generation++;
   }
 }

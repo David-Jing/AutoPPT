@@ -6,6 +6,7 @@ import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.log.Redactor;
 import autoppt.core.ports.PortFailure;
+import autoppt.core.ports.PortFailure.Kind;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
@@ -63,21 +64,45 @@ public final class FileSecretStore implements SecretStore {
   }
 
   @Override
-  public synchronized void saveKeys(SetupKeys keys) throws IOException {
+  public synchronized void saveKeys(SetupKeys keys) throws IOException, PortFailure {
+    refuseTooNewFile();
     write(new Secrets(keys, load().flatMap(Secrets::googleRefreshToken)));
   }
 
   @Override
-  public synchronized void saveRefreshToken(String refreshToken) throws IOException {
+  public synchronized void saveRefreshToken(String refreshToken) throws IOException, PortFailure {
+    refuseTooNewFile();
     Secrets saved = load().orElseThrow(() -> new IOException("no saved keys"));
     write(new Secrets(saved.keys(), Optional.of(refreshToken)));
   }
 
   @Override
-  public synchronized void removeRefreshToken() throws IOException {
+  public synchronized void removeRefreshToken() throws IOException, PortFailure {
+    refuseTooNewFile();
     Optional<Secrets> saved = load();
     if (saved.isPresent()) {
       write(new Secrets(saved.get().keys(), Optional.empty()));
+    }
+  }
+
+  /**
+   * A secrets.json written by a newer app is never replaced: {@link #load()} treats it as nothing
+   * saved, so without this check a save would overwrite keys this app cannot read. A missing or
+   * broken file may be written.
+   */
+  private void refuseTooNewFile() throws PortFailure {
+    if (!Files.isRegularFile(file)) {
+      return;
+    }
+    try {
+      reader.readJson(Files.readString(file, StandardCharsets.UTF_8), KNOWN_VERSION);
+    } catch (PortFailure failure) {
+      if (failure.kind() == Kind.NeedsAppUpdate) {
+        LOG.warn("secrets file is too new, not overwritten code={}", failure.code());
+        throw new PortFailure(Kind.NeedsAppUpdate, "SECRETS_TOO_NEW");
+      }
+    } catch (IOException | IllegalArgumentException e) {
+      // Unreadable: a broken file may be replaced by a fresh save.
     }
   }
 

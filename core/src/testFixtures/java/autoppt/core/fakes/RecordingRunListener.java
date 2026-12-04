@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Records every run event as a line, for example "problem r1 We couldn't find 'X'". */
-public final class RecordingRunListener implements RunListener {
+public class RecordingRunListener implements RunListener {
 
   private final List<String> events = new ArrayList<>();
   private RunOutcome outcome;

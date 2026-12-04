@@ -1,7 +1,7 @@
 package autoppt.core.files;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.AclEntry;
@@ -10,54 +10,93 @@ import java.nio.file.attribute.AclEntryPermission;
 import java.nio.file.attribute.AclEntryType;
 import java.nio.file.attribute.AclFileAttributeView;
 import java.nio.file.attribute.UserPrincipal;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Owner-only folders on Windows (security-design S1): an explicit access list with one entry for
- * the current user, inherited by files and folders. If any other entry is left, {@code icacls}
- * grants the user's SID full control and then removes inherited entries; the list is read again,
- * and if the SID has no entry, inheritance is restored so the app can still write, and a WARN line
- * is written. Files take the folder's owner-only access.
+ * Owner-only folders on Windows (security-design S1).
+ *
+ * <p>First an explicit access list with one entry for the folder's owner (this process just created
+ * the folder, so the owner is the current user), inherited by files and folders. If the access-list
+ * view is missing, fails, or leaves another entry, {@code icacls} grants the current user's SID
+ * full control and only then removes inherited entries. The access list is read again with {@code
+ * icacls}, which lists entries by account name (or by SID when a name cannot be resolved); if it
+ * does not show the current user as the only, non-inherited entry, inheritance is restored so the
+ * app can still write its own folder, and a WARN line is written. Every {@code icacls} exit code is
+ * checked. Files take the folder's owner-only access.
  */
 public final class WindowsPermissions implements PlatformPermissions {
 
   private static final Logger LOG = LoggerFactory.getLogger(WindowsPermissions.class);
   private static final long PROCESS_LIMIT_SECONDS = 10;
 
-  /** Runs a program with its arguments as a list, never through a shell. */
-  public interface ProcessRunner {
-    /** The standard output, or empty when the program failed or ran over its limit. */
-    Optional<String> run(List<String> command);
+  /** {@code NAME:(flags)(rights)} on one line of {@code icacls} output. */
+  private static final Pattern ENTRY = Pattern.compile("^(.+?):((?:\\([^)]*\\))+)$");
+
+  /** The exit code and output of a program, or empty when it could not start or ran too long. */
+  public record ProcessResult(int exitCode, String output) {
+    /** True when the program exited with 0. */
+    public boolean succeeded() {
+      return exitCode == 0;
+    }
   }
 
+  /** Runs a program with its arguments as a list, never through a shell. */
+  public interface ProcessRunner {
+    /** The result, or empty when the program could not start or ran over its limit. */
+    Optional<ProcessResult> run(List<String> command);
+  }
+
+  /** The current user as {@code whoami} names it: the account name and its SID. */
+  record Identity(String name, String sid) {}
+
   private final ProcessRunner runner;
-  private volatile String sid;
+  private final boolean aclViewEnabled;
+  private volatile Identity identity;
 
   public WindowsPermissions(ProcessRunner runner) {
+    this(runner, true);
+  }
+
+  /** Tests switch the access-list view off to exercise the {@code icacls} path on any system. */
+  WindowsPermissions(ProcessRunner runner, boolean aclViewEnabled) {
     this.runner = runner;
+    this.aclViewEnabled = aclViewEnabled;
   }
 
   @Override
   public void ownerOnlyFolder(Path folder) throws IOException {
     Files.createDirectories(folder);
-    AclFileAttributeView view = Files.getFileAttributeView(folder, AclFileAttributeView.class);
-    UserPrincipal user =
-        folder
-            .getFileSystem()
-            .getUserPrincipalLookupService()
-            .lookupPrincipalByName(System.getProperty("user.name"));
-    try {
-      view.setAcl(List.of(fullControl(user)));
-    } catch (IOException | UnsupportedOperationException e) {
-      LOG.warn("permissions acl view failed class={}", e.getClass().getName());
+    if (!limitWithAclView(folder)) {
+      icaclsFallback(folder);
     }
-    if (!isOwnerOnly(folder)) {
-      icaclsFallback(folder, user);
+  }
+
+  /** True when the access-list view limited the folder to its owner. Never throws. */
+  private boolean limitWithAclView(Path folder) {
+    if (!aclViewEnabled) {
+      return false;
+    }
+    try {
+      AclFileAttributeView view = Files.getFileAttributeView(folder, AclFileAttributeView.class);
+      if (view == null) {
+        LOG.warn("permissions no acl view, using icacls");
+        return false;
+      }
+      UserPrincipal owner = Files.getOwner(folder);
+      view.setAcl(List.of(fullControl(owner)));
+      return isOwnerOnly(folder);
+    } catch (IOException | UnsupportedOperationException | SecurityException e) {
+      LOG.warn("permissions acl view failed class={}", e.getClass().getName());
+      return false;
     }
   }
 
@@ -74,57 +113,109 @@ public final class WindowsPermissions implements PlatformPermissions {
     }
     List<AclEntry> acl = view.getAcl();
     UserPrincipal owner = Files.getOwner(path);
-    return !acl.isEmpty()
-        && acl.stream().allMatch(e -> e.principal().equals(owner) || isCurrentUser(e.principal()));
+    return !acl.isEmpty() && acl.stream().allMatch(e -> e.principal().equals(owner));
   }
 
-  private boolean isCurrentUser(UserPrincipal principal) {
-    String name = principal.getName();
-    String user = System.getProperty("user.name");
-    return name.equalsIgnoreCase(user) || name.toLowerCase().endsWith("\\" + user.toLowerCase());
-  }
-
-  private void icaclsFallback(Path folder, UserPrincipal user) throws IOException {
-    String userSid = currentSid().orElse(null);
-    if (userSid == null) {
-      LOG.warn("permissions no sid for icacls");
+  private void icaclsFallback(Path folder) {
+    Identity user = currentIdentity().orElse(null);
+    if (user == null) {
+      LOG.warn("permissions no sid for icacls, folder keeps its inherited access");
       return;
     }
     String target = folder.toString();
-    runner.run(List.of("icacls", target, "/grant:r", "*" + userSid + ":(OI)(CI)F"));
-    runner.run(List.of("icacls", target, "/inheritance:r"));
-    if (!hasEntryFor(folder, userSid)) {
-      runner.run(List.of("icacls", target, "/inheritance:e"));
-      LOG.warn("permissions folder could not be limited to the current user");
+    if (!succeeded(List.of("icacls", target, "/grant:r", "*" + user.sid() + ":(OI)(CI)F"))) {
+      // Inheritance is left alone: removing it now could leave the user with no access.
+      LOG.warn("permissions icacls grant failed, folder keeps its inherited access");
+      return;
     }
+    boolean removed = succeeded(List.of("icacls", target, "/inheritance:r"));
+    if (removed && icaclsShowsOwnerOnly(folder, user)) {
+      return;
+    }
+    if (!succeeded(List.of("icacls", target, "/inheritance:e"))) {
+      LOG.warn("permissions icacls could not restore inheritance");
+    }
+    LOG.warn("permissions folder could not be limited to the current user");
   }
 
-  private boolean hasEntryFor(Path folder, String userSid) {
+  private boolean succeeded(List<String> command) {
+    return runner.run(command).map(ProcessResult::succeeded).orElse(false);
+  }
+
+  /** Reads the folder's access list with {@code icacls} and checks it holds only the user. */
+  private boolean icaclsShowsOwnerOnly(Path folder, Identity user) {
     return runner
         .run(List.of("icacls", folder.toString()))
-        .map(out -> out.contains(userSid))
+        .filter(ProcessResult::succeeded)
+        .map(result -> showsOnlyUser(result.output(), folder.toString(), user))
         .orElse(false);
   }
 
-  /** The SID column of {@code whoami /user /fo csv /nh}, read once. */
+  /**
+   * True when the {@code icacls <folder>} output lists at least one entry, every entry is the
+   * current user (by account name or by SID), and none is inherited ({@code (I)}).
+   */
+  static boolean showsOnlyUser(String icaclsOutput, String folder, Identity user) {
+    List<String> principals = new ArrayList<>();
+    for (String raw : icaclsOutput.split("\\R")) {
+      String line = raw.strip();
+      if (line.startsWith(folder)) {
+        line = line.substring(folder.length()).strip();
+      }
+      if (line.isEmpty() || line.startsWith("Successfully processed")) {
+        continue;
+      }
+      Matcher matcher = ENTRY.matcher(line);
+      if (!matcher.matches()) {
+        return false;
+      }
+      if (matcher.group(2).contains("(I)")) {
+        return false;
+      }
+      principals.add(matcher.group(1).strip());
+    }
+    return !principals.isEmpty() && principals.stream().allMatch(p -> isUser(p, user));
+  }
+
+  private static boolean isUser(String principal, Identity user) {
+    String p = principal.toLowerCase(Locale.ROOT);
+    return p.equals(user.name().toLowerCase(Locale.ROOT))
+        || p.equals(user.sid().toLowerCase(Locale.ROOT))
+        || p.equals("*" + user.sid().toLowerCase(Locale.ROOT));
+  }
+
+  /** The SID of {@code whoami /user /fo csv /nh}, read once. */
   Optional<String> currentSid() {
-    if (sid == null) {
-      sid =
+    return currentIdentity().map(Identity::sid);
+  }
+
+  /** The account name and SID of {@code whoami /user /fo csv /nh}, read once. */
+  Optional<Identity> currentIdentity() {
+    if (identity == null) {
+      identity =
           runner
               .run(List.of("whoami", "/user", "/fo", "csv", "/nh"))
-              .flatMap(WindowsPermissions::sidFromCsv)
+              .filter(ProcessResult::succeeded)
+              .flatMap(result -> identityFromCsv(result.output()))
               .orElse(null);
     }
-    return Optional.ofNullable(sid);
+    return Optional.ofNullable(identity);
   }
 
   static Optional<String> sidFromCsv(String csv) {
+    return identityFromCsv(csv).map(Identity::sid);
+  }
+
+  static Optional<Identity> identityFromCsv(String csv) {
     String[] columns = csv.strip().split("\",\"");
     if (columns.length < 2) {
       return Optional.empty();
     }
+    String name = columns[0].replace("\"", "").strip();
     String value = columns[columns.length - 1].replace("\"", "").strip();
-    return value.startsWith("S-") ? Optional.of(value) : Optional.empty();
+    return value.startsWith("S-") && !name.isEmpty()
+        ? Optional.of(new Identity(name, value))
+        : Optional.empty();
   }
 
   private static AclEntry fullControl(UserPrincipal user) {
@@ -136,23 +227,32 @@ public final class WindowsPermissions implements PlatformPermissions {
         .build();
   }
 
-  /** Runs the program with a 10 s limit. */
+  /** Runs the program with a 10 s limit and reads its output in the console's character set. */
   public static final class SystemProcessRunner implements ProcessRunner {
     @Override
-    public Optional<String> run(List<String> command) {
+    public Optional<ProcessResult> run(List<String> command) {
       try {
         Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
         if (!process.waitFor(PROCESS_LIMIT_SECONDS, TimeUnit.SECONDS)) {
           process.destroyForcibly();
           return Optional.empty();
         }
-        String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        return process.exitValue() == 0 ? Optional.of(out) : Optional.empty();
+        String out = new String(process.getInputStream().readAllBytes(), consoleCharset());
+        return Optional.of(new ProcessResult(process.exitValue(), out));
       } catch (IOException e) {
         return Optional.empty();
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         return Optional.empty();
+      }
+    }
+
+    private static Charset consoleCharset() {
+      String name = System.getProperty("native.encoding");
+      try {
+        return name == null ? Charset.defaultCharset() : Charset.forName(name);
+      } catch (IllegalArgumentException e) {
+        return Charset.defaultCharset();
       }
     }
   }

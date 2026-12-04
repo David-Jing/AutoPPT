@@ -114,6 +114,7 @@ public final class Configuration {
       return new LayoutSettings(
           number(root, "verseGap"),
           number(root, "safetyMargin"),
+          optionalNumber(root, "sideInset").orElse(LayoutSettings.DEFAULT_SIDE_INSET),
           number(root, "sourceIndent"),
           optionalText(root, "emptyRoleText").orElse("N/A"));
     } catch (IllegalArgumentException e) {
@@ -155,6 +156,17 @@ public final class Configuration {
       return Optional.empty();
     }
     return Optional.of(value.asText());
+  }
+
+  private static Optional<Double> optionalNumber(JsonNode node, String field) throws PortFailure {
+    JsonNode value = node.get(field);
+    if (value == null || value.isNull()) {
+      return Optional.empty();
+    }
+    if (!value.isNumber()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_NUMBER");
+    }
+    return Optional.of(value.asDouble());
   }
 
   private static double number(JsonNode node, String field) throws PortFailure {

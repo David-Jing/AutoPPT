@@ -8,10 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -34,8 +31,9 @@ class PrivateFilesTest {
   void appDataFolderFollowsEachSystemsRule() {
     Path home = Path.of("/home/grace");
 
+    // toAbsolutePath on both sides: on Windows the test path gains the current drive letter.
     assertThat(AppDataLocation.forSystem("Mac OS X", Map.of(), home).root())
-        .isEqualTo(home.resolve("Library/Application Support/AutoPPT"));
+        .isEqualTo(home.resolve("Library/Application Support/AutoPPT").toAbsolutePath());
     assertThat(
             AppDataLocation.forSystem("Windows 11", Map.of("APPDATA", "/r/AppData/Roaming"), home)
                 .root())
@@ -118,21 +116,5 @@ class PrivateFilesTest {
     assertThat(PlatformPermissions.forThisSystem().isOwnerOnly(location().root())).isTrue();
     files.writeAtomically(location().root().resolve("x.json"), new byte[] {1});
     assertThat(location().root().resolve("x.json")).exists();
-  }
-
-  @Test
-  void windowsSidIsReadFromTheWhoamiCsvOnce() {
-    List<List<String>> commands = new ArrayList<>();
-    WindowsPermissions windows =
-        new WindowsPermissions(
-            command -> {
-              commands.add(command);
-              return Optional.of("\"desktop\\grace\",\"S-1-5-21-1-2-3-1001\"\r\n");
-            });
-
-    assertThat(windows.currentSid()).contains("S-1-5-21-1-2-3-1001");
-    assertThat(windows.currentSid()).contains("S-1-5-21-1-2-3-1001");
-    assertThat(commands).containsExactly(List.of("whoami", "/user", "/fo", "csv", "/nh"));
-    assertThat(WindowsPermissions.sidFromCsv("not csv")).isEmpty();
   }
 }

@@ -5,6 +5,7 @@ import autoppt.core.ports.PortFailure.Kind;
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -40,10 +41,15 @@ public final class SchemaVersionReader {
       throw new PortFailure(Kind.Malformed, "FILE_NOT_A_MAP");
     }
     JsonNode version = root.get("schemaVersion");
-    if (version == null || !version.canConvertToExactIntegral() || version.asInt() < 1) {
+    if (version == null || !version.isNumber() || !version.canConvertToExactIntegral()) {
       throw new PortFailure(Kind.Malformed, "SCHEMA_VERSION_MISSING");
     }
-    if (version.asInt() > knownVersion) {
+    // Compared as a BigInteger, so a value past the int or long range never wraps around.
+    BigInteger value = version.bigIntegerValue();
+    if (value.signum() <= 0) {
+      throw new PortFailure(Kind.Malformed, "SCHEMA_VERSION_MISSING");
+    }
+    if (value.compareTo(BigInteger.valueOf(knownVersion)) > 0) {
       throw new PortFailure(Kind.NeedsAppUpdate, "SCHEMA_VERSION_TOO_NEW");
     }
     return root;

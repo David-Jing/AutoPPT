@@ -3,6 +3,7 @@ package autoppt.core.run;
 import autoppt.core.Messages;
 import autoppt.core.layout.LayoutException;
 import autoppt.core.layout.PassageLayout;
+import autoppt.core.log.SafeThrowableFormatter;
 import autoppt.core.model.Passage;
 import autoppt.core.model.PlannedRow;
 import autoppt.core.model.RowId;
@@ -16,6 +17,7 @@ import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
 import autoppt.core.time.RetryPolicy;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +36,7 @@ public final class MakeSlidesRun {
   private static final Logger LOG = LoggerFactory.getLogger(MakeSlidesRun.class);
   private static final Set<Kind> STOPS_THE_RUN =
       Set.of(Kind.ConnectionLost, Kind.SignInExpired, Kind.DriveFull);
+  private static final SafeThrowableFormatter SAFE_TEXT = new SafeThrowableFormatter();
 
   private final TemplateReaderPort reader;
   private final TemplateCopyPort copier;
@@ -70,44 +73,84 @@ public final class MakeSlidesRun {
     }
   }
 
-  /** Runs one row and reports every event to the listener; it never throws. */
+  /**
+   * What one run has done so far. The copy's link is resolved once, right after the copy and before
+   * anything irreversible, so no later step and no recovery path calls {@code writer.link} again.
+   */
+  private static final class Attempt {
+    SlidesFile copy;
+    URI link;
+    boolean finished;
+    boolean rowEnded;
+    boolean ended;
+  }
+
+  /**
+   * Runs one row and reports every event to the listener. It never throws: an unexpected error from
+   * an adapter or the layout ends the run STOPPED with {@code Unexpected}, unless the copy was
+   * already marked finished, in which case the run ends FINISHED with its link. The row gets
+   * exactly one terminal event and {@code runEnded} is sent exactly once.
+   */
   public void run(RunRequest request, RunListener listener) {
     RowId row = request.row();
+    Attempt attempt = new Attempt();
     LOG.info("run start rows=1");
-    listener.rowStarted(row);
     try {
-      TemplateInfo template = readTemplate(request.templateId());
-      Optional<PlannedRow> plan = prepare(request, template, listener);
+      listener.rowStarted(row);
+      TemplateInfo template = readTemplate(request.templateId(), attempt);
+      Optional<PlannedRow> plan = prepare(request, template, listener, attempt);
       if (plan.isEmpty()) {
-        end(listener, finished(Optional.empty(), List.of()), "nothing made");
+        end(listener, attempt, finished(Optional.empty(), List.of()), "nothing made");
         return;
       }
-      writeAndFinish(request, plan.get(), listener);
+      writeAndFinish(request, plan.get(), listener, attempt);
     } catch (Stop stop) {
-      listener.rowSkipped(row);
+      rowSkipped(listener, row, attempt);
       end(
           listener,
+          attempt,
           new RunOutcome(
               RunOutcome.Kind.STOPPED, Optional.empty(), Optional.of(stop.kind), stop.notices),
           "stopped " + stop.kind);
+    } catch (RuntimeException e) {
+      LOG.error("run unexpected\n{}", SAFE_TEXT.format(e));
+      if (attempt.finished) {
+        // The copy is already marked finished: the PPT is complete, so the run is not a stop.
+        rowEnd(attempt, () -> listener.rowDone(row));
+        end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
+        return;
+      }
+      List<String> notices = new ArrayList<>();
+      notices.add(Messages.get("run.unexpected"));
+      if (attempt.copy != null) {
+        notices.add(incomplete(attempt));
+      }
+      rowSkipped(listener, row, attempt);
+      end(
+          listener,
+          attempt,
+          new RunOutcome(
+              RunOutcome.Kind.STOPPED, Optional.empty(), Optional.of(Kind.Unexpected), notices),
+          "stopped Unexpected");
     }
   }
 
-  private TemplateInfo readTemplate(String templateId) throws Stop {
+  private TemplateInfo readTemplate(String templateId, Attempt attempt) throws Stop {
     try {
       reader.checkAccess(templateId);
       return reader.read(templateId);
     } catch (PortFailure failure) {
       LOG.warn("run template code={} kind={}", failure.code(), failure.kind());
       if (STOPS_THE_RUN.contains(failure.kind())) {
-        throw stop(failure.kind(), Optional.empty());
+        throw stop(failure.kind(), attempt);
       }
       throw new Stop(failure.kind(), List.of(Messages.get("run.shareTemplate")));
     }
   }
 
   private Optional<PlannedRow> prepare(
-      RunRequest request, TemplateInfo template, RunListener listener) throws Stop {
+      RunRequest request, TemplateInfo template, RunListener listener, Attempt attempt)
+      throws Stop {
     List<Passage> pieces = new ArrayList<>();
     for (String piece : pieces(request.passageField())) {
       try {
@@ -115,25 +158,27 @@ public final class MakeSlidesRun {
       } catch (PortFailure failure) {
         LOG.info("run passage code={} kind={}", failure.code(), failure.kind());
         if (STOPS_THE_RUN.contains(failure.kind())) {
-          throw stop(failure.kind(), Optional.empty());
+          throw stop(failure.kind(), attempt);
         }
-        listener.rowProblem(request.row(), passageReason(failure.kind(), piece));
+        String reason = passageReason(failure.kind(), piece);
+        rowEnd(attempt, () -> listener.rowProblem(request.row(), reason));
         return Optional.empty();
       }
     }
     try {
       return Optional.of(layout.layout(request.row(), request.tag(), pieces, template));
     } catch (LayoutException e) {
-      listener.rowProblem(request.row(), e.getMessage());
+      rowEnd(attempt, () -> listener.rowProblem(request.row(), e.getMessage()));
       return Optional.empty();
     }
   }
 
-  private void writeAndFinish(RunRequest request, PlannedRow plan, RunListener listener)
-      throws Stop {
+  private void writeAndFinish(
+      RunRequest request, PlannedRow plan, RunListener listener, Attempt attempt) throws Stop {
     SlidesFile copy;
     try {
       copy = copier.copyTemplate(request.templateId());
+      attempt.copy = copy;
     } catch (PortFailure failure) {
       LOG.warn("run copy code={} kind={}", failure.code(), failure.kind());
       boolean share = failure.kind() == Kind.AccessDenied || failure.kind() == Kind.NotFound;
@@ -141,38 +186,71 @@ public final class MakeSlidesRun {
           failure.kind(),
           List.of(share ? Messages.get("run.shareTemplate") : stopNotice(failure.kind())));
     }
+    // Resolved once, before the write, finish and mark: a link that cannot be built stops the run
+    // while the copy is still marked in progress.
+    attempt.link = writer.link(copy);
     List<SlideRef> written;
     try {
       written = retry.run(() -> writer.writeRow(copy, plan));
     } catch (PortFailure failure) {
       LOG.warn("run write code={} kind={}", failure.code(), failure.kind());
       if (STOPS_THE_RUN.contains(failure.kind())) {
-        throw stop(failure.kind(), Optional.of(copy));
+        throw stop(failure.kind(), attempt);
       }
-      listener.rowProblem(request.row(), Messages.get("run.plainProblem"));
-      end(listener, finished(Optional.empty(), List.of(incomplete(copy))), "row failed after copy");
+      rowEnd(attempt, () -> listener.rowProblem(request.row(), Messages.get("run.plainProblem")));
+      end(
+          listener,
+          attempt,
+          finished(Optional.empty(), List.of(incomplete(attempt))),
+          "row failed after copy");
       return;
     }
     try {
       writer.finish(copy, written);
       writer.markFinished(copy);
+      attempt.finished = true;
     } catch (PortFailure failure) {
       LOG.warn("run finish code={} kind={}", failure.code(), failure.kind());
-      throw stop(failure.kind(), Optional.of(copy));
+      throw stop(failure.kind(), attempt);
     }
-    listener.rowDone(request.row());
-    end(listener, finished(Optional.of(writer.link(copy)), List.of()), "finished");
+    rowEnd(attempt, () -> listener.rowDone(request.row()));
+    end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
   }
 
-  private Stop stop(Kind kind, Optional<SlidesFile> copy) {
+  private Stop stop(Kind kind, Attempt attempt) {
     List<String> notices = new ArrayList<>();
     notices.add(stopNotice(kind));
-    copy.ifPresent(c -> notices.add(incomplete(c)));
+    if (attempt.copy != null) {
+      notices.add(incomplete(attempt));
+    }
     return new Stop(kind, notices);
   }
 
-  private String incomplete(SlidesFile copy) {
-    return Messages.get("run.incompleteCopy", writer.link(copy));
+  /** The incomplete-copy notice, from the link kept in the attempt; never calls the writer. */
+  private static String incomplete(Attempt attempt) {
+    return attempt.link == null
+        ? Messages.get("run.incompleteCopyNoLink")
+        : Messages.get("run.incompleteCopy", attempt.link);
+  }
+
+  private static void rowSkipped(RunListener listener, RowId row, Attempt attempt) {
+    rowEnd(attempt, () -> listener.rowSkipped(row));
+  }
+
+  /**
+   * Sends the row's terminal event once: done, problem or skipped. An error inside the listener is
+   * logged, never thrown, so it cannot turn a finished run into a stopped one.
+   */
+  private static void rowEnd(Attempt attempt, Runnable event) {
+    if (attempt.rowEnded) {
+      return;
+    }
+    attempt.rowEnded = true;
+    try {
+      event.run();
+    } catch (RuntimeException e) {
+      LOG.error("run listener failed\n{}", SAFE_TEXT.format(e));
+    }
   }
 
   private static String stopNotice(Kind kind) {
@@ -206,12 +284,21 @@ public final class MakeSlidesRun {
     return pieces;
   }
 
-  private static RunOutcome finished(Optional<java.net.URI> link, List<String> notices) {
+  private static RunOutcome finished(Optional<URI> link, List<String> notices) {
     return new RunOutcome(RunOutcome.Kind.FINISHED, link, Optional.empty(), notices);
   }
 
-  private static void end(RunListener listener, RunOutcome outcome, String how) {
+  /** Sends runEnded once; an error inside the listener is logged, never thrown. */
+  private static void end(RunListener listener, Attempt attempt, RunOutcome outcome, String how) {
+    if (attempt.ended) {
+      return;
+    }
+    attempt.ended = true;
     LOG.info("run end outcome={} how={}", outcome.kind(), how);
-    listener.runEnded(outcome);
+    try {
+      listener.runEnded(outcome);
+    } catch (RuntimeException e) {
+      LOG.error("run listener failed\n{}", SAFE_TEXT.format(e));
+    }
   }
 }
