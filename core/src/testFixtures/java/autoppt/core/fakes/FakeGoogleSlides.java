@@ -1,0 +1,140 @@
+package autoppt.core.fakes;
+
+import autoppt.core.model.PlannedRow;
+import autoppt.core.model.SlideRef;
+import autoppt.core.model.SlidesFile;
+import autoppt.core.model.TemplateInfo;
+import autoppt.core.ports.PortFailure;
+import autoppt.core.ports.SlideWriterPort;
+import autoppt.core.ports.TemplateCopyPort;
+import autoppt.core.ports.TemplateReaderPort;
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Google Slides and Drive as the run sees them: the template reader, the copy and the writer. Every
+ * call is recorded by name in order, and each call has its own failure script. {@code writeRow}
+ * derives the object ids from the row id and position, as contract C1 says.
+ */
+public final class FakeGoogleSlides
+    implements TemplateReaderPort, TemplateCopyPort, SlideWriterPort {
+
+  private final List<String> calls = new ArrayList<>();
+  private final List<PlannedRow> writtenRows = new ArrayList<>();
+  private final FailureScript access = new FailureScript();
+  private final FailureScript read = new FailureScript();
+  private final FailureScript copy = new FailureScript();
+  private final FailureScript write = new FailureScript();
+  private final FailureScript finish = new FailureScript();
+  private final FailureScript mark = new FailureScript();
+  private final TemplateInfo template;
+  private List<SlideRef> finishedOrder = List.of();
+  private SlidesFile.State state;
+  private int copies;
+
+  public FakeGoogleSlides(TemplateInfo template) {
+    this.template = template;
+  }
+
+  public FailureScript accessFailures() {
+    return access;
+  }
+
+  public FailureScript readFailures() {
+    return read;
+  }
+
+  public FailureScript copyFailures() {
+    return copy;
+  }
+
+  public FailureScript writeFailures() {
+    return write;
+  }
+
+  public FailureScript finishFailures() {
+    return finish;
+  }
+
+  public FailureScript markFailures() {
+    return mark;
+  }
+
+  public synchronized List<String> calls() {
+    return List.copyOf(calls);
+  }
+
+  public synchronized List<PlannedRow> writtenRows() {
+    return List.copyOf(writtenRows);
+  }
+
+  public synchronized List<SlideRef> finishedOrder() {
+    return finishedOrder;
+  }
+
+  /** The marker of the last copy, or null when no copy was made. */
+  public synchronized SlidesFile.State copyState() {
+    return state;
+  }
+
+  @Override
+  public synchronized void checkAccess(String templateId) throws PortFailure {
+    calls.add("checkAccess");
+    access.throwIfScripted();
+  }
+
+  @Override
+  public synchronized TemplateInfo read(String templateId) throws PortFailure {
+    calls.add("read");
+    read.throwIfScripted();
+    return template;
+  }
+
+  @Override
+  public synchronized SlidesFile copyTemplate(String templateId) throws PortFailure {
+    calls.add("copyTemplate");
+    copy.throwIfScripted();
+    copies++;
+    state = SlidesFile.State.IN_PROGRESS;
+    String id = "copy" + copies;
+    return new SlidesFile(id, linkFor(id), SlidesFile.State.IN_PROGRESS);
+  }
+
+  @Override
+  public synchronized List<SlideRef> writeRow(SlidesFile target, PlannedRow row)
+      throws PortFailure {
+    calls.add("writeRow");
+    write.throwIfScripted();
+    writtenRows.add(row);
+    List<SlideRef> refs = new ArrayList<>();
+    for (int i = 0; i < row.slides().size(); i++) {
+      refs.add(new SlideRef(row.row().value() + "_" + i));
+    }
+    return refs;
+  }
+
+  @Override
+  public synchronized void finish(SlidesFile target, List<SlideRef> orderedSlides)
+      throws PortFailure {
+    calls.add("finish");
+    finish.throwIfScripted();
+    finishedOrder = List.copyOf(orderedSlides);
+  }
+
+  @Override
+  public synchronized void markFinished(SlidesFile target) throws PortFailure {
+    calls.add("markFinished");
+    mark.throwIfScripted();
+    state = SlidesFile.State.FINISHED;
+  }
+
+  @Override
+  public URI link(SlidesFile target) {
+    return linkFor(target.slidesId());
+  }
+
+  private static URI linkFor(String id) {
+    return URI.create("https://docs.google.com/presentation/d/" + id + "/edit");
+  }
+}

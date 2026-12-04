@@ -73,54 +73,54 @@ Inputs: `unit-of-work.md` (U2), `functional-spec.md` and `frontend-components.md
 
 ### Step 1: Project structure and build skeleton (US18.7, NFR13 to NFR16)
 
-- [ ] `settings.gradle.kts` with the five modules `core`, `google`, `esv`, `library`, `app`, and the foojay toolchain resolver plugin so a Java 21 toolchain is provisioned on any machine (this computer has only JDK 25).
-- [ ] Gradle wrapper pinned to one Gradle 9.x release (`gradlew`, `gradlew.bat`, `gradle/wrapper/`). Gradle is not installed here, so the wrapper is created by downloading that Gradle distribution once into `build-tools/` inside the project (ignored by git, removed after), running its `gradle wrapper`, and checking in only the wrapper files.
-- [ ] `gradle/libs.versions.toml`: every direct dependency pinned to an exact version; Guice 7.0.0; the newest stable release supporting Java 21 for the rest (Jackson with YAML, commonmark-java, SLF4J, Logback, jul-to-slf4j, FlatLaf, the Google Slides and Drive API clients, google-oauth-client, google-http-client, JUnit 5, AssertJ, WireMock).
-- [ ] Root `build.gradle.kts` with shared conventions: Java 21 toolchain, Spotless with google-java-format on every module, JUnit Platform, dependency locking on (`lockAllConfigurations()`), and each `test` task finalized by its JaCoCo report (cicd-pipeline R-05).
-- [ ] Module build files with the one-way direction (ADR-001): `core` depends on no module; `google`, `esv`, `library` on `core`; `app` on all. `core` uses only `jakarta.inject` annotations. Each module gets a `testFixtures` source set for its fakes.
-- [ ] `core`'s JaCoCo verification rule: line coverage at least 0.80, wired into `check`. No floor on other modules.
-- [ ] `app`'s `application` plugin with `mainClass = autoppt.app.Main` and the `run` task's JVM options `-XX:-HeapDumpOnOutOfMemoryError` and `-XX:-CreateCoredumpOnCrash` (S7, NFR9.7a).
-- [ ] The bundled font: TeX Gyre Adventor regular and bold and its licence file under `core/src/main/resources/fonts/`, downloaded from the GUST distribution (NFR15.1). A build check task lists the bundled font files and fails on any other font.
-- [ ] Generate the dependency lock files (`./gradlew dependencies --write-locks`) and check them in.
-- [ ] **One change to the developer's `.gitignore`**, needed for the build to run in CI: it ignores `*.jar`, which would leave `gradle/wrapper/gradle-wrapper.jar` out of the repository and break `./gradlew` on every runner. Add, below the existing lines and outside the AI-DLC block: `!gradle/wrapper/gradle-wrapper.jar`, `.gradle/`, `build/` and `build-tools/`. Nothing else in the file changes.
+- [x] `settings.gradle.kts` with the five modules `core`, `google`, `esv`, `library`, `app`, and the foojay toolchain resolver plugin so a Java 21 toolchain is provisioned on any machine (this computer has only JDK 25).
+- [x] Gradle wrapper pinned to one Gradle 9.x release (`gradlew`, `gradlew.bat`, `gradle/wrapper/`). Gradle is not installed here, so the wrapper is created by downloading that Gradle distribution once into `build-tools/` inside the project (ignored by git, removed after), running its `gradle wrapper`, and checking in only the wrapper files.
+- [x] `gradle/libs.versions.toml`: every direct dependency pinned to an exact version; Guice 7.0.0; the newest stable release supporting Java 21 for the rest (Jackson with YAML, commonmark-java, SLF4J, Logback, jul-to-slf4j, FlatLaf, the Google Slides and Drive API clients, google-oauth-client, google-http-client, JUnit 5, AssertJ, WireMock).
+- [x] Root `build.gradle.kts` with shared conventions: Java 21 toolchain, Spotless with google-java-format on every module, JUnit Platform, dependency locking on (`lockAllConfigurations()`), and each `test` task finalized by its JaCoCo report (cicd-pipeline R-05).
+- [x] Module build files with the one-way direction (ADR-001): `core` depends on no module; `google`, `esv`, `library` on `core`; `app` on all. `core` uses only `jakarta.inject` annotations. Each module gets a `testFixtures` source set for its fakes.
+- [x] `core`'s JaCoCo verification rule: line coverage at least 0.80, wired into `check`. No floor on other modules.
+- [x] `app`'s `application` plugin with `mainClass = autoppt.app.Main` and the `run` task's JVM options `-XX:-HeapDumpOnOutOfMemoryError` and `-XX:-CreateCoredumpOnCrash` (S7, NFR9.7a).
+- [x] The bundled font: TeX Gyre Adventor regular and bold and its licence file under `core/src/main/resources/fonts/`, downloaded from the GUST distribution (NFR15.1). A build check task lists the bundled font files and fails on any other font.
+- [x] Generate the dependency lock files (`./gradlew dependencies --write-locks`) and check them in.
+- [x] **One change to the developer's `.gitignore`**, needed for the build to run in CI: it ignores `*.jar`, which would leave `gradle/wrapper/gradle-wrapper.jar` out of the repository and break `./gradlew` on every runner. Add, below the existing lines and outside the AI-DLC block: `!gradle/wrapper/gradle-wrapper.jar`, `.gradle/`, `build/` and `build-tools/`. Nothing else in the file changes.
 
 ### Step 2: Test runner and the unit-scoped command
 
-- [ ] JUnit 5, AssertJ and WireMock (in-process) on every module's test classpath; no mocking library.
-- [ ] A shared `@U2` meta-annotation in `core`'s `testFixtures` (a JUnit `@Tag("u2")`), and a build option: `./gradlew test -PincludeTags=u2` runs only tests tagged `u2`. Every U2 test class carries `@U2`.
-- [ ] One placeholder-free smoke test in `core` (`TimeLimitsTest` for `standard()` values) to prove the command runs green before Step 4.
+- [x] JUnit 5, AssertJ and WireMock (in-process) on every module's test classpath; no mocking library.
+- [x] A shared `@U2` meta-annotation in `core`'s `testFixtures` (a JUnit `@Tag("u2")`), and a build option: `./gradlew test -PincludeTags=u2` runs only tests tagged `u2`. Every U2 test class carries `@U2`.
+- [x] One placeholder-free smoke test in `core` (`TimeLimitsTest` for `standard()` values) to prove the command runs green before Step 4.
 
 ### Step 3: Ports, shared types and failure kinds in `core` (contracts C1 to C5; US17.2)
 
-- [ ] `autoppt.core.ports`: the ten ports of C1 exactly as specified (`ConnectivityProbe`, `BibleSource`, `LibrarySyncPort`, `HymnStorePort`, `ReleaseCheckerPort`, `GoogleAuthPort`, `TemplateCopyPort`, `SlideWriterPort`, `SlidesCleanerPort`, `TemplateReaderPort`), and `SignInResult`.
-- [ ] `PortFailure` with the 14 kinds of C2, `waitHint()` and `code()`.
-- [ ] `RunListener` and the run events of C3; the closed `SlidePlan` of C4 (sealed, with U2's `PassagePlan`); the shared types of C5 (`Passage`, `Verse`, `TemplateInfo` with placeholder width, height and font size, `SlidesFile`, `SlideRef`, `PlannedRow`, `RefreshResult`, `ProgressListener`, `Hymn`, `LibraryFile`, `TemporaryLibrary`, `ReleaseInfo`, `Version`, `AccessToken`).
-- [ ] Hand-written fakes of every port in `core`'s `testFixtures`, behaving as the C1, C2 and C11 tables say (configurable answers, failures by kind, call recording).
-- [ ] Tests after: the fakes' own behaviour per contract (6 tests).
+- [x] `autoppt.core.ports`: the ten ports of C1 exactly as specified (`ConnectivityProbe`, `BibleSource`, `LibrarySyncPort`, `HymnStorePort`, `ReleaseCheckerPort`, `GoogleAuthPort`, `TemplateCopyPort`, `SlideWriterPort`, `SlidesCleanerPort`, `TemplateReaderPort`), and `SignInResult`.
+- [x] `PortFailure` with the 14 kinds of C2, `waitHint()` and `code()`.
+- [x] `RunListener` and the run events of C3; the closed `SlidePlan` of C4 (sealed, with U2's `PassagePlan`); the shared types of C5 (`Passage`, `Verse`, `TemplateInfo` with placeholder width, height and font size, `SlidesFile`, `SlideRef`, `PlannedRow`, `RefreshResult`, `ProgressListener`, `Hymn`, `LibraryFile`, `TemporaryLibrary`, `ReleaseInfo`, `Version`, `AccessToken`).
+- [x] Hand-written fakes of every port in `core`'s `testFixtures`, behaving as the C1, C2 and C11 tables say (configurable answers, failures by kind, call recording).
+- [x] Tests after: the fakes' own behaviour per contract (6 tests).
 
 ### Step 4: Pure logic in `core`, test-first (R20, D2, D3, S3, D7; US5.5, US5.6, US15.2, US17.2, US18.6)
 
 Each item: write the failing tests, then the code, then tidy while green.
 
-- [ ] `TimeLimits` (value object, `standard()` with 5 s, 10 s, 30 s, 5 minutes, 60 s) and the scaled factory in `testFixtures` only (NFR2.10). 5 tests.
-- [ ] `RetryPolicy` with an injected `Sleeper` and random source: `writeRow` only, kinds `RateLimited`, `ServerBusy`, `TimedOut`, 3 retries, 1/2/4 s plus up to 20%, the longer wait hint used, stop above 60 s. 8 tests.
-- [ ] `TextMeasurer` over the bundled font (`Font.createFont`), and `Paginator` and `PassageLayout` (the thin rule R20): the six written-first cases of R20 (one short verse; exactly one slide; one verse too long; a verse taller than a slide split at a line; two pieces with two references; a missing box size gives "Couldn't measure the slide. Ask the developer."), plus the reference aligned to the end and the superscript verse number. 8 tests each.
-- [ ] `Redactor` (thread-safe set plus the fixed patterns, `[removed]`), `RedactorHolder`, and `SafeThrowableFormatter` (code, kind, class names of the cause chain and suppressed exceptions, frames, no messages). 8 tests each.
-- [ ] `SchemaVersionReader` and the shared safe Jackson `ObjectMapper` and YAML factory (no default typing, unknown fields ignored, 1 MB file limit, nesting 50, aliases 50, code points 1 MB; S6). Tests: version 1, version 2 is `NeedsAppUpdate`, an extra field, a deep file, a large file, a file asking for a Java type. 7 tests.
-- [ ] `Configuration` parsing of `app.yaml`, `slide-types.yaml` (key as identity, `tag` or ordered `tags`), the one default slide list `presets/normal.yaml` (an unknown key skipped and reported; no other preset is read, and the Holy Communion slides are only a slide type), `layout.yaml`, `fonts.yaml`, keeping the readable cached copy of a too-new file (R9). 8 tests.
-- [ ] `Startup`'s decision logic as a pure function of probe result, saved data and cache state to the next state of SM1 (R5 to R9, S1d, LNA, UR), with per-step timing through an injected monotonic clock and the WARN over budget (D6). 8 tests.
-- [ ] `MakeSlidesRun` (thin, one row): the SM4 states and the order of R16 (check access and read, then fetch and lay out, then copy, write, finish, mark finished), "Finished, nothing made", "Finished, row failed after copy", stop conditions, `SignInExpired`, events to `RunListener` (C3). Tests against the port fakes. 8 tests.
+- [x] `TimeLimits` (value object, `standard()` with 5 s, 10 s, 30 s, 5 minutes, 60 s) and the scaled factory in `testFixtures` only (NFR2.10). 5 tests.
+- [x] `RetryPolicy` with an injected `Sleeper` and random source: `writeRow` only, kinds `RateLimited`, `ServerBusy`, `TimedOut`, 3 retries, 1/2/4 s plus up to 20%, the longer wait hint used, stop above 60 s. 8 tests.
+- [x] `TextMeasurer` over the bundled font (`Font.createFont`), and `Paginator` and `PassageLayout` (the thin rule R20): the six written-first cases of R20 (one short verse; exactly one slide; one verse too long; a verse taller than a slide split at a line; two pieces with two references; a missing box size gives "Couldn't measure the slide. Ask the developer."), plus the reference aligned to the end and the superscript verse number. 8 tests each.
+- [x] `Redactor` (thread-safe set plus the fixed patterns, `[removed]`), `RedactorHolder`, and `SafeThrowableFormatter` (code, kind, class names of the cause chain and suppressed exceptions, frames, no messages). 8 tests each.
+- [x] `SchemaVersionReader` and the shared safe Jackson `ObjectMapper` and YAML factory (no default typing, unknown fields ignored, 1 MB file limit, nesting 50, aliases 50, code points 1 MB; S6). Tests: version 1, version 2 is `NeedsAppUpdate`, an extra field, a deep file, a large file, a file asking for a Java type. 7 tests.
+- [x] `Configuration` parsing of `app.yaml`, `slide-types.yaml` (key as identity, `tag` or ordered `tags`), the one default slide list `presets/normal.yaml` (an unknown key skipped and reported; no other preset is read, and the Holy Communion slides are only a slide type), `layout.yaml`, `fonts.yaml`, keeping the readable cached copy of a too-new file (R9). 8 tests.
+- [x] `Startup`'s decision logic as a pure function of probe result, saved data and cache state to the next state of SM1 (R5 to R9, S1d, LNA, UR), with per-step timing through an injected monotonic clock and the WARN over budget (D6). 8 tests.
+- [x] `MakeSlidesRun` (thin, one row): the SM4 states and the order of R16 (check access and read, then fetch and lay out, then copy, write, finish, mark finished), "Finished, nothing made", "Finished, row failed after copy", stop conditions, `SignInExpired`, events to `RunListener` (C3). Tests against the port fakes. 8 tests.
 
 ### Step 5: Files and secrets in `core` (S1, S2, D7; US2.1, US18.5, US18.6)
 
 Implement, then test.
 
-- [ ] `AppDataLocation` (`%APPDATA%\AutoPPT`, `~/Library/Application Support/AutoPPT`; NFR4.1).
-- [ ] `PlatformPermissions` with `PosixPermissions` and `WindowsPermissions` (ACL view, then `icacls` by SID from `whoami /user /fo csv /nh` with the fallbacks, grant then `/inheritance:r`, re-read against the same SID, restore inheritance and WARN), and `PrivateFiles` (owner-only folders and temporary files, force, atomic move, stale `.autoppt-tmp-*` cleanup after the lock). 8 tests; the system-specific ones run only on their own system.
-- [ ] `SecretStore` and `FileSecretStore`: the only writer of `secrets.json` (C8: the Google client id and secret, the ESV key, the library token and repository, and the refresh token, with `schemaVersion`), registering every value with the `Redactor` on load and on save. 7 tests, including the single-writer check.
-- [ ] `SetupService`: parse the setup file (C8) safely, register every candidate value with the `Redactor` first, check the candidates through `BibleSource.checkKey` and `LibrarySyncPort.checkToken`, save only when both pass (R10), and the permanent delete (`Files.delete`, NFR9.8a). 8 tests.
-- [ ] `UserSettings` (the name only, `settings.json` with `schemaVersion`, C9). 5 tests.
-- [ ] The in-memory caches of D4: passages for the session (500 verses, oldest first) and `TemplateInfo` for 10 minutes, cleared on sign-out. 6 tests.
+- [x] `AppDataLocation` (`%APPDATA%\AutoPPT`, `~/Library/Application Support/AutoPPT`; NFR4.1).
+- [x] `PlatformPermissions` with `PosixPermissions` and `WindowsPermissions` (ACL view, then `icacls` by SID from `whoami /user /fo csv /nh` with the fallbacks, grant then `/inheritance:r`, re-read against the same SID, restore inheritance and WARN), and `PrivateFiles` (owner-only folders and temporary files, force, atomic move, stale `.autoppt-tmp-*` cleanup after the lock). 8 tests; the system-specific ones run only on their own system.
+- [x] `SecretStore` and `FileSecretStore`: the only writer of `secrets.json` (C8: the Google client id and secret, the ESV key, the library token and repository, and the refresh token, with `schemaVersion`), registering every value with the `Redactor` on load and on save. 7 tests, including the single-writer check.
+- [x] `SetupService`: parse the setup file (C8) safely, register every candidate value with the `Redactor` first, check the candidates through `BibleSource.checkKey` and `LibrarySyncPort.checkToken`, save only when both pass (R10), and the permanent delete (`Files.delete`, NFR9.8a). 8 tests.
+- [x] `UserSettings` (the name only, `settings.json` with `schemaVersion`, C9). 5 tests.
+- [x] The in-memory caches of D4: passages for the session (500 verses, oldest first) and `TemplateInfo` for 10 minutes, cleared on sign-out. 6 tests.
 
 ### Step 6: Google adapters in `google` (S4, S5, D2; US2.2, US12.1, US12.5, US13.1)
 

@@ -55,3 +55,9 @@ aidlc/diagnostics/
 .kiro/steering/aidlc-active-memory.md
 .kiro/agents/aidlc-scoped-review-*.md
 # END AI-DLC:gitignore
+
+# AutoPPT build
+!gradle/wrapper/gradle-wrapper.jar
+.gradle/
+build/
+build-tools/

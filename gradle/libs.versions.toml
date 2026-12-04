@@ -1,0 +1,43 @@
+[versions]
+guice = "7.0.0"
+jakarta-inject = "2.0.1"
+jackson = "2.23.0"
+commonmark = "0.33.0"
+slf4j = "2.0.20"
+logback = "1.5.38"
+flatlaf = "3.8"
+google-slides = "v1-rev20260930-2.9.2"
+google-drive = "v3-rev20261106-2.9.2"
+google-api-client = "2.9.3"
+google-oauth-client = "1.39.0"
+google-http-client = "2.2.0"
+junit = "6.1.3"
+assertj = "3.27.7"
+wiremock = "3.13.2"
+spotless = "8.12.0"
+google-java-format = "1.36.1"
+jacoco = "0.8.16"
+
+[libraries]
+guice = { module = "com.google.inject:guice", version.ref = "guice" }
+jakarta-inject = { module = "jakarta.inject:jakarta.inject-api", version.ref = "jakarta-inject" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+jackson-yaml = { module = "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml", version.ref = "jackson" }
+commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+jul-to-slf4j = { module = "org.slf4j:jul-to-slf4j", version.ref = "slf4j" }
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+flatlaf = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
+google-api-slides = { module = "com.google.apis:google-api-services-slides", version.ref = "google-slides" }
+google-api-drive = { module = "com.google.apis:google-api-services-drive", version.ref = "google-drive" }
+google-api-client = { module = "com.google.api-client:google-api-client", version.ref = "google-api-client" }
+google-oauth-client = { module = "com.google.oauth-client:google-oauth-client", version.ref = "google-oauth-client" }
+google-http-client = { module = "com.google.http-client:google-http-client", version.ref = "google-http-client" }
+google-http-client-gson = { module = "com.google.http-client:google-http-client-gson", version.ref = "google-http-client" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
+assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+wiremock = { module = "org.wiremock:wiremock", version.ref = "wiremock" }
+
+[plugins]
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

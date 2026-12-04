@@ -1,0 +1,150 @@
+package autoppt.core.startup;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import autoppt.core.config.Configuration;
+import autoppt.core.fakes.FakeConnectivityProbe;
+import autoppt.core.fakes.FakeLibrarySync;
+import autoppt.core.fakes.ScriptedReleaseChecker;
+import autoppt.core.model.LibraryFile;
+import autoppt.core.model.RefreshResult;
+import autoppt.core.model.Version;
+import autoppt.core.ports.PortFailure.Kind;
+import autoppt.core.testing.ConfigFiles;
+import autoppt.core.testing.U2;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+@U2
+class StartupTest {
+
+  private final FakeConnectivityProbe probe = new FakeConnectivityProbe();
+  private final ScriptedReleaseChecker releases = new ScriptedReleaseChecker();
+  private final FakeLibrarySync library = ConfigFiles.libraryWithConfig(new FakeLibrarySync());
+  private final List<StartupStatus> statuses = new ArrayList<>();
+  private SavedData saved = new SavedData(true, true, true, true);
+  private long now;
+
+  private Startup startup() {
+    return new Startup(
+        probe,
+        releases,
+        library,
+        () -> saved,
+        new Configuration(library),
+        () -> now,
+        new Version(0, 1, 0));
+  }
+
+  private StartupResult run() {
+    return startup().run(statuses::add);
+  }
+
+  @Test
+  void notConnectedStopsAtTheFirstLine() {
+    probe.connected(false);
+
+    assertThat(run()).isEqualTo(new StartupResult.NoConnection());
+    assertThat(statuses).containsExactly(StartupStatus.CHECKING_CONNECTION);
+    assertThat(library.calls()).isEmpty();
+  }
+
+  @Test
+  void missingDataOpensTheWizardAtTheFirstMissingStep() {
+    releases.failures().failNext(Kind.TimedOut);
+    saved = new SavedData(false, false, false, false);
+    assertThat(run()).isEqualTo(new StartupResult.Wizard(1));
+
+    saved = new SavedData(true, false, false, true);
+    assertThat(run()).isEqualTo(new StartupResult.Wizard(2));
+
+    saved = new SavedData(true, true, false, true);
+    assertThat(run()).isEqualTo(new StartupResult.Wizard(3));
+    assertThat(library.calls()).isEmpty();
+  }
+
+  @Test
+  void completeCacheIsRefreshedAndTheAppGetsReady() {
+    StartupResult result = run();
+
+    assertThat(result).isInstanceOf(StartupResult.Ready.class);
+    assertThat(((StartupResult.Ready) result).notes()).isEmpty();
+    assertThat(statuses)
+        .containsExactly(
+            StartupStatus.CHECKING_CONNECTION,
+            StartupStatus.CHECKING_UPDATES,
+            StartupStatus.GETTING_READY);
+    assertThat(library.calls()).containsExactly("refresh");
+    assertThat(releases.calls()).isEqualTo(1);
+  }
+
+  @Test
+  void failedRefreshFallsBackToTheCacheWithANote() {
+    library.refreshFailures().failNext(Kind.ServerBusy).failNext(Kind.KeyRejected);
+
+    assertThat(((StartupResult.Ready) run()).notes())
+        .containsExactly(StartupNote.COULD_NOT_CHECK_UPDATES);
+    assertThat(((StartupResult.Ready) run()).notes())
+        .containsExactly(StartupNote.NEW_SETUP_FILE_NEEDED);
+  }
+
+  @Test
+  void tooNewFilesWithACachedCopyGiveTheNewerVersionNote() {
+    library.refreshResult(new RefreshResult(List.of(), List.of(), List.of("hymns/x.md")));
+
+    assertThat(((StartupResult.Ready) run()).notes())
+        .containsExactly(StartupNote.NEWER_VERSION_NEEDED);
+  }
+
+  @Test
+  void tooNewConfigurationWithNoReadableCopyIsUpdateRequired() {
+    library.refreshFailures().failNext(Kind.NeedsAppUpdate);
+    assertThat(run()).isEqualTo(new StartupResult.UpdateRequired());
+
+    library.withFile(
+        new LibraryFile(
+            Configuration.APP,
+            "sha",
+            2,
+            ConfigFiles.APP.replace("schemaVersion: 1", "schemaVersion: 2")));
+    assertThat(run()).isEqualTo(new StartupResult.UpdateRequired());
+  }
+
+  @Test
+  void incompleteCacheRunsTheFullDownloadAndItsFailureIsLibraryNotAvailable() {
+    saved = new SavedData(true, true, true, false);
+    library.downloadFailures().failNext(Kind.ServerBusy);
+
+    assertThat(run()).isEqualTo(new StartupResult.LibraryNotAvailable(Kind.ServerBusy));
+    assertThat(statuses).contains(StartupStatus.DOWNLOADING);
+
+    assertThat(startup().retryDownload(statuses::add)).isInstanceOf(StartupResult.Ready.class);
+    assertThat(library.calls()).containsExactly("firstDownload", "firstDownload");
+  }
+
+  @Test
+  void eachStepIsTimedAndAStepOverBudgetIsFlagged() {
+    probe.connected(true);
+    Startup startup =
+        new Startup(
+            () -> {
+              now += 6_000_000_000L;
+              return true;
+            },
+            releases,
+            library,
+            () -> saved,
+            new Configuration(library),
+            () -> now,
+            new Version(0, 1, 0));
+
+    startup.run(statuses::add);
+
+    assertThat(startup.timings())
+        .extracting(StepTiming::step)
+        .contains("probe", "refresh", "ready");
+    assertThat(startup.timings().getFirst().overBudget()).isTrue();
+    assertThat(startup.timings().get(1).overBudget()).isFalse();
+  }
+}

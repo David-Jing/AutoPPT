@@ -1,0 +1,104 @@
+package autoppt.core.files;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.security.SecureRandom;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * Every file and folder the app writes in the app-data folder (security-design S1,
+ * performance-design D7): owner-only folders, and atomic writes through an owner-only temporary
+ * file in the same folder that is forced to disk and then moved over the target. A failure at any
+ * step removes the temporary file and leaves the old file untouched.
+ */
+public final class PrivateFiles {
+
+  /** The prefix of every temporary file. */
+  public static final String TEMP_PREFIX = ".autoppt-tmp-";
+
+  private static final SecureRandom RANDOM = new SecureRandom();
+
+  private final AppDataLocation location;
+  private final PlatformPermissions permissions;
+
+  public PrivateFiles(AppDataLocation location, PlatformPermissions permissions) {
+    this.location = location;
+    this.permissions = permissions;
+  }
+
+  /** Creates the app-data folder and its library and logs folders, owner-only. */
+  public void createFolders() throws IOException {
+    permissions.ownerOnlyFolder(location.root());
+    permissions.ownerOnlyFolder(location.libraryFolder());
+    permissions.ownerOnlyFolder(location.logsFolder());
+  }
+
+  /** Creates an owner-only folder inside the app-data folder. */
+  public void ownerOnlyFolder(Path folder) throws IOException {
+    permissions.ownerOnlyFolder(requireInside(folder));
+  }
+
+  /** Replaces the target with the content in one step; the old file survives any failure. */
+  public void writeAtomically(Path target, byte[] content) throws IOException {
+    Path folder = requireInside(target).getParent();
+    Path temporary = folder.resolve(TEMP_PREFIX + HexFormat.of().formatHex(randomBytes()));
+    try {
+      permissions.createOwnerOnlyFile(temporary);
+      try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
+        ByteBuffer buffer = ByteBuffer.wrap(content);
+        while (buffer.hasRemaining()) {
+          channel.write(buffer);
+        }
+        channel.force(true);
+      }
+      Files.move(
+          temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    } catch (AtomicMoveNotSupportedException e) {
+      Files.deleteIfExists(temporary);
+      throw new IOException("the file system cannot replace a file in one step", e);
+    } catch (IOException | RuntimeException e) {
+      Files.deleteIfExists(temporary);
+      throw e;
+    }
+  }
+
+  /**
+   * Deletes every stale temporary file in the app-data folder and its sub-folders. Run at start
+   * only after the single-copy lock is taken, so a second launch never deletes a live file.
+   */
+  public int cleanStaleTemporaryFiles() throws IOException {
+    if (!Files.isDirectory(location.root())) {
+      return 0;
+    }
+    List<Path> stale;
+    try (Stream<Path> paths = Files.walk(location.root())) {
+      stale = paths.filter(p -> p.getFileName().toString().startsWith(TEMP_PREFIX)).toList();
+    }
+    for (Path path : stale) {
+      Files.deleteIfExists(path);
+    }
+    return stale.size();
+  }
+
+  private Path requireInside(Path path) {
+    Path normal = path.toAbsolutePath().normalize();
+    if (!normal.startsWith(location.root())) {
+      throw new IllegalArgumentException("not inside the app-data folder");
+    }
+    return normal;
+  }
+
+  private static byte[] randomBytes() {
+    byte[] bytes = new byte[8];
+    RANDOM.nextBytes(bytes);
+    return bytes;
+  }
+}

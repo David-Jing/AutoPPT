@@ -1,0 +1,167 @@
+package autoppt.core.config;
+
+import autoppt.core.model.LibraryFile;
+import autoppt.core.ports.LibrarySyncPort;
+import autoppt.core.ports.PortFailure;
+import autoppt.core.ports.PortFailure.Kind;
+import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.inject.Inject;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Reads the configuration files from the library cache (contract C7). Read-only in the app
+ * (FR13.3). Only presets/normal.yaml is read of the presets. A file that is too new and has no
+ * readable cached copy blocks the configuration as {@code NeedsAppUpdate} (R9): the cache never
+ * replaces a readable copy with a too-new one, so finding one here means no readable copy exists.
+ */
+public final class Configuration {
+
+  public static final String APP = "config/app.yaml";
+  public static final String SLIDE_TYPES = "config/slide-types.yaml";
+  public static final String NORMAL_PRESET = "config/presets/normal.yaml";
+  public static final String LAYOUT = "config/layout.yaml";
+  public static final String FONTS = "config/fonts.yaml";
+
+  /** The configuration schema version this app knows. */
+  public static final int KNOWN_VERSION = 1;
+
+  private final LibrarySyncPort library;
+  private final SchemaVersionReader reader = new SchemaVersionReader();
+
+  @Inject
+  public Configuration(LibrarySyncPort library) {
+    this.library = library;
+  }
+
+  /** Parses every configuration file from the cache. */
+  public ConfigurationSnapshot load() throws PortFailure {
+    AppConfig app = app(read(APP));
+    List<SlideType> types = slideTypes(read(SLIDE_TYPES));
+    Set<String> keys = types.stream().map(SlideType::key).collect(Collectors.toSet());
+    Preset preset = preset(read(NORMAL_PRESET), keys);
+    LayoutSettings layout = layout(read(LAYOUT));
+    FontMap fonts = fonts(read(FONTS));
+    return new ConfigurationSnapshot(app, types, preset, layout, fonts);
+  }
+
+  private JsonNode read(String path) throws PortFailure {
+    LibraryFile file =
+        library
+            .cachedFile(path)
+            .orElseThrow(() -> new PortFailure(Kind.Malformed, "CONFIG_MISSING"));
+    return reader.readYaml(file.content(), KNOWN_VERSION);
+  }
+
+  private static AppConfig app(JsonNode root) throws PortFailure {
+    List<TemplateRef> templates = new ArrayList<>();
+    for (JsonNode node : list(root, "templates")) {
+      String id = text(node, "id");
+      String presentationId = optionalText(node, "presentationId").orElse(id);
+      templates.add(new TemplateRef(id, text(node, "language"), presentationId));
+    }
+    if (templates.isEmpty()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_NO_TEMPLATE");
+    }
+    return new AppConfig(templates);
+  }
+
+  private static List<SlideType> slideTypes(JsonNode root) throws PortFailure {
+    Map<String, SlideType> types = new LinkedHashMap<>();
+    for (JsonNode node : list(root, "types")) {
+      String key = text(node, "key");
+      List<String> tags = new ArrayList<>();
+      optionalText(node, "tag").ifPresent(tags::add);
+      for (JsonNode tag : node.path("tags")) {
+        tags.add(tag.asText());
+      }
+      if (tags.isEmpty() || types.containsKey(key)) {
+        throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE");
+      }
+      types.put(
+          key,
+          new SlideType(
+              key,
+              tags,
+              text(node, "layoutKind"),
+              optionalText(node, "editor"),
+              optionalText(node, "defaultTitle")));
+    }
+    return List.copyOf(types.values());
+  }
+
+  private static Preset preset(JsonNode root, Set<String> keys) throws PortFailure {
+    List<PresetRow> rows = new ArrayList<>();
+    List<String> skipped = new ArrayList<>();
+    for (JsonNode node : list(root, "rows")) {
+      String type = text(node, "type");
+      if (keys.contains(type)) {
+        rows.add(new PresetRow(type, optionalText(node, "title")));
+      } else {
+        skipped.add(type);
+      }
+    }
+    return new Preset(rows, skipped);
+  }
+
+  private static LayoutSettings layout(JsonNode root) throws PortFailure {
+    try {
+      return new LayoutSettings(
+          number(root, "verseGap"),
+          number(root, "safetyMargin"),
+          number(root, "sourceIndent"),
+          optionalText(root, "emptyRoleText").orElse("N/A"));
+    } catch (IllegalArgumentException e) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_LAYOUT", e);
+    }
+  }
+
+  private static FontMap fonts(JsonNode root) throws PortFailure {
+    JsonNode fonts = root.path("fonts");
+    if (!fonts.isObject()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_FONTS");
+    }
+    Map<String, String> map = new LinkedHashMap<>();
+    for (Map.Entry<String, JsonNode> entry : fonts.properties()) {
+      map.put(entry.getKey(), entry.getValue().asText());
+    }
+    return new FontMap(map);
+  }
+
+  private static List<JsonNode> list(JsonNode root, String field) throws PortFailure {
+    JsonNode node = root.path(field);
+    if (!node.isArray()) {
+      throw new PortFailure(
+          Kind.Malformed, "CONFIG_NO_" + field.toUpperCase(java.util.Locale.ROOT));
+    }
+    List<JsonNode> items = new ArrayList<>();
+    node.forEach(items::add);
+    return items;
+  }
+
+  private static String text(JsonNode node, String field) throws PortFailure {
+    return optionalText(node, field)
+        .orElseThrow(() -> new PortFailure(Kind.Malformed, "CONFIG_FIELD_MISSING"));
+  }
+
+  private static Optional<String> optionalText(JsonNode node, String field) {
+    JsonNode value = node.get(field);
+    if (value == null || value.isNull() || value.isContainerNode() || value.asText().isBlank()) {
+      return Optional.empty();
+    }
+    return Optional.of(value.asText());
+  }
+
+  private static double number(JsonNode node, String field) throws PortFailure {
+    JsonNode value = node.get(field);
+    if (value == null || !value.isNumber()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_FIELD_MISSING");
+    }
+    return value.asDouble();
+  }
+}
