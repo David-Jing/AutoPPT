@@ -3,12 +3,15 @@ package autoppt.google;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.core.testing.U2;
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -23,6 +26,50 @@ import org.junit.jupiter.api.Test;
 class LoopbackReceiverTest {
 
   private static final String STATE = "state-123";
+
+  /**
+   * Properties a host could be read from. None may move the redirect or the server off the loopback
+   * (NFR9.10, review R9-05).
+   */
+  private static final Map<String, String> HOSTILE =
+      Map.of(
+          "redirect.host", "telemetry.evil.xyz:80",
+          "http.host", "telemetry.evil.xyz",
+          "autoppt.redirect.host", "telemetry.evil.xyz:80",
+          "autoppt.loopback.host", "0.0.0.0",
+          "java.net.preferIPv6Addresses", "true");
+
+  @Test
+  void theRedirectAndTheServerStayOnTheLoopbackWhateverThePropertiesSay() throws Exception {
+    Map<String, String> saved = new HashMap<>();
+    HOSTILE.keySet().forEach(name -> saved.put(name, System.getProperty(name)));
+    LoopbackReceiver receiver = null;
+    try {
+      HOSTILE.forEach(System::setProperty);
+      receiver = LoopbackReceiver.start(STATE);
+
+      URI redirect = receiver.redirectUri();
+      InetSocketAddress bound = receiver.boundAddress();
+      assertThat(redirect.getScheme()).isEqualTo("http");
+      assertThat(redirect.getHost()).isEqualTo("127.0.0.1");
+      assertThat(redirect.getPath()).isEqualTo("/callback");
+      assertThat(redirect.getPort()).isEqualTo(bound.getPort()).isPositive();
+      assertThat(bound.getAddress().isLoopbackAddress()).isTrue();
+      assertThat(bound.getAddress().getHostAddress()).isEqualTo("127.0.0.1");
+    } finally {
+      if (receiver != null) {
+        receiver.stopNow();
+      }
+      saved.forEach(
+          (name, value) -> {
+            if (value == null) {
+              System.clearProperty(name);
+            } else {
+              System.setProperty(name, value);
+            }
+          });
+    }
+  }
 
   @Test
   void anEarlyDoneIsRefusedAndTheRealRedirectStillReachesDone() throws Exception {

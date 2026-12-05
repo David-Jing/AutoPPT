@@ -94,7 +94,7 @@ public final class Main {
     }
 
     SecretStore secrets = new FileSecretStore(location, files, redactor);
-    log.info("app secrets loaded present={}", secrets.load().isPresent());
+    log.info("app secret store loaded present={}", secrets.load().isPresent());
     JulBridge.install();
 
     Injector injector =

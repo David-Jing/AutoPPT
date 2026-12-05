@@ -166,10 +166,10 @@ Implement, then test. Every interactive Swing component gets a stable `setName(.
 
 ### Step 9: Guard tests across modules (NFR2.10, NFR9.3, NFR10.2)
 
-- [ ] A source scan test: no production read of a property, variable or file that sets a time limit, and no use of the scaled factory outside `testFixtures`.
-- [ ] A source scan test: no class other than `FileSecretStore` writes `secrets.json`.
-- [ ] A source scan test: no custom `TrustManager` or `HostnameVerifier`, and `http://` appears only in `GoogleAuth`'s loopback redirect.
-- [ ] A source scan test: the only hosts in production code are the allowed list of NFR10.1 (Google, `api.github.com`, `codeload.github.com`, the ESV service, the update check), and no production code uses `NetHttpTransport` (added 2026-12-05, S-03, S-05).
+- [x] A source scan test: no production read of a property, variable or file that sets a time limit, and no use of the scaled factory outside `testFixtures`.
+- [x] A source scan test: no class other than `FileSecretStore` writes `secrets.json`.
+- [x] A source scan test: no custom `TrustManager` or `HostnameVerifier`, and `http://` appears only in `GoogleAuth`'s loopback redirect.
+- [x] A source scan test: the only hosts in production code are the allowed list of NFR10.1 (Google, `api.github.com`, `codeload.github.com`, the ESV service, the update check), and no production code uses `NetHttpTransport` (added 2026-12-05, S-03, S-05).
 
 ### Step 10: Environment and build configuration (Infrastructure Design; US18.7)
 

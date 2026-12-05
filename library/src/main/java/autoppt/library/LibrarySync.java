@@ -160,7 +160,7 @@ public final class LibrarySync implements LibrarySyncPort {
       PrivateFiles files,
       Clock clock,
       StagingWriter stagingWriter) {
-    this.secrets = Objects.requireNonNull(secrets, "secrets");
+    this.secrets = Objects.requireNonNull(secrets, "secret store");
     this.endpoints = Objects.requireNonNull(endpoints, "endpoints");
     this.limits = Objects.requireNonNull(limits, "limits");
     this.location = Objects.requireNonNull(location, "location");

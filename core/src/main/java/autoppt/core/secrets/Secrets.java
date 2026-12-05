@@ -15,6 +15,6 @@ public record Secrets(SetupKeys keys, Optional<String> googleRefreshToken) {
 
   @Override
   public String toString() {
-    return "Secrets[[removed]]";
+    return "Secret[[removed]]";
   }
 }

@@ -13,14 +13,10 @@ import autoppt.core.testing.U2;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,16 +30,6 @@ class FileSecretStoreTest {
           "client-id-1", "client-secret-1", "esv-key-1", "library-token-1", "owner/AutoPPTData");
 
   private static final String TOO_NEW = "{\"schemaVersion\":2,\"futureField\":\"keep-me\"}";
-
-  /**
-   * The two files allowed to name the secrets file: the one that knows the path, and its writer.
-   */
-  private static final List<String> ALLOWED =
-      List.of("AppDataLocation.java", "FileSecretStore.java");
-
-  private static final Pattern COMMENTS = Pattern.compile("(?s)/\\*.*?\\*/|//[^\\n]*");
-  private static final Pattern NAMES_THE_FILE =
-      Pattern.compile("secretsFile\\s*\\(|\"secrets\\.json\"|\"secrets\"\\s*\\+");
 
   @TempDir Path temp;
   private AppDataLocation location;
@@ -220,58 +206,12 @@ class FileSecretStoreTest {
     assertThat(store.load()).contains(new Secrets(KEYS, Optional.empty()));
   }
 
-  @Test
-  void onlyFileSecretStoreWritesTheSecretsFile() throws IOException {
-    List<Path> namers = new ArrayList<>();
-    for (Path sources : productionSourceFolders()) {
-      try (Stream<Path> paths = Files.walk(sources)) {
-        paths
-            .filter(p -> p.toString().endsWith(".java"))
-            .filter(p -> !ALLOWED.contains(p.getFileName().toString()))
-            .filter(p -> namesTheSecretsFile(read(p)))
-            .forEach(namers::add);
-      }
-    }
-    assertThat(namers).isEmpty();
-  }
-
-  @Test
-  void theScanCatchesCodeThatBuildsThePathItself() {
-    assertThat(namesTheSecretsFile("Path p = location.root().resolve(\"secrets.json\");")).isTrue();
-    assertThat(namesTheSecretsFile("Path p = root.resolve(\"secrets\" + \".json\");")).isTrue();
-    assertThat(namesTheSecretsFile("var f = location.secretsFile();")).isTrue();
-    assertThat(namesTheSecretsFile("/** Reads secrets.json. */ class A {}")).isFalse();
-    assertThat(namesTheSecretsFile("// uses \"secrets.json\"\nclass A {}")).isFalse();
-  }
-
-  private static boolean namesTheSecretsFile(String source) {
-    return NAMES_THE_FILE.matcher(COMMENTS.matcher(source).replaceAll("")).find();
-  }
-
-  /** Every module's production sources; the test runs with the core module as its folder. */
-  private static List<Path> productionSourceFolders() {
-    List<Path> folders = new ArrayList<>();
-    for (String module : List.of("core", "google", "esv", "library", "app")) {
-      Path folder = Path.of("..", module, "src", "main", "java");
-      if (Files.isDirectory(folder)) {
-        folders.add(folder);
-      }
-    }
-    assertThat(folders).isNotEmpty();
-    return folders;
-  }
+  // The single-writer source scan (NFR9.3) moved to app's SourceGuardTest in plan Step 9, with
+  // the other cross-module scans, so there is one copy of it.
 
   private static void assertNeedsAppUpdate(ThrowingCallable call) {
     assertThatThrownBy(call)
         .isInstanceOfSatisfying(
             PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.NeedsAppUpdate));
-  }
-
-  private static String read(Path path) {
-    try {
-      return Files.readString(path);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 }

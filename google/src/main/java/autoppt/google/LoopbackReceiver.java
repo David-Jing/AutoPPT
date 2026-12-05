@@ -100,6 +100,11 @@ final class LoopbackReceiver {
     return URI.create("http://" + host + "/callback");
   }
 
+  /** The address the server is bound to, so a test can check it is the loopback. */
+  InetSocketAddress boundAddress() {
+    return server.getAddress();
+  }
+
   /**
    * Waits for the good callback. Empty when the user refused, when {@link #cancel()} ran, when the
    * waiting thread is interrupted, or when the limit passed.

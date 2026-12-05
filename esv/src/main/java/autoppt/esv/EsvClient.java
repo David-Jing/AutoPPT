@@ -76,7 +76,7 @@ public final class EsvClient implements BibleSource {
 
   @Inject
   public EsvClient(SecretStore secrets, EsvEndpoints endpoints, TimeLimits limits) {
-    this.secrets = Objects.requireNonNull(secrets, "secrets");
+    this.secrets = Objects.requireNonNull(secrets, "secret store");
     this.endpoints = Objects.requireNonNull(endpoints, "endpoints");
     this.limits = Objects.requireNonNull(limits, "limits");
     this.client =

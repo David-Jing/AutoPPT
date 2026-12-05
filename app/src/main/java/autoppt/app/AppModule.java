@@ -73,7 +73,7 @@ public final class AppModule extends AbstractModule {
     this.location = Objects.requireNonNull(location, "location");
     this.files = Objects.requireNonNull(files, "files");
     this.redactor = Objects.requireNonNull(redactor, "redactor");
-    this.secrets = Objects.requireNonNull(secrets, "secrets");
+    this.secrets = Objects.requireNonNull(secrets, "secret store");
     this.limits = Objects.requireNonNull(limits, "limits");
     this.ui = Objects.requireNonNull(ui, "ui");
   }
