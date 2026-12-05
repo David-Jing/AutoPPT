@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -51,6 +52,52 @@ class PrivateFilesTest {
     files.writeAtomically(target, "two".getBytes(StandardCharsets.UTF_8));
 
     assertThat(Files.readString(target)).isEqualTo("two");
+    try (var listing = Files.list(location().root())) {
+      assertThat(listing.map(p -> p.getFileName().toString()))
+          .noneMatch(n -> n.startsWith(PrivateFiles.TEMP_PREFIX));
+    }
+  }
+
+  @Test
+  void onlyTheForcedWriteIsForcedToDiskAndBothReplaceTheFileInOneStep() throws IOException {
+    CountingPrivateFiles counting =
+        CountingPrivateFiles.at(location(), PlatformPermissions.forThisSystem());
+    PrivateFiles files = counting.files();
+    AtomicInteger forced = counting.forcedWrites();
+    files.createFolders();
+    Path staged = location().libraryFolder().resolve("staged.md");
+    Path settings = location().root().resolve("settings.json");
+
+    files.writeAtomicallyUnforced(staged, "one".getBytes(StandardCharsets.UTF_8));
+    files.writeAtomicallyUnforced(staged, "two".getBytes(StandardCharsets.UTF_8));
+    assertThat(forced).hasValue(0);
+    files.writeAtomically(settings, "{}".getBytes(StandardCharsets.UTF_8));
+
+    assertThat(forced).hasValue(1);
+    assertThat(Files.readString(staged)).isEqualTo("two");
+    assertThat(Files.readString(settings)).isEqualTo("{}");
+    try (var listing = Files.list(location().libraryFolder())) {
+      assertThat(listing.map(p -> p.getFileName().toString()))
+          .noneMatch(n -> n.startsWith(PrivateFiles.TEMP_PREFIX));
+    }
+    if (Files.getFileStore(staged).supportsFileAttributeView("posix")) {
+      assertThat(Files.getPosixFilePermissions(staged)).isEqualTo(PosixPermissions.FILE);
+    }
+  }
+
+  @Test
+  void anUnforcedWriteOutsideTheAppDataFolderIsRefusedAndAFailedOneLeavesNoTemporaryFile()
+      throws IOException {
+    PrivateFiles files = files();
+    files.createFolders();
+    Path target = location().root().resolve("blocked");
+    Files.createDirectory(target);
+    Files.writeString(target.resolve("blocker"), "x");
+
+    assertThatThrownBy(() -> files.writeAtomicallyUnforced(temp.resolve("x.md"), new byte[0]))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> files.writeAtomicallyUnforced(target, new byte[] {1}))
+        .isInstanceOf(IOException.class);
     try (var listing = Files.list(location().root())) {
       assertThat(listing.map(p -> p.getFileName().toString()))
           .noneMatch(n -> n.startsWith(PrivateFiles.TEMP_PREFIX));

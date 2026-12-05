@@ -61,6 +61,7 @@ public final class WindowsPermissions implements PlatformPermissions {
   private final boolean aclViewEnabled;
   private volatile Identity identity;
 
+  /** Windows permissions that run {@code whoami} and {@code icacls} through {@code runner}. */
   public WindowsPermissions(ProcessRunner runner) {
     this(runner, true);
   }

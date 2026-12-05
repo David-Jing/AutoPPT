@@ -22,6 +22,7 @@ public final class RetryPolicy {
   /** One call to retry. */
   @FunctionalInterface
   public interface PortCall<T> {
+    /** Makes the call once; a {@link PortFailure} decides whether it is retried. */
     T call() throws PortFailure;
   }
 
@@ -36,6 +37,7 @@ public final class RetryPolicy {
   private final Sleeper sleeper;
   private final JitterSource jitter;
 
+  /** A retry rule that waits with {@code sleeper} and takes its extra from {@code jitter}. */
   @Inject
   public RetryPolicy(Sleeper sleeper, JitterSource jitter) {
     this.sleeper = sleeper;

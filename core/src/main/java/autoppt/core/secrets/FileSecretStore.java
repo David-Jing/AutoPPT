@@ -34,6 +34,7 @@ public final class FileSecretStore implements SecretStore {
   private final Redactor redactor;
   private final SchemaVersionReader reader = new SchemaVersionReader();
 
+  /** The store for {@code location}'s secrets.json; values are registered with {@code redactor}. */
   public FileSecretStore(AppDataLocation location, PrivateFiles files, Redactor redactor) {
     this.file = location.secretsFile();
     this.files = files;

@@ -24,6 +24,7 @@ public final class FakeLibrarySync implements LibrarySyncPort {
   private final FailureScript tokenCheck = new FailureScript();
   private RefreshResult refreshResult = new RefreshResult(List.of(), List.of(), List.of());
   private Map<String, LibraryFile> downloadFiles = Map.of();
+  private Runnable whileRefreshing = () -> {};
 
   public FakeLibrarySync withFile(LibraryFile file) {
     files.put(file.path(), file);
@@ -50,6 +51,12 @@ public final class FakeLibrarySync implements LibrarySyncPort {
     return this;
   }
 
+  /** Runs {@code action} inside each refresh, for example to move a test clock on. */
+  public FakeLibrarySync whileRefreshing(Runnable action) {
+    whileRefreshing = action;
+    return this;
+  }
+
   public FailureScript refreshFailures() {
     return refresh;
   }
@@ -69,6 +76,7 @@ public final class FakeLibrarySync implements LibrarySyncPort {
   @Override
   public synchronized RefreshResult refresh() throws PortFailure {
     calls.add("refresh");
+    whileRefreshing.run();
     refresh.throwIfScripted();
     return refreshResult;
   }

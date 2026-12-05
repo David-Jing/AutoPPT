@@ -50,26 +50,32 @@ public final class AppDataLocation {
     return new AppDataLocation(root);
   }
 
+  /** The app-data folder itself, absolute and normalised. */
   public Path root() {
     return root;
   }
 
+  /** {@code secrets.json}, written only by {@code FileSecretStore}. */
   public Path secretsFile() {
     return root.resolve("secrets.json");
   }
 
+  /** {@code settings.json}, the user's name (contract C9). */
   public Path settingsFile() {
     return root.resolve("settings.json");
   }
 
+  /** {@code autoppt.lock}, the single-copy lock file. */
   public Path lockFile() {
     return root.resolve("autoppt.lock");
   }
 
+  /** {@code library/}, the local copy of the shared library. */
   public Path libraryFolder() {
     return root.resolve("library");
   }
 
+  /** {@code logs/}, the rolling log files. */
   public Path logsFolder() {
     return root.resolve("logs");
   }

@@ -6,5 +6,6 @@ package autoppt.core.startup;
  */
 @FunctionalInterface
 public interface SavedDataReader {
+  /** What is saved now: the keys, the name, the sign-in and whether the cache is complete. */
   SavedData read();
 }

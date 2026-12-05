@@ -59,6 +59,7 @@ public final class MakeSlidesRun {
   private final WritePacer pacer;
   private final PassageLayout layout;
 
+  /** A run over these ports; writes go through {@code retry} and {@code pacer}. */
   public MakeSlidesRun(
       TemplateReaderPort reader,
       TemplateCopyPort copier,

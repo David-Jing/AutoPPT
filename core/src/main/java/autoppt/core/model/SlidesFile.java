@@ -14,7 +14,9 @@ public record SlidesFile(String slidesId, URI link, State state) {
 
   /** The value of the Drive app property {@code autoppt} (contract C10). */
   public enum State {
+    /** {@code autoppt=in-progress}: the copy is being written and is not yet a finished PPT. */
     IN_PROGRESS,
+    /** {@code autoppt=slides}: the run finished this PPT. */
     FINISHED
   }
 

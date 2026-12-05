@@ -8,6 +8,7 @@ public final class LayoutException extends Exception {
   /** The reason when the box size or the font cannot be measured (R20). */
   public static final String CANNOT_MEASURE = autoppt.core.Messages.get("layout.cannotMeasure");
 
+  /** A layout failure whose message is the plain line shown beside the row. */
   public LayoutException(String plainReason) {
     super(plainReason);
   }

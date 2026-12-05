@@ -18,7 +18,9 @@ public record RunOutcome(
 
   /** FINISHED or STOPPED. */
   public enum Kind {
+    /** Every row was handled and the PPT is marked finished. */
     FINISHED,
+    /** A stop condition ended the run early. */
     STOPPED
   }
 

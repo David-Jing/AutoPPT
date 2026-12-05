@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import autoppt.core.config.Configuration;
 import autoppt.core.files.AppDataLocation;
+import autoppt.core.files.CountingPrivateFiles;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.model.Hymn;
@@ -43,6 +44,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +52,7 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,17 +110,25 @@ class LibrarySyncTest {
     library = libraryWith(LIMITS, privateFiles::writeAtomically);
   }
 
+  private LibraryEndpoints endpoints() {
+    return new LibraryEndpoints(URI.create(api.baseUrl() + "/"), URI.create(archiveHost.baseUrl()));
+  }
+
   private LibrarySync libraryWith(TimeLimits limits, LibrarySync.StagingWriter writer) {
-    LibraryEndpoints endpoints =
-        new LibraryEndpoints(URI.create(api.baseUrl() + "/"), URI.create(archiveHost.baseUrl()));
     return new LibrarySync(
         secrets,
-        endpoints,
+        endpoints(),
         limits,
         location,
         privateFiles,
         Clock.fixed(NOW, ZoneOffset.UTC),
         writer);
+  }
+
+  /** The library as a new start makes it, with the app's own staging writes. */
+  private LibrarySync restarted(PrivateFiles files) {
+    return new LibrarySync(
+        secrets, endpoints(), LIMITS, location, files, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @AfterEach
@@ -750,6 +761,84 @@ class LibrarySyncTest {
     assertThat(library.cacheComplete()).isTrue();
     assertThat(libraryFolder().resolve(LibrarySync.SWAPPING)).doesNotExist();
     assertThat(titles()).containsExactly("A");
+  }
+
+  @Test
+  void theFullDownloadAndARefreshForceOnlyTheMarkerToDisk() throws Exception {
+    CountingPrivateFiles counting =
+        CountingPrivateFiles.at(location, PlatformPermissions.forThisSystem());
+    AtomicInteger forced = counting.forcedWrites();
+    LibrarySync sync = restarted(counting.files());
+    Map<String, String> set = new LinkedHashMap<>();
+    for (int i = 1; i <= 500; i++) {
+      set.put("hymns/h" + i + ".md", hymn("h" + i, "Hymn " + i));
+    }
+    set.put("config/app.yaml", APP_YAML);
+    stubArchive(archiveOf(set));
+
+    sync.firstDownload(ProgressListener.none());
+
+    assertThat(sync.cachedHymns()).hasSize(500);
+    assertThat(forced).as("forced writes in the full download: complete.json only").hasValue(1);
+
+    String changed = hymn("h1", "Hymn 1, changed");
+    set.put("hymns/h1.md", changed);
+    stubListing(set);
+    stubBlob(changed, 0);
+    forced.set(0);
+
+    RefreshResult result = sync.refresh();
+
+    assertThat(result.changedPaths()).containsExactly("hymns/h1.md");
+    assertThat(forced).as("forced writes in the refresh: complete.json only").hasValue(1);
+  }
+
+  /**
+   * After a crash the forced marker can list a file whose content never reached the disk. A start
+   * that finds such a file treats the cache as not complete, and the full download repairs it.
+   */
+  private void aFileThatNoLongerMatchesTheMarker(ThrowingConsumer<Path> damage) throws Exception {
+    downloaded(
+        files(
+            "hymns/a.md", hymn("a", "A"),
+            "hymns/b.md", hymn("b", "B"),
+            "config/app.yaml", APP_YAML));
+    damage.accept(libraryFolder());
+    LibrarySync atStart = restarted(privateFiles);
+
+    assertThat(atStart.cacheComplete()).isFalse();
+    assertThat(atStart.cachedHymns()).isEmpty();
+    assertThat(atStart.cachedFile("hymns/b.md")).isEmpty();
+    assertThat(atStart.refresh().fullDownloadNeeded()).isTrue();
+    assertThat(api.findAll(anyRequestedFor(anyUrl()))).isEmpty();
+
+    atStart.firstDownload(ProgressListener.none());
+
+    assertThat(atStart.cacheComplete()).isTrue();
+    assertThat(atStart.cachedHymns()).extracting(Hymn::title).containsExactly("A", "B");
+    assertThat(atStart.cachedFile("config/app.yaml"))
+        .hasValueSatisfying(f -> assertThat(f.content()).isEqualTo(APP_YAML));
+    assertThat(restarted(privateFiles).cacheComplete()).isTrue();
+  }
+
+  @FunctionalInterface
+  private interface ThrowingConsumer<T> {
+    void accept(T value) throws Exception;
+  }
+
+  @Test
+  void aCachedFileWhoseBytesChangedMakesTheCacheNotComplete() throws Exception {
+    aFileThatNoLongerMatchesTheMarker(
+        library -> {
+          Path a = library.resolve("hymns/a.md");
+          byte[] content = Files.readAllBytes(a);
+          Files.write(a, Arrays.copyOf(content, content.length / 2));
+        });
+  }
+
+  @Test
+  void aCachedFileThatIsGoneMakesTheCacheNotComplete() throws Exception {
+    aFileThatNoLongerMatchesTheMarker(library -> Files.delete(library.resolve("config/app.yaml")));
   }
 
   @Test

@@ -643,6 +643,136 @@ class SourceGuardSelfTest {
     assertThat(evasions).allSatisfy(found -> assertThat(found).isNotEmpty());
   }
 
+  // ---------------------------------------------------------------- 6. durable writes (S1, D7)
+
+  private static final String FILES_IMPORTS =
+      """
+      import autoppt.core.files.AppDataLocation;
+      import autoppt.core.files.PlatformPermissions;
+      import autoppt.core.files.PrivateFiles;
+      import java.nio.file.Path;
+      """;
+
+  /** One class in {@code pkg}, which may be {@code autoppt.core.files} to reach its package. */
+  private static List<String> filesFindings(String pkg, String members) {
+    String source =
+        "package " + pkg + ";\n" + FILES_IMPORTS + "final class Planted {\n" + members + "\n}\n";
+    return findings(
+        PrivateFilesRules::violations, Map.of(pkg.replace('.', '/') + "/Planted", source));
+  }
+
+  private static final String L_AND_P =
+      "AppDataLocation l = AppDataLocation.at(Path.of(\"x\"));"
+          + " PlatformPermissions p = PlatformPermissions.forThisSystem(); ";
+
+  @Test
+  void theDurableWriteGuardCatchesAForcerOrTheCountingFixtureInProduction() {
+    List<List<String>> caught =
+        List.of(
+            filesFindings(
+                "autoppt.core.files",
+                "void m() { "
+                    + L_AND_P
+                    + "PrivateFiles f = new PrivateFiles(l, p, channel -> {}); }"),
+            filesFindings("autoppt.core.files", "PrivateFiles.Forcer none = channel -> {};"),
+            filesFindings(
+                "autoppt.core.files",
+                "void m() { java.util.function.Consumer<Object> c = x -> { Object f ="
+                    + " new PrivateFiles(null, null, ch -> ch.force(false)); }; }"),
+            findings(
+                PrivateFilesRules::violations,
+                Map.of(
+                    "autoppt/app/Planted",
+                    "package autoppt.app;\n"
+                        + "import autoppt.core.files.CountingPrivateFiles;\n"
+                        + FILES_IMPORTS
+                        + "final class Planted {\n void m() { "
+                        + L_AND_P
+                        + "CountingPrivateFiles c = CountingPrivateFiles.at(l, p); }\n}\n")),
+            filesFindings(
+                "autoppt.app",
+                "Object m(AppDataLocation l, PlatformPermissions p) { return"
+                    + " autoppt.core.files.CountingPrivateFiles.at(l, p).files(); }"));
+    assertThat(caught).allSatisfy(found -> assertThat(found).isNotEmpty());
+    assertThat(caught.get(0))
+        .allMatch(f -> f.startsWith("autoppt/core/files/Planted.java:"))
+        .anyMatch(f -> f.contains("calls the PrivateFiles constructor that takes a forcer"))
+        .anyMatch(f -> f.contains("makes a PrivateFiles.Forcer"));
+    assertThat(caught.get(1)).anyMatch(f -> f.contains("uses PrivateFiles.Forcer"));
+    assertThat(caught.get(3))
+        .isNotEmpty()
+        .allMatch(f -> f.contains("uses CountingPrivateFiles, a test fixture, in production"));
+  }
+
+  @Test
+  void theDurableWriteGuardPassesTheTwoArgumentConstructorCommentsAndText() {
+    assertThat(
+            filesFindings(
+                "autoppt.app",
+                "/** Never CountingPrivateFiles or PrivateFiles.Forcer here. */\n"
+                    + "void m() throws Exception {\n// new PrivateFiles(l, p, c -> {})\n"
+                    + L_AND_P
+                    + "PrivateFiles f = new PrivateFiles(l, p);"
+                    + " f.writeAtomically(l.root().resolve(\"a\"), new byte[0]);"
+                    + " f.writeAtomicallyUnforced(l.root().resolve(\"b\"), new byte[0]);"
+                    + " String s = \"CountingPrivateFiles\"; }"))
+        .isEmpty();
+    assertThat(
+            filesFindings(
+                "autoppt.core.files",
+                "java.util.function.BiFunction<AppDataLocation, PlatformPermissions, PrivateFiles>"
+                    + " make = PrivateFiles::new;"))
+        .isEmpty();
+  }
+
+  private static final String OWN_PRIVATE_FILES =
+      """
+      package autoppt.core.files;
+
+      import java.io.IOException;
+      import java.nio.channels.FileChannel;
+
+      public final class PrivateFiles {
+        interface Forcer {
+          void force(FileChannel channel) throws IOException;
+        }
+
+        private static final Forcer TO_DISK = channel -> channel.force(true);
+
+        public PrivateFiles(AppDataLocation location, PlatformPermissions permissions) {
+          this(location, permissions, TO_DISK);
+        }
+
+        PrivateFiles(AppDataLocation location, PlatformPermissions permissions, Forcer forcer) {}
+
+        EXTRA
+      }
+      """;
+
+  @Test
+  void onlyTheTwoArgumentConstructorOfPrivateFilesPassesItAForcer() {
+    String file = "autoppt/core/files/PrivateFiles";
+    Map<String, String> real = Map.of(file, OWN_PRIVATE_FILES.replace("EXTRA", ""));
+    assertThat(findings(PrivateFilesRules::violations, real)).isEmpty();
+    assertThat(PrivateFilesRules.forcerConstructorCalls(JavaAnalysis.ofSources(real))).hasSize(1);
+
+    List<String> evasions =
+        List.of(
+            "static PrivateFiles weak(AppDataLocation l, PlatformPermissions p) {"
+                + " return new PrivateFiles(l, p, channel -> {}); }",
+            "PrivateFiles(AppDataLocation l) { this(l, null, TO_DISK); }",
+            "public PrivateFiles(AppDataLocation l, Forcer f) { this(l, null, f); }");
+    for (String extra : evasions) {
+      Map<String, String> source = Map.of(file, OWN_PRIVATE_FILES.replace("EXTRA", extra));
+      assertThat(findings(PrivateFilesRules::violations, source)).as(extra).isNotEmpty();
+    }
+    String weakDelegate =
+        OWN_PRIVATE_FILES.replace("EXTRA", "").replace("TO_DISK);", "channel -> {});");
+    assertThat(findings(PrivateFilesRules::violations, Map.of(file, weakDelegate)))
+        .as("the two-argument constructor passes a forcer that is not a constant")
+        .isNotEmpty();
+  }
+
   // ---------------------------------------------------------------- helpers
 
   /** Each snippet as the members of its own class, all compiled together; the findings of each. */

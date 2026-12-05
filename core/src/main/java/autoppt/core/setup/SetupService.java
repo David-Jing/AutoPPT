@@ -34,6 +34,7 @@ public final class SetupService {
   private final Redactor redactor;
   private final SchemaVersionReader reader = new SchemaVersionReader();
 
+  /** Checks candidates with {@code bible} and {@code library}; saves them in {@code secrets}. */
   public SetupService(
       BibleSource bible, LibrarySyncPort library, SecretStore secrets, Redactor redactor) {
     this.bible = bible;

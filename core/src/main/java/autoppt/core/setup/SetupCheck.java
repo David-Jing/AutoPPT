@@ -10,6 +10,7 @@ public record SetupCheck(Result scripture, Result library) {
 
   /** How one check ended. */
   public enum Result {
+    /** The service accepted the value. */
     PASSED,
     /** The service refused the value: name the part, ask for a new setup file. */
     REJECTED,
@@ -24,6 +25,7 @@ public record SetupCheck(Result scripture, Result library) {
     Objects.requireNonNull(library, "library");
   }
 
+  /** True only when both checks passed, the one case in which the keys are saved. */
   public boolean passed() {
     return scripture == Result.PASSED && library == Result.PASSED;
   }

@@ -40,6 +40,7 @@ public final class PassageLayout {
   private final LayoutSettings settings;
   private final FontMap fonts;
 
+  /** A layout that measures with {@code measurer}, using the layout values and the font map. */
   public PassageLayout(TextMeasurer measurer, LayoutSettings settings, FontMap fonts) {
     this.measurer = measurer;
     this.settings = settings;

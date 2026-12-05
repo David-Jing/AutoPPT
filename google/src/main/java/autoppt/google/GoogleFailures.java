@@ -34,6 +34,20 @@ final class GoogleFailures {
 
   private GoogleFailures() {}
 
+  /**
+   * Maps a failed call's {@link IOException}, first match wins:
+   *
+   * <ul>
+   *   <li>a {@link PortFailureCarrier} gives back the failure it carries (for example a {@code
+   *       KeyRejected} from the token refresh);
+   *   <li>a reply over the 10 MB limit is {@code Malformed}, code {@code <call>_TOO_LARGE};
+   *   <li>a corrupt or cut-off gzip body is {@code Malformed}, code {@code <call>_MALFORMED};
+   *   <li>an HTTP error reply goes to {@link #fromResponse};
+   *   <li>a time-out or an interrupted read is {@code TimedOut}, code {@code <call>_TIMED_OUT};
+   *   <li>a JSON parse error is {@code Malformed}, code {@code <call>_MALFORMED};
+   *   <li>anything else is {@code ConnectionLost}, code {@code <call>_NETWORK}.
+   * </ul>
+   */
   static PortFailure from(String call, IOException e) {
     if (e instanceof PortFailureCarrier carrier) {
       return carrier.failure();
@@ -58,6 +72,28 @@ final class GoogleFailures {
     return new PortFailure(Kind.ConnectionLost, call + "_NETWORK", e);
   }
 
+  /**
+   * Maps an HTTP error reply by status and reason; the code is {@code <call>_<status>} plus the
+   * suffix named here:
+   *
+   * <ul>
+   *   <li>401 is {@code SignInExpired};
+   *   <li>403 with reason {@code ACCESS_TOKEN_SCOPE_INSUFFICIENT} or {@code
+   *       insufficientPermissions} is {@code SignInExpired} ({@code _SCOPE}); with {@code
+   *       storageQuotaExceeded} it is {@code DriveFull} ({@code _STORAGE}); with {@code
+   *       rateLimitExceeded} or {@code userRateLimitExceeded} it is {@code RateLimited} ({@code
+   *       _RATE}); any other 403, Drive's {@code insufficientFilePermissions} included, is {@code
+   *       AccessDenied};
+   *   <li>404 is {@code NotFound};
+   *   <li>429 is {@code RateLimited}, with a {@code Retry-After} in seconds as the wait hint;
+   *   <li>5xx is {@code ServerBusy};
+   *   <li>a 400 saying an object id is not unique is {@code Unexpected} with code {@code
+   *       <call>_400_ID_NOT_UNIQUE}. {@code SlideWriter} checks {@link #saysIdNotUnique} on the raw
+   *       reply before this mapping: on a retried row write it accepts the row only when every
+   *       derived slide id is present. So this failure means that recovery did not apply;
+   *   <li>anything else is {@code Unexpected}.
+   * </ul>
+   */
   static PortFailure fromResponse(String call, HttpResponseException e) {
     int status = e.getStatusCode();
     Set<String> reasons = reasons(e);

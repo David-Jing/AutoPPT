@@ -432,6 +432,8 @@ class MakeSlidesRunTest {
     bible.failing("Ps 23:1", Kind.ConnectionLost);
     run("Ps 23:1");
     assertThat(listener.outcome().stopReason()).contains(Kind.ConnectionLost);
+    // AC15.3.3: the run reports the lost connection in these words, not a generic error.
+    assertThat(listener.outcome().notices()).containsExactly("The internet connection was lost");
     assertThat(slides.calls()).doesNotContain("copyTemplate");
   }
 }

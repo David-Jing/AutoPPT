@@ -26,6 +26,7 @@ public final class TemplateInfoCache implements TemplateReaderPort {
   /** Raised by every {@link #clear()}; guarded by {@code this}. */
   private long generation;
 
+  /** A cache in front of {@code reader} whose entries age by {@code clock}. */
   public TemplateInfoCache(TemplateReaderPort reader, MonotonicClock clock) {
     this.reader = reader;
     this.clock = clock;

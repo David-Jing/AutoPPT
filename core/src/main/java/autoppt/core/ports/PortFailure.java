@@ -45,8 +45,13 @@ public final class PortFailure extends Exception {
     Unexpected
   }
 
+  /** The failure kind; never null. */
   private final Kind kind;
+
+  /** The service's wait hint; set only for {@link Kind#RateLimited}, otherwise null. */
   private final Duration waitHint;
+
+  /** The stable code for the support details; never null. */
   private final String code;
 
   /** A failure of the given kind with a stable code for the support details. */
@@ -77,6 +82,7 @@ public final class PortFailure extends Exception {
     return new PortFailure(Kind.RateLimited, code, waitHint, null);
   }
 
+  /** The failure kind the caller acts on (retry, stop, or show the plain message). */
   public Kind kind() {
     return kind;
   }

@@ -311,6 +311,21 @@ public final class GoogleAuth implements GoogleAuthPort {
     }
   }
 
+  /**
+   * Maps an error reply from the token endpoint (contract C11), at the code exchange and at
+   * refresh:
+   *
+   * <ul>
+   *   <li>{@code invalid_client}, {@code unauthorized_client} or {@code deleted_client} is {@code
+   *       KeyRejected}, code {@code <call>_<ERROR>}: the setup file's Google client is refused;
+   *   <li>{@code invalid_grant} at refresh is {@code SignInExpired}, code {@code
+   *       <call>_INVALID_GRANT} (at the code exchange it falls through to the status rules);
+   *   <li>status 429 is {@code RateLimited} (no wait hint), 5xx is {@code ServerBusy};
+   *   <li>anything else is {@code Unexpected}, code {@code <call>_<status>}.
+   * </ul>
+   *
+   * Network failures and time-outs on these calls go through {@link GoogleFailures#from}.
+   */
   private static PortFailure tokenFailure(String call, TokenResponseException e, boolean refresh) {
     String error = e.getDetails() == null ? null : e.getDetails().getError();
     if (error != null && CLIENT_REJECTED.contains(error)) {

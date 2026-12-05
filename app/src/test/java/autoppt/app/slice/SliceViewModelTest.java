@@ -354,6 +354,28 @@ class SliceViewModelTest {
     assertThat(stepped.started()).containsExactly(TaskKind.LOAD, TaskKind.RUN, TaskKind.RUN);
   }
 
+  @Test
+  void whileARunIsInProgressMakeSlidesIsDisabledAndASecondClickStartsNoRun() throws Exception {
+    // AC3.5.1: the run has started but has not reached its end.
+    SteppedWork stepped = new SteppedWork();
+    SliceViewModel model = model(stepped);
+    model.open(listener, configuration, List.of());
+    model.passageChanged("John 8:12");
+    model.makeSlides();
+    SliceViewModel.State inProgress = model.state();
+    assertThat(inProgress.running()).isTrue();
+    assertThat(inProgress.makeSlidesEnabled()).isFalse();
+    assertThat(last()).isEqualTo(inProgress);
+    int changes = states.size();
+
+    model.makeSlides();
+
+    assertThat(model.state()).isEqualTo(inProgress);
+    assertThat(states).hasSize(changes);
+    assertThat(stepped.started()).containsExactly(TaskKind.LOAD, TaskKind.RUN);
+    assertThat(slides.calls()).isEmpty();
+  }
+
   /**
    * A background work driven step by step: a task runs only when asked (its events reach the
    * listener at once), and the end is delivered and the kind freed in separate steps.

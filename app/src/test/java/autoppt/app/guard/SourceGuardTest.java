@@ -31,6 +31,8 @@ import org.junit.jupiter.api.Test;
  *   <li>{@link SecretsRules}: only {@code FileSecretStore} writes the secrets file (NFR9.3).
  *   <li>{@link NetworkRules}: HTTPS only, the loopback pinned, only the allowed hosts, never {@code
  *       NetHttpTransport} (NFR10.1, NFR10.2, NFR9.10).
+ *   <li>{@link PrivateFilesRules}: no production code passes {@code PrivateFiles} a forcer or uses
+ *       the {@code CountingPrivateFiles} test fixture (S1, D7).
  * </ul>
  *
  * <p>The threat model is an accidental violation by the developer, not deliberate evasion:
@@ -53,6 +55,7 @@ class SourceGuardTest {
       "google/src/main/java/autoppt/google/LoopbackReceiver.java";
   static final String GOOGLE_AUTH = "google/src/main/java/autoppt/google/GoogleAuth.java";
   static final String MAIN = "app/src/main/java/autoppt/app/Main.java";
+  static final String PRIVATE_FILES = "core/src/main/java/autoppt/core/files/PrivateFiles.java";
 
   private static JavaAnalysis production;
   private static List<String> paths;
@@ -132,6 +135,15 @@ class SourceGuardTest {
     assertThat(SecretsRules.violations(production)).isEmpty();
     assertThat(SecretsRules.secretsFileUses(production, SecretsRules.FILE_SECRET_STORE))
         .isPositive();
+  }
+
+  @Test
+  void productionNeverPassesPrivateFilesAForcerOrUsesTheCountingFixture() {
+    assertThat(PrivateFilesRules.violations(production)).isEmpty();
+    assertThat(PrivateFilesRules.forcerConstructorCalls(production))
+        .as("the scan sees the one real call, the two-argument constructor's this(...)")
+        .singleElement(org.assertj.core.api.InstanceOfAssertFactories.STRING)
+        .startsWith(PRIVATE_FILES + ":");
   }
 
   @Test

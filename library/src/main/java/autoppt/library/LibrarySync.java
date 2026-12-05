@@ -75,10 +75,13 @@ import org.slf4j.LoggerFactory;
  * when every file has arrived, the marker is renamed to {@code complete.json.swapping}, the staged
  * files are moved in, the new marker is written by temporary file and rename, and the {@code
  * .swapping} file is deleted; a start that finds {@code .swapping} treats the cache as not
- * complete. A too-new or unreadable file never replaces a readable cached copy (R9); one bad hymn
- * is skipped and reported (NFR11.5). <b>Cancelling:</b> at the limit the deadline interrupts the
- * download and waits for it to stop before the call returns and the lock is released; the download
- * checks for the interrupt before each staging write, and a refresh waits for its file tasks.
+ * complete. Staged files are not forced to disk one by one, only the marker is; so the first cache
+ * read checks every file the marker lists against its SHA, and a missing or changed file makes the
+ * cache not complete, as a missing marker does (re-review N12-01). A too-new or unreadable file
+ * never replaces a readable cached copy (R9); one bad hymn is skipped and reported (NFR11.5).
+ * <b>Cancelling:</b> at the limit the deadline interrupts the download and waits for it to stop
+ * before the call returns and the lock is released; the download checks for the interrupt before
+ * each staging write, and a refresh waits for its file tasks.
  *
  * <p>Error mapping (C11): 401, a 404 on the listing, the archive or the token check, and a 403
  * saying the token cannot access the resource are {@code KeyRejected}; a 403 with rate-limit
@@ -131,7 +134,12 @@ public final class LibrarySync implements LibrarySyncPort {
   private final ReentrantLock lock = new ReentrantLock();
   private final Object hymnLock = new Object();
   private List<Hymn> hymns; // guarded by hymnLock; null until read, and after every swap
+  private final Object verdictLock = new Object();
+  // Guarded by verdictLock: the marker text last checked against the cached files, and the result.
+  private String checkedMarker;
+  private boolean checkedMarkerMatches;
 
+  /** The cache under {@code location}, reading the token and repository from {@code secrets}. */
   @Inject
   public LibrarySync(
       SecretStore secrets,
@@ -149,7 +157,7 @@ public final class LibrarySync implements LibrarySyncPort {
       AppDataLocation location,
       PrivateFiles files,
       Clock clock) {
-    this(secrets, endpoints, limits, location, files, clock, files::writeAtomically);
+    this(secrets, endpoints, limits, location, files, clock, files::writeAtomicallyUnforced);
   }
 
   LibrarySync(
@@ -171,8 +179,10 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   /**
-   * Writes one file into {@code .staging}. In the app it is {@link PrivateFiles#writeAtomically}; a
-   * test puts in a write that is held past the deadline (review R7-04).
+   * Writes one file into {@code .staging}. In the app it is {@link
+   * PrivateFiles#writeAtomicallyUnforced}: staged files are disposable and checked by SHA, so they
+   * are not forced to disk one by one (re-review N12-01); a test puts in a write that is held past
+   * the deadline (review R7-04).
    */
   @FunctionalInterface
   interface StagingWriter {
@@ -756,8 +766,9 @@ public final class LibrarySync implements LibrarySyncPort {
   // ---------------------------------------------------------------- the cache readers
 
   /**
-   * True when the cache is complete: the marker exists and can be read, and no {@code
-   * complete.json.swapping} is left from a swap that did not finish (R8, verification N-4).
+   * True when the cache is complete: the marker exists and can be read, no {@code
+   * complete.json.swapping} is left from a swap that did not finish (R8, verification N-4), and
+   * every file the marker lists has the listed SHA. Start-up runs the full download otherwise.
    */
   public boolean cacheComplete() {
     return completeMarker().isPresent();
@@ -815,16 +826,62 @@ public final class LibrarySync implements LibrarySyncPort {
     }
   }
 
+  /**
+   * The marker of a complete cache, or empty. Besides the marker checks of {@link #cacheComplete},
+   * every file the marker lists must be in the cache with the listed blob SHA: staged files are not
+   * forced to disk, so after a crash the forced marker can list a file whose content never arrived.
+   * The files are checked once for each marker text and the result kept, so later reads cost one
+   * marker read.
+   */
   private Optional<CacheMarker> completeMarker() {
     Path library = location.libraryFolder();
     Path marker = library.resolve(MARKER);
     if (Files.exists(library.resolve(SWAPPING)) || !Files.isRegularFile(marker)) {
       return Optional.empty();
     }
+    String text;
     try {
-      return CacheMarker.parse(Files.readString(marker, StandardCharsets.UTF_8));
+      text = Files.readString(marker, StandardCharsets.UTF_8);
     } catch (IOException e) {
       return Optional.empty();
+    }
+    Optional<CacheMarker> parsed = CacheMarker.parse(text);
+    if (parsed.isEmpty()) {
+      return parsed;
+    }
+    synchronized (verdictLock) {
+      if (!text.equals(checkedMarker)) {
+        checkedMarkerMatches = filesMatch(parsed.get());
+        checkedMarker = text;
+        if (!checkedMarkerMatches) {
+          LOG.warn("library cache files do not match the marker; the cache is not complete");
+        }
+      }
+      return checkedMarkerMatches ? parsed : Optional.empty();
+    }
+  }
+
+  /** True when every file the marker lists is in the cache with the listed blob SHA. */
+  private boolean filesMatch(CacheMarker marker) {
+    for (Map.Entry<String, String> file : marker.files().entrySet()) {
+      Path path = cache(file.getKey());
+      try {
+        if (!Files.isRegularFile(path)
+            || !LibraryPaths.blobSha(Files.readAllBytes(path)).equals(file.getValue())) {
+          return false;
+        }
+      } catch (IOException e) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Keeps a marker this process has just written, over files it has just put in, as checked. */
+  private void markerChecked(byte[] json) {
+    synchronized (verdictLock) {
+      checkedMarker = new String(json, StandardCharsets.UTF_8);
+      checkedMarkerMatches = true;
     }
   }
 
@@ -863,7 +920,9 @@ public final class LibrarySync implements LibrarySyncPort {
    * The swap of R8: the old marker is renamed to {@code complete.json.swapping}, the files are
    * deleted and moved in, the new marker is written by temporary file and rename, and the {@code
    * .swapping} file is deleted. A failure part way leaves {@code .swapping}, so the cache counts as
-   * not complete and the next start runs the full download.
+   * not complete and the next start runs the full download. The moves are renames and the moved
+   * files are not synced first: a crash that loses their content leaves a marker over files with
+   * the wrong SHA, which the next start's check finds ({@link #completeMarker}).
    */
   private void swap(Collection<String> moves, Collection<String> deletions, CacheMarker marker)
       throws PortFailure {
@@ -889,7 +948,9 @@ public final class LibrarySync implements LibrarySyncPort {
             StandardCopyOption.ATOMIC_MOVE,
             StandardCopyOption.REPLACE_EXISTING);
       }
-      files.writeAtomically(current, marker.toJson());
+      byte[] json = marker.toJson();
+      files.writeAtomically(current, json);
+      markerChecked(json);
       Files.deleteIfExists(swapping);
     } catch (IOException e) {
       throw new PortFailure(Kind.Unexpected, "LIBRARY_SWAP_FAILED", e);

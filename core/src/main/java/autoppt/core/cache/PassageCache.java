@@ -20,6 +20,7 @@ public final class PassageCache implements BibleSource {
   private final Map<String, Passage> passages = new LinkedHashMap<>();
   private int verses;
 
+  /** A session cache in front of {@code source}. */
   public PassageCache(BibleSource source) {
     this.source = source;
   }

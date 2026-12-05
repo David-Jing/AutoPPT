@@ -22,10 +22,19 @@ import java.util.stream.Collectors;
  */
 public final class Configuration {
 
+  /** The template list and language, relative to the library folder. */
   public static final String APP = "config/app.yaml";
+
+  /** The slide types, relative to the library folder. */
   public static final String SLIDE_TYPES = "config/slide-types.yaml";
+
+  /** The one default slide list, relative to the library folder. */
   public static final String NORMAL_PRESET = "config/presets/normal.yaml";
+
+  /** The layout values, relative to the library folder. */
   public static final String LAYOUT = "config/layout.yaml";
+
+  /** The font map, relative to the library folder. */
   public static final String FONTS = "config/fonts.yaml";
 
   /** The configuration schema version this app knows. */
@@ -34,6 +43,7 @@ public final class Configuration {
   private final LibrarySyncPort library;
   private final SchemaVersionReader reader = new SchemaVersionReader();
 
+  /** Reads the configuration files through the library's cache readers. */
   @Inject
   public Configuration(LibrarySyncPort library) {
     this.library = library;

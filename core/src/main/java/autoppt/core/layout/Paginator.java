@@ -27,6 +27,7 @@ public final class Paginator {
       lines = List.copyOf(lines);
     }
 
+    /** A block with no source and not a continuation. */
     public Block(List<String> lines, boolean keepWithPrevious) {
       this(lines, keepWithPrevious, null, false);
     }

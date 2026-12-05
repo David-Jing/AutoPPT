@@ -28,7 +28,11 @@ public final class Startup {
 
   private static final Logger LOG = LoggerFactory.getLogger(Startup.class);
 
-  private static final Duration CHECK_BUDGET = Duration.ofSeconds(5);
+  // Budgets for the normal case (NFR2.2), logged at WARN when passed. They are not failure limits:
+  // the adapters enforce those from TimeLimits (5 s for each of these three, NFR2.4).
+  private static final Duration CONNECTION_BUDGET = Duration.ofSeconds(1);
+  private static final Duration UPDATE_BUDGET = Duration.ofSeconds(1);
+  private static final Duration REFRESH_BUDGET = Duration.ofSeconds(3);
   private static final Duration DOWNLOAD_BUDGET = Duration.ofSeconds(30);
   private static final Duration READY_BUDGET = Duration.ofSeconds(1);
 
@@ -41,6 +45,7 @@ public final class Startup {
   private final Version currentVersion;
   private final List<StepTiming> timings = new ArrayList<>();
 
+  /** A start-up over these ports, timed with {@code clock}, for the running app's version. */
   public Startup(
       ConnectivityProbe probe,
       ReleaseCheckerPort releases,
@@ -63,11 +68,11 @@ public final class Startup {
     timings.clear();
     long start = clock.nanoTime();
     listener.status(StartupStatus.CHECKING_CONNECTION);
-    if (!timed("probe", CHECK_BUDGET, probe::isConnected)) {
+    if (!timed("probe", CONNECTION_BUDGET, probe::isConnected)) {
       return new StartupResult.NoConnection();
     }
     listener.status(StartupStatus.CHECKING_UPDATES);
-    timed("update", CHECK_BUDGET, this::checkForUpdate);
+    timed("update", UPDATE_BUDGET, this::checkForUpdate);
     SavedData data = saved.read();
     int missing = data.firstMissingStep();
     if (missing > 0) {
@@ -102,7 +107,7 @@ public final class Startup {
   private StartupResult refreshThenReady(StartupListener listener) {
     List<StartupNote> notes = new ArrayList<>();
     try {
-      RefreshResult result = timedCall("refresh", CHECK_BUDGET, library::refresh);
+      RefreshResult result = timedCall("refresh", REFRESH_BUDGET, library::refresh);
       if (!result.tooNew().isEmpty()) {
         notes.add(StartupNote.NEWER_VERSION_NEEDED);
       }

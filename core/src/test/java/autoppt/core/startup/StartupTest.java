@@ -12,8 +12,11 @@ import autoppt.core.model.Version;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
+import autoppt.core.time.MonotonicClock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 @U2
@@ -196,5 +199,92 @@ class StartupTest {
         .contains("probe", "refresh", "ready");
     assertThat(startup.timings().getFirst().overBudget()).isTrue();
     assertThat(startup.timings().get(1).overBudget()).isFalse();
+  }
+
+  // NFR2.2 budgets: connection check 1 s, update check 1 s, refresh 3 s. The fakes move the test
+  // clock on, so nothing sleeps.
+
+  private static final long MS = 1_000_000L;
+
+  private Startup startupWhereChecksTake(long probeMillis, long updateMillis) {
+    return new Startup(
+        () -> {
+          now += probeMillis * MS;
+          return true;
+        },
+        current -> {
+          now += updateMillis * MS;
+          return Optional.empty();
+        },
+        library,
+        () -> saved,
+        new Configuration(library),
+        () -> now,
+        new Version(0, 1, 0));
+  }
+
+  private static StepTiming timing(Startup startup, String step) {
+    return startup.timings().stream().filter(t -> t.step().equals(step)).findFirst().orElseThrow();
+  }
+
+  @Test
+  void connectionAndUpdateChecksOverOneSecondAreOverBudget() {
+    Startup startup = startupWhereChecksTake(1_001, 1_001);
+
+    startup.run(statuses::add);
+
+    assertThat(timing(startup, "probe").budget()).isEqualTo(Duration.ofSeconds(1));
+    assertThat(timing(startup, "probe").overBudget()).isTrue();
+    assertThat(timing(startup, "update").budget()).isEqualTo(Duration.ofSeconds(1));
+    assertThat(timing(startup, "update").overBudget()).isTrue();
+  }
+
+  @Test
+  void connectionAndUpdateChecksUnderOneSecondAreWithinBudget() {
+    Startup startup = startupWhereChecksTake(999, 999);
+
+    startup.run(statuses::add);
+
+    assertThat(timing(startup, "probe").overBudget()).isFalse();
+    assertThat(timing(startup, "update").overBudget()).isFalse();
+  }
+
+  @Test
+  void aRefreshOverThreeSecondsIsOverBudgetAndOneUnderIsNot() {
+    Startup startup = startupWhereChecksTake(0, 0);
+
+    library.whileRefreshing(() -> now += 3_001 * MS);
+    startup.run(statuses::add);
+    assertThat(timing(startup, "refresh").budget()).isEqualTo(Duration.ofSeconds(3));
+    assertThat(timing(startup, "refresh").overBudget()).isTrue();
+
+    library.whileRefreshing(() -> now += 2_999 * MS);
+    startup.run(statuses::add);
+    assertThat(timing(startup, "refresh").overBudget()).isFalse();
+  }
+
+  /**
+   * NFR2.3 and performance-design D6: with fakes that answer at once, start-up's own code finishes
+   * within 1 second, measured on the real monotonic clock. No warm-up run: the first run is the one
+   * a launch makes.
+   */
+  @Test
+  void startUpWithFakesThatAnswerAtOnceFinishesWithinOneSecond() {
+    Startup startup =
+        new Startup(
+            probe,
+            releases,
+            library,
+            () -> saved,
+            new Configuration(library),
+            MonotonicClock.system(),
+            new Version(0, 1, 0));
+
+    long begin = System.nanoTime();
+    StartupResult result = startup.run(statuses::add);
+    Duration took = Duration.ofNanos(System.nanoTime() - begin);
+
+    assertThat(result).isInstanceOf(StartupResult.Ready.class);
+    assertThat(took).isLessThan(Duration.ofSeconds(1));
   }
 }

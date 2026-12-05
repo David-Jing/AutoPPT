@@ -37,10 +37,10 @@ Run from the repository root, `/Users/david/Documents/AutoPPT`.
    ./gradlew :core:test -PincludeTags=u2 --tests 'autoppt.core.layout.PaginatorTest'
    ```
 
-4. The coverage floor, as its own command with nothing after it (see Expected coverage targets):
+4. The coverage floor, as its own command with nothing after it (see Expected coverage targets). It runs `core`'s tests first, because on a clean checkout the verification task alone has no coverage data and is skipped:
 
    ```
-   ./gradlew :core:jacocoTestCoverageVerification
+   ./gradlew :core:test :core:jacocoTestCoverageVerification
    ```
 
 System-specific tests (POSIX permissions on macOS, ACL and `icacls` on Windows) carry JUnit's `@EnabledOnOs` and are skipped on other systems; CI runs each on its own runner.

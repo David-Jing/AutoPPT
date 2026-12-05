@@ -11,6 +11,7 @@ public final class ReplyTooLargeException extends IOException {
 
   private static final long serialVersionUID = 1L;
 
+  /** A reply that went over {@code limitBytes}. */
   public ReplyTooLargeException(long limitBytes) {
     super("reply over " + limitBytes + " bytes");
   }

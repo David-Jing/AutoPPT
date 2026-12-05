@@ -192,9 +192,9 @@ Written by explicit path into the AutoPPTData repository, outside this workspace
 
 ### Step 12: Documentation and traceability
 
-- [ ] Javadoc on every port, the public `core` types and each adapter's error mapping.
-- [ ] `code-summary.md`, `source-manifest.json` and `traceability.json` in this stage's record folder after the build, listing every created path, the six AutoPPTData files included.
-- [ ] Run the recorded verification command `./gradlew build` and report the result.
+- [x] Javadoc on every port, the public `core` types and each adapter's error mapping.
+- [x] `code-summary.md`, `source-manifest.json` and `traceability.json` in this stage's record folder after the build, listing every created path, the six AutoPPTData files included.
+- [x] Run the recorded verification command `./gradlew build` and report the result.
 
 ## Story to step map
 

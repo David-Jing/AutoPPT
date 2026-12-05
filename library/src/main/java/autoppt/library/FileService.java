@@ -64,7 +64,13 @@ final class FileService {
         .GET();
   }
 
-  /** Sends one request; network failures, the size limit and a cancel become failure kinds. */
+  /**
+   * Sends one request; network failures, the size limit and a cancel become failure kinds: a reply
+   * over the limit is {@code Malformed} ({@code _TOO_LARGE}), the request's time-out is {@code
+   * TimedOut} ({@code _TIMED_OUT}), a cancel by the whole-call deadline is {@code TimedOut} ({@code
+   * _CANCELLED}), another {@link IOException} is {@code ConnectionLost} ({@code _NETWORK}), and
+   * anything else is {@code Unexpected}.
+   */
   HttpResponse<byte[]> send(
       HttpRequest request, HttpResponse.BodyHandler<byte[]> handler, String code)
       throws PortFailure {
@@ -120,7 +126,25 @@ final class FileService {
     }
   }
 
-  /** The failure kind of a reply that is not a success (contract C11). */
+  /**
+   * The failure kind of a reply that is not a success (contract C11); the code is {@code
+   * <call>_<status>} plus the suffix named here:
+   *
+   * <ul>
+   *   <li>401 is {@code KeyRejected};
+   *   <li>403 is {@code RateLimited} ({@code _RATE}) when {@code x-ratelimit-remaining} is 0, a
+   *       {@code Retry-After} is present or the body says "rate limit"; any other 403 is {@code
+   *       KeyRejected};
+   *   <li>429 is {@code RateLimited};
+   *   <li>404 is {@code KeyRejected} for {@link Missing#KEY_REJECTED} calls (the private listing,
+   *       the archive and the token check) and {@code NotFound} for {@link Missing#NOT_FOUND};
+   *   <li>5xx is {@code ServerBusy};
+   *   <li>anything else is {@code Unexpected}.
+   * </ul>
+   *
+   * A {@code RateLimited} carries the wait until {@code x-ratelimit-reset}, or else the {@code
+   * Retry-After} seconds, as its hint.
+   */
   PortFailure failure(String code, HttpResponse<byte[]> response, Missing missing) {
     int status = response.statusCode();
     String prefix = code + "_" + status;

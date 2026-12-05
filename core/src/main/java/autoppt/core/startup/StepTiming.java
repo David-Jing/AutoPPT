@@ -11,6 +11,7 @@ public record StepTiming(String step, Duration took, Duration budget) {
     Objects.requireNonNull(budget, "budget");
   }
 
+  /** True when the step took longer than its budget, which start-up logs at WARN. */
   public boolean overBudget() {
     return took.compareTo(budget) > 0;
   }

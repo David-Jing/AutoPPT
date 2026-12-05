@@ -32,6 +32,7 @@ public class UserSettings {
   private final PrivateFiles files;
   private final SchemaVersionReader reader = new SchemaVersionReader();
 
+  /** The settings in {@code location}'s settings.json, written through {@code files}. */
   public UserSettings(AppDataLocation location, PrivateFiles files) {
     this.file = location.settingsFile();
     this.files = files;

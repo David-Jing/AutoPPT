@@ -29,6 +29,7 @@ public final class WritePacer {
   /** The start times of the writes still in the window, oldest first, at most {@link #LIMIT}. */
   private final Deque<Long> starts = new ArrayDeque<>();
 
+  /** A pacer that keeps its window by {@code clock} and waits with {@code sleeper}. */
   @Inject
   public WritePacer(MonotonicClock clock, Sleeper sleeper) {
     this.clock = clock;
