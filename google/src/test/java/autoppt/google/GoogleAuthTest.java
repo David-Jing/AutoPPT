@@ -40,6 +40,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -75,7 +76,7 @@ class GoogleAuthTest {
   }
 
   private GoogleAuth auth(BrowserOpener browser) {
-    return auth(browser, TestTimeLimits.scaled(0.05));
+    return auth(browser, TestTimeLimits.generous());
   }
 
   /** A browser where the user consents: Google redirects back with a code and the state. */
@@ -174,8 +175,9 @@ class GoogleAuthTest {
     long start = System.nanoTime();
     auth.cancelSignIn();
 
-    assertThat(waiting.get(2, TimeUnit.SECONDS)).isEqualTo(SignInResult.CANCELLED);
-    assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(1_000);
+    // Room for a slow runner, and far below the 5 minutes the wait would otherwise last.
+    assertThat(waiting.get(5, TimeUnit.SECONDS)).isEqualTo(SignInResult.CANCELLED);
+    assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(3_000);
     assertThatThrownBy(() -> new Socket(redirect.getHost(), redirect.getPort()).close())
         .isInstanceOf(ConnectException.class);
     auth.cancelSignIn(); // nothing is waiting now: does nothing
@@ -184,13 +186,39 @@ class GoogleAuthTest {
   @Test
   void theWaitEndsAsCancelledWhenTheSignInTimePasses() throws Exception {
     TimeLimits limits = TestTimeLimits.scaled(0.002); // 5 minutes becomes 600 ms
+    GoogleAuth auth = auth(browserThatNeverReturns(), limits);
+    CompletableFuture<SignInResult> waiting = new CompletableFuture<>();
     long start = System.nanoTime();
+    // On its own thread, so a time limit that does not end the wait fails the test instead of
+    // hanging it.
+    Thread signingIn =
+        Thread.ofVirtual()
+            .start(
+                () -> {
+                  try {
+                    waiting.complete(auth.signIn());
+                  } catch (Exception e) {
+                    waiting.completeExceptionally(e);
+                  }
+                });
 
-    SignInResult result = auth(browserThatNeverReturns(), limits).signIn();
+    SignInResult result;
+    try {
+      result = waiting.get(5, TimeUnit.SECONDS);
+    } catch (TimeoutException e) {
+      throw new AssertionError(
+          "the sign-in was still waiting 5 s after it started: its time limit did not end it", e);
+    } finally {
+      // Ends a wait the limit left running, which also stops its loopback server.
+      auth.cancelSignIn();
+      signingIn.join(Duration.ofSeconds(5));
+    }
 
     long elapsed = (System.nanoTime() - start) / 1_000_000;
     assertThat(result).isEqualTo(SignInResult.CANCELLED);
-    assertThat(elapsed).isBetween(limits.signIn().toMillis() - 20, limits.signIn().toMillis() * 5);
+    // The browser never comes back, so only the limit ends the wait; the upper bound is room for
+    // a slow runner.
+    assertThat(elapsed).isBetween(limits.signIn().toMillis() - 20, 5_000L);
   }
 
   @Test
@@ -210,7 +238,7 @@ class GoogleAuthTest {
 
       HttpResponse<String> good = get(URI.create(callback + "?state=good-state&code=c1"));
       assertThat(good.uri().getPath()).isEqualTo("/done");
-      assertThat(receiver.await(Duration.ofSeconds(1))).contains("c1");
+      assertThat(receiver.await(Duration.ofSeconds(5))).contains("c1");
 
       HttpResponse<String> second = get(URI.create(callback + "?state=good-state&code=c2"));
       assertThat(second.statusCode()).isEqualTo(400);
@@ -296,7 +324,7 @@ class GoogleAuthTest {
             redactor,
             browserThatNeverReturns(),
             google.endpoints(),
-            TestTimeLimits.scaled(0.05),
+            TestTimeLimits.generous(),
             clock);
     assertKind(noToken::accessToken, Kind.SignInExpired, "GOOGLE_NOT_SIGNED_IN");
   }
@@ -344,7 +372,7 @@ class GoogleAuthTest {
             redactor,
             browserThatNeverReturns(),
             google.endpoints(),
-            TestTimeLimits.scaled(0.05),
+            TestTimeLimits.generous(),
             clock)
         .signOut();
     assertThat(newer.refreshToken()).contains(REFRESH);
@@ -392,7 +420,7 @@ class GoogleAuthTest {
               redactor,
               browserThatNeverReturns(),
               endpoints,
-              TestTimeLimits.scaled(0.5),
+              TestTimeLimits.generous(),
               clock);
       CompletableFuture<AccessToken> refreshing = CompletableFuture.supplyAsync(() -> token(auth));
       assertThat(refreshArrived.await(5, TimeUnit.SECONDS)).isTrue();

@@ -36,6 +36,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import java.io.IOException;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,7 +65,20 @@ import org.junit.jupiter.api.io.TempDir;
 @U2
 class LibrarySyncTest {
 
-  private static final TimeLimits LIMITS = TestTimeLimits.scaled(0.2); // refresh 5 s becomes 1 s
+  private static final TimeLimits LIMITS = TestTimeLimits.generous();
+
+  /** The refresh's or the full download's limit, only in a test about that limit. */
+  private static final Duration SHORT = Duration.ofSeconds(2);
+
+  /** How long a stalled file waits: far past the short limit and the standard 5 s refresh. */
+  private static final int STALL_MILLIS = 30_000;
+
+  /**
+   * The most a refresh that timed out may take on a slow runner: far below the stall, and below the
+   * short limit plus the 5 s grace that a call which did not stop would add.
+   */
+  private static final long BOUND_MILLIS = 5_000;
+
   private static final String TOKEN = "library-token-saved-123";
   private static final String REPO = "/repos/church/AutoPPTData";
   private static final String COMMIT = "c".repeat(40);
@@ -123,6 +139,38 @@ class LibrarySyncTest {
         privateFiles,
         Clock.fixed(NOW, ZoneOffset.UTC),
         writer);
+  }
+
+  /**
+   * The generous limits with only the refresh's limit short, for a test about that limit: the full
+   * download that sets up its cache still has the generous limit.
+   */
+  private static TimeLimits shortRefresh() {
+    return new TimeLimits(
+        SHORT, LIMITS.serviceCall(), LIMITS.googleCall(), LIMITS.signIn(), LIMITS.fullDownload());
+  }
+
+  /** The generous limits with only the full download's limit short. */
+  private static TimeLimits shortFullDownload() {
+    return new TimeLimits(
+        LIMITS.quickCheck(), LIMITS.serviceCall(), LIMITS.googleCall(), LIMITS.signIn(), SHORT);
+  }
+
+  /**
+   * One request to each fake server outside any short limit: a slow runner's first request can take
+   * over a second. Nothing is stubbed, so each answers 404; the requests are then forgotten.
+   */
+  private void warmUp() throws Exception {
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      for (WireMockServer server : List.of(api, archiveHost)) {
+        client.send(
+            HttpRequest.newBuilder(URI.create(server.baseUrl() + "/warm-up"))
+                .timeout(LIMITS.serviceCall())
+                .build(),
+            HttpResponse.BodyHandlers.discarding());
+        server.resetRequests();
+      }
+    }
   }
 
   /** The library as a new start makes it, with the app's own staging writes. */
@@ -576,20 +624,20 @@ class LibrarySyncTest {
 
   @Test
   void anInterruptedRefreshKeepsTheOldSetAndTheOldMarker() throws Exception {
+    library = libraryWith(shortRefresh(), privateFiles::writeAtomically);
     downloaded(files("hymns/a.md", hymn("a", "Old A"), "hymns/b.md", hymn("b", "Old B")));
     byte[] markerBefore = Files.readAllBytes(libraryFolder().resolve(LibrarySync.MARKER));
     String newA = hymn("a", "New A");
     String newB = hymn("b", "New B");
     stubListing(files("hymns/a.md", newA, "hymns/b.md", newB));
-    long limit = LIMITS.quickCheck().toMillis();
     stubBlob(newA, 0);
-    stubBlob(newB, (int) limit * 4);
+    stubBlob(newB, STALL_MILLIS);
     long start = System.nanoTime();
 
     PortFailure failure = catchThrowableOfType(PortFailure.class, () -> library.refresh());
 
     assertThat(failure.kind()).isEqualTo(Kind.TimedOut);
-    assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(limit * 3);
+    assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(BOUND_MILLIS);
     assertThat(titles()).containsExactlyInAnyOrder("Old A", "Old B");
     assertThat(Files.readAllBytes(libraryFolder().resolve(LibrarySync.MARKER)))
         .isEqualTo(markerBefore);
@@ -598,15 +646,18 @@ class LibrarySyncTest {
 
   @Test
   void aLaterRefreshCatchesUpFromTheFilesAlreadyStaged() throws Exception {
+    library = libraryWith(shortRefresh(), privateFiles::writeAtomically);
     downloaded(files("hymns/a.md", hymn("a", "Old A"), "hymns/b.md", hymn("b", "Old B")));
     String newA = hymn("a", "New A");
     String newB = hymn("b", "New B");
     stubListing(files("hymns/a.md", newA, "hymns/b.md", newB));
     stubBlob(newA, 0);
-    stubBlob(newB, (int) LIMITS.quickCheck().toMillis() * 4);
+    stubBlob(newB, STALL_MILLIS);
     assertThatThrownBy(() -> library.refresh()).isInstanceOf(PortFailure.class);
     assertThat(libraryFolder().resolve(LibrarySync.STAGING).resolve("hymns/a.md")).exists();
     stubBlob(newB, 0);
+    // The later refresh is not about the limit; the staged files are on disk.
+    library = libraryWith(LIMITS, privateFiles::writeAtomically);
 
     RefreshResult result = library.refresh();
 
@@ -656,33 +707,32 @@ class LibrarySyncTest {
     downloaded(files("hymns/a.md", hymn("a", "Old A")));
     String midA = hymn("a", "Mid A");
     String newA = hymn("a", "New A");
-    long limit = LIMITS.quickCheck().toMillis();
+    long limit = SHORT.toMillis();
     CountDownLatch newWritten = new CountDownLatch(1);
     CountDownLatch midWritten = new CountDownLatch(1);
     AtomicLong midWrittenAt = new AtomicLong();
-    LibrarySync held =
-        libraryWith(
-            LIMITS,
-            (target, content) -> {
-              String text = new String(content, StandardCharsets.UTF_8);
-              if (text.equals(midA)) {
-                // Held past the deadline; let go early only if a newer write comes first.
-                boolean interrupted = awaitIgnoringInterrupt(newWritten, limit * 2 + 500);
-                writeIgnoringInterrupt(target, content);
-                midWrittenAt.set(System.nanoTime());
-                midWritten.countDown();
-                if (interrupted) {
-                  Thread.currentThread().interrupt();
-                }
-                return;
-              }
-              writeIgnoringInterrupt(target, content);
-              if (text.equals(newA)) {
-                newWritten.countDown();
-                // Gives a cancelled older write still running the chance to overwrite this one.
-                awaitIgnoringInterrupt(midWritten, 2_000);
-              }
-            });
+    LibrarySync.StagingWriter holding =
+        (target, content) -> {
+          String text = new String(content, StandardCharsets.UTF_8);
+          if (text.equals(midA)) {
+            // Held past the deadline; let go early only if a newer write comes first.
+            boolean interrupted = awaitIgnoringInterrupt(newWritten, limit * 2 + 500);
+            writeIgnoringInterrupt(target, content);
+            midWrittenAt.set(System.nanoTime());
+            midWritten.countDown();
+            if (interrupted) {
+              Thread.currentThread().interrupt();
+            }
+            return;
+          }
+          writeIgnoringInterrupt(target, content);
+          if (text.equals(newA)) {
+            newWritten.countDown();
+            // Gives a cancelled older write still running the chance to overwrite this one.
+            awaitIgnoringInterrupt(midWritten, 2_000);
+          }
+        };
+    LibrarySync held = libraryWith(shortRefresh(), holding);
     stubListing(files("hymns/a.md", midA));
     stubBlob(midA, 0);
 
@@ -690,7 +740,8 @@ class LibrarySyncTest {
     long firstReturnedAt = System.nanoTime();
     stubListing(files("hymns/a.md", newA));
     stubBlob(newA, 0);
-    RefreshResult retry = held.refresh();
+    // The retry is not about the limit, so it has the generous one and the same staging writes.
+    RefreshResult retry = libraryWith(LIMITS, holding).refresh();
 
     assertThat(first.kind()).isEqualTo(Kind.TimedOut);
     assertThat(retry.changedPaths()).containsExactly("hymns/a.md");
@@ -707,13 +758,13 @@ class LibrarySyncTest {
 
   @Test
   void aTimedOutFullDownloadWritesNothingMoreOnceItHasReturned() throws Exception {
-    TimeLimits fast = TestTimeLimits.scaled(0.02); // the full download's 60 s becomes 1.2 s
-    long limit = fast.fullDownload().toMillis();
+    long limit = SHORT.toMillis();
     List<Path> writes = new CopyOnWriteArrayList<>();
     CountDownLatch never = new CountDownLatch(1);
+    warmUp();
     LibrarySync held =
         libraryWith(
-            fast,
+            shortFullDownload(),
             (target, content) -> {
               boolean interrupted = false;
               if (writes.isEmpty()) {

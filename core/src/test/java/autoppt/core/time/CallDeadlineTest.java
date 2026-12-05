@@ -5,10 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
+import autoppt.core.testing.TestTimeLimits;
 import autoppt.core.testing.U2;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -16,12 +20,22 @@ import org.junit.jupiter.api.Test;
 @U2
 class CallDeadlineTest {
 
+  /** The short limit, only for the tests about the limit; their calls stall far past it. */
   private static final Duration LIMIT = Duration.ofMillis(200);
+
+  /** For the tests whose subject is not the limit: a slow runner may take long to start a call. */
+  private static final Duration GENEROUS = TestTimeLimits.generous().serviceCall();
+
+  /**
+   * The most a timed-out call may take on a slow runner: far below the 10 s the stalled call sleeps
+   * and below the limit plus the default {@link CallDeadline#GRACE}.
+   */
+  private static final long BOUND_MILLIS = 3_000;
 
   @Test
   void aQuickCallReturnsItsValueOnAVirtualThread() throws Exception {
     String answer =
-        CallDeadline.run(LIMIT, "QUICK", () -> "ok " + Thread.currentThread().isVirtual());
+        CallDeadline.run(GENEROUS, "QUICK", () -> "ok " + Thread.currentThread().isVirtual());
 
     assertThat(answer).isEqualTo("ok true");
   }
@@ -52,8 +66,8 @@ class CallDeadlineTest {
             });
 
     long elapsedMillis = (System.nanoTime() - start) / 1_000_000;
-    assertThat(elapsedMillis).isBetween(LIMIT.toMillis() - 10, LIMIT.toMillis() * 4);
-    assertThat(interrupted.await(2, TimeUnit.SECONDS)).isTrue();
+    assertThat(elapsedMillis).isBetween(LIMIT.toMillis() - 10, BOUND_MILLIS);
+    assertThat(interrupted.await(5, TimeUnit.SECONDS)).isTrue();
   }
 
   @Test
@@ -85,32 +99,62 @@ class CallDeadlineTest {
   void aCallThatIgnoresItsInterruptIsAwaitedOnlyForTheGrace() throws Exception {
     CountDownLatch release = new CountDownLatch(1);
     Duration grace = Duration.ofMillis(300);
+    CompletableFuture<String> running = new CompletableFuture<>();
     long start = System.nanoTime();
+    // On its own thread, so a deadline that does not fire fails the test instead of hanging it.
+    Thread.ofVirtual()
+        .start(
+            () -> {
+              try {
+                running.complete(
+                    CallDeadline.run(
+                        LIMIT,
+                        grace,
+                        "STUCK",
+                        () -> {
+                          awaitUninterruptibly(release);
+                          return "late";
+                        }));
+              } catch (Throwable e) {
+                running.completeExceptionally(e);
+              }
+            });
+    Throwable failure;
     try {
-      assertThatThrownBy(
-              () ->
-                  CallDeadline.run(
-                      LIMIT,
-                      grace,
-                      "STUCK",
-                      () -> {
-                        awaitUninterruptibly(release);
-                        return "late";
-                      }))
-          .isInstanceOfSatisfying(
-              PortFailure.class,
-              f -> {
-                assertThat(f.kind()).isEqualTo(Kind.TimedOut);
-                assertThat(f.code()).isEqualTo("STUCK_TIMED_OUT");
-              });
+      failure = failureWithin(running, BOUND_MILLIS);
     } finally {
       release.countDown();
     }
 
     long elapsedMillis = (System.nanoTime() - start) / 1_000_000;
-    assertThat(elapsedMillis)
-        .isBetween(
-            LIMIT.toMillis() + grace.toMillis() - 10, (LIMIT.toMillis() + grace.toMillis()) * 3);
+    assertThat(failure)
+        .isInstanceOfSatisfying(
+            PortFailure.class,
+            f -> {
+              assertThat(f.kind()).isEqualTo(Kind.TimedOut);
+              assertThat(f.code()).isEqualTo("STUCK_TIMED_OUT");
+            });
+    // The upper bound is below the limit plus the default 5 s grace: only the given grace ran.
+    assertThat(elapsedMillis).isBetween(LIMIT.toMillis() + grace.toMillis() - 10, BOUND_MILLIS);
+  }
+
+  /**
+   * What the call threw, waiting for it at most the bound; a call that returns or is still running
+   * then fails the test.
+   */
+  private static Throwable failureWithin(CompletableFuture<?> call, long boundMillis)
+      throws InterruptedException {
+    Object value;
+    try {
+      value = call.get(boundMillis, TimeUnit.MILLISECONDS);
+    } catch (ExecutionException e) {
+      return e.getCause();
+    } catch (TimeoutException e) {
+      throw new AssertionError(
+          "the call was still running " + boundMillis + " ms after it started: no limit ended it",
+          e);
+    }
+    throw new AssertionError("the call returned " + value + " instead of timing out");
   }
 
   private static void busyFor(Duration time) {
@@ -142,7 +186,7 @@ class CallDeadlineTest {
     assertThatThrownBy(
             () ->
                 CallDeadline.run(
-                    LIMIT,
+                    GENEROUS,
                     "WRITE",
                     () -> {
                       throw failure;
@@ -155,7 +199,7 @@ class CallDeadlineTest {
     assertThatThrownBy(
             () ->
                 CallDeadline.run(
-                    LIMIT,
+                    GENEROUS,
                     "READ",
                     () -> {
                       throw new IllegalStateException("library bug");
@@ -198,13 +242,13 @@ class CallDeadlineTest {
                     flagKept.set(Thread.currentThread().isInterrupted());
                   }
                 });
-    assertThat(callStarted.await(2, TimeUnit.SECONDS)).isTrue();
+    assertThat(callStarted.await(5, TimeUnit.SECONDS)).isTrue();
 
     caller.interrupt();
-    caller.join(2_000);
+    caller.join(5_000);
 
     assertThat(outcome.get()).isEqualTo("WAIT_INTERRUPTED");
     assertThat(flagKept.get()).isTrue();
-    assertThat(callInterrupted.await(2, TimeUnit.SECONDS)).isTrue();
+    assertThat(callInterrupted.await(5, TimeUnit.SECONDS)).isTrue();
   }
 }

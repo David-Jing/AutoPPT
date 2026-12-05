@@ -58,7 +58,7 @@ class SlideWriterTest {
     writer =
         new SlideWriter(
             new GoogleClients(
-                new JdkHttpTransport(), auth, google.endpoints(), TestTimeLimits.scaled(0.05)));
+                new JdkHttpTransport(), auth, google.endpoints(), TestTimeLimits.generous()));
   }
 
   @AfterEach

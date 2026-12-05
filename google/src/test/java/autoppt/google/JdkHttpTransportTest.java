@@ -152,7 +152,7 @@ class JdkHttpTransportTest {
   /**
    * The deadline must cancel the exchange itself, not only stop waiting for it (review R6-05). The
    * server sends one byte every 100 ms for 30 s, so a call that kept reading could not end within
-   * the 2 s bound.
+   * the 3 s bound, which is room for a slow runner and still below the limit plus the 5 s grace.
    */
   @Test
   void aSlowBodyEndsAtTheDeadlineAndTheExchangeItselfIsCancelled() throws Exception {
@@ -183,11 +183,14 @@ class JdkHttpTransportTest {
     CountDownLatch workerEnded = new CountDownLatch(1);
     String address = "http://127.0.0.1:" + slow.getAddress().getPort() + "/slow";
     try {
+      // A warm-up outside the limit, so the limit falls inside the slow body and not before it.
+      google.wire.stubFor(get(urlPathEqualTo("/warm")).willReturn(aResponse().withStatus(200)));
+      requests.buildGetRequest(new GenericUrl(google.url("/warm"))).execute();
       long start = System.nanoTime();
       assertThatThrownBy(
               () ->
                   CallDeadline.run(
-                      Duration.ofMillis(300),
+                      Duration.ofSeconds(1),
                       "SLOW",
                       () -> {
                         try {
@@ -204,13 +207,13 @@ class JdkHttpTransportTest {
                       }))
           .isInstanceOfSatisfying(
               PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.TimedOut));
-      assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(1_200);
+      assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(3_000);
 
-      assertThat(workerEnded.await(2, TimeUnit.SECONDS))
+      assertThat(workerEnded.await(5, TimeUnit.SECONDS))
           .as("the exchange ended soon after the deadline")
           .isTrue();
       assertThat(workerEnd.get()).isInstanceOf(InterruptedIOException.class);
-      assertThat(clientGone.await(2, TimeUnit.SECONDS))
+      assertThat(clientGone.await(5, TimeUnit.SECONDS))
           .as("the server saw the client close the exchange")
           .isTrue();
     } finally {
@@ -258,7 +261,7 @@ class JdkHttpTransportTest {
   private GoogleClients clients() throws Exception {
     FakeGoogleAuth auth = new FakeGoogleAuth();
     auth.signIn();
-    return new GoogleClients(transport, auth, google.endpoints(), TestTimeLimits.scaled(0.05));
+    return new GoogleClients(transport, auth, google.endpoints(), TestTimeLimits.generous());
   }
 
   private static ThreadFactory daemon() {

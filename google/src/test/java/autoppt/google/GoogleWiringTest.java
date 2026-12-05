@@ -40,7 +40,7 @@ class GoogleWiringTest {
               URI unused = URI.create("http://127.0.0.1:9/");
               bind(GoogleEndpoints.class)
                   .toInstance(new GoogleEndpoints(unused, unused, unused, unused, unused));
-              bind(TimeLimits.class).toInstance(TestTimeLimits.scaled(0.05));
+              bind(TimeLimits.class).toInstance(TestTimeLimits.generous());
               bind(Clock.class).toInstance(Clock.systemUTC());
             }
           });

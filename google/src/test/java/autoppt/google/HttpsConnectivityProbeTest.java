@@ -11,13 +11,32 @@ import autoppt.core.testing.U2;
 import autoppt.core.time.TimeLimits;
 import java.net.ServerSocket;
 import java.net.URI;
+import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 @U2
 class HttpsConnectivityProbeTest {
 
-  private static final TimeLimits LIMITS = TestTimeLimits.scaled(0.1); // 5 s becomes 500 ms
+  private static final TimeLimits LIMITS = TestTimeLimits.generous();
+
+  /**
+   * Only for the test about the limit: the 5 s quick check becomes 2 s, still room for a slow
+   * runner's request, and the other limits stay generous.
+   */
+  private static final TimeLimits SHORT =
+      new TimeLimits(
+          Duration.ofSeconds(2),
+          LIMITS.serviceCall(),
+          LIMITS.googleCall(),
+          LIMITS.signIn(),
+          LIMITS.fullDownload());
+
+  /** How long a stalled answer waits: far past the short limit and the standard 5 s. */
+  private static final int STALL_MILLIS = 30_000;
+
+  /** The most a check that timed out may take on a slow runner, far below the stall. */
+  private static final long BOUND_MILLIS = 5_000;
 
   private final FakeGoogleServer google = new FakeGoogleServer();
   private final HttpsConnectivityProbe probe =
@@ -79,15 +98,20 @@ class HttpsConnectivityProbeTest {
 
   @Test
   void anAnswerPastTheFiveSecondLimitMeansNotConnectedAtTheLimit() {
-    long limit = LIMITS.quickCheck().toMillis();
+    HttpsConnectivityProbe timed = new HttpsConnectivityProbe(google.endpoints(), SHORT);
+    // A warm-up before the measured call: a slow runner's first request can take over a second.
+    answer(204, "");
+    assertThat(timed.isConnected()).isTrue();
+    google.wire.resetRequests();
     google.wire.stubFor(
         get(urlPathEqualTo("/generate_204"))
-            .willReturn(aResponse().withStatus(204).withFixedDelay((int) limit * 3)));
+            .willReturn(aResponse().withStatus(204).withFixedDelay(STALL_MILLIS)));
     long start = System.nanoTime();
 
-    boolean connected = probe.isConnected();
+    boolean connected = timed.isConnected();
 
     assertThat(connected).isFalse();
-    assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(limit * 2);
+    assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(BOUND_MILLIS);
+    google.wire.verify(1, getRequestedFor(urlPathEqualTo("/generate_204")));
   }
 }

@@ -31,7 +31,15 @@ import org.junit.jupiter.api.Test;
 @U2
 class EsvClientTest {
 
-  private static final TimeLimits LIMITS = TestTimeLimits.scaled(0.05); // 10 s becomes 500 ms
+  /** Only for the test about the limit: 10 s becomes 2 s. */
+  private static final TimeLimits SHORT = TestTimeLimits.scaled(0.2);
+
+  /** How long a stalled reply waits: far past the short limit and the standard 10 s. */
+  private static final int STALL_MILLIS = 30_000;
+
+  /** The most a timed-out call may take on a slow runner, far below the stall. */
+  private static final long BOUND_MILLIS = 6_000;
+
   private static final String PATH = "/v3/passage/text/";
   private static final String SAVED_KEY = "esv-saved-key-123";
 
@@ -69,8 +77,11 @@ class EsvClientTest {
         public void removeRefreshToken() {}
       };
 
-  private final EsvClient client =
-      new EsvClient(secrets, new EsvEndpoints(URI.create(esv.baseUrl() + PATH)), LIMITS);
+  private final EsvClient client = clientWith(TestTimeLimits.generous());
+
+  private EsvClient clientWith(TimeLimits limits) {
+    return new EsvClient(secrets, new EsvEndpoints(URI.create(esv.baseUrl() + PATH)), limits);
+  }
 
   @AfterEach
   void stop() {
@@ -214,23 +225,27 @@ class EsvClientTest {
 
   @Test
   void aReplyPastTheTenSecondLimitTimesOutAtTheLimitAndOneJustUnderArrives() throws Exception {
-    long limit = LIMITS.serviceCall().toMillis();
+    EsvClient timed = clientWith(SHORT);
+    long limit = SHORT.serviceCall().toMillis();
+    answer(200, JOHN_8_12);
+    // A warm-up outside the short limit: a slow runner's first request can take over a second.
+    assertThat(client.passage("John 8:12").verses()).hasSize(1);
     esv.stubFor(
         get(urlPathEqualTo(PATH))
             .willReturn(
-                aResponse().withStatus(200).withBody(JOHN_8_12).withFixedDelay((int) limit / 4)));
-    assertThat(client.passage("John 8:12").verses()).hasSize(1);
+                aResponse().withStatus(200).withBody(JOHN_8_12).withFixedDelay((int) limit / 8)));
+    assertThat(timed.passage("John 8:12").verses()).hasSize(1);
 
     esv.stubFor(
         get(urlPathEqualTo(PATH))
             .willReturn(
-                aResponse().withStatus(200).withBody(JOHN_8_12).withFixedDelay((int) limit * 4)));
+                aResponse().withStatus(200).withBody(JOHN_8_12).withFixedDelay(STALL_MILLIS)));
     long start = System.nanoTime();
-    PortFailure late = passageFailure("John 8:12");
+    PortFailure late = catchThrowableOfType(PortFailure.class, () -> timed.passage("John 8:12"));
     long elapsed = (System.nanoTime() - start) / 1_000_000;
 
     assertThat(late.kind()).isEqualTo(Kind.TimedOut);
-    assertThat(elapsed).isLessThan(limit * 2);
+    assertThat(elapsed).isLessThan(BOUND_MILLIS);
   }
 
   @Test

@@ -32,6 +32,11 @@ class TimeLimitsTest {
   }
 
   @Test
+  void generousLimitsForTestsNotAboutALimitAreTheContractLimits() {
+    assertThat(TestTimeLimits.generous()).isEqualTo(TimeLimits.standard());
+  }
+
+  @Test
   void zeroLimitIsRefused() {
     Duration one = Duration.ofSeconds(1);
 

@@ -272,10 +272,11 @@ class SliceViewModelTest {
           Duration.ofSeconds(5));
       await(SliceViewModel.State::signInAgainEnabled);
 
-      // The call returns at once on the UI thread although the sign-out is still blocked.
-      ui.call(model::signInAgain, Duration.ofSeconds(1));
+      // The call returns on the UI thread although the sign-out stays blocked until released, so
+      // it must not wait for it; the 5 s is room for a slow runner.
+      ui.call(model::signInAgain, Duration.ofSeconds(5));
       assertThat(auth.awaitSignOutEntered(Duration.ofSeconds(5))).isTrue();
-      ui.call(() -> events.add("ui still answers"), Duration.ofSeconds(1));
+      ui.call(() -> events.add("ui still answers"), Duration.ofSeconds(5));
       assertThat(latest.get().signInAgainEnabled()).isFalse();
       assertThat(events).doesNotContain("sign in again on " + TestUiThread.NAME);
 
