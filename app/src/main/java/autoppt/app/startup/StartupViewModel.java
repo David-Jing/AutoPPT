@@ -1,0 +1,281 @@
+package autoppt.app.startup;
+
+import autoppt.app.AppInfo;
+import autoppt.app.ui.UiText;
+import autoppt.app.work.BackgroundWork;
+import autoppt.app.work.BackgroundWork.TaskListener;
+import autoppt.app.work.TaskKind;
+import autoppt.core.config.ConfigurationSnapshot;
+import autoppt.core.ports.PortFailure;
+import autoppt.core.startup.Startup;
+import autoppt.core.startup.StartupListener;
+import autoppt.core.startup.StartupNote;
+import autoppt.core.startup.StartupResult;
+import autoppt.core.startup.StartupStatus;
+import autoppt.core.time.Sleeper;
+import jakarta.inject.Inject;
+import java.time.Duration;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The start-up screen (functional-spec SM1, W1; mockup M0), with no Swing in it. {@link Startup}
+ * runs as one {@link TaskKind#STARTUP} task, never on the UI thread; its status lines and the
+ * download progress are moved to the UI thread. The no-connection state checks again by itself
+ * every 5 seconds through a {@link TaskKind#NO_CONNECTION_RECHECK} wait. Every method runs on the
+ * UI thread.
+ */
+public final class StartupViewModel {
+
+  /** The state of the screen (SM1). */
+  public enum Phase {
+    CHECKING_CONNECTION,
+    NO_CONNECTION,
+    CHECKING_UPDATES,
+    DOWNLOADING,
+    GETTING_READY,
+    LIBRARY_NOT_AVAILABLE,
+    UPDATE_REQUIRED,
+    /** The next screen was opened. */
+    DONE
+  }
+
+  /**
+   * What the screen shows.
+   *
+   * @param progress the download's fraction, 0 to 1; shown only while downloading
+   */
+  public record State(
+      Phase phase,
+      String version,
+      String message,
+      double progress,
+      boolean tryAgainShown,
+      boolean quitShown,
+      boolean escapeQuits) {
+    public State {
+      Objects.requireNonNull(phase, "phase");
+      Objects.requireNonNull(version, "version");
+      Objects.requireNonNull(message, "message");
+    }
+  }
+
+  /** The view and the screen flow, told on the UI thread. */
+  public interface Listener {
+    void changed(State state);
+
+    /** Open the wizard at its first missing step (R7). */
+    void openWizard(int firstStep);
+
+    /** Open the slice window with the configuration and the notes for its status area. */
+    void openSlice(ConfigurationSnapshot configuration, List<String> notes);
+
+    /** Quit was chosen, or Escape on a screen where it quits. */
+    void quit();
+  }
+
+  /** The no-connection screen checks again by itself after this (FR1.3). */
+  public static final Duration RECHECK = Duration.ofSeconds(5);
+
+  private final Startup startup;
+  private final BackgroundWork work;
+  private final Sleeper sleeper;
+  private final UiText text;
+  private Listener listener;
+  private Phase phase = Phase.CHECKING_CONNECTION;
+  private String message;
+  private double progress;
+
+  /** True when the LNA shown came from {@link StartupResult.LibraryNotAvailable}. */
+  private boolean downloadFailed;
+
+  @Inject
+  public StartupViewModel(Startup startup, BackgroundWork work, Sleeper sleeper, UiText text) {
+    this.startup = startup;
+    this.work = work;
+    this.sleeper = sleeper;
+    this.text = text;
+    this.message = text.get("startup.checkingConnection");
+  }
+
+  public State state() {
+    boolean tryAgain = phase == Phase.NO_CONNECTION || phase == Phase.LIBRARY_NOT_AVAILABLE;
+    boolean quit = tryAgain || phase == Phase.UPDATE_REQUIRED;
+    boolean escapeQuits = phase == Phase.LIBRARY_NOT_AVAILABLE || phase == Phase.UPDATE_REQUIRED;
+    return new State(
+        phase,
+        text.get("startup.version", AppInfo.VERSION),
+        message,
+        progress,
+        tryAgain,
+        quit,
+        escapeQuits);
+  }
+
+  /** Runs start-up from the connection check (W1 step 2). */
+  public void start(Listener listener) {
+    this.listener = Objects.requireNonNull(listener, "listener");
+    runStartup(false);
+  }
+
+  /**
+   * Try again: in NC it checks the connection again; in LNA it runs the full download again, but
+   * only when the LNA came from a failed download. After an unexpected failure of the start-up task
+   * it runs the whole start-up again, from the connection check (review R8-02).
+   */
+  public void tryAgain() {
+    if (phase == Phase.NO_CONNECTION) {
+      runStartup(false);
+    } else if (phase == Phase.LIBRARY_NOT_AVAILABLE) {
+      runStartup(downloadFailed);
+    }
+  }
+
+  /** Quit, or closing the window: always quits during start-up. */
+  public void quit() {
+    listener.quit();
+  }
+
+  /** Escape: quits on LNA and UR, does nothing elsewhere (M0, interaction-spec). */
+  public void escape() {
+    if (state().escapeQuits()) {
+      listener.quit();
+    }
+  }
+
+  private void runStartup(boolean retryDownload) {
+    if (work.isRunning(TaskKind.STARTUP)) {
+      return;
+    }
+    // Shown before the task starts: its own status lines and its end come after this.
+    if (retryDownload) {
+      progress = 0;
+      show(Phase.DOWNLOADING, text.get("startup.checkingUpdates"));
+    } else {
+      show(Phase.CHECKING_CONNECTION, text.get("startup.checkingConnection"));
+    }
+    work.run(
+        TaskKind.STARTUP,
+        context -> {
+          StartupListener toUi =
+              new StartupListener() {
+                @Override
+                public void status(StartupStatus status) {
+                  context.toUi(() -> showStatus(status));
+                }
+
+                @Override
+                public void progress(double fraction) {
+                  context.toUi(() -> showProgress(fraction));
+                }
+              };
+          return retryDownload ? startup.retryDownload(toUi) : startup.run(toUi);
+        },
+        new TaskListener<StartupResult>() {
+          @Override
+          public void succeeded(StartupResult result) {
+            finish(result);
+          }
+
+          @Override
+          public void failed(PortFailure failure) {
+            // Startup handles every port failure; anything else is shown with the LNA screen's
+            // generic message, and Try again then runs the whole start-up again.
+            downloadFailed = false;
+            show(Phase.LIBRARY_NOT_AVAILABLE, text.get("library.couldNotGet"));
+          }
+        });
+  }
+
+  private void showStatus(StartupStatus status) {
+    switch (status) {
+      case CHECKING_CONNECTION ->
+          show(Phase.CHECKING_CONNECTION, text.get("startup.checkingConnection"));
+      case CHECKING_UPDATES -> show(Phase.CHECKING_UPDATES, text.get("startup.checkingUpdates"));
+      case DOWNLOADING -> {
+        progress = 0;
+        show(Phase.DOWNLOADING, text.get("startup.checkingUpdates"));
+      }
+      case GETTING_READY -> show(Phase.GETTING_READY, text.get("startup.gettingReady"));
+    }
+  }
+
+  private void showProgress(double fraction) {
+    progress = Math.max(0, Math.min(1, fraction));
+    listener.changed(state());
+  }
+
+  private void finish(StartupResult result) {
+    switch (result) {
+      case StartupResult.NoConnection ignored -> {
+        show(Phase.NO_CONNECTION, text.get("connection.lost"));
+        scheduleRecheck();
+      }
+      case StartupResult.Wizard wizard -> {
+        show(Phase.DONE, message);
+        listener.openWizard(wizard.firstStep());
+      }
+      case StartupResult.UpdateRequired ignored ->
+          show(Phase.UPDATE_REQUIRED, text.get("startup.updateRequired"));
+      case StartupResult.LibraryNotAvailable lna -> {
+        downloadFailed = true;
+        show(Phase.LIBRARY_NOT_AVAILABLE, libraryMessage(lna.kind()));
+      }
+      case StartupResult.Ready ready -> {
+        show(Phase.DONE, message);
+        listener.openSlice(ready.configuration(), notes(ready.notes()));
+      }
+    }
+  }
+
+  /** NC checks again by itself after 5 seconds (R5), unless Try again got there first. */
+  private void scheduleRecheck() {
+    work.run(
+        TaskKind.NO_CONNECTION_RECHECK,
+        context -> {
+          sleeper.sleep(RECHECK);
+          return null;
+        },
+        new TaskListener<Object>() {
+          @Override
+          public void succeeded(Object ignored) {
+            if (phase == Phase.NO_CONNECTION) {
+              runStartup(false);
+            }
+          }
+
+          @Override
+          public void failed(PortFailure failure) {
+            // Interrupted when the app quits; nothing to do.
+          }
+        });
+  }
+
+  /** The LNA message for the failure kind (the functional spec's error table). */
+  private String libraryMessage(PortFailure.Kind kind) {
+    return switch (kind) {
+      case ConnectionLost -> text.get("library.connectionLost");
+      case TimedOut -> text.get("library.tooLong");
+      case KeyRejected -> text.get("library.keyRejected");
+      default -> text.get("library.couldNotGet");
+    };
+  }
+
+  private List<String> notes(List<StartupNote> notes) {
+    return notes.stream()
+        .map(
+            note ->
+                switch (note) {
+                  case COULD_NOT_CHECK_UPDATES -> text.get("note.couldNotCheckUpdates");
+                  case NEW_SETUP_FILE_NEEDED -> text.get("note.newSetupFile");
+                  case NEWER_VERSION_NEEDED -> text.get("note.newerVersion");
+                })
+        .toList();
+  }
+
+  private void show(Phase next, String line) {
+    phase = next;
+    message = line;
+    listener.changed(state());
+  }
+}

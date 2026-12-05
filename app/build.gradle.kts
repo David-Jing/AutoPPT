@@ -25,3 +25,9 @@ application {
 tasks.named<JavaExec>("run") {
     jvmArgs("-XX:-HeapDumpOnOutOfMemoryError", "-XX:-CreateCoredumpOnCrash")
 }
+
+tasks.named<Test>("test") {
+    // Tests log into the build folder, never into the user's app-data folder, and build no window.
+    systemProperty("autoppt.log.dir", layout.buildDirectory.dir("test-logs").get().asFile.absolutePath)
+    systemProperty("java.awt.headless", "true")
+}

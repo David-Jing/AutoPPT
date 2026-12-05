@@ -20,8 +20,11 @@ import java.util.Optional;
  * local file it is written with this app's own {@code schemaVersion}, and a file with a higher
  * {@code schemaVersion} than the app knows is never overwritten (verification P-2). An unreadable
  * file is replaced.
+ *
+ * <p>Not final only so the app's tests can wrap it and check that it is never called on the UI
+ * thread (review R8-08); nothing in the app extends it.
  */
-public final class UserSettings {
+public class UserSettings {
 
   private static final int KNOWN_VERSION = 1;
 

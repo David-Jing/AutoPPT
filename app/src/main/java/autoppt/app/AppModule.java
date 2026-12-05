@@ -1,0 +1,164 @@
+package autoppt.app;
+
+import autoppt.app.slice.RunFactory;
+import autoppt.app.startup.AppSavedDataReader;
+import autoppt.app.work.BackgroundWork;
+import autoppt.app.work.UiThread;
+import autoppt.app.work.VirtualThreadBackgroundWork;
+import autoppt.core.config.Configuration;
+import autoppt.core.files.AppDataLocation;
+import autoppt.core.files.PrivateFiles;
+import autoppt.core.layout.PassageLayout;
+import autoppt.core.layout.TextMeasurer;
+import autoppt.core.log.Redactor;
+import autoppt.core.ports.BibleSource;
+import autoppt.core.ports.ConnectivityProbe;
+import autoppt.core.ports.GoogleAuthPort;
+import autoppt.core.ports.LibrarySyncPort;
+import autoppt.core.ports.ReleaseCheckerPort;
+import autoppt.core.ports.SlideWriterPort;
+import autoppt.core.ports.TemplateCopyPort;
+import autoppt.core.ports.TemplateReaderPort;
+import autoppt.core.run.MakeSlidesRun;
+import autoppt.core.secrets.SecretStore;
+import autoppt.core.settings.UserSettings;
+import autoppt.core.setup.SetupService;
+import autoppt.core.startup.SavedDataReader;
+import autoppt.core.startup.Startup;
+import autoppt.core.time.JitterSource;
+import autoppt.core.time.MonotonicClock;
+import autoppt.core.time.RetryPolicy;
+import autoppt.core.time.Sleeper;
+import autoppt.core.time.TimeLimits;
+import autoppt.core.time.WritePacer;
+import autoppt.esv.EsvClient;
+import autoppt.esv.EsvEndpoints;
+import autoppt.google.BrowserOpener;
+import autoppt.google.GoogleAuth;
+import autoppt.google.GoogleEndpoints;
+import autoppt.google.HttpsConnectivityProbe;
+import autoppt.google.SlideWriter;
+import autoppt.google.TemplateReader;
+import autoppt.library.FakeReleaseChecker;
+import autoppt.library.LibraryEndpoints;
+import autoppt.library.LibrarySync;
+import com.google.inject.AbstractModule;
+import com.google.inject.Provides;
+import com.google.inject.Singleton;
+import java.time.Clock;
+import java.util.Objects;
+
+/**
+ * The one injector's bindings (constraint C-T1: constructor injection only). Main builds the
+ * objects that must exist before anything logs or uses a key (the app-data folder, the private
+ * files, the redactor and the loaded secret store) and hands them in. Production binds only {@link
+ * TimeLimits#standard()} and the fixed production addresses (NFR2.10, security-design S5).
+ */
+public final class AppModule extends AbstractModule {
+
+  private final AppDataLocation location;
+  private final PrivateFiles files;
+  private final Redactor redactor;
+  private final SecretStore secrets;
+  private final TimeLimits limits;
+  private final UiThread ui;
+
+  public AppModule(
+      AppDataLocation location,
+      PrivateFiles files,
+      Redactor redactor,
+      SecretStore secrets,
+      TimeLimits limits,
+      UiThread ui) {
+    this.location = Objects.requireNonNull(location, "location");
+    this.files = Objects.requireNonNull(files, "files");
+    this.redactor = Objects.requireNonNull(redactor, "redactor");
+    this.secrets = Objects.requireNonNull(secrets, "secrets");
+    this.limits = Objects.requireNonNull(limits, "limits");
+    this.ui = Objects.requireNonNull(ui, "ui");
+  }
+
+  @Override
+  protected void configure() {
+    bind(AppDataLocation.class).toInstance(location);
+    bind(PrivateFiles.class).toInstance(files);
+    bind(Redactor.class).toInstance(redactor);
+    bind(SecretStore.class).toInstance(secrets);
+    bind(TimeLimits.class).toInstance(limits);
+    bind(UiThread.class).toInstance(ui);
+
+    bind(MonotonicClock.class).toInstance(MonotonicClock.system());
+    bind(Sleeper.class).toInstance(Sleeper.system());
+    bind(JitterSource.class).toInstance(JitterSource.random());
+    bind(Clock.class).toInstance(Clock.systemUTC());
+
+    bind(GoogleEndpoints.class).toInstance(GoogleEndpoints.production());
+    bind(EsvEndpoints.class).toInstance(EsvEndpoints.production());
+    bind(LibraryEndpoints.class).toInstance(LibraryEndpoints.production());
+    bind(BrowserOpener.class).toInstance(BrowserOpener.desktop());
+
+    bind(GoogleAuthPort.class).to(GoogleAuth.class);
+    bind(ConnectivityProbe.class).to(HttpsConnectivityProbe.class).in(Singleton.class);
+    bind(TemplateReaderPort.class).to(TemplateReader.class).in(Singleton.class);
+    bind(SlideWriter.class).in(Singleton.class);
+    bind(TemplateCopyPort.class).to(SlideWriter.class);
+    bind(SlideWriterPort.class).to(SlideWriter.class);
+    bind(EsvClient.class).in(Singleton.class);
+    bind(BibleSource.class).to(EsvClient.class);
+    bind(LibrarySync.class).in(Singleton.class);
+    bind(LibrarySyncPort.class).to(LibrarySync.class);
+    bind(ReleaseCheckerPort.class).to(FakeReleaseChecker.class);
+    bind(WritePacer.class).in(Singleton.class);
+
+    bind(BackgroundWork.class).to(VirtualThreadBackgroundWork.class);
+  }
+
+  @Provides
+  @Singleton
+  UserSettings userSettings() {
+    return new UserSettings(location, files);
+  }
+
+  @Provides
+  @Singleton
+  SetupService setupService(BibleSource bible, LibrarySyncPort library) {
+    return new SetupService(bible, library, secrets, redactor);
+  }
+
+  @Provides
+  @Singleton
+  SavedDataReader savedData(UserSettings settings, LibrarySync library) {
+    return new AppSavedDataReader(secrets, settings, library::cacheComplete);
+  }
+
+  @Provides
+  @Singleton
+  Startup startup(
+      ConnectivityProbe probe,
+      ReleaseCheckerPort releases,
+      LibrarySyncPort library,
+      SavedDataReader saved,
+      Configuration configuration,
+      MonotonicClock clock) {
+    return new Startup(probe, releases, library, saved, configuration, clock, AppInfo.VERSION);
+  }
+
+  @Provides
+  RunFactory runs(
+      TemplateReaderPort reader,
+      TemplateCopyPort copier,
+      SlideWriterPort writer,
+      BibleSource bible,
+      RetryPolicy retry,
+      WritePacer pacer) {
+    return snapshot ->
+        new MakeSlidesRun(
+            reader,
+            copier,
+            writer,
+            bible,
+            retry,
+            pacer,
+            new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
+  }
+}

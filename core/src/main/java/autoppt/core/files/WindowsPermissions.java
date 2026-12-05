@@ -35,7 +35,6 @@ import org.slf4j.LoggerFactory;
  */
 public final class WindowsPermissions implements PlatformPermissions {
 
-  private static final Logger LOG = LoggerFactory.getLogger(WindowsPermissions.class);
   private static final long PROCESS_LIMIT_SECONDS = 10;
 
   /** {@code NAME:(flags)(rights)} on one line of {@code icacls} output. */
@@ -89,14 +88,14 @@ public final class WindowsPermissions implements PlatformPermissions {
     try {
       AclFileAttributeView view = Files.getFileAttributeView(folder, AclFileAttributeView.class);
       if (view == null) {
-        LOG.warn("permissions no acl view, using icacls");
+        log().warn("permissions no acl view, using icacls");
         return false;
       }
       UserPrincipal owner = Files.getOwner(folder);
       view.setAcl(List.of(fullControl(owner)));
       return isOwnerOnly(folder);
     } catch (IOException | UnsupportedOperationException | SecurityException e) {
-      LOG.warn("permissions acl view failed class={}", e.getClass().getName());
+      log().warn("permissions acl view failed class={}", e.getClass().getName());
       return false;
     }
   }
@@ -121,13 +120,13 @@ public final class WindowsPermissions implements PlatformPermissions {
   private boolean icaclsFallback(Path folder) {
     Identity user = currentIdentity().orElse(null);
     if (user == null) {
-      LOG.warn("permissions no sid for icacls, folder keeps its inherited access");
+      log().warn("permissions no sid for icacls, folder keeps its inherited access");
       return false;
     }
     String target = folder.toString();
     if (!succeeded(List.of("icacls", target, "/grant:r", "*" + user.sid() + ":(OI)(CI)F"))) {
       // Inheritance is left alone: removing it now could leave the user with no access.
-      LOG.warn("permissions icacls grant failed, folder keeps its inherited access");
+      log().warn("permissions icacls grant failed, folder keeps its inherited access");
       return false;
     }
     boolean removed = succeeded(List.of("icacls", target, "/inheritance:r"));
@@ -135,10 +134,18 @@ public final class WindowsPermissions implements PlatformPermissions {
       return true;
     }
     if (!succeeded(List.of("icacls", target, "/inheritance:e"))) {
-      LOG.warn("permissions icacls could not restore inheritance");
+      log().warn("permissions icacls could not restore inheritance");
     }
-    LOG.warn("permissions folder could not be limited to the current user");
+    log().warn("permissions folder could not be limited to the current user");
     return false;
+  }
+
+  /**
+   * The logger, fetched only when a line is written: loading this class at start must not start
+   * logging before the owner-only folders exist (review R8-01).
+   */
+  private static Logger log() {
+    return LoggerFactory.getLogger(WindowsPermissions.class);
   }
 
   private boolean succeeded(List<String> command) {
