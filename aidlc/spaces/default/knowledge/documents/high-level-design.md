@@ -578,12 +578,13 @@ Love incarnate, Love divine
 - Scopes: `presentations` and `drive`. `drive` is a *restricted* scope. `drive.file` cannot copy a template the app did not create, even one shared by link.
 - The OAuth client is a *Desktop* client using a loopback redirect on `127.0.0.1`.
 - With personal Gmail accounts (D10), the OAuth app must be *External*. In *Testing* status, refresh tokens expire after 7 days. So the app is set to *In production* without verification:
-  - users see a one-time "Google hasn't verified this app" screen;
+  - users see a "Google hasn't verified this app" warning when they grant access, showing Google's project or domain label rather than the name "AutoPPT", and again whenever access must be granted again (changed 2026-12-05, review R10-02);
+  - homepage and privacy-policy links: Google's help calls them required for External production apps but ties that to verification, which is not pursued, so spike S3 first publishes without them; only if the console refuses are they added on a free GitHub Pages site of the project owner, verified in Search Console and added as an authorized domain; a paid domain is the last resort and would be the app's only running cost (NFR16.1). Open question for S3 (changed 2026-12-05, review R10-01; source: [Manage OAuth App Branding](https://support.google.com/cloud/answer/15549049));
   - unverified apps, including those asking for restricted scopes, are capped at 100 users for the life of the project, well above fewer than 10;
   - tokens then last.
 
   Source: [Google OAuth verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview), [unverified apps](https://support.google.com/cloud/answer/13464323). Spike S3 confirms this.
-- **Fallback if S3 fails** (sign-in blocked instead of warned, or tokens still expire): drop `drive` for `drive.file` plus the Google Picker. Each user picks the church template once, which grants the app access to it; copies, Trash and `appProperties` then work on files the app created. Full Google verification of the restricted scope is not pursued, because it needs a paid security assessment.
+- **Fallback if S3 fails** (sign-in blocked instead of warned, or tokens still expire): drop `drive` for `drive.file` plus the Google Picker. Each user picks the church template once, which grants the app access to it; copies, Trash and `appProperties` then work on files the app created. Full Google verification of the restricted scope is not pursued: a small group of operators known to the developer, who accept the warning and the 100-user cap, is Google's personal-use case. Removing those limits would need restricted-scope review; a third-party security assessment would apply only if the app stored or sent restricted data through its own server, which it does not (changed 2026-12-05, review R10-03; source: [Restricted-scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification)).
 - The template is shared with each user as a viewer, with **"Viewers and commenters can see the option to download, print, and copy"** left on (`copyRequiresWriterPermission=false`); otherwise `files.copy` fails (F2). Every template version sits in one Drive folder shared that way, because a copy inherits its folder's sharing, not the original's (F6; added 2026-12-05, A-06). PPTs are created in each user's own Drive.
 - The consent screen lets a user untick a scope, so the app checks the granted scopes after sign-in; a Drive or Slides 403 for insufficient scope asks the user to sign in again (added 2026-12-05, S-02). The `drive.file` plus Picker fallback is heavier than it looks: the Picker is a web widget the app would serve on the loopback address.
 - **Slides write quota**: 60 write requests per minute per user. The app paces itself at 50, and a rate limit with no wait hint is retried over at least a minute (added 2026-12-05, A-08).
@@ -646,7 +647,7 @@ Expected scope (D14): Traditional-Chinese UI text, plus a separate Chinese templ
 
 ## 13. Open questions
 
-None at this point.
+- **For spike S3 (added 2026-12-05, review R10-01):** does the Google console publish an External app to In production without homepage and privacy-policy links? If not, is a free GitHub Pages site of the project owner accepted as a verified authorized domain? A paid domain is the last resort and would be the app's only running cost (NFR16.1). See §10 and `docs/google-setup.md`.
 
 ---
 
