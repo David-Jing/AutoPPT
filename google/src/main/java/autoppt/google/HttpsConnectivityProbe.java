@@ -1,5 +1,6 @@
 package autoppt.google;
 
+import autoppt.core.http.LimitedBodyHandler;
 import autoppt.core.ports.ConnectivityProbe;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;

@@ -9,6 +9,7 @@ import autoppt.core.testing.U2;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -53,6 +54,85 @@ class CallDeadlineTest {
     long elapsedMillis = (System.nanoTime() - start) / 1_000_000;
     assertThat(elapsedMillis).isBetween(LIMIT.toMillis() - 10, LIMIT.toMillis() * 4);
     assertThat(interrupted.await(2, TimeUnit.SECONDS)).isTrue();
+  }
+
+  @Test
+  void aTimedOutCallReturnsOnlyAfterTheCancelledCallHasStopped() {
+    AtomicBoolean finished = new AtomicBoolean();
+
+    assertThatThrownBy(
+            () ->
+                CallDeadline.run(
+                    LIMIT,
+                    "QUIET",
+                    () -> {
+                      try {
+                        Thread.sleep(10_000);
+                      } catch (InterruptedException e) {
+                        // Work that does not stop at once on interrupt, like a file write.
+                        busyFor(Duration.ofMillis(150));
+                        finished.set(true);
+                      }
+                      return "late";
+                    }))
+        .isInstanceOfSatisfying(
+            PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.TimedOut));
+
+    assertThat(finished).as("the call stopped before run returned").isTrue();
+  }
+
+  @Test
+  void aCallThatIgnoresItsInterruptIsAwaitedOnlyForTheGrace() throws Exception {
+    CountDownLatch release = new CountDownLatch(1);
+    Duration grace = Duration.ofMillis(300);
+    long start = System.nanoTime();
+    try {
+      assertThatThrownBy(
+              () ->
+                  CallDeadline.run(
+                      LIMIT,
+                      grace,
+                      "STUCK",
+                      () -> {
+                        awaitUninterruptibly(release);
+                        return "late";
+                      }))
+          .isInstanceOfSatisfying(
+              PortFailure.class,
+              f -> {
+                assertThat(f.kind()).isEqualTo(Kind.TimedOut);
+                assertThat(f.code()).isEqualTo("STUCK_TIMED_OUT");
+              });
+    } finally {
+      release.countDown();
+    }
+
+    long elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+    assertThat(elapsedMillis)
+        .isBetween(
+            LIMIT.toMillis() + grace.toMillis() - 10, (LIMIT.toMillis() + grace.toMillis()) * 3);
+  }
+
+  private static void busyFor(Duration time) {
+    long end = System.nanoTime() + time.toNanos();
+    while (System.nanoTime() < end) {
+      Thread.onSpinWait();
+    }
+  }
+
+  private static void awaitUninterruptibly(CountDownLatch latch) {
+    boolean interrupted = false;
+    while (true) {
+      try {
+        latch.await();
+        break;
+      } catch (InterruptedException e) {
+        interrupted = true;
+      }
+    }
+    if (interrupted) {
+      Thread.currentThread().interrupt();
+    }
   }
 
   @Test

@@ -1,5 +1,7 @@
 package autoppt.google;
 
+import autoppt.core.http.LimitedBodyHandler;
+import autoppt.core.http.ReplyTooLargeException;
 import com.google.api.client.http.LowLevelHttpRequest;
 import com.google.api.client.http.LowLevelHttpResponse;
 import com.google.api.client.util.StreamingContent;

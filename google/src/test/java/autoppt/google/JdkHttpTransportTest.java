@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import autoppt.core.fakes.FakeGoogleAuth;
+import autoppt.core.http.ReplyTooLargeException;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.testing.TestTimeLimits;
