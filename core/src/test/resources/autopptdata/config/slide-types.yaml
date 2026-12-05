@@ -1,0 +1,107 @@
+# The slide types (contract C7; tags from contract C10). "+ Add slide" is built from this list.
+# Provisional: which title-text layout each type uses, and the static tag names, are corrected
+# after the first real run reads the template's slide titles.
+# The key is the identity of a type. Presets and the service file store the key.
+# Several types may share one layout tag. A static type that spans several template slides
+# lists its tags in order under "tags"; every other type has one "tag".
+# Read-only in the app. The developer edits this file.
+schemaVersion: 1
+types:
+  - key: opening-passage
+    tag: "autoppt:opening-passage"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: null
+  - key: bible-passage
+    tag: "autoppt:title-text 2"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: null # each preset row gives its own title
+  - key: offering
+    tag: "autoppt:offering"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: null
+  - key: sunday-service-header
+    tag: "autoppt:title-text 1"
+    layoutKind: header
+    editor: header
+    defaultTitle: null
+  - key: worship-header
+    tag: "autoppt:title-text 1"
+    layoutKind: header
+    editor: header
+    defaultTitle: null
+  - key: sermon-header
+    tag: "autoppt:title-text 1"
+    layoutKind: header
+    editor: header # with speaker
+    defaultTitle: null
+  - key: announcements
+    tag: "autoppt:title-text 3"
+    layoutKind: text-blocks
+    editor: text-blocks
+    defaultTitle: "Announcements"
+  - key: supplications
+    tag: "autoppt:title-text 3"
+    layoutKind: text-blocks
+    editor: text-blocks
+    defaultTitle: "Supplications"
+  - key: catechism
+    tag: "autoppt:title-text 4"
+    layoutKind: text-blocks
+    editor: text-blocks
+    defaultTitle: null # each preset row gives its own title
+  - key: spiritual-wisdom
+    tag: "autoppt:title-text 5"
+    layoutKind: quote
+    editor: quote
+    defaultTitle: "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
+  - key: chinese-monthly-scripture
+    tag: "autoppt:title-text 13"
+    layoutKind: title-only
+    editor: title-only
+    defaultTitle: "本月金句"
+  - key: title-only
+    tag: "autoppt:title-text 13"
+    layoutKind: title-only
+    editor: title-only
+    defaultTitle: null
+  - key: hymn
+    tag: "autoppt:hymn-background" # the pool, the one tag that may repeat in the template
+    layoutKind: hymn
+    editor: hymn
+    defaultTitle: null
+  - key: next-week-schedule
+    tag: "autoppt:schedule"
+    layoutKind: schedule
+    editor: schedule
+    defaultTitle: null
+  - key: lords-prayer
+    tags: ["autoppt:static lords-prayer 1", "autoppt:static lords-prayer 2"]
+    layoutKind: static
+    editor: null
+    defaultTitle: null
+  - key: holy-communion
+    tags:
+      - "autoppt:static holy-communion 1"
+      - "autoppt:static holy-communion 2"
+      - "autoppt:static holy-communion 3"
+    layoutKind: static
+    editor: null
+    defaultTitle: null
+  - key: apostles-creed
+    tags: ["autoppt:static creed 1", "autoppt:static creed 2"]
+    layoutKind: static
+    editor: null
+    defaultTitle: null
+  - key: doxology
+    tag: "autoppt:static doxology"
+    layoutKind: static
+    editor: null
+    defaultTitle: null
+  - key: benediction
+    tag: "autoppt:static benediction"
+    layoutKind: static
+    editor: null
+    defaultTitle: null

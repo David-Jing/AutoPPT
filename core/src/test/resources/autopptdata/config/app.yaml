@@ -1,0 +1,8 @@
+# The PPT templates the app makes slides from (contract C7).
+# A list, so a Chinese template can be added later (FR13.6).
+# Read-only in the app. The developer edits this file.
+schemaVersion: 1
+templates:
+  - id: "1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E"
+    language: en
+    presentationId: "1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E"

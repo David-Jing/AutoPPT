@@ -1,0 +1,8 @@
+# The measurement font for each font used in a template placeholder box (contract C7, C10).
+# The app measures text with the bundled TeX Gyre Adventor in place of Century Gothic.
+# Every font in a placeholder box needs an entry here.
+# Read-only in the app. The developer edits this file.
+schemaVersion: 1
+fonts:
+  "Century Gothic": "TeX Gyre Adventor"
+  "Century Gothic Bold": "TeX Gyre Adventor Bold"

@@ -182,13 +182,13 @@ Implement, then test. Every interactive Swing component gets a stable `setName(.
 
 Written by explicit path into the AutoPPTData repository, outside this workspace. The developer commits them there. Each YAML file carries `schemaVersion: 1`.
 
-- [ ] `/Users/david/Documents/AutoPPTData/config/app.yaml`: the template list with the v3 id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E`, language `en`.
-- [ ] `/Users/david/Documents/AutoPPTData/config/slide-types.yaml`: the 17 slide-type entries of the functional spec (key, `tag` or ordered `tags`, layout kind, editor, default title), marked provisional.
-- [ ] `/Users/david/Documents/AutoPPTData/config/presets/normal.yaml`: the 25 rows of the one default slide list, marked provisional. No `presets/holy-communion.yaml` is written (the Holy Communion preset was dropped on 2026-12-04).
-- [ ] `/Users/david/Documents/AutoPPTData/config/layout.yaml`: spike values if they exist, otherwise `verseGap: 0`, `safetyMargin: 0`, `sourceIndent: 0`, `emptyRoleText: "N/A"` with the comment "Provisional: spike S1 has not set these values yet."
-- [ ] `/Users/david/Documents/AutoPPTData/config/fonts.yaml`: Century Gothic regular and bold mapped to TeX Gyre Adventor regular and bold.
-- [ ] `/Users/david/Documents/AutoPPTData/config/README.md`: what each file is and who edits it, and the rule that `AutoPPTData` holds only `hymns/` and `config/` (no images, archives or other documents), because the app's full download fetches the whole repository with a 50 MB cap (added 2026-12-05, verification N-3). The existing `/Users/david/Documents/AutoPPTData/README.md` is the developer's and is left as it is (see Assumptions & Open Questions).
-- [ ] A `core` test reads copies of these six files from `core/src/test/resources/autopptdata/` and checks they parse (2 tests).
+- [x] `/Users/david/Documents/AutoPPTData/config/app.yaml`: the template list with the v3 id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E`, language `en`.
+- [x] `/Users/david/Documents/AutoPPTData/config/slide-types.yaml`: the 17 slide-type entries of the functional spec (key, `tag` or ordered `tags`, layout kind, editor, default title), marked provisional.
+- [x] `/Users/david/Documents/AutoPPTData/config/presets/normal.yaml`: the 25 rows of the one default slide list, marked provisional. No `presets/holy-communion.yaml` is written (the Holy Communion preset was dropped on 2026-12-04).
+- [x] `/Users/david/Documents/AutoPPTData/config/layout.yaml`: spike values if they exist, otherwise `verseGap: 0`, `safetyMargin: 0`, `sourceIndent: 0`, `emptyRoleText: "N/A"` with the comment "Provisional: spike S1 has not set these values yet."
+- [x] `/Users/david/Documents/AutoPPTData/config/fonts.yaml`: Century Gothic regular and bold mapped to TeX Gyre Adventor regular and bold.
+- [x] `/Users/david/Documents/AutoPPTData/config/README.md`: what each file is and who edits it, and the rule that `AutoPPTData` holds only `hymns/` and `config/` (no images, archives or other documents), because the app's full download fetches the whole repository with a 50 MB cap (added 2026-12-05, verification N-3). The existing `/Users/david/Documents/AutoPPTData/README.md` is the developer's and is left as it is (see Assumptions & Open Questions).
+- [x] A `core` test reads copies of these six files from `core/src/test/resources/autopptdata/` and checks they parse (2 tests).
 
 ### Step 12: Documentation and traceability
 

@@ -1,0 +1,9 @@
+# Layout values for the slides (contract C7, rule R20). Values are in points.
+# Provisional: spike S1 has not set these values yet.
+# sideInset is left out, which means the provisional 7.2 pt (0.1 inch) on each side.
+# Read-only in the app. The developer edits this file.
+schemaVersion: 1
+verseGap: 0
+safetyMargin: 0
+sourceIndent: 0
+emptyRoleText: "N/A"
