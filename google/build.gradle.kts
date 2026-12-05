@@ -10,4 +10,5 @@ dependencies {
 
     testImplementation(testFixtures(project(":core")))
     testImplementation(libs.wiremock)
+    testImplementation(libs.guice)
 }

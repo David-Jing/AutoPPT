@@ -358,6 +358,71 @@ class MakeSlidesRunTest {
     assertThat(throwingOnDone.outcome().link()).isPresent();
   }
 
+  private static final String NEW_SETUP_FILE = "Ask the developer for a new setup file.";
+
+  @Test
+  void aGoogleKeyRejectedFromTheRowWriteStopsTheRunInsteadOfMakingTheRowAProblem() {
+    slides.writeFailures().failNext(Kind.KeyRejected);
+
+    run("John 8:12");
+
+    assertThat(slides.calls().stream().filter("writeRow"::equals)).hasSize(1);
+    assertThat(slides.calls()).doesNotContain("finish", "markFinished");
+    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
+    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(listener.outcome().stopReason()).contains(Kind.KeyRejected);
+    assertThat(listener.outcome().link()).isEmpty();
+    assertThat(listener.outcome().notices().getFirst()).isEqualTo(NEW_SETUP_FILE);
+    assertThat(listener.outcome().notices().getLast()).contains("incomplete").contains("copy1");
+  }
+
+  @Test
+  void aGoogleKeyRejectedFromEveryOtherGoogleCallStopsTheRunWithTheNewSetupFileNotice() {
+    List<java.util.function.Function<FakeGoogleSlides, autoppt.core.fakes.FailureScript>> calls =
+        List.of(
+            FakeGoogleSlides::accessFailures,
+            FakeGoogleSlides::readFailures,
+            FakeGoogleSlides::copyFailures,
+            FakeGoogleSlides::notesFailures,
+            FakeGoogleSlides::finishFailures,
+            FakeGoogleSlides::markFailures);
+    for (var failing : calls) {
+      FakeGoogleSlides google = new FakeGoogleSlides(template());
+      failing.apply(google).failNext(Kind.KeyRejected);
+      RecordingRunListener events = new RecordingRunListener();
+      PassageLayout layout =
+          new PassageLayout(
+              TextMeasurer.bundled(),
+              new LayoutSettings(0, 0, 0, 0, "N/A"),
+              new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
+
+      new MakeSlidesRun(
+              google, google, google, bible, new RetryPolicy(d -> {}, () -> 0), pacer, layout)
+          .run(new RunRequest("t1", ROW, TAG, "John 8:12"), events);
+
+      String failedCall = google.calls().getLast();
+      assertThat(events.events())
+          .as(failedCall)
+          .containsExactly("started r1", "skipped r1", "ended STOPPED");
+      assertThat(events.outcome().stopReason()).as(failedCall).contains(Kind.KeyRejected);
+      assertThat(events.outcome().notices().getFirst()).as(failedCall).isEqualTo(NEW_SETUP_FILE);
+      assertThat(google.calls().stream().filter(failedCall::equals)).as(failedCall).hasSize(1);
+      assertThat(google.copyState()).as(failedCall).isNotEqualTo(SlidesFile.State.FINISHED);
+    }
+  }
+
+  @Test
+  void anEsvKeyRejectedStaysARowProblemAndTheRunFinishes() {
+    bible.failing("John 8:12", Kind.KeyRejected);
+
+    run("John 8:12");
+
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+    assertThat(listener.events())
+        .containsExactly("started r1", "problem r1 " + NEW_SETUP_FILE, "ended FINISHED");
+    assertThat(listener.outcome().stopReason()).isEmpty();
+  }
+
   @Test
   void expiredSignInAndLostConnectionStopTheRun() {
     slides.readFailures().failNext(Kind.SignInExpired);

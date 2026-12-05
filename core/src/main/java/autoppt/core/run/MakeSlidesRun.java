@@ -32,13 +32,23 @@ import org.slf4j.LoggerFactory;
  * copy's speaker notes, write, finish and mark finished. Nothing is written in Drive before the row
  * has a plan. The copy is never retried; clearing the notes and the row write are retried by {@link
  * RetryPolicy}. Every Slides write (notes, row, finish, mark) goes through the {@link WritePacer},
- * once per attempt, with the retry waits outside it. U4 completes the run.
+ * once per attempt, with the retry waits outside it. A {@code KeyRejected} from any Google call
+ * stops the run with "Ask the developer for a new setup file."; one from the passage service stays
+ * a row Problem (contract C2). U4 completes the run.
  */
 public final class MakeSlidesRun {
 
   private static final Logger LOG = LoggerFactory.getLogger(MakeSlidesRun.class);
   private static final Set<Kind> STOPS_THE_RUN =
       Set.of(Kind.ConnectionLost, Kind.SignInExpired, Kind.DriveFull);
+
+  /**
+   * What stops the run when a Google call fails: the kinds above plus {@code KeyRejected}, the
+   * Google client refused (contract C2). An ESV {@code KeyRejected} stays a row Problem.
+   */
+  private static final Set<Kind> STOPS_A_GOOGLE_CALL =
+      Set.of(Kind.ConnectionLost, Kind.SignInExpired, Kind.DriveFull, Kind.KeyRejected);
+
   private static final SafeThrowableFormatter SAFE_TEXT = new SafeThrowableFormatter();
 
   private final TemplateReaderPort reader;
@@ -147,7 +157,7 @@ public final class MakeSlidesRun {
       return reader.read(templateId);
     } catch (PortFailure failure) {
       LOG.warn("run template code={} kind={}", failure.code(), failure.kind());
-      if (STOPS_THE_RUN.contains(failure.kind())) {
+      if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
         throw stop(failure.kind(), attempt);
       }
       throw new Stop(failure.kind(), List.of(Messages.get("run.shareTemplate")));
@@ -201,7 +211,7 @@ public final class MakeSlidesRun {
       written = retry.run(() -> pacer.run(() -> writer.writeRow(copy, plan)));
     } catch (PortFailure failure) {
       LOG.warn("run write code={} kind={}", failure.code(), failure.kind());
-      if (STOPS_THE_RUN.contains(failure.kind())) {
+      if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
         throw stop(failure.kind(), attempt);
       }
       rowEnd(attempt, () -> listener.rowProblem(request.row(), Messages.get("run.plainProblem")));
@@ -248,7 +258,7 @@ public final class MakeSlidesRun {
                   }));
     } catch (PortFailure failure) {
       LOG.warn("run notes code={} kind={}", failure.code(), failure.kind());
-      if (STOPS_THE_RUN.contains(failure.kind())) {
+      if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
         throw stop(failure.kind(), attempt);
       }
       throw new Stop(failure.kind(), List.of(Messages.get("run.notesFailed"), incomplete(attempt)));
@@ -296,6 +306,7 @@ public final class MakeSlidesRun {
       case ConnectionLost -> Messages.get("run.connectionLost");
       case SignInExpired -> Messages.get("run.signInAgain");
       case DriveFull -> Messages.get("run.driveFull");
+      case KeyRejected -> Messages.get("run.newSetupFile");
       default -> Messages.get("run.copyFailed");
     };
   }
