@@ -11,6 +11,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -28,22 +29,43 @@ public final class PrivateFiles {
 
   private final AppDataLocation location;
   private final PlatformPermissions permissions;
+  private OwnerOnlyResult worstFolderResult;
 
   public PrivateFiles(AppDataLocation location, PlatformPermissions permissions) {
     this.location = location;
     this.permissions = permissions;
   }
 
-  /** Creates the app-data folder and its library and logs folders, owner-only. */
-  public void createFolders() throws IOException {
-    permissions.ownerOnlyFolder(location.root());
-    permissions.ownerOnlyFolder(location.libraryFolder());
-    permissions.ownerOnlyFolder(location.logsFolder());
+  /**
+   * Creates the app-data folder and its library and logs folders, owner-only, and returns the worst
+   * result of the three. The worst result of every folder made so far is also kept for the support
+   * details (review S-08).
+   */
+  public OwnerOnlyResult createFolders() throws IOException {
+    OwnerOnlyResult result = ownerOnly(location.root());
+    result = result.worst(ownerOnly(location.libraryFolder()));
+    return result.worst(ownerOnly(location.logsFolder()));
   }
 
   /** Creates an owner-only folder inside the app-data folder. */
-  public void ownerOnlyFolder(Path folder) throws IOException {
-    permissions.ownerOnlyFolder(requireInside(folder));
+  public OwnerOnlyResult ownerOnlyFolder(Path folder) throws IOException {
+    return ownerOnly(requireInside(folder));
+  }
+
+  /**
+   * The worst owner-only result of every folder made through this object, or empty before any. For
+   * U4's support details.
+   */
+  public synchronized Optional<OwnerOnlyResult> folderResult() {
+    return Optional.ofNullable(worstFolderResult);
+  }
+
+  private OwnerOnlyResult ownerOnly(Path folder) throws IOException {
+    OwnerOnlyResult result = permissions.ownerOnlyFolder(folder);
+    synchronized (this) {
+      worstFolderResult = worstFolderResult == null ? result : worstFolderResult.worst(result);
+    }
+    return result;
   }
 
   /** Replaces the target with the content in one step; the old file survives any failure. */

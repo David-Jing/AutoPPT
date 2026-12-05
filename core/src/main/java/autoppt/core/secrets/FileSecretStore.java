@@ -20,7 +20,9 @@ import org.slf4j.LoggerFactory;
 /**
  * secrets.json in the app-data folder, written only here through {@link PrivateFiles} (S1). Every
  * value read is registered with the {@link Redactor} before any key is returned, and every value
- * saved before it is written.
+ * saved before it is written. A rewrite keeps every key this app does not know, unchanged, and is
+ * written with this app's own {@code schemaVersion}; a file newer than the app is never rewritten
+ * (contract C8 and the versioning policy; changed 2026-12-05, review A-02, verification P-2).
  */
 public final class FileSecretStore implements SecretStore {
 
@@ -46,7 +48,7 @@ public final class FileSecretStore implements SecretStore {
     try {
       JsonNode root =
           reader.readJson(Files.readString(file, StandardCharsets.UTF_8), KNOWN_VERSION);
-      root.properties().forEach(e -> redactor.register(e.getValue().asText()));
+      registerEveryString(root);
       SetupKeys keys =
           new SetupKeys(
               root.path("googleClientId").asText(),
@@ -106,17 +108,60 @@ public final class FileSecretStore implements SecretStore {
     }
   }
 
+  /**
+   * The saved file's fields when it can be read with a version this app knows, so a rewrite keeps
+   * every key it does not know (contract C8, review A-02); otherwise an empty object. A too-new
+   * file never reaches here: {@link #refuseTooNewFile()} runs first.
+   */
+  private ObjectNode existingFields() {
+    if (!Files.isRegularFile(file)) {
+      return SafeParsing.json().createObjectNode();
+    }
+    try {
+      JsonNode root =
+          reader.readJson(Files.readString(file, StandardCharsets.UTF_8), KNOWN_VERSION);
+      return root instanceof ObjectNode object
+          ? object.deepCopy()
+          : SafeParsing.json().createObjectNode();
+    } catch (IOException | PortFailure | IllegalArgumentException e) {
+      return SafeParsing.json().createObjectNode();
+    }
+  }
+
+  /**
+   * Registers every string value in the tree with the {@link Redactor}, at any depth, in objects
+   * and arrays alike, so a secret kept in a key this app does not know is still removed from logs
+   * (contract C8; review R5a-01). Numbers, booleans and nulls are not secrets and are skipped. The
+   * depth is bounded by the safe parser's nesting limit.
+   */
+  private void registerEveryString(JsonNode node) {
+    if (node.isTextual()) {
+      redactor.register(node.textValue());
+    } else if (node.isContainerNode()) {
+      node.forEach(this::registerEveryString);
+    }
+  }
+
+  /**
+   * Writes the keys over the saved file's fields. A local file, so it is written with this app's
+   * own {@code schemaVersion} (contract versioning policy, verification P-2); unknown keys stay as
+   * they were.
+   */
   private void write(Secrets secrets) throws IOException {
     SetupKeys keys = secrets.keys();
-    ObjectNode root = SafeParsing.json().createObjectNode();
+    ObjectNode root = existingFields();
     root.put("schemaVersion", KNOWN_VERSION);
     root.put("googleClientId", keys.googleClientId());
     root.put("googleClientSecret", keys.googleClientSecret());
     root.put("esvKey", keys.esvKey());
     root.put("libraryToken", keys.libraryToken());
     root.put("libraryRepository", keys.libraryRepository());
-    secrets.googleRefreshToken().ifPresent(token -> root.put("googleRefreshToken", token));
-    root.properties().forEach(e -> redactor.register(e.getValue().asText()));
+    if (secrets.googleRefreshToken().isPresent()) {
+      root.put("googleRefreshToken", secrets.googleRefreshToken().get());
+    } else {
+      root.remove("googleRefreshToken");
+    }
+    registerEveryString(root);
     files.writeAtomically(
         file, SafeParsing.json().writerWithDefaultPrettyPrinter().writeValueAsBytes(root));
   }

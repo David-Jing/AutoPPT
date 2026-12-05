@@ -10,8 +10,11 @@ import java.nio.file.Path;
  */
 public interface PlatformPermissions {
 
-  /** Creates the folder and its parents if needed, and limits it to the current user. */
-  void ownerOnlyFolder(Path folder) throws IOException;
+  /**
+   * Creates the folder and its parents if needed, and limits it to the current user. Returns
+   * whether it was limited, or left with its inherited access (review S-08).
+   */
+  OwnerOnlyResult ownerOnlyFolder(Path folder) throws IOException;
 
   /** Creates a new empty file that only the current user can read and write. */
   void createOwnerOnlyFile(Path file) throws IOException;

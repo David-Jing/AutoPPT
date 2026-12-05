@@ -15,9 +15,11 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /**
- * settings.json (contract C9). U2 holds the user's name only; U4 adds the other settings, so any
- * other field in the file is kept when the name is saved. A file with a higher {@code
- * schemaVersion} than the app knows is never overwritten.
+ * settings.json (contract C9). U2 holds the user's name only; U4 adds the other settings, so every
+ * other key in the file, known or not, is kept unchanged when the name is saved (review A-02). As a
+ * local file it is written with this app's own {@code schemaVersion}, and a file with a higher
+ * {@code schemaVersion} than the app knows is never overwritten (verification P-2). An unreadable
+ * file is replaced.
  */
 public final class UserSettings {
 

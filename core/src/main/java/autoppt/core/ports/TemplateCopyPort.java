@@ -12,4 +12,13 @@ public interface TemplateCopyPort {
    * could leave a second copy behind (R-13).
    */
   SlidesFile copyTemplate(String templateId) throws PortFailure;
+
+  /**
+   * Clears the speaker notes of every slide in the copy in one batchUpdate, right after {@link
+   * #copyTemplate} and before the first row write, so every duplicate starts with empty notes and
+   * no tag reaches Presenter View. Idempotent, so it is retried like a row write. A failure stops
+   * the run with the copy left in progress. Time limit 30 s for one attempt. (Added 2026-12-05,
+   * reviews S-10 and A-03.)
+   */
+  void clearNotes(SlidesFile copy) throws PortFailure;
 }

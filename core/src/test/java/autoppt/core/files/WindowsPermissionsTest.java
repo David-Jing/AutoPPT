@@ -191,6 +191,43 @@ class WindowsPermissionsTest {
   }
 
   @Test
+  void theResultSaysWhetherTheFolderWasLimitedOrKeptItsInheritedAccess() throws Exception {
+    Path limited = temp.resolve("limited");
+    ScriptedRunner works =
+        new ScriptedRunner()
+            .answer("whoami", 0, WHOAMI)
+            .answer("/grant:r", 0, DONE)
+            .answer("/inheritance:r", 0, DONE)
+            .answer("read", 0, listing(limited, "DESKTOP-AB12\\grace:(OI)(CI)(F)"));
+    Path stillInherited = temp.resolve("inherited");
+    ScriptedRunner restores =
+        new ScriptedRunner()
+            .answer("whoami", 0, WHOAMI)
+            .answer("/grant:r", 0, DONE)
+            .answer("/inheritance:r", 0, DONE)
+            .answer(
+                "read",
+                0,
+                listing(
+                    stillInherited,
+                    "DESKTOP-AB12\\grace:(OI)(CI)(F)",
+                    "BUILTIN\\Users:(I)(OI)(CI)(RX)"))
+            .answer("/inheritance:e", 0, DONE);
+    ScriptedRunner grantFails =
+        new ScriptedRunner().answer("whoami", 0, WHOAMI).answer("/grant:r", 5, "denied\r\n");
+
+    assertThat(new WindowsPermissions(works, false).ownerOnlyFolder(limited))
+        .isEqualTo(OwnerOnlyResult.LIMITED);
+    assertThat(new WindowsPermissions(restores, false).ownerOnlyFolder(stillInherited))
+        .isEqualTo(OwnerOnlyResult.INHERITED_ACCESS);
+    assertThat(new WindowsPermissions(grantFails, false).ownerOnlyFolder(temp.resolve("g")))
+        .isEqualTo(OwnerOnlyResult.INHERITED_ACCESS);
+    assertThat(
+            new WindowsPermissions(new ScriptedRunner(), false).ownerOnlyFolder(temp.resolve("n")))
+        .isEqualTo(OwnerOnlyResult.INHERITED_ACCESS);
+  }
+
+  @Test
   void identityIsReadFromTheWhoamiCsvOnce() {
     ScriptedRunner runner = new ScriptedRunner().answer("whoami", 0, WHOAMI);
     WindowsPermissions windows = new WindowsPermissions(runner, false);

@@ -90,6 +90,34 @@ class RetryPolicyTest {
   }
 
   @Test
+  void rateLimitedWithNoHintWaitsTenTwentyAndFortySeconds() {
+    RetryPolicy.PortCall<String> call =
+        failing(
+            PortFailure.of(Kind.RateLimited),
+            PortFailure.of(Kind.RateLimited),
+            PortFailure.of(Kind.RateLimited),
+            PortFailure.of(Kind.RateLimited));
+
+    assertThatThrownBy(() -> policy(0).run(call)).isInstanceOf(PortFailure.class);
+    assertThat(waits)
+        .containsExactly(Duration.ofSeconds(10), Duration.ofSeconds(20), Duration.ofSeconds(40));
+  }
+
+  @Test
+  void rateLimitedWithNoHintAddsTheRandomPart() throws PortFailure {
+    policy(0.5).run(failing(PortFailure.of(Kind.RateLimited), PortFailure.of(Kind.ServerBusy)));
+
+    assertThat(waits).containsExactly(Duration.ofSeconds(11), Duration.ofMillis(2200));
+  }
+
+  @Test
+  void aShortHintIsUsedAsGiven() throws PortFailure {
+    policy(0.5).run(failing(PortFailure.rateLimited(Duration.ofMillis(300), "SLIDES_429")));
+
+    assertThat(waits).containsExactly(Duration.ofMillis(300));
+  }
+
+  @Test
   void otherKindsAreNotRetried() {
     PortFailure notFound = PortFailure.of(Kind.Malformed);
 

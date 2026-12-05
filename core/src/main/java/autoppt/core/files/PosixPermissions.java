@@ -14,7 +14,7 @@ public final class PosixPermissions implements PlatformPermissions {
   static final Set<PosixFilePermission> FILE = PosixFilePermissions.fromString("rw-------");
 
   @Override
-  public void ownerOnlyFolder(Path folder) throws IOException {
+  public OwnerOnlyResult ownerOnlyFolder(Path folder) throws IOException {
     if (!Files.isDirectory(folder)) {
       Path parent = folder.getParent();
       if (parent != null) {
@@ -22,7 +22,9 @@ public final class PosixPermissions implements PlatformPermissions {
       }
       Files.createDirectory(folder, PosixFilePermissions.asFileAttribute(FOLDER));
     }
+    // A failure to set the mode throws, so a folder that returns is always limited.
     Files.setPosixFilePermissions(folder, FOLDER);
+    return OwnerOnlyResult.LIMITED;
   }
 
   @Override

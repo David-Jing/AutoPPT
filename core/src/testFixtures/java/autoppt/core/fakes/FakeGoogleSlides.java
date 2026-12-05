@@ -25,6 +25,7 @@ public final class FakeGoogleSlides
   private final FailureScript access = new FailureScript();
   private final FailureScript read = new FailureScript();
   private final FailureScript copy = new FailureScript();
+  private final FailureScript notes = new FailureScript();
   private final FailureScript write = new FailureScript();
   private final FailureScript finish = new FailureScript();
   private final FailureScript mark = new FailureScript();
@@ -32,6 +33,7 @@ public final class FakeGoogleSlides
   private List<SlideRef> finishedOrder = List.of();
   private SlidesFile.State state;
   private int copies;
+  private String notesCleared;
 
   public FakeGoogleSlides(TemplateInfo template) {
     this.template = template;
@@ -47,6 +49,15 @@ public final class FakeGoogleSlides
 
   public FailureScript copyFailures() {
     return copy;
+  }
+
+  public FailureScript notesFailures() {
+    return notes;
+  }
+
+  /** The id of the copy whose notes were last cleared, or null when none was. */
+  public synchronized String notesCleared() {
+    return notesCleared;
   }
 
   public FailureScript writeFailures() {
@@ -99,6 +110,13 @@ public final class FakeGoogleSlides
     state = SlidesFile.State.IN_PROGRESS;
     String id = "copy" + copies;
     return new SlidesFile(id, linkFor(id), SlidesFile.State.IN_PROGRESS);
+  }
+
+  @Override
+  public synchronized void clearNotes(SlidesFile copy) throws PortFailure {
+    calls.add("clearNotes");
+    notes.throwIfScripted();
+    notesCleared = copy.slidesId();
   }
 
   @Override

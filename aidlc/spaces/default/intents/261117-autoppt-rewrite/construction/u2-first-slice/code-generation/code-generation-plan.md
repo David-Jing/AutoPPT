@@ -126,13 +126,13 @@ Implement, then test.
 
 Added 2026-12-05 to the approved plan by the developer's request (the design reviews). The Steps 1 to 5 code stays; these items change it. The pure logic (`RetryPolicy`, `WritePacer`, the `MakeSlidesRun` order) is test-first, as Step 4; the rest is implement then test.
 
-- [ ] Ports and types (C1, C5): `GoogleAuthPort.cancelSignIn()`; `SignInResult.MISSING_ACCESS`; `TemplateCopyPort.clearNotes(SlidesFile)`; `RefreshResult.fullDownloadNeeded`; `Hymn.extraFrontMatter` (an unmodifiable map of unknown front-matter keys). Update the port fakes to match. 4 tests.
-- [ ] `RetryPolicy` (test-first): `RateLimited` with no wait hint waits 10, 20 and 40 s plus up to 20%; `ServerBusy` and `TimedOut` keep 1, 2 and 4 s; a hint is used as given, and over 60 s stops. 3 more tests.
-- [ ] `WritePacer` in `core` (test-first): at most 50 write calls in any rolling 60 s, with an injected monotonic clock and `Sleeper`; a call over the limit waits for the window. 5 tests.
-- [ ] `MakeSlidesRun` (test-first): after `copyTemplate`, call `clearNotes` through `RetryPolicy` and `WritePacer` before `writeRow`; a failure stops the run with the copy in progress and its incomplete notice; `writeRow`, `finish` and `markFinished` also go through `WritePacer`. 3 more tests.
-- [ ] `PlatformPermissions.ownerOnlyFolder` returns an `OwnerOnlyResult` (limited, or left with inherited access); `PrivateFiles.createFolders` keeps the worst result for the support details (S-08). 2 more tests.
-- [ ] `FileSecretStore` and `UserSettings` keep every key they do not know and the `schemaVersion` they read when they rewrite their file (A-02). 2 more tests each.
-- [ ] `Startup` decision: a refresh result with `fullDownloadNeeded` goes to S1d, and a failed full download after it opens with the cached copy and the note (functional-spec W1 step 6). 2 more tests.
+- [x] Ports and types (C1, C5): `GoogleAuthPort.cancelSignIn()`; `SignInResult.MISSING_ACCESS`; `TemplateCopyPort.clearNotes(SlidesFile)`; `RefreshResult.fullDownloadNeeded`; `Hymn.extraFrontMatter` (an unmodifiable map of unknown front-matter keys). Update the port fakes to match. 4 tests.
+- [x] `RetryPolicy` (test-first): `RateLimited` with no wait hint waits 10, 20 and 40 s plus up to 20%; `ServerBusy` and `TimedOut` keep 1, 2 and 4 s; a hint is used as given, and over 60 s stops. 3 more tests.
+- [x] `WritePacer` in `core` (test-first): at most 50 write calls in any rolling 60 s, with an injected monotonic clock and `Sleeper`; a call over the limit waits for the window. 5 tests.
+- [x] `MakeSlidesRun` (test-first): after `copyTemplate`, call `clearNotes` through `RetryPolicy` and `WritePacer` before `writeRow`; a failure stops the run with the copy in progress and its incomplete notice; `writeRow`, `finish` and `markFinished` also go through `WritePacer`. 3 more tests.
+- [x] `PlatformPermissions.ownerOnlyFolder` returns an `OwnerOnlyResult` (limited, or left with inherited access); `PrivateFiles.createFolders` keeps the worst result for the support details (S-08). 2 more tests.
+- [x] `FileSecretStore` and `UserSettings` keep every key they do not know and the `schemaVersion` they read when they rewrite their file (A-02). 2 more tests each.
+- [x] `Startup` decision: a refresh result with `fullDownloadNeeded` goes to S1d, and a failed full download after it opens with the cached copy and the note (functional-spec W1 step 6). 2 more tests.
 
 ### Step 6: Google adapters in `google` (S4, S5, D2; US2.2, US12.1, US12.5, US13.1)
 

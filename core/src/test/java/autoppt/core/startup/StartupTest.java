@@ -124,6 +124,56 @@ class StartupTest {
   }
 
   @Test
+  void aRefreshWithTooManyChangesRunsTheFullDownloadWithProgress() {
+    library.refreshResult(RefreshResult.needsFullDownload());
+    List<Double> progress = new ArrayList<>();
+    StartupListener listener =
+        new StartupListener() {
+          @Override
+          public void status(StartupStatus status) {
+            statuses.add(status);
+          }
+
+          @Override
+          public void progress(double fraction) {
+            progress.add(fraction);
+          }
+        };
+
+    StartupResult result = startup().run(listener);
+
+    assertThat(result).isInstanceOf(StartupResult.Ready.class);
+    assertThat(((StartupResult.Ready) result).notes()).isEmpty();
+    assertThat(library.calls()).containsExactly("refresh", "firstDownload");
+    assertThat(statuses)
+        .containsExactly(
+            StartupStatus.CHECKING_CONNECTION,
+            StartupStatus.CHECKING_UPDATES,
+            StartupStatus.DOWNLOADING,
+            StartupStatus.GETTING_READY);
+    assertThat(progress).containsExactly(0.5, 1.0);
+  }
+
+  @Test
+  void aFailedFullDownloadOverACompleteCacheOpensWithTheCacheForEveryKind() {
+    library.refreshResult(RefreshResult.needsFullDownload());
+
+    for (Kind kind : List.of(Kind.NeedsAppUpdate, Kind.KeyRejected, Kind.TimedOut)) {
+      library.downloadFailures().failNext(kind);
+
+      StartupResult result = run();
+
+      assertThat(result).as(kind.name()).isInstanceOf(StartupResult.Ready.class);
+      assertThat(((StartupResult.Ready) result).notes())
+          .as(kind.name())
+          .containsExactly(StartupNote.COULD_NOT_CHECK_UPDATES);
+    }
+    assertThat(library.calls())
+        .containsExactly(
+            "refresh", "firstDownload", "refresh", "firstDownload", "refresh", "firstDownload");
+  }
+
+  @Test
   void eachStepIsTimedAndAStepOverBudgetIsFlagged() {
     probe.connected(true);
     Startup startup =

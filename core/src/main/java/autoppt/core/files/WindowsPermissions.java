@@ -73,11 +73,12 @@ public final class WindowsPermissions implements PlatformPermissions {
   }
 
   @Override
-  public void ownerOnlyFolder(Path folder) throws IOException {
+  public OwnerOnlyResult ownerOnlyFolder(Path folder) throws IOException {
     Files.createDirectories(folder);
-    if (!limitWithAclView(folder)) {
-      icaclsFallback(folder);
+    if (limitWithAclView(folder) || icaclsFallback(folder)) {
+      return OwnerOnlyResult.LIMITED;
     }
+    return OwnerOnlyResult.INHERITED_ACCESS;
   }
 
   /** True when the access-list view limited the folder to its owner. Never throws. */
@@ -116,26 +117,28 @@ public final class WindowsPermissions implements PlatformPermissions {
     return !acl.isEmpty() && acl.stream().allMatch(e -> e.principal().equals(owner));
   }
 
-  private void icaclsFallback(Path folder) {
+  /** True when {@code icacls} limited the folder to the current user; WARNs otherwise. */
+  private boolean icaclsFallback(Path folder) {
     Identity user = currentIdentity().orElse(null);
     if (user == null) {
       LOG.warn("permissions no sid for icacls, folder keeps its inherited access");
-      return;
+      return false;
     }
     String target = folder.toString();
     if (!succeeded(List.of("icacls", target, "/grant:r", "*" + user.sid() + ":(OI)(CI)F"))) {
       // Inheritance is left alone: removing it now could leave the user with no access.
       LOG.warn("permissions icacls grant failed, folder keeps its inherited access");
-      return;
+      return false;
     }
     boolean removed = succeeded(List.of("icacls", target, "/inheritance:r"));
     if (removed && icaclsShowsOwnerOnly(folder, user)) {
-      return;
+      return true;
     }
     if (!succeeded(List.of("icacls", target, "/inheritance:e"))) {
       LOG.warn("permissions icacls could not restore inheritance");
     }
     LOG.warn("permissions folder could not be limited to the current user");
+    return false;
   }
 
   private boolean succeeded(List<String> command) {

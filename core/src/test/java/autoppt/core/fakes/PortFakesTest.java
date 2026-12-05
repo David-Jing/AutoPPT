@@ -7,19 +7,24 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.Passage;
 import autoppt.core.model.PlannedRow;
 import autoppt.core.model.PlannedSlide;
+import autoppt.core.model.RefreshResult;
 import autoppt.core.model.RowId;
 import autoppt.core.model.SlidesFile;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.Verse;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
+import autoppt.core.ports.SignInResult;
 import autoppt.core.testing.U2;
 import java.net.URI;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 @U2
@@ -106,6 +111,125 @@ class PortFakesTest {
     assertThat(cleaner.leftoversInProgress(now)).containsExactly(half);
     cleaner.moveToTrash("gone-already");
     assertThat(cleaner.trashed()).containsExactly("gone-already");
+  }
+
+  @Test
+  void cancelWhileNoSignInWaitsDoesNothingAndMissingAccessSavesNothing() throws PortFailure {
+    FakeGoogleAuth auth = new FakeGoogleAuth();
+
+    // Contract C1: with no sign-in waiting, cancelSignIn() does nothing (R5a-02).
+    auth.cancelSignIn();
+    assertThat(auth.cancelCalls()).isEqualTo(1);
+    assertThat(auth.signIn()).isEqualTo(SignInResult.SIGNED_IN);
+    auth.signOut();
+
+    auth.nextResult(SignInResult.MISSING_ACCESS);
+    assertThat(auth.signIn()).isEqualTo(SignInResult.MISSING_ACCESS);
+    assertThat(auth.signedIn()).isFalse();
+    assertThatThrownBy(auth::accessToken)
+        .isInstanceOfSatisfying(
+            PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.SignInExpired));
+
+    auth.nextResult(SignInResult.SIGNED_IN);
+    assertThat(auth.signIn()).isEqualTo(SignInResult.SIGNED_IN);
+    assertThat(auth.signedIn()).isTrue();
+  }
+
+  @Test
+  void cancelEndsOnlyASignInThatIsWaiting() throws Exception {
+    FakeGoogleAuth auth = new FakeGoogleAuth().waitUntilCancelled();
+    CompletableFuture<SignInResult> result = new CompletableFuture<>();
+    Thread waiting =
+        Thread.ofVirtual()
+            .start(
+                () -> {
+                  try {
+                    result.complete(auth.signIn());
+                  } catch (Throwable t) {
+                    result.completeExceptionally(t);
+                  }
+                });
+
+    assertThat(auth.awaitWaiting(Duration.ofSeconds(5))).isTrue();
+    assertThat(result).isNotDone();
+    auth.cancelSignIn();
+
+    assertThat(result.get(5, TimeUnit.SECONDS)).isEqualTo(SignInResult.CANCELLED);
+    waiting.join(Duration.ofSeconds(5));
+    assertThat(auth.signedIn()).isFalse();
+
+    // After the wait ended, a later cancel again does nothing to the next sign-in.
+    auth.cancelSignIn();
+    auth.stopWaiting();
+    assertThat(auth.signIn()).isEqualTo(SignInResult.SIGNED_IN);
+    assertThat(auth.cancelCalls()).isEqualTo(2);
+  }
+
+  @Test
+  void clearNotesIsRecordedAfterTheCopyAndFailsAsScripted() throws PortFailure {
+    FakeGoogleSlides slides =
+        new FakeGoogleSlides(new TemplateInfo("t", List.of(), List.of(), List.of()));
+    SlidesFile copy = slides.copyTemplate("t");
+    slides.notesFailures().failNext(Kind.ServerBusy);
+
+    assertThatThrownBy(() -> slides.clearNotes(copy))
+        .isInstanceOfSatisfying(
+            PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.ServerBusy));
+    assertThat(slides.notesCleared()).isNull();
+
+    slides.clearNotes(copy);
+    assertThat(slides.notesCleared()).isEqualTo("copy1");
+    assertThat(slides.calls()).containsExactly("copyTemplate", "clearNotes", "clearNotes");
+  }
+
+  @Test
+  void refreshResultSaysWhenAFullDownloadIsNeeded() throws PortFailure {
+    RefreshResult carried = new RefreshResult(List.of("hymns/a.md"), List.of(), List.of());
+    FakeLibrarySync library =
+        new FakeLibrarySync().refreshResult(RefreshResult.needsFullDownload());
+
+    assertThat(carried.fullDownloadNeeded()).isFalse();
+    assertThat(library.refresh().fullDownloadNeeded()).isTrue();
+    assertThat(library.refresh().changedPaths()).isEmpty();
+  }
+
+  @Test
+  void hymnKeepsUnknownFrontMatterInOrderAndItCannotBeChanged() {
+    Map<String, Object> extra = new LinkedHashMap<>();
+    extra.put("key", "G");
+    extra.put("tempo", null);
+    extra.put("credits", List.of("Words: anon"));
+    Hymn hymn =
+        new Hymn(
+            "love",
+            "Love",
+            "en",
+            List.of(),
+            List.of(),
+            List.of(),
+            Optional.empty(),
+            Optional.empty(),
+            "sha0",
+            extra);
+    extra.put("added-later", "x");
+
+    assertThat(hymn.extraFrontMatter()).containsOnlyKeys("key", "tempo", "credits");
+    assertThat(hymn.extraFrontMatter().keySet()).containsExactly("key", "tempo", "credits");
+    assertThatThrownBy(() -> hymn.extraFrontMatter().put("y", "z"))
+        .isInstanceOf(UnsupportedOperationException.class);
+    assertThat(
+            new Hymn(
+                    "a",
+                    "A",
+                    "en",
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    "s")
+                .extraFrontMatter())
+        .isEmpty();
   }
 
   @Test

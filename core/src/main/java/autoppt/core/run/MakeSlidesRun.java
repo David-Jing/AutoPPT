@@ -17,6 +17,7 @@ import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
 import autoppt.core.time.RetryPolicy;
+import autoppt.core.time.WritePacer;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,9 +28,11 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The thin Make slides run with one passage row (functional-spec SM4, W6, R16, R17). The order is:
- * check access and read the template, then fetch and lay out the passage, then copy, write, finish
- * and mark finished. Nothing is written in Drive before the row has a plan. The copy is never
- * retried; the row write is retried by {@link RetryPolicy}. U4 completes the run.
+ * check access and read the template, then fetch and lay out the passage, then copy, clear the
+ * copy's speaker notes, write, finish and mark finished. Nothing is written in Drive before the row
+ * has a plan. The copy is never retried; clearing the notes and the row write are retried by {@link
+ * RetryPolicy}. Every Slides write (notes, row, finish, mark) goes through the {@link WritePacer},
+ * once per attempt, with the retry waits outside it. U4 completes the run.
  */
 public final class MakeSlidesRun {
 
@@ -43,6 +46,7 @@ public final class MakeSlidesRun {
   private final SlideWriterPort writer;
   private final BibleSource bible;
   private final RetryPolicy retry;
+  private final WritePacer pacer;
   private final PassageLayout layout;
 
   public MakeSlidesRun(
@@ -51,12 +55,14 @@ public final class MakeSlidesRun {
       SlideWriterPort writer,
       BibleSource bible,
       RetryPolicy retry,
+      WritePacer pacer,
       PassageLayout layout) {
     this.reader = reader;
     this.copier = copier;
     this.writer = writer;
     this.bible = bible;
     this.retry = retry;
+    this.pacer = pacer;
     this.layout = layout;
   }
 
@@ -186,12 +192,13 @@ public final class MakeSlidesRun {
           failure.kind(),
           List.of(share ? Messages.get("run.shareTemplate") : stopNotice(failure.kind())));
     }
-    // Resolved once, before the write, finish and mark: a link that cannot be built stops the run
-    // while the copy is still marked in progress.
+    // Resolved once, before the notes, write, finish and mark: a link that cannot be built stops
+    // the run while the copy is still marked in progress.
     attempt.link = writer.link(copy);
+    clearNotes(copy, attempt);
     List<SlideRef> written;
     try {
-      written = retry.run(() -> writer.writeRow(copy, plan));
+      written = retry.run(() -> pacer.run(() -> writer.writeRow(copy, plan)));
     } catch (PortFailure failure) {
       LOG.warn("run write code={} kind={}", failure.code(), failure.kind());
       if (STOPS_THE_RUN.contains(failure.kind())) {
@@ -206,8 +213,16 @@ public final class MakeSlidesRun {
       return;
     }
     try {
-      writer.finish(copy, written);
-      writer.markFinished(copy);
+      pacer.run(
+          () -> {
+            writer.finish(copy, written);
+            return null;
+          });
+      pacer.run(
+          () -> {
+            writer.markFinished(copy);
+            return null;
+          });
       attempt.finished = true;
     } catch (PortFailure failure) {
       LOG.warn("run finish code={} kind={}", failure.code(), failure.kind());
@@ -215,6 +230,29 @@ public final class MakeSlidesRun {
     }
     rowEnd(attempt, () -> listener.rowDone(request.row()));
     end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
+  }
+
+  /**
+   * Clears the copy's speaker notes before the first row write (W6 step 5a, contract C10), retried
+   * and paced like a row write. Any failure after the retries stops the run with the copy left in
+   * progress and reported as incomplete.
+   */
+  private void clearNotes(SlidesFile copy, Attempt attempt) throws Stop {
+    try {
+      retry.run(
+          () ->
+              pacer.run(
+                  () -> {
+                    copier.clearNotes(copy);
+                    return null;
+                  }));
+    } catch (PortFailure failure) {
+      LOG.warn("run notes code={} kind={}", failure.code(), failure.kind());
+      if (STOPS_THE_RUN.contains(failure.kind())) {
+        throw stop(failure.kind(), attempt);
+      }
+      throw new Stop(failure.kind(), List.of(Messages.get("run.notesFailed"), incomplete(attempt)));
+    }
   }
 
   private Stop stop(Kind kind, Attempt attempt) {

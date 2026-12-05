@@ -93,11 +93,49 @@ class PrivateFilesTest {
     assertThat(location().libraryFolder().resolve("keep.md")).exists();
   }
 
+  /** Real folders, with a scripted result for each folder name. */
+  private static PlatformPermissions scripted(Map<String, OwnerOnlyResult> byName) {
+    return new PlatformPermissions() {
+      @Override
+      public OwnerOnlyResult ownerOnlyFolder(Path folder) throws IOException {
+        Files.createDirectories(folder);
+        return byName.getOrDefault(folder.getFileName().toString(), OwnerOnlyResult.LIMITED);
+      }
+
+      @Override
+      public void createOwnerOnlyFile(Path file) throws IOException {
+        Files.createFile(file);
+      }
+
+      @Override
+      public boolean isOwnerOnly(Path path) {
+        return true;
+      }
+    };
+  }
+
+  @Test
+  void createFoldersKeepsTheWorstResultForTheSupportDetails() throws IOException {
+    String library = location().libraryFolder().getFileName().toString();
+    PrivateFiles limited = new PrivateFiles(location(), scripted(Map.of()));
+    PrivateFiles oneInherited =
+        new PrivateFiles(location(), scripted(Map.of(library, OwnerOnlyResult.INHERITED_ACCESS)));
+
+    assertThat(limited.folderResult()).isEmpty();
+    assertThat(limited.createFolders()).isEqualTo(OwnerOnlyResult.LIMITED);
+    assertThat(limited.folderResult()).contains(OwnerOnlyResult.LIMITED);
+
+    assertThat(oneInherited.createFolders()).isEqualTo(OwnerOnlyResult.INHERITED_ACCESS);
+    oneInherited.ownerOnlyFolder(location().root().resolve("later"));
+    assertThat(oneInherited.folderResult()).contains(OwnerOnlyResult.INHERITED_ACCESS);
+    assertThat(location().libraryFolder()).isDirectory();
+  }
+
   @Test
   @EnabledOnOs({OS.MAC, OS.LINUX})
   void foldersAndFilesAreOwnerOnlyOnPosix() throws IOException {
     PrivateFiles files = files();
-    files.createFolders();
+    assertThat(files.createFolders()).isEqualTo(OwnerOnlyResult.LIMITED);
     Path target = location().root().resolve("secrets.json");
     files.writeAtomically(target, "{}".getBytes(StandardCharsets.UTF_8));
     PosixPermissions posix = new PosixPermissions();

@@ -10,6 +10,8 @@ import autoppt.core.log.Redactor;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.testing.U2;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -121,6 +123,92 @@ class FileSecretStoreTest {
     assertNeedsAppUpdate(() -> store.saveRefreshToken("refresh-token-1"));
     assertNeedsAppUpdate(() -> store.removeRefreshToken());
     assertThat(Files.readString(location.secretsFile())).isEqualTo(TOO_NEW);
+  }
+
+  private static final String WITH_UNKNOWN_KEYS =
+      "{\"schemaVersion\":1,\"googleClientId\":\"old-id\",\"googleClientSecret\":\"old-secret\","
+          + "\"esvKey\":\"old-esv\",\"libraryToken\":\"old-token\","
+          + "\"libraryRepository\":\"o/r\",\"futureFlag\":true,"
+          + "\"futureNested\":{\"list\":[1,\"two\",null],\"note\":\"kept as is\"}}";
+
+  private JsonNode savedFile() throws IOException {
+    return new ObjectMapper().readTree(Files.readString(location.secretsFile()));
+  }
+
+  @Test
+  void everySaveKeepsTheKeysThisAppDoesNotKnow() throws Exception {
+    Files.writeString(location.secretsFile(), WITH_UNKNOWN_KEYS);
+    JsonNode nested = new ObjectMapper().readTree(WITH_UNKNOWN_KEYS).get("futureNested");
+
+    store.saveKeys(KEYS);
+    assertThat(savedFile().get("futureNested")).isEqualTo(nested);
+    assertThat(savedFile().get("futureFlag").asBoolean()).isTrue();
+    assertThat(savedFile().get("esvKey").asText()).isEqualTo("esv-key-1");
+
+    store.saveRefreshToken("refresh-token-1");
+    assertThat(savedFile().get("futureNested")).isEqualTo(nested);
+
+    store.removeRefreshToken();
+    assertThat(savedFile().has("googleRefreshToken")).isFalse();
+    assertThat(savedFile().get("futureNested")).isEqualTo(nested);
+    assertThat(store.load()).contains(new Secrets(KEYS, Optional.empty()));
+  }
+
+  /** Unknown keys holding secret strings at several depths, in objects and arrays (R5a-01). */
+  private static final String WITH_NESTED_SECRETS =
+      "{\"schemaVersion\":1,\"googleClientId\":\"old-id\",\"googleClientSecret\":\"old-secret\","
+          + "\"esvKey\":\"old-esv\",\"libraryToken\":\"old-token\","
+          + "\"libraryRepository\":\"o/r\","
+          + "\"futureKeys\":{\"apiKey\":\"nested-secret-901\","
+          + "\"more\":[\"array-secret-902\",{\"deep\":\"deep-secret-903\"}]}}";
+
+  private static final String NESTED = "nested-secret-901 array-secret-902 deep-secret-903";
+  private static final String NESTED_REMOVED = "[removed] [removed] [removed]";
+
+  @Test
+  void secretsNestedInUnknownKeysAreRegisteredOnLoad() throws IOException {
+    Files.writeString(location.secretsFile(), WITH_NESTED_SECRETS);
+
+    store.load();
+
+    assertThat(redactor.redact(NESTED)).isEqualTo(NESTED_REMOVED);
+  }
+
+  @Test
+  void secretsNestedInUnknownKeysAreRegisteredOnEveryRewrite() throws Exception {
+    List<ThrowingStoreCall> rewrites =
+        List.of(
+            s -> s.saveKeys(KEYS),
+            s -> s.saveRefreshToken("refresh-token-1"),
+            SecretStore::removeRefreshToken);
+    for (ThrowingStoreCall rewrite : rewrites) {
+      Files.writeString(location.secretsFile(), WITH_NESTED_SECRETS);
+      Redactor fresh = new Redactor();
+      PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
+      FileSecretStore other = new FileSecretStore(location, files, fresh);
+
+      rewrite.call(other);
+
+      assertThat(fresh.redact(NESTED)).isEqualTo(NESTED_REMOVED);
+      assertThat(savedFile().at("/futureKeys/more/1/deep").asText()).isEqualTo("deep-secret-903");
+    }
+  }
+
+  @FunctionalInterface
+  private interface ThrowingStoreCall {
+    void call(SecretStore store) throws Exception;
+  }
+
+  @Test
+  void aRewriteUsesThisAppsOwnVersionAndABrokenFileKeepsNothing() throws Exception {
+    Files.writeString(location.secretsFile(), WITH_UNKNOWN_KEYS);
+    store.saveKeys(KEYS);
+    assertThat(savedFile().get("schemaVersion").asInt()).isEqualTo(1);
+
+    Files.writeString(location.secretsFile(), "{\"futureFlag\":true, not json");
+    store.saveKeys(KEYS);
+    assertThat(savedFile().has("futureFlag")).isFalse();
+    assertThat(savedFile().get("schemaVersion").asInt()).isEqualTo(1);
   }
 
   @Test
