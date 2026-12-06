@@ -280,9 +280,63 @@ class TemplateReaderTest {
                 "{Text}",
                 Optional.of(new BoxSize(9_777_600 / 12_700.0, 3_889_800 / 12_700.0, 30)),
                 Optional.of("Century Gothic"),
-                true));
+                true,
+                105));
     assertThat(reader.read("t1").slides().getFirst().fontsInUse())
         .containsExactly("Century Gothic");
+  }
+
+  // The paragraph line spacing, inherited like the text style (manual test 2026-12-05; source:
+  // https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages/text#ParagraphStyle).
+
+  private static final String GOTHIC_30 = SlidesFixtures.style(30.0, "Century Gothic", false);
+
+  @Test
+  void theParagraphsOwnLineSpacingIsRead() throws Exception {
+    String text =
+        SlidesFixtures.childPlaceholder(
+            "t", BOX, null, GOTHIC_30, SlidesFixtures.lineSpacing(105.0));
+
+    assertThat(readText(SlidesFixtures.inheriting(text, "", "")).lineSpacingPercent())
+        .isEqualTo(105);
+  }
+
+  @Test
+  void anUnsetLineSpacingIsTakenFromTheLayoutBeforeTheMaster() throws Exception {
+    String text = SlidesFixtures.childPlaceholder("t", BOX, "lay", GOTHIC_30);
+    String layout =
+        SlidesFixtures.parentPlaceholder(
+            "lay", "mas", new String[] {SlidesFixtures.lineSpacing(115.0)}, "{}");
+    String master =
+        SlidesFixtures.parentPlaceholder(
+            "mas", null, new String[] {SlidesFixtures.lineSpacing(90.0)}, "{}");
+
+    assertThat(readText(SlidesFixtures.inheriting(text, layout, master)).lineSpacingPercent())
+        .isEqualTo(115);
+  }
+
+  @Test
+  void aLineSpacingSetOnlyOnTheMasterIsUsedEvenWhenTheFontIsComplete() throws Exception {
+    String text = SlidesFixtures.childPlaceholder("t", BOX, "lay", GOTHIC_30);
+    String layout = SlidesFixtures.parentPlaceholder("lay", "mas", "{}");
+    String master =
+        SlidesFixtures.parentPlaceholder(
+            "mas", null, new String[] {SlidesFixtures.lineSpacing(120.0)}, "{}");
+
+    assertThat(readText(SlidesFixtures.inheriting(text, layout, master)).lineSpacingPercent())
+        .isEqualTo(120);
+  }
+
+  @Test
+  void aLineSpacingUnsetEverywhereOrNotPositiveIsSingleSpacing() throws Exception {
+    String unset = SlidesFixtures.childPlaceholder("t", BOX, null, GOTHIC_30);
+    String zero =
+        SlidesFixtures.childPlaceholder("t", BOX, null, GOTHIC_30, SlidesFixtures.lineSpacing(0.0));
+
+    assertThat(readText(SlidesFixtures.inheriting(unset, "", "")).lineSpacingPercent())
+        .isEqualTo(100);
+    assertThat(readText(SlidesFixtures.inheriting(zero, "", "")).lineSpacingPercent())
+        .isEqualTo(100);
   }
 
   @Test

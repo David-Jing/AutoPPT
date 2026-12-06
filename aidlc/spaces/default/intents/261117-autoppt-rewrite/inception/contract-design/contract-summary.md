@@ -468,10 +468,13 @@ config:
     sideInset: 7.2             # optional (added 2026-12-04, review C-06; additive, so schemaVersion stays 1): points taken off EACH side of the box width for Google Slides' inner text padding; absent means 7.2 (0.1 inch), provisional until spike S1 measures it together with safetyMargin
     emptyRoleText: "N/A"
     sourceIndent: 0
+    referenceRightIndent: 18   # optional (Changed 2026-12-05; additive): the reference line's distance from the right edge, written as its indentEnd; absent means 18
   fonts.yaml:
     schemaVersion: 1
     fonts:                     # every font used in a placeholder box needs an entry (FR13.4)
       "Century Gothic": "TeX Gyre Adventor"
+    metrics:                   # optional (Changed 2026-12-05; additive, so schemaVersion stays 1): per font named under fonts
+      "Century Gothic": { lineHeight: 1.23, widthScale: 1.0 }   # lineHeight: line height as a multiple of the font size, replaces the measurement font's own; widthScale: multiplies measured widths, 1.0 when absent; each above 0 and at most 5; provisional until spike S1
 rules:
   - The slide-type key is the identity of a type. Keys are unique in slide-types.yaml. A preset row and a service-file row name a type by its key; the tag (or the ordered tags list) is a property of the type, and several types may share one layout tag. Changed at U2's Functional Design (review R-13, the developer's decision; a U2-owned change).
   - A preset row whose key is not in slide-types.yaml is skipped and reported, and the rest of the preset loads.

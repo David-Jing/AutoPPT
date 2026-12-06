@@ -3,7 +3,9 @@
 # sideInset is left out, which means the provisional 7.2 pt (0.1 inch) on each side.
 # Read-only in the app. The developer edits this file.
 schemaVersion: 1
-verseGap: 0
-safetyMargin: 0
+verseGap: 6
+safetyMargin: 12
 sourceIndent: 0
 emptyRoleText: "N/A"
+# The reference line's distance from the right edge of the box, in points (added 2026-12-05).
+referenceRightIndent: 18

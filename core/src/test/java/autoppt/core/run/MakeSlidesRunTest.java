@@ -556,6 +556,28 @@ class MakeSlidesRunTest {
   }
 
   @Test
+  void aPassageTheServiceReturnedOnlyPartOfIsAProblemWithTheTooLargeReason() {
+    BibleSource partial =
+        new BibleSource() {
+          @Override
+          public Passage passage(String reference) throws PortFailure {
+            throw new PortFailure(Kind.TooLarge, "ESV_PASSAGE_PARTIAL");
+          }
+
+          @Override
+          public void checkKey(String candidateEsvKey) {}
+        };
+
+    loggedRun(partial, slides, "Psalms 1-100");
+
+    assertThat(lines)
+        .contains(
+            "WARN run problem row=\"r1\" ref=\"Psalms 1-100\" kind=TooLarge code=ESV_PASSAGE_PARTIAL"
+                + " reason=\"This passage is too long for one request. Choose a shorter passage.\"",
+            "INFO run end outcome=FINISHED how=nothing made");
+  }
+
+  @Test
   void aRowIdHoldingLineBreaksIsLoggedAsOneQuotedValueOnOneLine() {
     RowId forged = new RowId("r1\nrun end outcome=FINISHED\r\u2028\u2029x\"y");
     RunRequest request = new RunRequest("t1", forged, TAG, "John 8:12");

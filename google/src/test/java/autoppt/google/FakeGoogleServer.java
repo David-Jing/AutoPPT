@@ -20,20 +20,34 @@ import java.util.zip.GZIPOutputStream;
 /**
  * An in-process fake of Google's addresses (WireMock), with the replies of contract C11 set by each
  * test. It never gzips on its own, so a gzipped reply is one a test asked for.
+ *
+ * <p>It listens on 127.0.0.1 only, and its addresses name 127.0.0.1, not {@code localhost} (changed
+ * 2026-12-05, the flaky 401 in TemplateReaderTest). On the wildcard address, as before, another
+ * socket bound to 127.0.0.1 on the same port, by this JVM or another, takes the client's
+ * connections (macOS allows that second bind; a probe confirmed it), so a test could be answered by
+ * a server that is not its own. Bound to 127.0.0.1 itself, the fake is the only listener on the
+ * address the client dials, and a clash fails the bind instead.
  */
 final class FakeGoogleServer implements AutoCloseable {
 
   static final ObjectMapper JSON = new ObjectMapper();
 
+  static final String HOST = "127.0.0.1";
+
   final WireMockServer wire;
 
   FakeGoogleServer() {
-    wire = new WireMockServer(options().dynamicPort().gzipDisabled(true));
+    wire = new WireMockServer(options().bindAddress(HOST).dynamicPort().gzipDisabled(true));
     wire.start();
   }
 
+  /** {@code http://127.0.0.1:<port>}. */
+  String baseUrl() {
+    return "http://" + HOST + ":" + wire.port();
+  }
+
   GoogleEndpoints endpoints() {
-    String base = wire.baseUrl();
+    String base = baseUrl();
     return new GoogleEndpoints(
         URI.create(base + "/o/oauth2/v2/auth"),
         URI.create(base + "/token"),
@@ -43,7 +57,7 @@ final class FakeGoogleServer implements AutoCloseable {
   }
 
   String url(String path) {
-    return wire.baseUrl() + path;
+    return baseUrl() + path;
   }
 
   /** The bodies of the matching requests, decompressed when the client gzipped them. */

@@ -3,9 +3,12 @@ package autoppt.app;
 import autoppt.app.log.JulBridge;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.UiThread;
+import autoppt.core.config.DevConfigFolder;
+import autoppt.core.config.DevConfigProblem;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.log.LogRef;
 import autoppt.core.log.Redactor;
 import autoppt.core.log.RedactorHolder;
 import autoppt.core.log.SafeThrowableFormatter;
@@ -40,6 +43,9 @@ import org.slf4j.LoggerFactory;
  *   <li>secrets.json is loaded, which registers every value with the redactor, before any call that
  *       uses a key;
  *   <li>the {@code java.util.logging} bridge is installed;
+ *   <li>when the developer's {@code autoppt.dev.configDir} names a folder, one WARN names it and
+ *       its configuration files are checked; a problem shows its message and the app exits (added
+ *       2026-12-05, docs/layout-calibration.md);
  *   <li>the one injector is built with {@link TimeLimits#standard()};
  *   <li>the screens start on the Swing thread with FlatLaf's light theme.
  * </ol>
@@ -97,15 +103,58 @@ public final class Main {
     log.info("app secret store loaded present={}", secrets.load().isPresent());
     JulBridge.install();
 
+    Optional<DevConfigFolder> devConfig;
+    try {
+      devConfig =
+          DevConfigFolder.open(
+              System.getProperty(DevConfigFolder.PROPERTY),
+              (level, line) -> log.atLevel(level).log("{}", line));
+    } catch (DevConfigProblem problem) {
+      log.error("app dev config failed reason={}", LogRef.quoted(problem.getMessage()));
+      showDevConfigProblem(problem.getMessage());
+      System.exit(1);
+      return;
+    }
+
     Injector injector =
         Guice.createInjector(
             new AppModule(
-                location, files, redactor, secrets, TimeLimits.standard(), UiThread.swing()));
+                location,
+                files,
+                redactor,
+                secrets,
+                TimeLimits.standard(),
+                UiThread.swing(),
+                devConfig));
     SwingUtilities.invokeLater(
         () -> {
           FlatLightLaf.setup();
           injector.getInstance(ScreenFlow.class).start();
         });
+  }
+
+  /** The developer's configuration folder cannot be used: its plain message, then exit. */
+  private static void showDevConfigProblem(String message) {
+    if (GraphicsEnvironment.isHeadless()) {
+      return;
+    }
+    UiText text = new UiText();
+    try {
+      SwingUtilities.invokeAndWait(
+          () -> {
+            FlatLightLaf.setup();
+            JOptionPane.showMessageDialog(
+                null,
+                text.get("devConfig.failed", message),
+                text.get("app.title"),
+                JOptionPane.ERROR_MESSAGE);
+          });
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    } catch (java.lang.reflect.InvocationTargetException e) {
+      LoggerFactory.getLogger(Main.class)
+          .warn("dev config message failed\n{}", new SafeThrowableFormatter().format(e));
+    }
   }
 
   /** M8a: OK is the only button and the default; Enter and Escape both close it. */

@@ -291,7 +291,12 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
       case Style.Link link ->
           text(shapeId, range, new TextStyle().setLink(new Link().setUrl(link.url())), "link");
       case Style.AlignEnd a ->
-          paragraph(shapeId, range, new ParagraphStyle().setAlignment("END"), "alignment");
+          // indentEnd, not trailing spaces, which Slides may trim (added 2026-12-05).
+          paragraph(
+              shapeId,
+              range,
+              new ParagraphStyle().setAlignment("END").setIndentEnd(points(a.indentEnd())),
+              "alignment,indentEnd");
       case Style.HangingIndent indent ->
           paragraph(
               shapeId,
@@ -300,6 +305,12 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
                   .setIndentStart(points(indent.start()))
                   .setIndentFirstLine(points(indent.firstLine())),
               "indentStart,indentFirstLine");
+      case Style.SpaceAbove space ->
+          paragraph(
+              shapeId,
+              range,
+              new ParagraphStyle().setSpaceAbove(points(space.points())),
+              "spaceAbove");
       case Style.BulletList b -> bullets(shapeId, range, "BULLET_DISC_CIRCLE_SQUARE");
       case Style.NumberedList n -> bullets(shapeId, range, "NUMBERED_DIGIT_ALPHA_ROMAN");
     };

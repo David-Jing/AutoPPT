@@ -196,6 +196,10 @@ Written by explicit path into the AutoPPTData repository, outside this workspace
 - [x] `code-summary.md`, `source-manifest.json` and `traceability.json` in this stage's record folder after the build, listing every created path, the six AutoPPTData files included.
 - [x] Run the recorded verification command `./gradlew build` and report the result.
 
+- Notes (Changed 2026-12-05, the developer's manual test of passages): `PassageLayout` multiplies the measured line height by the `{Text}` paragraph's line spacing, which `TemplateReader` reads from `ParagraphStyle.lineSpacing` through the slide, layout and master chain; the verse gap is written as `spaceAbove` on every paragraph after the first on a slide (new `Style.SpaceAbove`); a new chapter within a piece starts a new slide (`Verse.startsChapter`, read by `EsvClient` from `[c:v]` or a falling verse number), with one reference on the piece's last slide (V7); `EsvClient` reports a whole book or a reply shorter than `parsed` as `TooLarge`. The hanging indent (V5) stays with U3 and spike S2.
+- Notes (Changed 2026-12-05, calibration): `fonts.yaml` gains optional per-font `metrics` (`lineHeight`, `widthScale`) that `PassageLayout` applies; the developer's configuration folder (`autoppt.dev.configDir`, Gradle `-PdevConfigDir`) is read through `ConfigSource` and `DevConfigFolder`; `EsvClient` removes Psalm 119's acrostic headings; `FakeGoogleServer` listens on 127.0.0.1 only.
+- Notes (Changed 2026-12-05, the developer's standing principle, HLD D27): all users are trusted and not malicious, and the app is not performance sensitive; build the happy path simply and add no defences against attacks, rare edge cases or slow paths. Applied to: each chapter's own reference (`ChapterReferences`, from the book and chapters in ESV's canonical; a canonical it cannot read keeps the canonical on every chapter) and the reference's right indent (`layout.yaml` `referenceRightIndent`, `Style.AlignEnd(indentEnd)`, written as `indentEnd` with END alignment).
+
 ## Story to step map
 
 | Story | Steps |

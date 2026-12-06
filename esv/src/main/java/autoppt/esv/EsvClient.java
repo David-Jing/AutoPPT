@@ -52,11 +52,19 @@ import org.slf4j.event.Level;
  *
  * <p>Error mapping (C11): an empty {@code passages} list, a reply with no passage text, a 404, or a
  * 400 whose body says the reference was not understood is {@code NotFound}; a reply saying the
- * query is over 500 verses or half a book is {@code TooLarge}; 401 and 403 are {@code KeyRejected};
- * 429 is {@code RateLimited} with the wait hint from {@code Retry-After} or the throttle message;
- * 5xx is {@code ServerBusy}; a reply over 10 MB or one that cannot be parsed is {@code Malformed};
- * the limit is {@code TimedOut}; a network failure is {@code ConnectionLost}; any other status is
- * {@code Unexpected}. Codes hold the call name and the status only.
+ * query is over 500 verses or half a book is {@code TooLarge}, and so is a 200 reply that holds
+ * less than was asked (changed 2026-12-05, manual test: ESV returns part of a passage over its
+ * limit without saying so): a whole book asked for by name ({@code ESV_PASSAGE_WHOLE_BOOK}), or a
+ * returned passage that starts after or ends before the verse range ESV says it parsed, read from
+ * {@code parsed} and {@code passage_meta[].prev_verse} and {@code next_verse} ({@code
+ * ESV_PASSAGE_PARTIAL}); 401 and 403 are {@code KeyRejected}; 429 is {@code RateLimited} with the
+ * wait hint from {@code Retry-After} or the throttle message; 5xx is {@code ServerBusy}; a reply
+ * over 10 MB or one that cannot be parsed is {@code Malformed}; the limit is {@code TimedOut}; a
+ * network failure is {@code ConnectionLost}; any other status is {@code Unexpected}. Codes hold the
+ * call name and the status only.
+ *
+ * <p>In Psalm 119 the acrostic stanza headings, which the text keeps even with {@code
+ * include-headings=false}, are removed when they stand on their own line (changed 2026-12-05).
  *
  * <p>Each call logs one line (FR15.4 as changed 2026-12-05): the call name, the query as typed and,
  * for a passage, the canonical reference ESV returned, both through {@link LogRef}, so secrets are
@@ -72,7 +80,32 @@ public final class EsvClient implements BibleSource {
   /** The inexpensive passage asked for by the key check. */
   static final String CHECK_QUERY = "John 1:1";
 
-  private static final Pattern VERSE_NUMBER = Pattern.compile("\\[(\\d{1,3})\\]");
+  /**
+   * A verse number in the text: {@code [16]}, or {@code [2:1]} on the first verse of a new chapter
+   * when a passage crosses chapters (changed 2026-12-05).
+   */
+  private static final Pattern VERSE_NUMBER = Pattern.compile("\\[(?:(\\d{1,3}):)?(\\d{1,3})\\]");
+
+  /**
+   * A reference with no chapter: an optional book number and a book name only, which asks for the
+   * whole book (changed 2026-12-05, manual test).
+   */
+  private static final Pattern WHOLE_BOOK = Pattern.compile("(?:[1-3]\\s*)?\\p{L}[\\p{L}\\s.]*");
+
+  /**
+   * A Psalm 119 acrostic heading on its own line, such as {@code Beth}: the Hebrew letter that
+   * names each stanza, which the text keeps even with {@code include-headings=false} (manual test
+   * 2026-12-05). The names are the ESV's spelling; a Hebrew letter before the name is allowed.
+   */
+  private static final Pattern ACROSTIC_HEADING =
+      Pattern.compile(
+          "(?<=\\n)[ \\t]*(?:[\\u05D0-\\u05EA][ \\t]*)?(?:Aleph|Beth|Gimel|Daleth|He|Waw|Zayin|Heth"
+              + "|Teth|Yodh|Kaph|Lamedh|Mem|Nun|Samekh|Ayin|Pe|Tsadhe|Qoph|Resh|Sin and Shin|Taw)"
+              + "[ \\t]*(?=\\n|$)");
+
+  /** A canonical reference within Psalm 119, the one acrostic psalm with headings. */
+  private static final Pattern PSALM_119 = Pattern.compile("Psalm 119(?![0-9])");
+
   private static final Pattern WAIT_SECONDS = Pattern.compile("(\\d{1,6})\\s*seconds?");
   private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
@@ -320,17 +353,17 @@ public final class EsvClient implements BibleSource {
         items(reply.path("passages")).stream()
             .map(n -> n.asText(""))
             .collect(Collectors.joining("\n"));
-    List<Verse> verses = verses(text);
+    String canonical = canonical(reply);
+    List<Verse> verses = verses(text, PSALM_119.matcher(canonical).lookingAt());
     if (verses.isEmpty()) {
       throw new PortFailure(Kind.NotFound, "ESV_PASSAGE_NO_TEXT");
     }
-    String canonical =
-        items(reply.path("passage_meta")).stream()
-            .map(meta -> meta.path("canonical").asText("").trim())
-            .filter(c -> !c.isEmpty())
-            .collect(Collectors.joining("; "));
-    if (canonical.isEmpty()) {
-      canonical = reply.path("canonical").asText("").trim();
+    if (WHOLE_BOOK.matcher(reference.strip()).matches()) {
+      // No book can be fetched whole: it is always over half a book (FR5.11).
+      throw new PortFailure(Kind.TooLarge, "ESV_PASSAGE_WHOLE_BOOK");
+    }
+    if (lessThanParsed(reply)) {
+      throw new PortFailure(Kind.TooLarge, "ESV_PASSAGE_PARTIAL");
     }
     if (canonical.isEmpty()) {
       throw new PortFailure(Kind.Malformed, "ESV_PASSAGE_NO_REFERENCE");
@@ -338,25 +371,79 @@ public final class EsvClient implements BibleSource {
     return new Passage(reference, canonical, verses);
   }
 
-  /** Splits the passage text at each {@code [n]} verse number; line breaks become spaces. */
+  /** The reference line: each {@code passage_meta} canonical, else the reply's; may be empty. */
+  private static String canonical(JsonNode reply) {
+    String canonical =
+        items(reply.path("passage_meta")).stream()
+            .map(meta -> meta.path("canonical").asText("").trim())
+            .filter(c -> !c.isEmpty())
+            .collect(Collectors.joining("; "));
+    return canonical.isEmpty() ? reply.path("canonical").asText("").trim() : canonical;
+  }
+
+  /**
+   * True when the returned passage starts after the start, or ends before the end, of the verse
+   * ranges ESV parsed the query as. Verse ids are {@code BBCCCVVV} numbers, so they order verses
+   * across chapters and books. A reply without these fields is not checked.
+   */
+  static boolean lessThanParsed(JsonNode reply) {
+    long askedStart = Long.MAX_VALUE;
+    long askedEnd = 0;
+    for (JsonNode range : reply.path("parsed")) {
+      long start = range.path(0).asLong(0);
+      long end = range.path(1).asLong(0);
+      if (start > 0 && end > 0) {
+        askedStart = Math.min(askedStart, start);
+        askedEnd = Math.max(askedEnd, end);
+      }
+    }
+    List<JsonNode> meta = items(reply.path("passage_meta"));
+    if (askedEnd == 0 || meta.isEmpty()) {
+      return false;
+    }
+    long before = meta.getFirst().path("prev_verse").asLong(0);
+    long after = meta.getLast().path("next_verse").asLong(0);
+    return (before > 0 && before >= askedStart) || (after > 0 && after <= askedEnd);
+  }
+
+  /**
+   * Splits the passage text at each {@code [n]} or {@code [c:n]} verse number; line breaks become
+   * spaces. A verse starts a chapter when it carries a chapter number or when its number is not
+   * above the one before it; a passage's first verse never does.
+   */
   static List<Verse> verses(String text) {
+    return verses(text, false);
+  }
+
+  /**
+   * As {@link #verses(String)}; with {@code acrostic}, Psalm 119's stanza headings on their own
+   * lines are removed first, so a heading never ends the verse before it.
+   */
+  static List<Verse> verses(String text, boolean acrostic) {
+    if (acrostic) {
+      text = ACROSTIC_HEADING.matcher(text).replaceAll("");
+    }
     List<Verse> verses = new ArrayList<>();
     Matcher matcher = VERSE_NUMBER.matcher(text);
     int number = -1;
+    boolean chapterMarked = false;
     int textStart = 0;
     while (matcher.find()) {
-      addVerse(verses, number, text.substring(textStart, matcher.start()));
-      number = Integer.parseInt(matcher.group(1));
+      addVerse(verses, number, chapterMarked, text.substring(textStart, matcher.start()));
+      chapterMarked = matcher.group(1) != null;
+      number = Integer.parseInt(matcher.group(2));
       textStart = matcher.end();
     }
-    addVerse(verses, number, text.substring(textStart));
+    addVerse(verses, number, chapterMarked, text.substring(textStart));
     return verses;
   }
 
-  private static void addVerse(List<Verse> verses, int number, String raw) {
+  private static void addVerse(List<Verse> verses, int number, boolean chapterMarked, String raw) {
     String verseText = WHITESPACE.matcher(raw).replaceAll(" ").trim();
     if (number >= 0 && !verseText.isEmpty()) {
-      verses.add(new Verse(number, verseText));
+      boolean startsChapter =
+          !verses.isEmpty() && (chapterMarked || number <= verses.getLast().number());
+      verses.add(new Verse(number, verseText, startsChapter));
     }
   }
 

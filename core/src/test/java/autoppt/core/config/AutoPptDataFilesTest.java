@@ -119,7 +119,14 @@ class AutoPptDataFilesTest {
         .doesNotContain("holy-communion");
 
     assertThat(config.layout())
-        .isEqualTo(new LayoutSettings(0, 0, LayoutSettings.DEFAULT_SIDE_INSET, 0, "N/A"));
+        .isEqualTo(new LayoutSettings(6, 12, LayoutSettings.DEFAULT_SIDE_INSET, 0, "N/A", 18));
+    assertThat(resource(Configuration.LAYOUT)).contains("referenceRightIndent: 18");
+    // Provisional font metrics (2026-12-05): Century Gothic's line is 1.23 times its size.
+    for (String font : List.of("Century Gothic", "Century Gothic Bold")) {
+      assertThat(config.fonts().metrics(font))
+          .as(font)
+          .isEqualTo(new FontMetrics(Optional.of(1.23), 1.0));
+    }
     assertThat(config.fonts().fonts())
         .containsExactlyInAnyOrderEntriesOf(
             Map.of(

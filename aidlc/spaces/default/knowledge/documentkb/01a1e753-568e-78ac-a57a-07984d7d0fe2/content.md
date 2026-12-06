@@ -37,6 +37,7 @@ Reference PPTs: "Sunday Worship Slides September 27th 2026 – Regular" (60 slid
 | D24 | Hymn saves: the first save wins. A later save based on an older copy is refused, and the user is told to check for updates (§8.3). |
 | D25 | Keys and the Google refresh token are saved in a file in the app-data folder, readable only by the user. No OS keychain is used. |
 | D26 | The legacy Python app is a reference, not a specification. Its business logic and heuristics (pagination, line splitting, lyric cleanup, ordering) may be changed or replaced wherever a better approach meets the same goals. The rules in this doc and the reference PPTs define the expected result, not the legacy code. |
+| D27 | All users are trusted and not malicious, and the app is not performance sensitive. Build the happy path simply; do not add defences against attacks, rare edge cases or slow paths (Changed 2026-12-05, the developer's standing principle). |
 
 ---
 
@@ -415,8 +416,8 @@ The setup screens appear only on first start, or when the saved keys are missing
 - V3. Slides are balanced. The title repeats on each slide.
 - V4. Verse numbers are superscript.
 - V5. Hanging indent: continuation lines line up with the start of the first line's text. Spike S2 decides between a tab and spacing after the number.
-- V6. The reference line ("—Romans 8:13-14") follows the last verse as its own paragraph in the same text box, placed toward the right. It is optional for Bible Passage rows and always shown for Opening Passage and Offering. It appears on the last slide only.
-- V7. Several passages in one field each start a new slide.
+- V6. The reference line ("—Romans 8:13-14") follows the last verse as its own paragraph in the same text box, aligned to the right and kept a small distance from the right edge (layout.yaml `referenceRightIndent`, 18 pt by default, written as the paragraph's end indent). It is optional for Bible Passage rows and always shown for Opening Passage and Offering. It appears on the last slide of each passage, and of each chapter (V7) (Changed 2026-12-05).
+- V7. Several passages in one field each start a new slide. Within one passage, the first verse of a new chapter also starts a new slide, for example Genesis 1:30-2:3 or Psalm 23-24. Each chapter then ends with its own reference line on its last slide, so "Psalms 1-2" reads like "Psalm 1; Psalm 2" ("—Psalm 1", then "—Psalm 2"). A chapter the passage covers whole is named by its chapter; a part of a chapter gets its verse range ("—Genesis 1:30–31", then "—Genesis 2:1–3"), and one verse is chapter:verse (Changed 2026-12-05, the developer's rules after the manual test).
 
 **Hymns**
 - H1. A gap separates blocks that share a slide.

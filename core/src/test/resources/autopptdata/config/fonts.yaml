@@ -6,3 +6,15 @@ schemaVersion: 1
 fonts:
   "Century Gothic": "TeX Gyre Adventor"
   "Century Gothic Bold": "TeX Gyre Adventor Bold"
+# Optional, for each font above: how it renders in Google Slides compared with its measurement font.
+# lineHeight: the line height as a multiple of the font size; when set it replaces the measurement
+#   font's own line height (TeX Gyre Adventor measures 0.92, Century Gothic is about 1.23).
+# widthScale: multiplies the measured width of the text; 1.0 when left out.
+# Provisional: spike S1 has not measured these values yet (docs/layout-calibration.md).
+metrics:
+  "Century Gothic":
+    lineHeight: 1.23
+    widthScale: 1.0
+  "Century Gothic Bold":
+    lineHeight: 1.23
+    widthScale: 1.0

@@ -11,6 +11,7 @@ import com.google.api.services.slides.v1.model.Dimension;
 import com.google.api.services.slides.v1.model.Page;
 import com.google.api.services.slides.v1.model.PageElement;
 import com.google.api.services.slides.v1.model.ParagraphMarker;
+import com.google.api.services.slides.v1.model.ParagraphStyle;
 import com.google.api.services.slides.v1.model.Presentation;
 import com.google.api.services.slides.v1.model.TableCell;
 import com.google.api.services.slides.v1.model.TableRow;
@@ -33,10 +34,10 @@ import java.util.regex.Pattern;
  * speaker notes, the placeholders with their box size and font, the schedule roles, the
  * hymn-background pool, and, for the writer, every element id and the notes shape of each slide.
  *
- * <p>A placeholder's font size, family and bold are the effective ones, resolved the way Slides
- * renders them. The Slides API returns inherited text style fields unset; a shape with a parent
- * placeholder inherits each unset field from the newline run of the parent's paragraph at the same
- * list level (level 0 for a paragraph not in a list), and so on up {@code
+ * <p>A placeholder's font size, family, bold and paragraph line spacing are the effective ones,
+ * resolved the way Slides renders them. The Slides API returns inherited text style fields unset; a
+ * shape with a parent placeholder inherits each unset field from the newline run of the parent's
+ * paragraph at the same list level (level 0 for a paragraph not in a list), and so on up {@code
  * Placeholder.parentObjectId}: the slide's shape, then the layout's, then the master's. Sources:
  *
  * <ul>
@@ -91,23 +92,39 @@ final class PresentationReading {
   record Run(int start, int length, Look look, int level) {}
 
   /**
-   * The text style fields the layout needs. Each is empty when the style leaves it unset, which in
-   * the Slides API means it is inherited from the parent placeholder.
+   * The style fields the layout needs: three from the run's text style and the line spacing
+   * (percent) from its paragraph's style. Each is empty when the style leaves it unset, which in
+   * the Slides API means it is inherited from the parent placeholder; paragraph styles inherit the
+   * same way as text styles (ParagraphStyle, changed 2026-12-05).
    */
-  record Look(Optional<Double> fontSizePt, Optional<String> fontFamily, Optional<Boolean> bold) {
+  record Look(
+      Optional<Double> fontSizePt,
+      Optional<String> fontFamily,
+      Optional<Boolean> bold,
+      Optional<Double> lineSpacingPercent) {
 
-    static final Look NONE = new Look(Optional.empty(), Optional.empty(), Optional.empty());
+    static final Look NONE =
+        new Look(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
 
     /** This look, with each unset field taken from {@code parent}. */
     Look over(Look parent) {
       return new Look(
           fontSizePt.or(parent::fontSizePt),
           fontFamily.or(parent::fontFamily),
-          bold.or(parent::bold));
+          bold.or(parent::bold),
+          lineSpacingPercent.or(parent::lineSpacingPercent));
+    }
+
+    /** This look with the line spacing of its paragraph. */
+    Look withLineSpacing(Optional<Double> percent) {
+      return new Look(fontSizePt, fontFamily, bold, percent);
     }
 
     boolean complete() {
-      return fontSizePt.isPresent() && fontFamily.isPresent() && bold.isPresent();
+      return fontSizePt.isPresent()
+          && fontFamily.isPresent()
+          && bold.isPresent()
+          && lineSpacingPercent.isPresent();
     }
   }
 
@@ -226,7 +243,12 @@ final class PresentationReading {
               new BoxSize(
                   shape.width().getAsDouble(), shape.height().getAsDouble(), fontSize.get()));
     }
-    return new Placeholder(name, box, look.fontFamily(), look.bold().orElse(false));
+    return new Placeholder(
+        name,
+        box,
+        look.fontFamily(),
+        look.bold().orElse(false),
+        look.lineSpacingPercent().orElse(Placeholder.SINGLE_SPACING));
   }
 
   /**
@@ -251,17 +273,19 @@ final class PresentationReading {
 
   /**
    * The style a parent placeholder gives text at the list level: the style of the newline run that
-   * follows its paragraph marker of that level (Slides keeps one pair per level, eight in all).
-   * Level 0 is used when the parent has no pair for a deeper level.
+   * follows its paragraph marker of that level, with that marker's line spacing (Slides keeps one
+   * pair per level, eight in all). Level 0 is used when the parent has no pair for a deeper level.
    */
   private static Look levelLook(PageElement parent, int level) {
     int paragraph = -1;
+    Optional<Double> spacing = Optional.empty();
     Look first = null;
     for (TextElement part : orEmpty(parent.getShape().getText().getTextElements())) {
       if (part.getParagraphMarker() != null) {
         paragraph++;
+        spacing = lineSpacing(part.getParagraphMarker());
       } else if (part.getTextRun() != null) {
-        Look look = look(part.getTextRun().getStyle());
+        Look look = look(part.getTextRun().getStyle()).withLineSpacing(spacing);
         int at = Math.max(paragraph, 0);
         if (at == level) {
           return look;
@@ -347,11 +371,13 @@ final class PresentationReading {
     StringBuilder text = new StringBuilder();
     List<Run> runs = new ArrayList<>();
     int level = 0;
+    Optional<Double> spacing = Optional.empty();
     for (TextElement part : orEmpty(element.getShape().getText().getTextElements())) {
       String content = null;
       TextStyle style = null;
       if (part.getParagraphMarker() != null) {
         level = nestingLevel(part.getParagraphMarker());
+        spacing = lineSpacing(part.getParagraphMarker());
       } else if (part.getTextRun() != null) {
         content = part.getTextRun().getContent();
         style = part.getTextRun().getStyle();
@@ -362,7 +388,8 @@ final class PresentationReading {
       if (content == null) {
         continue;
       }
-      runs.add(new Run(text.length(), content.length(), look(style), level));
+      runs.add(
+          new Run(text.length(), content.length(), look(style).withLineSpacing(spacing), level));
       text.append(content);
     }
     return new Shape(
@@ -372,6 +399,19 @@ final class PresentationReading {
         points(element, true),
         points(element, false),
         parentObjectId(element));
+  }
+
+  /**
+   * The paragraph's own line spacing in percent, or empty when it is unset (inherited) or not a
+   * positive number.
+   */
+  private static Optional<Double> lineSpacing(ParagraphMarker marker) {
+    ParagraphStyle style = marker.getStyle();
+    if (style == null || style.getLineSpacing() == null) {
+      return Optional.empty();
+    }
+    double percent = style.getLineSpacing().doubleValue();
+    return percent > 0 && !Double.isInfinite(percent) ? Optional.of(percent) : Optional.empty();
   }
 
   /** The paragraph's list nesting level; 0 when it is not in a list. */
@@ -401,9 +441,12 @@ final class PresentationReading {
       Optional<Boolean> byWeight =
           Optional.ofNullable(weighted.getWeight()).map(w -> w >= BOLD_WEIGHT);
       return new Look(
-          fontSize(style), Optional.of(weighted.getFontFamily()), bold.or(() -> byWeight));
+          fontSize(style),
+          Optional.of(weighted.getFontFamily()),
+          bold.or(() -> byWeight),
+          Optional.empty());
     }
-    return new Look(fontSize(style), fontFamily(style), bold);
+    return new Look(fontSize(style), fontFamily(style), bold, Optional.empty());
   }
 
   private static List<List<String>> table(PageElement element) {

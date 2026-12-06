@@ -1,6 +1,5 @@
 package autoppt.core.config;
 
-import autoppt.core.model.LibraryFile;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
@@ -15,9 +14,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Reads the configuration files from the library cache (contract C7). Read-only in the app
- * (FR13.3). Only presets/normal.yaml is read of the presets. A file that is too new and has no
- * readable cached copy blocks the configuration as {@code NeedsAppUpdate} (R9): the cache never
+ * Reads the configuration files from the library cache (contract C7), or from the developer's
+ * configuration folder when one is set ({@link DevConfigFolder}, added 2026-12-05). Read-only in
+ * the app (FR13.3). Only presets/normal.yaml is read of the presets. A file that is too new and has
+ * no readable cached copy blocks the configuration as {@code NeedsAppUpdate} (R9): the cache never
  * replaces a readable copy with a too-new one, so finding one here means no readable copy exists.
  */
 public final class Configuration {
@@ -40,13 +40,18 @@ public final class Configuration {
   /** The configuration schema version this app knows. */
   public static final int KNOWN_VERSION = 1;
 
-  private final LibrarySyncPort library;
+  private final ConfigSource source;
   private final SchemaVersionReader reader = new SchemaVersionReader();
 
   /** Reads the configuration files through the library's cache readers. */
   @Inject
   public Configuration(LibrarySyncPort library) {
-    this.library = library;
+    this(ConfigSource.library(library));
+  }
+
+  /** Reads the configuration files from {@code source}. */
+  public Configuration(ConfigSource source) {
+    this.source = java.util.Objects.requireNonNull(source, "source");
   }
 
   /** Parses every configuration file from the cache. */
@@ -61,11 +66,9 @@ public final class Configuration {
   }
 
   private JsonNode read(String path) throws PortFailure {
-    LibraryFile file =
-        library
-            .cachedFile(path)
-            .orElseThrow(() -> new PortFailure(Kind.Malformed, "CONFIG_MISSING"));
-    return reader.readYaml(file.content(), KNOWN_VERSION);
+    String content =
+        source.read(path).orElseThrow(() -> new PortFailure(Kind.Malformed, "CONFIG_MISSING"));
+    return reader.readYaml(content, KNOWN_VERSION);
   }
 
   private static AppConfig app(JsonNode root) throws PortFailure {
@@ -126,7 +129,9 @@ public final class Configuration {
           number(root, "safetyMargin"),
           optionalNumber(root, "sideInset").orElse(LayoutSettings.DEFAULT_SIDE_INSET),
           number(root, "sourceIndent"),
-          optionalText(root, "emptyRoleText").orElse("N/A"));
+          optionalText(root, "emptyRoleText").orElse("N/A"),
+          optionalNumber(root, "referenceRightIndent")
+              .orElse(LayoutSettings.DEFAULT_REFERENCE_RIGHT_INDENT));
     } catch (IllegalArgumentException e) {
       throw new PortFailure(Kind.Malformed, "CONFIG_BAD_LAYOUT", e);
     }
@@ -141,7 +146,47 @@ public final class Configuration {
     for (Map.Entry<String, JsonNode> entry : fonts.properties()) {
       map.put(entry.getKey(), entry.getValue().asText());
     }
-    return new FontMap(map);
+    Map<String, FontMetrics> metrics = new LinkedHashMap<>();
+    JsonNode given = root.path("metrics");
+    if (!given.isMissingNode() && !given.isNull()) {
+      if (!given.isObject()) {
+        throw new PortFailure(Kind.Malformed, "CONFIG_BAD_FONTS");
+      }
+      for (Map.Entry<String, JsonNode> entry : given.properties()) {
+        if (!map.containsKey(entry.getKey())) {
+          throw new PortFailure(Kind.Malformed, "CONFIG_BAD_FONTS");
+        }
+        metrics.put(entry.getKey(), metrics(entry.getValue()));
+      }
+    }
+    return new FontMap(map, metrics);
+  }
+
+  /**
+   * One font's optional {@code lineHeight} (a multiple of the font size) and {@code widthScale}
+   * (1.0 when absent), added 2026-12-05; additive, so schemaVersion stays 1.
+   */
+  private static FontMetrics metrics(JsonNode node) throws PortFailure {
+    if (!node.isObject()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_FONTS");
+    }
+    try {
+      return new FontMetrics(
+          fontNumber(node, "lineHeight"), fontNumber(node, "widthScale").orElse(1.0));
+    } catch (IllegalArgumentException e) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_FONTS", e);
+    }
+  }
+
+  private static Optional<Double> fontNumber(JsonNode node, String field) throws PortFailure {
+    JsonNode value = node.get(field);
+    if (value == null || value.isNull()) {
+      return Optional.empty();
+    }
+    if (!value.isNumber()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_FONTS");
+    }
+    return Optional.of(value.asDouble());
   }
 
   private static List<JsonNode> list(JsonNode root, String field) throws PortFailure {

@@ -191,6 +191,136 @@ class EsvClientTest {
     assertThat(passageFailure("Psalms").kind()).isEqualTo(Kind.TooLarge);
   }
 
+  // A reply that holds less than was asked (manual test 2026-12-05: "Psalms 1-100" made a PPT).
+
+  /** A 200 reply: what ESV parsed the query as, and the passage it returned, by verse id. */
+  private static String reply(String parsed, String canonical, int prevVerse, int nextVerse) {
+    return """
+        {"query": "q", "canonical": "%s", "parsed": %s,
+         "passage_meta": [{"canonical": "%s", "prev_verse": %d, "next_verse": %d}],
+         "passages": ["[1] Blessed is the man [2] but his delight"]}
+        """
+        .formatted(canonical, parsed, canonical, prevVerse, nextVerse);
+  }
+
+  @Test
+  void aReplyThatStopsBeforeTheEndOfTheParsedQueryIsTooLarge() {
+    // Asked Psalms 1 to 100; the reply ends after 35:10, so the next verse is 35:11.
+    answer(200, reply("[[19001001, 19100005]]", "Psalm 1\u201335:10", 0, 19035011));
+
+    PortFailure partial = passageFailure("Psalms 1-100");
+
+    assertThat(partial.kind()).isEqualTo(Kind.TooLarge);
+    assertThat(partial.code()).isEqualTo("ESV_PASSAGE_PARTIAL");
+  }
+
+  @Test
+  void aReplyThatStartsAfterTheStartOfTheParsedQueryIsTooLarge() {
+    answer(200, reply("[[19001001, 19001006]]", "Psalm 1:3\u20136", 19001002, 19002001));
+
+    assertThat(passageFailure("Psalm 1").code()).isEqualTo("ESV_PASSAGE_PARTIAL");
+  }
+
+  @Test
+  void aWholeBookIsTooLargeEvenWhenTheReplyLooksComplete() {
+    // ESV answers a bare book name with its first chapter and says nothing.
+    answer(200, reply("[[19001001, 19001006]]", "Psalm 1", 0, 19002001));
+    PortFailure psalms = passageFailure("Psalms");
+    answer(200, reply("[[62001001, 62001010]]", "1 John 1", 0, 62002001));
+    PortFailure firstJohn = passageFailure(" 1 John ");
+
+    assertThat(psalms.kind()).isEqualTo(Kind.TooLarge);
+    assertThat(psalms.code()).isEqualTo("ESV_PASSAGE_WHOLE_BOOK");
+    assertThat(firstJohn.code()).isEqualTo("ESV_PASSAGE_WHOLE_BOOK");
+  }
+
+  @Test
+  void aReplyThatCoversEveryParsedRangeIsAPassage() throws Exception {
+    answer(
+        200,
+        reply("[[19001001, 19001002], [19001004, 19001004]]", "Psalm 1:1\u20132, 4", 0, 19001005));
+
+    assertThat(client.passage("Psalm 1:1-2, 4").canonicalReference())
+        .isEqualTo("Psalm 1:1\u20132, 4");
+    // A verse past the end of a chapter is parsed as asked; the reply still covers it.
+    answer(200, reply("[[19023001, 19023010]]", "Psalm 23", 19022031, 19024001));
+    assertThat(client.passage("Psalm 23:1-10").canonicalReference()).isEqualTo("Psalm 23");
+  }
+
+  // Chapters in the passage text (David's rule 2026-12-05: a new chapter starts a new slide).
+
+  @Test
+  void aChapterAndVerseNumberMarksTheFirstVerseOfANewChapter() {
+    assertThat(EsvClient.verses("[30] a\n[31] b [2:1] c [2] d"))
+        .containsExactly(
+            new Verse(30, "a"), new Verse(31, "b"), new Verse(1, "c", true), new Verse(2, "d"));
+  }
+
+  @Test
+  void aVerseNumberThatDropsMarksANewChapterToo() {
+    assertThat(EsvClient.verses("[5] a [6] b [1] c [2] d"))
+        .containsExactly(
+            new Verse(5, "a"), new Verse(6, "b"), new Verse(1, "c", true), new Verse(2, "d"));
+  }
+
+  // Psalm 119's acrostic headings (manual test 2026-12-05: "Beth" ended verse 8). ESV keeps them
+  // in the text with include-headings=false, each on its own line between two stanzas.
+
+  private static String psalm119(String canonical, String text) {
+    return """
+        {"query": "q", "canonical": "%s",
+         "passage_meta": [{"canonical": "%s"}],
+         "passages": ["%s"]}
+        """
+        .formatted(canonical, canonical, text);
+  }
+
+  @Test
+  void psalm119sAcrosticHeadingsAreNotPartOfTheVerseBefore() throws Exception {
+    answer(
+        200,
+        psalm119(
+            "Psalm 119:7\u201310",
+            "[7] I will praise you.\\n[8] do not utterly forsake me!\\n\\n"
+                + "Beth\\n\\n[9] How can a young man keep his way pure?\\n"
+                + "[10] With my whole heart I seek you;"));
+
+    List<Verse> verses = client.passage("Psalm 119:7-10").verses();
+
+    assertThat(verses)
+        .containsExactly(
+            new Verse(7, "I will praise you."),
+            new Verse(8, "do not utterly forsake me!"),
+            new Verse(9, "How can a young man keep his way pure?"),
+            new Verse(10, "With my whole heart I seek you;"));
+  }
+
+  @Test
+  void everyAcrosticHeadingIsRemovedIncludingTheTwoWordOneAndIndentedOnes() {
+    String text =
+        "[160] a\n\n  Sin and Shin  \n\n[161] b\n\nTaw\n\n[169] c\n\n\u05D0 Aleph\n\n[170] d";
+
+    assertThat(EsvClient.verses(text, true))
+        .extracting(Verse::text)
+        .containsExactly("a", "b", "c", "d");
+  }
+
+  @Test
+  void aLineThatOnlyLooksLikeAHeadingIsKeptOutsidePsalm119() throws Exception {
+    answer(200, psalm119("Job 1:1\u20132", "[1] a\\n\\nHe\\n\\n[2] b"));
+    assertThat(client.passage("Job 1:1-2").verses().getFirst().text()).isEqualTo("a He");
+
+    // Inside Psalm 119 a heading name inside a line of text is kept.
+    assertThat(EsvClient.verses("[1] the house of Beth\n[2] b", true).getFirst().text())
+        .isEqualTo("the house of Beth");
+  }
+
+  @Test
+  void theFirstVerseOfAPassageNeverMarksAChapterStart() {
+    assertThat(EsvClient.verses("[24:1] a [2] b"))
+        .containsExactly(new Verse(1, "a"), new Verse(2, "b"));
+  }
+
   @Test
   void aThrottleReplyIsRateLimitedWithItsWaitHint() {
     esv.stubFor(

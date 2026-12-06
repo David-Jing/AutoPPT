@@ -8,6 +8,8 @@ import autoppt.core.model.LibraryFile;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.testing.U2;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 @U2
@@ -96,6 +98,64 @@ class ConfigurationTest {
     assertThat(config.fonts().measurementFont("Century Gothic")).contains("TeX Gyre Adventor");
   }
 
+  // Font metrics (added 2026-12-05): how a template font renders against its measurement font.
+
+  private static FakeLibrarySync withFonts(String fonts) {
+    return library().withFile(file(Configuration.FONTS, fonts));
+  }
+
+  @Test
+  void fontMetricsAreReadAndAFontWithoutThemKeepsTheMeasurementFontsOwn() throws PortFailure {
+    String fonts =
+        FONTS
+            + "  \"Century Gothic Bold\": \"TeX Gyre Adventor Bold\"\n"
+            + "metrics:\n  \"Century Gothic\":\n    lineHeight: 1.23\n    widthScale: 1.05\n"
+            + "  \"Century Gothic Bold\":\n    widthScale: 0.98\n";
+
+    FontMap map = new Configuration(withFonts(fonts)).load().fonts();
+
+    assertThat(map.metrics("Century Gothic")).isEqualTo(new FontMetrics(Optional.of(1.23), 1.05));
+    assertThat(map.metrics("Century Gothic Bold"))
+        .isEqualTo(new FontMetrics(Optional.empty(), 0.98));
+    assertThat(map.metrics("Arial")).isEqualTo(FontMetrics.MEASURED);
+    assertThat(new Configuration(library()).load().fonts().metrics("Century Gothic"))
+        .isEqualTo(FontMetrics.MEASURED);
+  }
+
+  @Test
+  void aFontMetricThatIsNotAPositiveNumberOrNamesAnUnmappedFontIsMalformed() {
+    for (String metrics :
+        List.of(
+            "metrics:\n  \"Century Gothic\":\n    lineHeight: 0\n",
+            "metrics:\n  \"Century Gothic\":\n    lineHeight: -1.2\n",
+            "metrics:\n  \"Century Gothic\":\n    widthScale: \"wide\"\n",
+            "metrics:\n  \"Century Gothic\":\n    widthScale: 6\n",
+            "metrics:\n  \"Century Gothic\": 1.23\n",
+            "metrics:\n  \"Comic Sans MS\":\n    lineHeight: 1.1\n",
+            "metrics: [1, 2]\n")) {
+      assertThatThrownBy(() -> new Configuration(withFonts(FONTS + metrics)).load())
+          .as(metrics)
+          .isInstanceOfSatisfying(
+              PortFailure.class, f -> assertThat(f.code()).isEqualTo("CONFIG_BAD_FONTS"));
+    }
+  }
+
+  @Test
+  void theConfigurationCanBeReadFromAnySourceOfFiles() throws PortFailure {
+    java.util.Map<String, String> files =
+        java.util.Map.of(
+            Configuration.APP, APP,
+            Configuration.SLIDE_TYPES, TYPES,
+            Configuration.NORMAL_PRESET, NORMAL,
+            Configuration.LAYOUT, LAYOUT.replace("verseGap: 2", "verseGap: 9"),
+            Configuration.FONTS, FONTS);
+
+    ConfigurationSnapshot config =
+        new Configuration(path -> Optional.ofNullable(files.get(path))).load();
+
+    assertThat(config.layout().verseGap()).isEqualTo(9);
+  }
+
   @Test
   void sideInsetIsReadWhenGivenAndDefaultsToATenthOfAnInch() throws PortFailure {
     FakeLibrarySync library =
@@ -103,6 +163,15 @@ class ConfigurationTest {
 
     assertThat(new Configuration(library).load().layout().sideInset()).isEqualTo(5.5);
     assertThat(LayoutSettings.DEFAULT_SIDE_INSET).isEqualTo(7.2);
+  }
+
+  @Test
+  void referenceRightIndentIsReadWhenGivenAndDefaultsToEighteen() throws PortFailure {
+    FakeLibrarySync library =
+        library().withFile(file(Configuration.LAYOUT, LAYOUT + "referenceRightIndent: 24\n"));
+
+    assertThat(new Configuration(library).load().layout().referenceRightIndent()).isEqualTo(24);
+    assertThat(new Configuration(library()).load().layout().referenceRightIndent()).isEqualTo(18);
   }
 
   @Test

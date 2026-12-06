@@ -24,6 +24,12 @@ application {
 
 tasks.named<JavaExec>("run") {
     jvmArgs("-XX:-HeapDumpOnOutOfMemoryError", "-XX:-CreateCoredumpOnCrash")
+    // Developer only (docs/layout-calibration.md): -PdevConfigDir=<folder> makes the app read its
+    // configuration files from that folder, resolved against the project folder. Set on this task
+    // alone, never in applicationDefaultJvmArgs, so the packaged app's launch options never hold it.
+    providers.gradleProperty("devConfigDir").orNull?.let { folder ->
+        systemProperty("autoppt.dev.configDir", rootProject.file(folder).absolutePath)
+    }
 }
 
 tasks.named<Test>("test") {

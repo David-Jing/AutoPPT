@@ -1,6 +1,7 @@
 package autoppt.core.layout;
 
 import autoppt.core.config.FontMap;
+import autoppt.core.config.FontMetrics;
 import autoppt.core.config.LayoutSettings;
 import autoppt.core.layout.LayoutException.Reason;
 import autoppt.core.layout.Paginator.Block;
@@ -26,12 +27,19 @@ import java.util.OptionalInt;
 /**
  * The thin passage layout of rule R20. The {Text} box's width, height and font size come from the
  * template; text is measured with the measurement font fonts.yaml names and wrapped at the box
- * width less layout.yaml's side inset on each side. Each verse is one paragraph (its number in
- * superscript, a space, the text with line breaks removed); paragraphs are separated by the verse
- * gap; each piece starts a new slide, and its reference is the last paragraph of its last slide,
- * aligned to the end. Bold text is measured with fonts.yaml's "family Bold" entry. When the slide
- * cannot be measured, the {@link LayoutException} carries a {@link LayoutException.Reason} code and
- * template facts for the log; the row shows only the plain message. U3 completes it.
+ * width less layout.yaml's side inset on each side, with measured widths multiplied by the font's
+ * fonts.yaml {@code widthScale}. A line is the font's fonts.yaml {@code lineHeight} times the font
+ * size when it is set, otherwise the measured line height, times the placeholder's paragraph line
+ * spacing (changed 2026-12-05, manual test and calibration). Each verse is one paragraph (its
+ * number in superscript, a space, the text with line breaks removed); paragraphs are separated by
+ * the verse gap, which is also written as each later paragraph's space above, so the slide shows
+ * what was measured (changed 2026-12-05). Each piece starts a new slide, and so does the first
+ * verse of a new chapter within a piece (David's rule, changed 2026-12-05). Each chapter's own
+ * reference ({@link ChapterReferences}) is the last paragraph of its last slide, aligned to the
+ * end, kept layout.yaml's referenceRightIndent from the right edge and measured at that narrower
+ * width (changed 2026-12-05). Bold text is measured with fonts.yaml's "family Bold" entry. When the
+ * slide cannot be measured, the {@link LayoutException} carries a {@link LayoutException.Reason}
+ * code and template facts for the log; the row shows only the plain message. U3 completes it.
  */
 public final class PassageLayout {
 
@@ -56,7 +64,8 @@ public final class PassageLayout {
       String text, int numberLength, boolean reference, List<TextMeasurer.Line> lines) {}
 
   /** The box to fill, already measured; {@code wrapWidth} is the width less both side insets. */
-  private record Box(String family, BoxSize size, double wrapWidth, Paginator paginator) {}
+  private record Box(
+      String family, BoxSize size, double wrapWidth, double referenceWidth, Paginator paginator) {}
 
   /**
    * The row's slides, one or more for each piece.
@@ -70,8 +79,11 @@ public final class PassageLayout {
     for (Passage piece : pieces) {
       // How many lines of each paragraph earlier pages used, to rebuild split parts.
       Map<Paragraph, Integer> usedLines = new IdentityHashMap<>();
-      for (Page page : box.paginator().paginate(blocks(piece, box))) {
-        slides.add(slide(tag, page, usedLines));
+      List<List<Block>> chapters = chapters(piece, box);
+      for (List<Block> chapter : chapters) {
+        for (Page page : box.paginator().paginate(chapter)) {
+          slides.add(slide(tag, page, usedLines, settings.verseGap()));
+        }
       }
     }
     return new PlannedRow(row, slides);
@@ -85,34 +97,55 @@ public final class PassageLayout {
     Placeholder text =
         slide.placeholder(TEXT).orElseThrow(() -> cannotMeasure(Reason.TEXT_PLACEHOLDER_MISSING));
     BoxSize size = text.box().orElseThrow(() -> cannotMeasure(Reason.BOX_SIZE_MISSING));
-    String family = measurementFamily(text);
-    double line = measurer.lineHeight(family, size.fontSizePt());
+    String key = fontKey(text);
+    String family = measurementFamily(key);
+    FontMetrics metrics = fonts.metrics(key);
+    double spacing = text.lineSpacingPercent();
+    double single =
+        metrics
+            .lineHeight()
+            .map(multiple -> multiple * size.fontSizePt())
+            .orElseGet(() -> measurer.lineHeight(family, size.fontSizePt()));
+    double line = single * spacing / 100;
     double capacity = size.heightPt() - settings.safetyMargin();
-    double wrapWidth = size.widthPt() - 2 * settings.sideInset();
+    // Measured widths times the width scale fit the box when the unscaled ones fit this width.
+    double wrapWidth = (size.widthPt() - 2 * settings.sideInset()) / metrics.widthScale();
     if (capacity < line || wrapWidth <= 0) {
       throw cannotMeasure(
           Reason.BOX_TOO_SMALL,
           String.format(
               Locale.ROOT,
-              "widthPt=%.1f heightPt=%.1f fontSizePt=%.1f lineHeightPt=%.1f safetyMarginPt=%.1f"
-                  + " sideInsetPt=%.1f",
+              "widthPt=%.1f heightPt=%.1f fontSizePt=%.1f lineHeightPt=%.1f"
+                  + " lineSpacingPercent=%.1f widthScale=%.2f safetyMarginPt=%.1f sideInsetPt=%.1f",
               size.widthPt(),
               size.heightPt(),
               size.fontSizePt(),
               line,
+              spacing,
+              metrics.widthScale(),
               settings.safetyMargin(),
               settings.sideInset()));
     }
-    return new Box(family, size, wrapWidth, new Paginator(line, settings.verseGap(), capacity));
+    double referenceWidth = wrapWidth - settings.referenceRightIndent() / metrics.widthScale();
+    return new Box(
+        family,
+        size,
+        wrapWidth,
+        referenceWidth,
+        new Paginator(line, settings.verseGap(), capacity));
   }
 
   /**
-   * The measurement font for the placeholder's font: fonts.yaml's entry for the family, or for
-   * "family Bold" when the text is bold (fonts.yaml maps "Century Gothic Bold" to the bold face).
+   * The placeholder's fonts.yaml key: its family, or "family Bold" when the text is bold
+   * (fonts.yaml maps "Century Gothic Bold" to the bold face and gives it its own metrics).
    */
-  private String measurementFamily(Placeholder text) throws LayoutException {
+  private static String fontKey(Placeholder text) throws LayoutException {
     String family = text.fontFamily().orElseThrow(() -> cannotMeasure(Reason.FONT_FAMILY_MISSING));
-    String key = text.bold() ? family + " Bold" : family;
+    return text.bold() ? family + " Bold" : family;
+  }
+
+  /** The measurement font fonts.yaml names for the key. */
+  private String measurementFamily(String key) throws LayoutException {
     String measurement =
         fonts
             .measurementFont(key)
@@ -132,26 +165,47 @@ public final class PassageLayout {
     return new LayoutException(reason, detail);
   }
 
-  private List<Block> blocks(Passage piece, Box box) {
-    List<Block> blocks = new ArrayList<>();
+  /**
+   * The piece's blocks, one list per chapter: a verse that starts a chapter begins a new list, and
+   * the reference ends the last list. Each list is paginated on its own, so each starts a slide.
+   */
+  private List<List<Block>> chapters(Passage piece, Box box) {
+    List<List<Verse>> verses = new ArrayList<>();
     for (Verse verse : piece.verses()) {
-      String number = Integer.toString(verse.number());
-      String text = number + " " + verse.text().strip().replaceAll("\\s+", " ");
-      blocks.add(block(text, number.length(), false, box));
+      if (verse.startsChapter() || verses.isEmpty()) {
+        verses.add(new ArrayList<>());
+      }
+      verses.getLast().add(verse);
     }
-    blocks.add(block(DASH + piece.canonicalReference(), 0, true, box));
-    return blocks;
+    List<String> references = ChapterReferences.of(piece.canonicalReference(), verses);
+    List<List<Block>> chapters = new ArrayList<>();
+    for (int i = 0; i < verses.size(); i++) {
+      List<Block> blocks = new ArrayList<>();
+      for (Verse verse : verses.get(i)) {
+        String number = Integer.toString(verse.number());
+        String text = number + " " + verse.text().strip().replaceAll("\\s+", " ");
+        blocks.add(block(text, number.length(), false, box));
+      }
+      blocks.add(block(DASH + references.get(i), 0, true, box));
+      chapters.add(blocks);
+    }
+    return chapters;
   }
 
   private Block block(String text, int numberLength, boolean reference, Box box) {
     List<TextMeasurer.Line> lines =
-        measurer.wrapLines(box.family(), text, box.size().fontSizePt(), box.wrapWidth());
+        measurer.wrapLines(
+            box.family(),
+            text,
+            box.size().fontSizePt(),
+            reference ? box.referenceWidth() : box.wrapWidth());
     Paragraph paragraph = new Paragraph(text, numberLength, reference, lines);
     List<String> plain = lines.stream().map(TextMeasurer.Line::text).toList();
     return new Block(plain, reference, paragraph, false);
   }
 
-  private static PlannedSlide slide(String tag, Page page, Map<Paragraph, Integer> usedLines) {
+  private PlannedSlide slide(
+      String tag, Page page, Map<Paragraph, Integer> usedLines, double verseGap) {
     StringBuilder text = new StringBuilder();
     List<StyledRange> styles = new ArrayList<>();
     for (Block block : page.blocks()) {
@@ -167,8 +221,14 @@ public final class PassageLayout {
       // A split part joins its own lines; a line ending mid-word joins the next with no space.
       text.append(
           whole ? paragraph.text() : TextMeasurer.join(paragraph.lines().subList(from, to)));
+      if (start > 0) {
+        // The gap the paginator counted before this paragraph, written so the slide matches.
+        styles.add(new StyledRange(TEXT, start, text.length(), new Style.SpaceAbove(verseGap)));
+      }
       if (paragraph.reference()) {
-        styles.add(new StyledRange(TEXT, start, text.length(), new Style.AlignEnd()));
+        styles.add(
+            new StyledRange(
+                TEXT, start, text.length(), new Style.AlignEnd(settings.referenceRightIndent())));
       } else if (!block.continuation()) {
         styles.add(
             new StyledRange(

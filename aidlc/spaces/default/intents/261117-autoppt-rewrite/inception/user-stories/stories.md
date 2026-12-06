@@ -110,6 +110,7 @@ As an Operator, I want to type a reference and get the passage text, so that I n
 As an Operator, I want long passages to flow across slides without cutting a verse, so that I do not touch up slides. Priority: Must Have. Requirements: FR5.5, FR5.6, FR5.7.
 - AC5.3.1 Given a passage with poetry line breaks such as Psalm 23, When the PPT is made, Then each verse is one paragraph with a gap between verses.
 - AC5.3.2 Given a verse that does not fit on the slide, When the PPT is made, Then it starts on the next slide, and it is split only if it alone is taller than a slide, and then at a line boundary.
+- AC5.3.3 Given I enter "Genesis 1:30-2:3" or "Psalm 23-24", When the PPT is made, Then the first verse of each new chapter starts a new slide, and each chapter's last slide ends with its own reference: "—Genesis 1:30–31" and "—Genesis 2:1–3", or "—Psalm 23" and "—Psalm 24" (Changed 2026-12-05).
 - AC5.3.3 Given a passage over several slides, When the break points are valid, Then the app aims for slides that differ by at most 2 lines, a larger difference is allowed when the keep-together rules (whole verses) make 2 impossible, and the split with the smallest line-count difference among the valid break points is chosen; the title repeats on each slide.
 
 ### US5.4 Verse numbers and references

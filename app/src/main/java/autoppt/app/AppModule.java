@@ -6,6 +6,7 @@ import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.UiThread;
 import autoppt.app.work.VirtualThreadBackgroundWork;
 import autoppt.core.config.Configuration;
+import autoppt.core.config.DevConfigFolder;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.layout.PassageLayout;
@@ -47,6 +48,7 @@ import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import java.time.Clock;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The one injector's bindings (constraint C-T1: constructor injection only). Main builds the
@@ -62,7 +64,9 @@ public final class AppModule extends AbstractModule {
   private final SecretStore secrets;
   private final TimeLimits limits;
   private final UiThread ui;
+  private final Optional<DevConfigFolder> devConfig;
 
+  /** The production bindings, with the configuration read from the library. */
   public AppModule(
       AppDataLocation location,
       PrivateFiles files,
@@ -70,6 +74,22 @@ public final class AppModule extends AbstractModule {
       SecretStore secrets,
       TimeLimits limits,
       UiThread ui) {
+    this(location, files, redactor, secrets, limits, ui, Optional.empty());
+  }
+
+  /**
+   * The production bindings; with {@code devConfig}, the configuration files are read from the
+   * developer's folder instead of the library (added 2026-12-05, docs/layout-calibration.md).
+   */
+  public AppModule(
+      AppDataLocation location,
+      PrivateFiles files,
+      Redactor redactor,
+      SecretStore secrets,
+      TimeLimits limits,
+      UiThread ui,
+      Optional<DevConfigFolder> devConfig) {
+    this.devConfig = Objects.requireNonNull(devConfig, "devConfig");
     this.location = Objects.requireNonNull(location, "location");
     this.files = Objects.requireNonNull(files, "files");
     this.redactor = Objects.requireNonNull(redactor, "redactor");
@@ -111,6 +131,12 @@ public final class AppModule extends AbstractModule {
     bind(WritePacer.class).in(Singleton.class);
 
     bind(BackgroundWork.class).to(VirtualThreadBackgroundWork.class);
+  }
+
+  /** The configuration from the developer's folder when one is set, otherwise the library's. */
+  @Provides
+  Configuration configuration(LibrarySyncPort library) {
+    return devConfig.map(Configuration::new).orElseGet(() -> new Configuration(library));
   }
 
   @Provides

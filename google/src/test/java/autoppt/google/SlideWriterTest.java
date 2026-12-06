@@ -74,7 +74,7 @@ class SlideWriterTest {
             Map.of("{Title}", "Light", "{Text}", TEXT),
             List.of(
                 new StyledRange("{Text}", 0, 2, new Style.Superscript()),
-                new StyledRange("{Text}", 18, TEXT.length(), new Style.AlignEnd()),
+                new StyledRange("{Text}", 18, TEXT.length(), new Style.AlignEnd(18)),
                 new StyledRange("{Title}", 0, 0, new Style.Bold())),
             "");
     return new PlannedRow(ROW, List.of(slide));
@@ -193,9 +193,34 @@ class SlideWriterTest {
     assertThat(superscript.at("/textRange/endIndex").asInt()).isEqualTo(2);
     JsonNode alignEnd = requests.get(4).get("updateParagraphStyle");
     assertThat(alignEnd.at("/style/alignment").asText()).isEqualTo("END");
+    assertThat(alignEnd.at("/style/indentEnd/magnitude").asDouble()).isEqualTo(18);
+    assertThat(alignEnd.at("/style/indentEnd/unit").asText()).isEqualTo("PT");
+    assertThat(alignEnd.get("fields").asText()).isEqualTo("alignment,indentEnd");
     assertThat(alignEnd.at("/textRange/endIndex").asInt()).isEqualTo(TEXT.length());
     // The empty bold range is left out: Slides refuses an empty range.
     assertThat(requests).hasSize(5);
+  }
+
+  @Test
+  void theVerseGapIsWrittenAsSpaceAboveInPoints() throws Exception {
+    readyCopy();
+    PlannedSlide slide =
+        new PlannedSlide(
+            "autoppt:title-text 2",
+            OptionalInt.empty(),
+            Map.of("{Text}", TEXT),
+            List.of(new StyledRange("{Text}", 18, TEXT.length(), new Style.SpaceAbove(6.5))),
+            "");
+
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
+
+    JsonNode requests = batches().getFirst().get("requests");
+    JsonNode space = requests.get(requests.size() - 1).get("updateParagraphStyle");
+    assertThat(space.at("/style/spaceAbove/magnitude").asDouble()).isEqualTo(6.5);
+    assertThat(space.at("/style/spaceAbove/unit").asText()).isEqualTo("PT");
+    assertThat(space.get("fields").asText()).isEqualTo("spaceAbove");
+    assertThat(space.at("/textRange/startIndex").asInt()).isEqualTo(18);
+    assertThat(space.at("/textRange/endIndex").asInt()).isEqualTo(TEXT.length());
   }
 
   @Test

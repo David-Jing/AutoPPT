@@ -85,6 +85,12 @@ final class SlidesFixtures {
    * when null), with one run in the given style.
    */
   static String childPlaceholder(String id, String size, String parentId, String runStyle) {
+    return childPlaceholder(id, size, parentId, runStyle, "{}");
+  }
+
+  /** As {@link #childPlaceholder(String, String, String, String)}, with a paragraph style. */
+  static String childPlaceholder(
+      String id, String size, String parentId, String runStyle, String paragraphStyle) {
     String parent = parentId == null ? "" : ", \"parentObjectId\": \"" + parentId + "\"";
     return """
         {"objectId": "%s", "size": %s,
@@ -92,9 +98,14 @@ final class SlidesFixtures {
          "shape": {"shapeType": "TEXT_BOX",
            "placeholder": {"type": "BODY", "index": 1%s},
            "text": {"textElements": [
-             {"endIndex": 7, "paragraphMarker": {"style": {}}},
+             {"endIndex": 7, "paragraphMarker": {"style": %s}},
              {"endIndex": 7, "textRun": {"content": "{Text}\\n", "style": %s}}]}}}"""
-        .formatted(id, size, parent, runStyle);
+        .formatted(id, size, parent, paragraphStyle, runStyle);
+  }
+
+  /** A paragraph style with only {@code lineSpacing} (percent) set; null leaves it unset. */
+  static String lineSpacing(Double percent) {
+    return percent == null ? "{}" : "{\"lineSpacing\": " + percent + "}";
   }
 
   /**
@@ -102,6 +113,15 @@ final class SlidesFixtures {
    * newline run per list level, the run of level n styled with {@code levelStyles[n]}.
    */
   static String parentPlaceholder(String id, String parentId, String... levelStyles) {
+    return parentPlaceholder(id, parentId, new String[0], levelStyles);
+  }
+
+  /**
+   * As {@link #parentPlaceholder(String, String, String...)}, the paragraph marker of level n
+   * styled with {@code paragraphStyles[n]} ({@code {}} past the end of the array).
+   */
+  static String parentPlaceholder(
+      String id, String parentId, String[] paragraphStyles, String... levelStyles) {
     String parent = parentId == null ? "" : ", \"parentObjectId\": \"" + parentId + "\"";
     StringBuilder elements = new StringBuilder();
     for (int level = 0; level < levelStyles.length; level++) {
@@ -113,7 +133,9 @@ final class SlidesFixtures {
           .append(level)
           .append(", \"endIndex\": ")
           .append(level + 1)
-          .append(", \"paragraphMarker\": {\"style\": {}, \"bullet\": {\"nestingLevel\": ")
+          .append(", \"paragraphMarker\": {\"style\": ")
+          .append(level < paragraphStyles.length ? paragraphStyles[level] : "{}")
+          .append(", \"bullet\": {\"nestingLevel\": ")
           .append(level)
           .append("}}},\n{\"startIndex\": ")
           .append(level)
@@ -189,7 +211,12 @@ final class SlidesFixtures {
         parentPlaceholder("p3_i25", "p1_i12", "{}", "{}", "{}", "{}", "{}", "{}", "{}", "{}");
     String text =
         childPlaceholder(
-            "p39_i297", size(9_777_600, 3_889_800, "EMU"), "p3_i25", style(30.0, null, true));
+            "p39_i297",
+            size(9_777_600, 3_889_800, "EMU"),
+            "p3_i25",
+            style(30.0, null, true),
+            // The export's lnSpc spcPct 105000 on the slide's paragraph (manual test 2026-12-05).
+            lineSpacing(105.0));
     return inheriting(text, layout, master);
   }
 
