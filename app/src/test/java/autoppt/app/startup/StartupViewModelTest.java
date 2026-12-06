@@ -2,6 +2,7 @@ package autoppt.app.startup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import autoppt.app.log.LogCapture;
 import autoppt.app.startup.StartupViewModel.Phase;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.CallingThreadBackgroundWork;
@@ -118,6 +119,22 @@ class StartupViewModelTest {
 
     model.tryAgain();
     assertThat(opened).containsExactly("slice");
+  }
+
+  @Test
+  void theStartupCheckAndEachTryAgainLogTheirConnectionResultAtInfoOnce() {
+    work.hold(TaskKind.NO_CONNECTION_RECHECK);
+    probe.thenAnswer(false, true);
+    try (LogCapture log = LogCapture.of(Startup.class)) {
+
+      model.start(listener);
+      model.tryAgain();
+
+      assertThat(log.infoAndAbove())
+          .filteredOn(line -> line.contains("connection"))
+          .containsExactly(
+              "INFO startup connection connected=false", "INFO startup connection connected=true");
+    }
   }
 
   @Test

@@ -3,6 +3,7 @@ package autoppt.core.run;
 import autoppt.core.Messages;
 import autoppt.core.layout.LayoutException;
 import autoppt.core.layout.PassageLayout;
+import autoppt.core.log.LogRef;
 import autoppt.core.log.SafeThrowableFormatter;
 import autoppt.core.model.Passage;
 import autoppt.core.model.PlannedRow;
@@ -23,8 +24,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 
 /**
  * The thin Make slides run with one passage row (functional-spec SM4, W6, R16, R17). The order is:
@@ -59,6 +62,9 @@ public final class MakeSlidesRun {
   private final WritePacer pacer;
   private final PassageLayout layout;
 
+  /** Where each log line goes: the class logger, or a test's list. */
+  private final BiConsumer<Level, String> log;
+
   /** A run over these ports; writes go through {@code retry} and {@code pacer}. */
   public MakeSlidesRun(
       TemplateReaderPort reader,
@@ -68,6 +74,28 @@ public final class MakeSlidesRun {
       RetryPolicy retry,
       WritePacer pacer,
       PassageLayout layout) {
+    this(
+        reader,
+        copier,
+        writer,
+        bible,
+        retry,
+        pacer,
+        layout,
+        (level, line) -> LOG.atLevel(level).log("{}", line));
+  }
+
+  /** A run whose log lines go to {@code log}; for tests, since core tests have no log provider. */
+  MakeSlidesRun(
+      TemplateReaderPort reader,
+      TemplateCopyPort copier,
+      SlideWriterPort writer,
+      BibleSource bible,
+      RetryPolicy retry,
+      WritePacer pacer,
+      PassageLayout layout,
+      BiConsumer<Level, String> log) {
+    this.log = log;
     this.reader = reader;
     this.copier = copier;
     this.writer = writer;
@@ -111,8 +139,9 @@ public final class MakeSlidesRun {
   public void run(RunRequest request, RunListener listener) {
     RowId row = request.row();
     Attempt attempt = new Attempt();
-    LOG.info("run start rows=1");
+    log.accept(Level.INFO, startLog(request));
     try {
+      log.accept(Level.INFO, "run row start " + rowRef(request));
       listener.rowStarted(row);
       TemplateInfo template = readTemplate(request.templateId(), attempt);
       Optional<PlannedRow> plan = prepare(request, template, listener, attempt);
@@ -122,7 +151,7 @@ public final class MakeSlidesRun {
       }
       writeAndFinish(request, plan.get(), listener, attempt);
     } catch (Stop stop) {
-      rowSkipped(listener, row, attempt);
+      rowSkipped(listener, request, stop.kind, attempt);
       end(
           listener,
           attempt,
@@ -130,10 +159,10 @@ public final class MakeSlidesRun {
               RunOutcome.Kind.STOPPED, Optional.empty(), Optional.of(stop.kind), stop.notices),
           "stopped " + stop.kind);
     } catch (RuntimeException e) {
-      LOG.error("run unexpected\n{}", SAFE_TEXT.format(e));
+      log.accept(Level.ERROR, "run unexpected\n" + SAFE_TEXT.format(e));
       if (attempt.finished) {
         // The copy is already marked finished: the PPT is complete, so the run is not a stop.
-        rowEnd(attempt, () -> listener.rowDone(row));
+        rowEnd(attempt, "run row done " + rowRef(request), () -> listener.rowDone(row));
         end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
         return;
       }
@@ -142,7 +171,7 @@ public final class MakeSlidesRun {
       if (attempt.copy != null) {
         notices.add(incomplete(attempt));
       }
-      rowSkipped(listener, row, attempt);
+      rowSkipped(listener, request, Kind.Unexpected, attempt);
       end(
           listener,
           attempt,
@@ -157,7 +186,7 @@ public final class MakeSlidesRun {
       reader.checkAccess(templateId);
       return reader.read(templateId);
     } catch (PortFailure failure) {
-      LOG.warn("run template code={} kind={}", failure.code(), failure.kind());
+      log.accept(Level.WARN, "run template" + codeKind(failure));
       if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
         throw stop(failure.kind(), attempt);
       }
@@ -172,22 +201,41 @@ public final class MakeSlidesRun {
     for (String piece : pieces(request.passageField())) {
       try {
         pieces.add(bible.passage(piece));
+        log.accept(Level.INFO, passageLog(request.row(), piece) + " ok");
       } catch (PortFailure failure) {
-        LOG.info("run passage code={} kind={}", failure.code(), failure.kind());
+        log.accept(Level.INFO, passageLog(request.row(), piece) + codeKind(failure));
         if (STOPS_THE_RUN.contains(failure.kind())) {
           throw stop(failure.kind(), attempt);
         }
         String reason = passageReason(failure.kind(), piece);
-        rowEnd(attempt, () -> listener.rowProblem(request.row(), reason));
+        problem(listener, request, failure.kind().name(), failure.code(), reason, attempt);
         return Optional.empty();
       }
     }
     try {
-      return Optional.of(layout.layout(request.row(), request.tag(), pieces, template));
+      PlannedRow plan = layout.layout(request.row(), request.tag(), pieces, template);
+      log.accept(Level.INFO, "run layout " + rowRef(request) + " slides=" + plan.slides().size());
+      return Optional.of(plan);
     } catch (LayoutException e) {
-      rowEnd(attempt, () -> listener.rowProblem(request.row(), e.getMessage()));
+      log.accept(Level.WARN, layoutLog(request, e));
+      problem(listener, request, "Layout", e.reason().name(), e.getMessage(), attempt);
       return Optional.empty();
     }
+  }
+
+  /** Sends the row's Problem once, with its log line: kind, code and the plain reason. */
+  private void problem(
+      RunListener listener,
+      RunRequest request,
+      String kind,
+      String code,
+      String reason,
+      Attempt attempt) {
+    rowEnd(
+        attempt,
+        Level.WARN,
+        problemLog(request, kind, code, reason),
+        () -> listener.rowProblem(request.row(), reason));
   }
 
   private void writeAndFinish(
@@ -197,7 +245,7 @@ public final class MakeSlidesRun {
       copy = copier.copyTemplate(request.templateId());
       attempt.copy = copy;
     } catch (PortFailure failure) {
-      LOG.warn("run copy code={} kind={}", failure.code(), failure.kind());
+      log.accept(Level.WARN, "run copy" + codeKind(failure));
       boolean share = failure.kind() == Kind.AccessDenied || failure.kind() == Kind.NotFound;
       throw new Stop(
           failure.kind(),
@@ -210,12 +258,19 @@ public final class MakeSlidesRun {
     List<SlideRef> written;
     try {
       written = retry.run(() -> pacer.run(() -> writer.writeRow(copy, plan)));
+      log.accept(Level.INFO, "run write " + rowRef(request) + " slides=" + written.size());
     } catch (PortFailure failure) {
-      LOG.warn("run write code={} kind={}", failure.code(), failure.kind());
+      log.accept(Level.WARN, "run write " + rowRef(request) + codeKind(failure));
       if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
         throw stop(failure.kind(), attempt);
       }
-      rowEnd(attempt, () -> listener.rowProblem(request.row(), Messages.get("run.plainProblem")));
+      problem(
+          listener,
+          request,
+          failure.kind().name(),
+          failure.code(),
+          Messages.get("run.plainProblem"),
+          attempt);
       end(
           listener,
           attempt,
@@ -236,10 +291,10 @@ public final class MakeSlidesRun {
           });
       attempt.finished = true;
     } catch (PortFailure failure) {
-      LOG.warn("run finish code={} kind={}", failure.code(), failure.kind());
+      log.accept(Level.WARN, "run finish" + codeKind(failure));
       throw stop(failure.kind(), attempt);
     }
-    rowEnd(attempt, () -> listener.rowDone(request.row()));
+    rowEnd(attempt, "run row done " + rowRef(request), () -> listener.rowDone(request.row()));
     end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
   }
 
@@ -258,7 +313,7 @@ public final class MakeSlidesRun {
                     return null;
                   }));
     } catch (PortFailure failure) {
-      LOG.warn("run notes code={} kind={}", failure.code(), failure.kind());
+      log.accept(Level.WARN, "run notes" + codeKind(failure));
       if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
         throw stop(failure.kind(), attempt);
       }
@@ -282,23 +337,32 @@ public final class MakeSlidesRun {
         : Messages.get("run.incompleteCopy", attempt.link);
   }
 
-  private static void rowSkipped(RunListener listener, RowId row, Attempt attempt) {
-    rowEnd(attempt, () -> listener.rowSkipped(row));
+  private void rowSkipped(RunListener listener, RunRequest request, Kind kind, Attempt attempt) {
+    rowEnd(
+        attempt,
+        "run row skipped " + rowRef(request) + " kind=" + kind,
+        () -> listener.rowSkipped(request.row()));
+  }
+
+  private void rowEnd(Attempt attempt, String line, Runnable event) {
+    rowEnd(attempt, Level.INFO, line, event);
   }
 
   /**
-   * Sends the row's terminal event once: done, problem or skipped. An error inside the listener is
-   * logged, never thrown, so it cannot turn a finished run into a stopped one.
+   * Sends the row's terminal event once, done, problem or skipped, and logs its line just before.
+   * An error inside the listener is logged, never thrown, so it cannot turn a finished run into a
+   * stopped one.
    */
-  private static void rowEnd(Attempt attempt, Runnable event) {
+  private void rowEnd(Attempt attempt, Level level, String line, Runnable event) {
     if (attempt.rowEnded) {
       return;
     }
     attempt.rowEnded = true;
+    log.accept(level, line);
     try {
       event.run();
     } catch (RuntimeException e) {
-      LOG.error("run listener failed\n{}", SAFE_TEXT.format(e));
+      log.accept(Level.ERROR, "run listener failed\n" + SAFE_TEXT.format(e));
     }
   }
 
@@ -323,6 +387,62 @@ public final class MakeSlidesRun {
     };
   }
 
+  // The log lines (functional-spec R3, FR15.4 as changed 2026-12-05). A row line holds the row id
+  // and the whole passage field as typed, both through LogRef; a fetch line holds the piece. No
+  // line holds passage or verse text, and none holds a secret: LogRef runs the redactor.
+
+  /** {@code run start rows=1 template=<id>}. */
+  static String startLog(RunRequest request) {
+    return "run start rows=1 template=" + LogRef.clean(request.templateId());
+  }
+
+  /** {@code row="<id>" ref="<field as typed>"}, the start of every row line. */
+  static String rowRef(RunRequest request) {
+    return rowId(request.row()) + " " + LogRef.of(request.passageField());
+  }
+
+  /** {@code run passage row="<id>" ref="<piece>"}; the caller adds {@code ok} or the failure. */
+  static String passageLog(RowId row, String piece) {
+    return "run passage " + rowId(row) + " " + LogRef.of(piece);
+  }
+
+  /**
+   * {@code row="<id>"}: the row id cleaned and quoted like a typed reference (changed 2026-12-05),
+   * so a line break in it cannot start a new log line.
+   */
+  private static String rowId(RowId row) {
+    return "row=" + LogRef.quoted(row.value());
+  }
+
+  /**
+   * The WARN line for a row Problem: {@code run problem row="<id>" ref="..." kind=<kind>
+   * code=<code> reason="<the plain reason>"}. A layout Problem has {@code kind=Layout} and the
+   * layout reason code.
+   */
+  static String problemLog(RunRequest request, String kind, String code, String reason) {
+    return "run problem "
+        + rowRef(request)
+        + " kind="
+        + kind
+        + " code="
+        + code
+        + " reason="
+        + LogRef.quoted(reason);
+  }
+
+  /**
+   * The WARN line for a layout failure: {@code run layout cannot-measure row="<id>" ref="..."
+   * reason=<CODE>} and the template detail, if any. The plain row message is on the Problem line.
+   */
+  static String layoutLog(RunRequest request, LayoutException e) {
+    String line = "run layout cannot-measure " + rowRef(request) + " reason=" + e.reason().name();
+    return e.detail().isEmpty() ? line : line + " " + e.detail();
+  }
+
+  private static String codeKind(PortFailure failure) {
+    return " code=" + failure.code() + " kind=" + failure.kind();
+  }
+
   /** The pieces of the field, split on a semicolon only (frontend-components form validation). */
   static List<String> pieces(String field) {
     List<String> pieces = new ArrayList<>();
@@ -339,16 +459,16 @@ public final class MakeSlidesRun {
   }
 
   /** Sends runEnded once; an error inside the listener is logged, never thrown. */
-  private static void end(RunListener listener, Attempt attempt, RunOutcome outcome, String how) {
+  private void end(RunListener listener, Attempt attempt, RunOutcome outcome, String how) {
     if (attempt.ended) {
       return;
     }
     attempt.ended = true;
-    LOG.info("run end outcome={} how={}", outcome.kind(), how);
+    log.accept(Level.INFO, "run end outcome=" + outcome.kind() + " how=" + how);
     try {
       listener.runEnded(outcome);
     } catch (RuntimeException e) {
-      LOG.error("run listener failed\n{}", SAFE_TEXT.format(e));
+      log.accept(Level.ERROR, "run listener failed\n" + SAFE_TEXT.format(e));
     }
   }
 }

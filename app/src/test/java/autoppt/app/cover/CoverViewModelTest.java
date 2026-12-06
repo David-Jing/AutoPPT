@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.app.connection.ConnectionMonitor;
 import autoppt.app.cover.CoverViewModel.Shown;
+import autoppt.app.log.LogCapture;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
@@ -32,7 +33,8 @@ class CoverViewModelTest {
             if (++sleeps >= 3) {
               stopMonitor();
             }
-          });
+          },
+          () -> 0L);
   private final CoverViewModel model = new CoverViewModel(monitor, new UiText());
 
   {
@@ -153,6 +155,21 @@ class CoverViewModelTest {
     assertThat(states).hasSize(1);
     assertThat(last().shown()).isEqualTo(Shown.COVERED);
     assertThat(probe.calls()).isZero();
+  }
+
+  @Test
+  void eachTryAgainOnTheCoverLogsItsResultAtInfoOnce() {
+    probe.connected(false);
+    monitor.reportLost();
+    try (LogCapture log = LogCapture.of(ConnectionMonitor.class)) {
+
+      model.tryAgain();
+      model.tryAgain();
+
+      assertThat(log.infoAndAbove())
+          .containsExactly(
+              "INFO connection check connected=false", "INFO connection check connected=false");
+    }
   }
 
   @Test

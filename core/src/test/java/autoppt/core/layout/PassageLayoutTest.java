@@ -199,6 +199,91 @@ class PassageLayoutTest {
         .hasMessage("Couldn't measure the slide. Ask the developer.");
   }
 
+  /** The reason the layout gives for the template, after checking the plain message. */
+  private LayoutException failure(TemplateInfo template, String tag) {
+    LayoutException[] thrown = new LayoutException[1];
+    assertThatThrownBy(
+            () ->
+                new PassageLayout(measurer, settings, fonts)
+                    .layout(ROW, tag, List.of(passage("John 3:16", "For God so loved")), template))
+        .isInstanceOfSatisfying(LayoutException.class, e -> thrown[0] = e)
+        .hasMessage("Couldn't measure the slide. Ask the developer.");
+    return thrown[0];
+  }
+
+  private static TemplateInfo withText(Optional<BoxSize> box, Optional<String> family) {
+    return template(new Placeholder("{Text}", box, family));
+  }
+
+  @Test
+  void eachCannotMeasureCaseHasItsOwnReasonAndOnlyTemplateFactsInTheDetail() {
+    Optional<BoxSize> box = Optional.of(new BoxSize(WIDTH, 4 * line, SIZE));
+    Optional<String> gothic = Optional.of("Century Gothic");
+
+    LayoutException noTag = failure(withText(box, gothic), "autoppt:other");
+    assertThat(noTag.reason()).isEqualTo(LayoutException.Reason.TAG_MISSING);
+    assertThat(noTag.detail()).isEqualTo("tag=autoppt:other");
+
+    TemplateSlide noText =
+        new TemplateSlide(
+            "s2", List.of(TAG), List.of(new Placeholder("{Title}", box, gothic)), Set.of());
+    assertThat(failure(new TemplateInfo("t", List.of(noText), List.of(), List.of()), TAG).reason())
+        .isEqualTo(LayoutException.Reason.TEXT_PLACEHOLDER_MISSING);
+
+    assertThat(failure(withText(Optional.empty(), gothic), TAG).reason())
+        .isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
+
+    assertThat(failure(withText(box, Optional.empty()), TAG).reason())
+        .isEqualTo(LayoutException.Reason.FONT_FAMILY_MISSING);
+
+    LayoutException unknown = failure(withText(box, Optional.of("Comic Sans MS")), TAG);
+    assertThat(unknown.reason()).isEqualTo(LayoutException.Reason.FONT_FAMILY_UNKNOWN);
+    assertThat(unknown.detail()).isEqualTo("family=Comic Sans MS");
+
+    LayoutException notBundled =
+        assertLayoutFails(
+            new PassageLayout(
+                measurer, settings, new FontMap(Map.of("Century Gothic", "Not Bundled"))),
+            withText(box, gothic));
+    assertThat(notBundled.reason()).isEqualTo(LayoutException.Reason.MEASUREMENT_FONT_MISSING);
+    assertThat(notBundled.detail()).isEqualTo("family=Century Gothic measurementFont=Not Bundled");
+
+    LayoutException low = failure(withText(Optional.of(new BoxSize(WIDTH, 10, SIZE)), gothic), TAG);
+    assertThat(low.reason()).isEqualTo(LayoutException.Reason.BOX_TOO_SMALL);
+    assertThat(low.detail())
+        .startsWith("widthPt=2000.0 heightPt=10.0 fontSizePt=28.0 lineHeightPt=");
+    assertThat(low.detail()).doesNotContain("God").doesNotContain("John");
+  }
+
+  private static LayoutException assertLayoutFails(PassageLayout layout, TemplateInfo template) {
+    LayoutException[] thrown = new LayoutException[1];
+    assertThatThrownBy(
+            () -> layout.layout(ROW, TAG, List.of(passage("John 3:16", "For God")), template))
+        .isInstanceOfSatisfying(LayoutException.class, e -> thrown[0] = e);
+    return thrown[0];
+  }
+
+  @Test
+  void boldTextIsMeasuredWithTheBoldMeasurementFont() throws LayoutException {
+    BoxSize box = new BoxSize(WIDTH, 4 * line, SIZE);
+    Placeholder bold =
+        new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic"), true);
+    FontMap both =
+        new FontMap(
+            Map.of(
+                "Century Gothic", TextMeasurer.BUNDLED_FAMILY,
+                "Century Gothic Bold", TextMeasurer.BUNDLED_BOLD_FAMILY));
+
+    PlannedRow row =
+        new PassageLayout(measurer, settings, both)
+            .layout(ROW, TAG, List.of(passage("John 8:12", "light")), template(bold));
+    LayoutException noBoldEntry = failure(template(bold), TAG);
+
+    assertThat(row.slides()).hasSize(1);
+    assertThat(noBoldEntry.reason()).isEqualTo(LayoutException.Reason.FONT_FAMILY_UNKNOWN);
+    assertThat(noBoldEntry.detail()).isEqualTo("family=Century Gothic Bold");
+  }
+
   @Test
   void referenceIsAlignedToTheEnd() throws LayoutException {
     PlannedSlide slide =

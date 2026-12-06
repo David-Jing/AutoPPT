@@ -83,7 +83,7 @@ class WizardViewModelTest {
   }
 
   private WizardViewModel model(BackgroundWork background) {
-    monitor = new ConnectionMonitor(probe, background, duration -> {});
+    monitor = new ConnectionMonitor(probe, background, duration -> {}, System::nanoTime);
     monitor.addListener(
         new ConnectionMonitor.Listener() {
           @Override

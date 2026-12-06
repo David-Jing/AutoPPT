@@ -9,6 +9,8 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import autoppt.core.log.Redactor;
+import autoppt.core.log.RedactorHolder;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Verse;
 import autoppt.core.ports.PortFailure;
@@ -23,6 +25,7 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import java.net.URI;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
@@ -246,6 +249,132 @@ class EsvClientTest {
 
     assertThat(late.kind()).isEqualTo(Kind.TimedOut);
     assertThat(elapsed).isLessThan(BOUND_MILLIS);
+  }
+
+  // The call line (FR15.4 as changed 2026-12-05): the typed reference and the canonical
+  // reference may be logged; the passage text never; the key never.
+
+  private final List<String> lines = new ArrayList<>();
+
+  private EsvClient loggedClient() {
+    return new EsvClient(
+        secrets,
+        new EsvEndpoints(URI.create(esv.baseUrl() + PATH)),
+        TestTimeLimits.generous(),
+        (level, line) -> lines.add(level + " " + line));
+  }
+
+  @AfterEach
+  void clearRedactor() {
+    RedactorHolder.clearForTests();
+  }
+
+  @Test
+  void theCallLineFormatsTheQueryTheCanonicalReferenceTheFailureAndTheTime() {
+    assertThat(EsvClient.callLog("ESV_PASSAGE", "John 8:12", Optional.of("John 8:12"), 42))
+        .isEqualTo("esv call=ESV_PASSAGE ref=\"John 8:12\" canonical=\"John 8:12\" ms=42");
+    assertThat(EsvClient.callLog("ESV_KEY_CHECK", EsvClient.CHECK_QUERY, Optional.empty(), 7))
+        .isEqualTo("esv call=ESV_KEY_CHECK ref=\"John 1:1\" ms=7");
+    assertThat(
+            EsvClient.failedCallLog(
+                "ESV_PASSAGE",
+                "Jhon 3:16",
+                new PortFailure(Kind.NotFound, "ESV_PASSAGE_NO_TEXT"),
+                210))
+        .isEqualTo(
+            "esv call=ESV_PASSAGE ref=\"Jhon 3:16\" kind=NotFound code=ESV_PASSAGE_NO_TEXT"
+                + " ms=210");
+    assertThat(EsvClient.callLog("ESV_PASSAGE", "a\nb\"", Optional.of("x\u2028y"), 1))
+        .isEqualTo("esv call=ESV_PASSAGE ref=\"ab\\\"\" canonical=invalid ms=1");
+    assertThat(EsvClient.callLog("ESV_PASSAGE", "Jn 3:16", Optional.of("John 3:16\u201317"), 5))
+        .isEqualTo("esv call=ESV_PASSAGE ref=\"Jn 3:16\" canonical=\"John 3:16\u201317\" ms=5");
+  }
+
+  // Only letters, spaces, a comma and a full stop (RB-05): the old character check let this
+  // through, so this test fails unless the canonical is checked for the shape of a reference.
+  private static final String PASSAGE_SENTINEL =
+      "For God so loved the world, that he gave his only Son.";
+
+  @Test
+  void aCanonicalHoldingPassageTextIsLoggedAsInvalidAndTheTextNeverReachesTheLine()
+      throws Exception {
+    answer(
+        200,
+        """
+        {"query": "John 3:16", "canonical": "John 3:16",
+         "passage_meta": [{"canonical": "%s"}],
+         "passages": ["[16] %s"]}
+        """
+            .formatted(PASSAGE_SENTINEL, PASSAGE_SENTINEL));
+
+    loggedClient().passage("John 3:16");
+
+    assertThat(lines).hasSize(1);
+    assertThat(lines.getFirst())
+        .matches("INFO esv call=ESV_PASSAGE ref=\"John 3:16\" canonical=invalid ms=\\d+");
+    for (String line : lines) {
+      assertThat(line).doesNotContain(PASSAGE_SENTINEL, "loved", "world", SAVED_KEY);
+    }
+  }
+
+  @Test
+  void aCanonicalOverOneHundredCharactersIsLoggedAsInvalid() {
+    // Well shaped, but 101 characters.
+    String tooLong = "John 111:11" + "; John 1:1".repeat(9);
+
+    assertThat(EsvClient.callLog("ESV_PASSAGE", "John 1:1", Optional.of(tooLong), 2))
+        .isEqualTo("esv call=ESV_PASSAGE ref=\"John 1:1\" canonical=invalid ms=2");
+    assertThat(EsvClient.callLog("ESV_PASSAGE", "John 1:1", Optional.of(""), 2))
+        .isEqualTo("esv call=ESV_PASSAGE ref=\"John 1:1\" canonical=invalid ms=2");
+  }
+
+  @Test
+  void aKeyTypedIntoTheQueryIsRemovedFromTheCallLine() {
+    Redactor redactor = new Redactor();
+    redactor.register(SAVED_KEY);
+    RedactorHolder.set(redactor);
+
+    assertThat(EsvClient.callLog("ESV_PASSAGE", "John 1:1 " + SAVED_KEY, Optional.empty(), 3))
+        .isEqualTo("esv call=ESV_PASSAGE ref=\"John 1:1 [removed]\" ms=3");
+  }
+
+  @Test
+  void aPassageCallLogsTheTypedAndCanonicalReferenceButNeverThePassageText() throws Exception {
+    answer(200, JOHN_8_12);
+
+    loggedClient().passage("Jn 8:12");
+
+    assertThat(lines).hasSize(1);
+    assertThat(lines.getFirst())
+        .matches("INFO esv call=ESV_PASSAGE ref=\"Jn 8:12\" canonical=\"John 8:12\" ms=\\d+");
+    assertThat(lines.getFirst()).doesNotContain("light", "Jesus", "darkness", SAVED_KEY);
+  }
+
+  @Test
+  void aReplyWithNoPassageTextIsLoggedAsANotFoundCallWithTheTypedReference() {
+    answer(200, "{\"query\": \"Jhon 3:16\", \"canonical\": \"\", \"passages\": []}");
+
+    PortFailure failure =
+        catchThrowableOfType(PortFailure.class, () -> loggedClient().passage("Jhon 3:16"));
+
+    assertThat(failure.code()).isEqualTo("ESV_PASSAGE_NO_TEXT");
+    assertThat(lines).hasSize(1);
+    assertThat(lines.getFirst())
+        .matches(
+            "INFO esv call=ESV_PASSAGE ref=\"Jhon 3:16\" kind=NotFound code=ESV_PASSAGE_NO_TEXT"
+                + " ms=\\d+");
+  }
+
+  @Test
+  void theKeyCheckLogsItsFixedQueryAndNeverTheCandidateKey() throws Exception {
+    answer(200, JOHN_8_12);
+
+    loggedClient().checkKey("candidate-key-555");
+
+    assertThat(lines).hasSize(1);
+    assertThat(lines.getFirst())
+        .matches("INFO esv call=ESV_KEY_CHECK ref=\"John 1:1\" ms=\\d+")
+        .doesNotContain("candidate-key-555");
   }
 
   @Test

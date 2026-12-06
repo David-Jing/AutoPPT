@@ -2,6 +2,7 @@ package autoppt.app.slice;
 
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.OrderedFocus;
+import autoppt.app.ui.Panels;
 import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -111,7 +112,7 @@ public final class SliceWindow implements SliceViewModel.Listener {
     add(content, label);
     JPanel field = new JPanel(new BorderLayout(8, 0));
     field.add(passage, BorderLayout.CENTER);
-    field.add(help, BorderLayout.EAST);
+    field.add(Panels.natural(help), BorderLayout.EAST);
     field.setMaximumSize(new Dimension(Integer.MAX_VALUE, passage.getPreferredSize().height + 8));
     add(content, field);
     add(content, fieldWarning);
@@ -121,7 +122,7 @@ public final class SliceWindow implements SliceViewModel.Listener {
     add(content, rowLine);
     JPanel linkRow = new JPanel(new BorderLayout(8, 0));
     linkRow.add(link, BorderLayout.CENTER);
-    linkRow.add(copyLink, BorderLayout.EAST);
+    linkRow.add(Panels.natural(copyLink), BorderLayout.EAST);
     linkRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, link.getPreferredSize().height + 8));
     add(content, linkRow);
     add(content, notices);
@@ -129,7 +130,7 @@ public final class SliceWindow implements SliceViewModel.Listener {
     again.add(signInAgain);
     add(content, again);
 
-    frame.getContentPane().add(content, BorderLayout.CENTER);
+    frame.getContentPane().add(Panels.top(content), BorderLayout.CENTER);
     frame.setFocusTraversalPolicy(
         new OrderedFocus(List.of(passage, help, makeSlides, copyLink, signInAgain)));
     frame.getRootPane().setDefaultButton(makeSlides);

@@ -2,6 +2,7 @@ package autoppt.app.connection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import autoppt.app.log.LogCapture;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
 import autoppt.core.fakes.FakeConnectivityProbe;
@@ -9,6 +10,7 @@ import autoppt.core.testing.U2;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 @U2
@@ -18,8 +20,17 @@ class ConnectionMonitorTest {
   private final CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
   private final List<String> events = new ArrayList<>();
   private final List<Duration> waits = new ArrayList<>();
+  private final LogCapture log = LogCapture.of(ConnectionMonitor.class);
   private ConnectionMonitor monitor;
   private int sleepsBeforeStop;
+
+  /** The test's monotonic clock: each 5 s wait moves it on 5 s, nothing else does. */
+  private long nanos;
+
+  @AfterEach
+  void restoreLogging() {
+    log.close();
+  }
 
   private ConnectionMonitor monitor() {
     monitor =
@@ -28,10 +39,12 @@ class ConnectionMonitorTest {
             work,
             duration -> {
               waits.add(duration);
+              nanos += duration.toNanos();
               if (waits.size() >= sleepsBeforeStop) {
                 monitor.stop();
               }
-            });
+            },
+            () -> nanos);
     monitor.addListener(
         new ConnectionMonitor.Listener() {
           @Override
@@ -91,5 +104,49 @@ class ConnectionMonitorTest {
 
     assertThat(events).containsExactly("lost", "checked false", "restored", "checked true");
     assertThat(work.started()).containsExactly(TaskKind.PROBE, TaskKind.PROBE);
+  }
+
+  @Test
+  void repeatedConnectedChecksByTheLoopLogNothingAtInfo() {
+    // The first check after start agrees with start-up (connected), so it is no change either.
+    probe.thenAnswer(true, true, true, true);
+    sleepsBeforeStop = 4;
+
+    monitor().start();
+
+    assertThat(probe.calls()).isEqualTo(4);
+    assertThat(log.infoAndAbove()).isEmpty();
+  }
+
+  @Test
+  void aLossLogsOneWarnAndTheRecoveryOneInfoWithTheOutageDuration() {
+    probe.thenAnswer(true, false, false, false, true, true);
+    sleepsBeforeStop = 6;
+
+    monitor().start();
+
+    // Lost at the second check (5 s), back at the fifth (20 s): out for 15 s.
+    assertThat(log.infoAndAbove())
+        .containsExactly("WARN connection lost", "INFO connection restored after-ms=15000");
+  }
+
+  @Test
+  void aFailedCallLogsTheLossOnceAndEachTryAgainLogsItsResultAtInfoOnce() {
+    monitor();
+    probe.connected(false);
+
+    monitor.reportLost();
+    monitor.reportLost();
+    monitor.checkNow();
+    nanos += 3_000_000_000L;
+    probe.connected(true);
+    monitor.checkNow();
+
+    assertThat(log.infoAndAbove())
+        .containsExactly(
+            "WARN connection lost",
+            "INFO connection check connected=false",
+            "INFO connection check connected=true",
+            "INFO connection restored after-ms=3000");
   }
 }

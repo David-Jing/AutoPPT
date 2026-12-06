@@ -2,6 +2,7 @@ package autoppt.app.wizard;
 
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.OrderedFocus;
+import autoppt.app.ui.Panels;
 import autoppt.app.ui.UiText;
 import autoppt.app.wizard.WizardViewModel.Library;
 import autoppt.app.wizard.WizardViewModel.SignIn;
@@ -182,7 +183,7 @@ public final class WizardWindow {
     add(panel, setupMessage);
     add(panel, deleteSetupFile);
     add(panel, deleteLine);
-    return panel;
+    return Panels.top(panel);
   }
 
   private JPanel nameStep() {
@@ -196,21 +197,28 @@ public final class WizardWindow {
     hint.setText(text.get("wizard.nameHint"));
     add(panel, hint);
     add(panel, nameMessage);
-    return panel;
+    return Panels.top(panel);
   }
 
   private JPanel signInStep() {
+    return signInStep(
+        againLine, signIn, new JLabel(text.get("wizard.signInHint")), signInLine, signInCancel);
+  }
+
+  /** Step 3's card (mockup M1c), built without a frame so its layout can be tested headless. */
+  static JPanel signInStep(
+      JTextArea againLine, JButton signIn, JLabel hint, JTextArea signInLine, JButton cancel) {
     JPanel panel = column();
     add(panel, againLine);
     JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     row.add(signIn);
-    row.add(new JLabel(text.get("wizard.signInHint")));
+    row.add(hint);
     add(panel, row);
     JPanel waiting = new JPanel(new BorderLayout(8, 0));
     waiting.add(signInLine, BorderLayout.CENTER);
-    waiting.add(signInCancel, BorderLayout.EAST);
+    waiting.add(Panels.natural(cancel), BorderLayout.EAST);
     add(panel, waiting);
-    return panel;
+    return Panels.top(panel);
   }
 
   private JPanel libraryStep() {
@@ -218,7 +226,7 @@ public final class WizardWindow {
     add(panel, libraryMessage);
     add(panel, progress);
     add(panel, tryAgain);
-    return panel;
+    return Panels.top(panel);
   }
 
   private void chooseFile() {

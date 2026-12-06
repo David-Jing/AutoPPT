@@ -93,7 +93,8 @@ class SliceViewModelTest {
 
   private SliceViewModel model(BackgroundWork background) {
     ConnectionMonitor monitor =
-        new ConnectionMonitor(new FakeConnectivityProbe(), background, duration -> {});
+        new ConnectionMonitor(
+            new FakeConnectivityProbe(), background, duration -> {}, System::nanoTime);
     monitor.addListener(
         new ConnectionMonitor.Listener() {
           @Override

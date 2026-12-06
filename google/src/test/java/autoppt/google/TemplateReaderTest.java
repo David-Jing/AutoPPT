@@ -120,6 +120,171 @@ class TemplateReaderTest {
         .contains(new Placeholder("{Text}", Optional.empty(), Optional.empty()));
   }
 
+  private static final String BOX = SlidesFixtures.sizeOf(720, 360, "PT");
+
+  private Placeholder readText(String presentation) throws PortFailure {
+    google.wire.stubFor(get(urlPathEqualTo(PRESENTATION)).willReturn(okJson(presentation)));
+    return reader
+        .read("t1")
+        .slideWithTag("autoppt:title-text 2")
+        .orElseThrow()
+        .placeholder("{Text}")
+        .orElseThrow();
+  }
+
+  @Test
+  void aFontFamilyMissingOnTheRunAndTheLayoutIsTakenFromTheMasterBodyPlaceholder()
+      throws Exception {
+    String text =
+        SlidesFixtures.childPlaceholder("t", BOX, "lay", SlidesFixtures.style(30.0, null, true));
+    String layout = SlidesFixtures.parentPlaceholder("lay", "mas", "{}");
+    String master =
+        SlidesFixtures.parentPlaceholder(
+            "mas", null, SlidesFixtures.style(22.0, "Century Gothic", false));
+
+    Placeholder placeholder = readText(SlidesFixtures.inheriting(text, layout, master));
+
+    assertThat(placeholder)
+        .isEqualTo(
+            new Placeholder(
+                "{Text}",
+                Optional.of(new BoxSize(720, 360, 30)),
+                Optional.of("Century Gothic"),
+                true));
+  }
+
+  @Test
+  void aSizeMissingOnTheRunIsTakenFromTheLayoutBeforeTheMaster() throws Exception {
+    String text = SlidesFixtures.childPlaceholder("t", BOX, "lay", "{}");
+    String layout =
+        SlidesFixtures.parentPlaceholder("lay", "mas", SlidesFixtures.style(26.0, null, null));
+    String master =
+        SlidesFixtures.parentPlaceholder(
+            "mas", null, SlidesFixtures.style(22.0, "Century Gothic", true));
+
+    Placeholder placeholder = readText(SlidesFixtures.inheriting(text, layout, master));
+
+    assertThat(placeholder)
+        .isEqualTo(
+            new Placeholder(
+                "{Text}",
+                Optional.of(new BoxSize(720, 360, 26)),
+                Optional.of("Century Gothic"),
+                true));
+  }
+
+  @Test
+  void theRunsOwnSizeFontAndBoldWinOverTheParents() throws Exception {
+    String text =
+        SlidesFixtures.childPlaceholder(
+            "t", BOX, "lay", SlidesFixtures.style(28.0, "Arial", false));
+    String layout =
+        SlidesFixtures.parentPlaceholder(
+            "lay", "mas", SlidesFixtures.style(26.0, "Century Gothic", true));
+    String master =
+        SlidesFixtures.parentPlaceholder(
+            "mas", null, SlidesFixtures.style(22.0, "Century Gothic", true));
+
+    Placeholder placeholder = readText(SlidesFixtures.inheriting(text, layout, master));
+
+    assertThat(placeholder)
+        .isEqualTo(
+            new Placeholder(
+                "{Text}", Optional.of(new BoxSize(720, 360, 28)), Optional.of("Arial"), false));
+  }
+
+  /**
+   * The run's weighted family at one level, with the master giving the size: the family and the
+   * weight come from it, weight 700 and above is bold, and the same level's {@code bold}, applied
+   * after the weight (TextStyle docs), overrides it (review RB-01).
+   */
+  private Placeholder weighted(int weight, Boolean bold) throws Exception {
+    String text =
+        SlidesFixtures.childPlaceholder(
+            "t", BOX, "lay", SlidesFixtures.weightedStyle(null, "Lato", weight, bold));
+    String layout = SlidesFixtures.parentPlaceholder("lay", "mas", "{}");
+    String master =
+        SlidesFixtures.parentPlaceholder(
+            "mas", null, SlidesFixtures.style(22.0, "Century Gothic", false));
+    return readText(SlidesFixtures.inheriting(text, layout, master));
+  }
+
+  @Test
+  void aWeightOf700WithNoBoldIsBold() throws Exception {
+    Placeholder placeholder = weighted(700, null);
+
+    assertThat(placeholder.fontFamily()).contains("Lato");
+    assertThat(placeholder.bold()).isTrue();
+  }
+
+  @Test
+  void aWeightOf700WithBoldFalseIsNotBoldAndAWeightOf400WithBoldTrueIsBold() throws Exception {
+    assertThat(weighted(700, false).bold()).isFalse();
+    assertThat(weighted(400, true).bold()).isTrue();
+    assertThat(weighted(400, null).bold()).isFalse();
+  }
+
+  @Test
+  void aWeightedFamilyAndWeightAreInheritedTogetherFromTheMaster() throws Exception {
+    String text =
+        SlidesFixtures.childPlaceholder("t", BOX, "lay", SlidesFixtures.style(30.0, null, null));
+    String layout = SlidesFixtures.parentPlaceholder("lay", "mas", "{}");
+    String master =
+        SlidesFixtures.parentPlaceholder(
+            "mas", null, SlidesFixtures.weightedStyle(22.0, "Century Gothic", 800, null));
+
+    Placeholder placeholder = readText(SlidesFixtures.inheriting(text, layout, master));
+
+    assertThat(placeholder)
+        .isEqualTo(
+            new Placeholder(
+                "{Text}",
+                Optional.of(new BoxSize(720, 360, 30)),
+                Optional.of("Century Gothic"),
+                true));
+  }
+
+  @Test
+  void aChainWithNoStyleAnywhereLeavesTheSizeFontAndBoldUnset() throws Exception {
+    // The layout then fails with BOX_SIZE_MISSING (no font size, so no box) and logs that code.
+    String text = SlidesFixtures.childPlaceholder("t", BOX, "lay", "{}");
+    String layout = SlidesFixtures.parentPlaceholder("lay", "mas", "{}");
+    String master = SlidesFixtures.parentPlaceholder("mas", null, "{}");
+
+    Placeholder placeholder = readText(SlidesFixtures.inheriting(text, layout, master));
+
+    assertThat(placeholder)
+        .isEqualTo(new Placeholder("{Text}", Optional.empty(), Optional.empty(), false));
+  }
+
+  @Test
+  void aParentThatIsNotInThePresentationOrACycleEndsTheChain() throws Exception {
+    String missing =
+        SlidesFixtures.childPlaceholder("t", BOX, "gone", SlidesFixtures.style(30.0, null, null));
+    assertThat(readText(SlidesFixtures.inheriting(missing, "", "")).fontFamily()).isEmpty();
+
+    String text =
+        SlidesFixtures.childPlaceholder("t", BOX, "a", SlidesFixtures.style(30.0, null, null));
+    String a = SlidesFixtures.parentPlaceholder("a", "b", "{}");
+    String b = SlidesFixtures.parentPlaceholder("b", "a", "{}");
+    assertThat(readText(SlidesFixtures.inheriting(text, a, b)).fontFamily()).isEmpty();
+  }
+
+  @Test
+  void theRealSourceWorshipTextSlideResolvesToCenturyGothicThirtyPointBold() throws Exception {
+    Placeholder placeholder = readText(SlidesFixtures.sourceWorshipRegular());
+
+    assertThat(placeholder)
+        .isEqualTo(
+            new Placeholder(
+                "{Text}",
+                Optional.of(new BoxSize(9_777_600 / 12_700.0, 3_889_800 / 12_700.0, 30)),
+                Optional.of("Century Gothic"),
+                true));
+    assertThat(reader.read("t1").slides().getFirst().fontsInUse())
+        .containsExactly("Century Gothic");
+  }
+
   @Test
   void checkAccessAsksDriveOnEveryCallAndAcceptsATemplateThatCanBeCopied() throws Exception {
     google.wire.stubFor(

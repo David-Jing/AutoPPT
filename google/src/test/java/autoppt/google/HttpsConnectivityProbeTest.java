@@ -14,6 +14,7 @@ import java.net.URI;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.event.Level;
 
 @U2
 class HttpsConnectivityProbeTest {
@@ -59,6 +60,18 @@ class HttpsConnectivityProbeTest {
 
     assertThat(probe.isConnected()).isTrue();
     google.wire.verify(1, getRequestedFor(urlPathEqualTo("/generate_204")));
+  }
+
+  /**
+   * The google tests have no SLF4J provider, so the level is checked through the decision itself:
+   * each request's line is DEBUG, and INFO only when the request took over 1 s.
+   */
+  @Test
+  void eachRequestLogsAtDebugAndASlowOneOverOneSecondAtInfo() {
+    assertThat(HttpsConnectivityProbe.probeLogLevel(0)).isEqualTo(Level.DEBUG);
+    assertThat(HttpsConnectivityProbe.probeLogLevel(1_000)).isEqualTo(Level.DEBUG);
+    assertThat(HttpsConnectivityProbe.probeLogLevel(1_001)).isEqualTo(Level.INFO);
+    assertThat(HttpsConnectivityProbe.probeLogLevel(5_000)).isEqualTo(Level.INFO);
   }
 
   @Test

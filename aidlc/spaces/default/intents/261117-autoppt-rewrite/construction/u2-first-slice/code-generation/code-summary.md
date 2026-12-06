@@ -17,6 +17,8 @@ Steps 1 to 11 span ten commits, `5e096b5` to `aa4f879`. Steps 1 to 5 are one com
 
 Total: 401 tests, 0 failures, 0 errors, 1 skipped.
 
+Connection log fix after the manual test: the probe logs each request at DEBUG (INFO when over 1 s), the monitor logs only changes (WARN `connection lost`, INFO `connection restored after-ms=N`), and start-up and each Try again log one INFO result line (`startup connection connected=B`, `connection check connected=B`). Totals after it, from `./gradlew build --rerun-tasks`: core 205 (1 skipped), google 56, esv 8, library 43, app 107; 419 tests, 0 failures, 0 errors, 1 skipped. The per-module counts in the table above are from Step 12 and predate later fixes.
+
 ## What was built, per plan step
 
 | Step | Result |
@@ -72,6 +74,11 @@ The audit ran `./gradlew javadoc` with javadoc's 100-warning cap lifted, and cou
 - **Traceability targets (R12-03):** AC1.2.2 points to `StartupViewModel`, NFR2.1 to `Startup`, NFR2.4 to `CallDeadline` and NFR3.1 to `LibrarySync`.
 - **Slow-runner timeout flake (CI run 47550349308, tests only):** tests not about a limit now use `TestTimeLimits.generous()` (the production limits); tests about a limit keep a short one only for the call under test, against a reply or write stalled far past it, with warm-ups outside it and fixed upper bounds of a few seconds. One test added in `TimeLimitsTest`. No production code changed.
 - **Javadoc (R12-05):** `GoogleFailures.fromResponse` now says that `SlideWriter` checks `saysIdNotUnique` on the raw reply before the mapping, so the mapped failure means that recovery did not apply.
+
+## Manual-test fixes (2026-12-05, second round)
+
+- **Inherited template font (spike S2 risk, test-first):** the v3 template's `{Text}` run sets 30 pt bold but no family, so the layout stopped with "Couldn't measure the slide". `PresentationReading` now resolves size, family and bold through `Placeholder.parentObjectId` (slide, layout, master) at the paragraph's list level, as the Slides API's TextStyle inheritance describes; the API has no theme font, so the master's placeholder is the last level. `Placeholder` has a `bold` field, `PassageLayout` measures bold text with fonts.yaml's "Century Gothic Bold" entry, and each "couldn't measure" case has a reason code that `MakeSlidesRun` logs once at WARN (`run layout cannot-measure reason=<CODE>` plus template facts only). Totals after the fix: core 205 (1 skipped), google 55, esv 8, library 43, app 102, 413 in all; core line coverage 90.7%.
+- **Stretched Cancel on wizard step 3 (test-first):** the waiting row was a `BorderLayout` with Cancel in `EAST`, inside a `BoxLayout` column that hands extra height to rows; each wizard step and the slice window's content now sit at the top at their preferred height (`Panels.top`), and side buttons keep their own size (`Panels.natural`).
 
 ## Verification
 
@@ -162,7 +169,7 @@ These come from the plan's `[decided]` items, the brief for Step 12 and the code
 ## Open questions
 
 - **Spike S1 layout values**: `verseGap`, `safetyMargin`, `sourceIndent` and the side inset are provisional until the spike measures a real slide.
-- **Spike S2**: whether a copied template slide keeps the inherited font sizes the layout assumes, and whether a whole row can be written in one batch.
+- **Spike S2**: whether a whole row can be written in one batch. Answered (2026-12-05): the inherited font question. The v3 template's `{Text}` inherits its family from the master's body placeholder (Century Gothic) and keeps its own 30 pt bold; the reader now resolves that chain. Still to confirm against a real `presentations.get` of the imported template: that Google stores the master's level styles as the API describes.
 - **Spike S3**: whether the Google consent screen can be published without homepage and privacy-policy links, and whether the `drive` scope works unverified for operators. `docs/google-setup.md` keeps the full `drive` scope, because `drive.file` cannot copy the shared template. Its fallback is for the branding links: if the console refuses to publish without them, put a homepage and a privacy policy on a free GitHub Pages site (`<user>.github.io`), and only if Google refuses that, a paid domain.
 - **ESV over 500 verses**: the exact wording the ESV service uses for a too-large query is not confirmed against the real service; `EsvClient` matches it by text.
 - **Archive Content-Length**: whether GitHub's tarball download sends a length; without one, the progress bar uses a 1 MB estimate.
@@ -173,3 +180,11 @@ These come from the plan's `[decided]` items, the brief for Step 12 and the code
 
 - The 19 slide types against the functional spec's list.
 - Whether to record the AutoPPTData checkout with AI-DLC so its six files can be claimed by the manifest, or leave them listed here.
+
+Weighted font fix (review RB-01): `PresentationReading` takes the family and the weight together from a level's `weightedFontFamily` (weight 700 and above is bold), and that level's own `bold`, which Slides applies after the weight, overrides it; the inheritance order is unchanged. Totals after it: core 205 (1 skipped), google 59, esv 8, library 43, app 107; 422 tests, 0 failures.
+
+Logging refs (2026-12-05, the developer's decision: typed references may be logged, passage text never, secrets never): new `LogRef` in `core` cleans a typed value for a log line (control characters removed, trimmed, redacted, at most 100 characters ending in `...`, quoted and escaped). `MakeSlidesRun` logs `run start rows=1 template=<id>` and puts `row=` and `ref=` on every row line, with `kind=`, `code=` and `reason=` on Problem lines; `EsvClient`'s call line carries `ref=` and, on success, `canonical=`. Totals after it: core 220 (1 skipped), google 59, esv 13, library 43, app 107; 442 tests, 0 failures.
+
+Validated canonical and quoted row ids (2026-12-05, re-review RB-02 and RB-03, test-first): `LogRef.canonical` logs the reference ESV returned as `canonical="..."` only when it is at most 100 characters of letters, digits, spaces, `: ; , . -` and the en dash, otherwise `canonical=invalid`; the key check has no `canonical` field. `MakeSlidesRun` writes every row id as `row="..."` through `LogRef` cleaning. Totals after it: core 226 (1 skipped), google 59, esv 15, library 43, app 107; 450 tests, 0 failures.
+
+Canonical shape check (2026-12-05, re-review RB-05, test-first): `LogRef.canonical` no longer checks allowed characters only, which let passage text such as `Jesus wept.` through. The whole value (at most 100 characters) must match an anchored pattern: references joined by `; `, each an optional book number 1 to 3, a book name of letters and single spaces, a chapter, optionally `:verse`, optionally a range with `-` or the en dash to a verse or `chapter:verse`, and any `, verse` items; anything else, a whole book included, logs `canonical=invalid`. The `EsvClientTest` sentinel lost its `!`, so it fails on the old check. Totals after it: core 228 (1 skipped), google 59, esv 15, library 43, app 107; 452 tests, 0 failures.

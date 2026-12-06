@@ -5,6 +5,7 @@ import autoppt.app.work.BackgroundWork.TaskListener;
 import autoppt.app.work.TaskKind;
 import autoppt.core.ports.ConnectivityProbe;
 import autoppt.core.ports.PortFailure;
+import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.Sleeper;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -21,6 +22,10 @@ import org.slf4j.LoggerFactory;
  * thread, where a change raises one "lost" or "restored" event. A call that failed with {@code
  * ConnectionLost} reports it with {@link #reportLost()}, so the cover shows at once; a lost event
  * does not stop a call in flight.
+ *
+ * <p>Logging: only a change is logged, a loss at WARN and a recovery at INFO with the outage's
+ * length from the injected {@link MonotonicClock}; the loop's unchanged answers are left to the
+ * probe's own DEBUG line. Each {@link #checkNow()} logs its result at INFO.
  *
  * <p>The state is changed only on the UI thread.
  */
@@ -46,14 +51,22 @@ public final class ConnectionMonitor {
   private final BackgroundWork work;
   private final Sleeper sleeper;
   private final List<Listener> listeners = new CopyOnWriteArrayList<>();
+  private final MonotonicClock clock;
   private volatile boolean running;
+
+  /** Starts true: the monitor starts after a start-up whose check said connected. */
   private boolean connected = true;
 
+  /** The clock's reading when the connection was lost; UI thread. */
+  private long lostAt;
+
   @Inject
-  public ConnectionMonitor(ConnectivityProbe probe, BackgroundWork work, Sleeper sleeper) {
+  public ConnectionMonitor(
+      ConnectivityProbe probe, BackgroundWork work, Sleeper sleeper, MonotonicClock clock) {
     this.probe = probe;
     this.work = work;
     this.sleeper = sleeper;
+    this.clock = clock;
   }
 
   public void addListener(Listener listener) {
@@ -124,6 +137,8 @@ public final class ConnectionMonitor {
   }
 
   private void answered(boolean answer) {
+    // Asked for by the person, so its result is logged every time; the loop's checks are not.
+    LOG.info("connection check connected={}", answer);
     update(answer);
     for (Listener listener : listeners) {
       listener.checked(answer);
@@ -140,7 +155,12 @@ public final class ConnectionMonitor {
       return;
     }
     connected = answer;
-    LOG.info("connection {}", answer ? "restored" : "lost");
+    if (answer) {
+      LOG.info("connection restored after-ms={}", (clock.nanoTime() - lostAt) / 1_000_000);
+    } else {
+      lostAt = clock.nanoTime();
+      LOG.warn("connection lost");
+    }
     for (Listener listener : listeners) {
       if (answer) {
         listener.restored();

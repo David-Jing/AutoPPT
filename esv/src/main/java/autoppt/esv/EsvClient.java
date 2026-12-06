@@ -3,6 +3,7 @@ package autoppt.esv;
 import autoppt.core.config.SafeParsing;
 import autoppt.core.http.LimitedBodyHandler;
 import autoppt.core.http.ReplyTooLargeException;
+import autoppt.core.log.LogRef;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Verse;
 import autoppt.core.ports.BibleSource;
@@ -35,11 +36,14 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 
 /**
  * The ESV passage text service (contracts C1 and C11, security-design S5). The key goes in the
@@ -52,8 +56,14 @@ import org.slf4j.LoggerFactory;
  * 429 is {@code RateLimited} with the wait hint from {@code Retry-After} or the throttle message;
  * 5xx is {@code ServerBusy}; a reply over 10 MB or one that cannot be parsed is {@code Malformed};
  * the limit is {@code TimedOut}; a network failure is {@code ConnectionLost}; any other status is
- * {@code Unexpected}. Codes hold the call name and the status only. Nothing logged holds the key,
- * the reference or the passage text.
+ * {@code Unexpected}. Codes hold the call name and the status only.
+ *
+ * <p>Each call logs one line (FR15.4 as changed 2026-12-05): the call name, the query as typed and,
+ * for a passage, the canonical reference ESV returned, both through {@link LogRef}, so secrets are
+ * removed; the canonical reference only when it has the shape of a reference ({@link
+ * LogRef#canonical}), otherwise {@code canonical=invalid} (changed 2026-12-05, RB-05); then the
+ * result kind and code, and the time. Nothing logged holds the key or the passage text. The key
+ * check logs its fixed query, {@value #CHECK_QUERY}.
  */
 public final class EsvClient implements BibleSource {
 
@@ -73,10 +83,21 @@ public final class EsvClient implements BibleSource {
   private final EsvEndpoints endpoints;
   private final TimeLimits limits;
   private final HttpClient client;
+  private final BiConsumer<Level, String> log;
 
   /** A client that reads the key from {@code secrets} and calls the {@code endpoints} address. */
   @Inject
   public EsvClient(SecretStore secrets, EsvEndpoints endpoints, TimeLimits limits) {
+    this(secrets, endpoints, limits, (level, line) -> LOG.atLevel(level).log("{}", line));
+  }
+
+  /** A client whose call lines go to {@code log}; for tests, which have no log provider. */
+  EsvClient(
+      SecretStore secrets,
+      EsvEndpoints endpoints,
+      TimeLimits limits,
+      BiConsumer<Level, String> log) {
+    this.log = Objects.requireNonNull(log, "log");
     this.secrets = Objects.requireNonNull(secrets, "secret store");
     this.endpoints = Objects.requireNonNull(endpoints, "endpoints");
     this.limits = Objects.requireNonNull(limits, "limits");
@@ -108,8 +129,14 @@ public final class EsvClient implements BibleSource {
     if (reference.isBlank()) {
       throw new PortFailure(Kind.NotFound, "ESV_EMPTY_REFERENCE");
     }
-    JsonNode reply = call("ESV_PASSAGE", savedKey(), reference);
-    return toPassage(reference, reply);
+    String key = savedKey();
+    // The reply is read inside the logged call, so a reply with no text is logged as NotFound and
+    // a passage as its canonical reference.
+    return logged(
+        "ESV_PASSAGE",
+        reference,
+        () -> toPassage(reference, call("ESV_PASSAGE", key, reference)),
+        passage -> Optional.of(passage.canonicalReference()));
   }
 
   @Override
@@ -117,7 +144,32 @@ public final class EsvClient implements BibleSource {
     if (candidateEsvKey == null || candidateEsvKey.isBlank()) {
       throw new PortFailure(Kind.KeyRejected, "ESV_KEY_EMPTY");
     }
-    call("ESV_KEY_CHECK", candidateEsvKey, CHECK_QUERY);
+    logged(
+        "ESV_KEY_CHECK",
+        CHECK_QUERY,
+        () -> call("ESV_KEY_CHECK", candidateEsvKey, CHECK_QUERY),
+        reply -> Optional.empty());
+  }
+
+  /** One step of a call that may fail with a {@link PortFailure}. */
+  @FunctionalInterface
+  private interface Step<T> {
+    T run() throws PortFailure;
+  }
+
+  /** Runs the step and logs one call line: its result or its failure, and the time it took. */
+  private <T> T logged(
+      String code, String query, Step<T> step, Function<T, Optional<String>> canonical)
+      throws PortFailure {
+    long start = System.nanoTime();
+    try {
+      T result = step.run();
+      log.accept(Level.INFO, callLog(code, query, canonical.apply(result), millisSince(start)));
+      return result;
+    } catch (PortFailure failure) {
+      log.accept(Level.INFO, failedCallLog(code, query, failure, millisSince(start)));
+      throw failure;
+    }
   }
 
   private String savedKey() throws PortFailure {
@@ -129,20 +181,7 @@ public final class EsvClient implements BibleSource {
   }
 
   private JsonNode call(String code, String key, String query) throws PortFailure {
-    long start = System.nanoTime();
-    try {
-      JsonNode reply = CallDeadline.run(limits.serviceCall(), code, () -> send(code, key, query));
-      LOG.info("esv call={} ms={}", code, millisSince(start));
-      return reply;
-    } catch (PortFailure failure) {
-      LOG.info(
-          "esv call={} kind={} code={} ms={}",
-          code,
-          failure.kind(),
-          failure.code(),
-          millisSince(start));
-      throw failure;
-    }
+    return CallDeadline.run(limits.serviceCall(), code, () -> send(code, key, query));
   }
 
   private JsonNode send(String code, String key, String query) throws PortFailure {
@@ -325,6 +364,35 @@ public final class EsvClient implements BibleSource {
     List<JsonNode> items = new ArrayList<>();
     array.forEach(items::add);
     return items;
+  }
+
+  /**
+   * The INFO line of a call that worked: {@code esv call=<code> ref="<query>"}, then for a passage
+   * {@code canonical="<reference ESV returned>"}, or {@code canonical=invalid} when that value does
+   * not look like a reference ({@link LogRef#canonical}), then {@code ms=<time>}. A call with no
+   * canonical reference, the key check, has no {@code canonical} field. Never the passage text or
+   * the key.
+   */
+  static String callLog(String code, String query, Optional<String> canonical, long millis) {
+    String line = "esv call=" + code + " " + LogRef.of(query);
+    if (canonical.isPresent()) {
+      line += " " + LogRef.canonical(canonical.get());
+    }
+    return line + " ms=" + millis;
+  }
+
+  /** The INFO line of a failed call: {@code esv call=<code> ref="..." kind= code= ms=}. */
+  static String failedCallLog(String code, String query, PortFailure failure, long millis) {
+    return "esv call="
+        + code
+        + " "
+        + LogRef.of(query)
+        + " kind="
+        + failure.kind()
+        + " code="
+        + failure.code()
+        + " ms="
+        + millis;
   }
 
   private static long millisSince(long start) {

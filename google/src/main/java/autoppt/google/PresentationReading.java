@@ -10,12 +10,14 @@ import com.google.api.services.slides.v1.model.AffineTransform;
 import com.google.api.services.slides.v1.model.Dimension;
 import com.google.api.services.slides.v1.model.Page;
 import com.google.api.services.slides.v1.model.PageElement;
+import com.google.api.services.slides.v1.model.ParagraphMarker;
 import com.google.api.services.slides.v1.model.Presentation;
 import com.google.api.services.slides.v1.model.TableCell;
 import com.google.api.services.slides.v1.model.TableRow;
 import com.google.api.services.slides.v1.model.TextContent;
 import com.google.api.services.slides.v1.model.TextElement;
 import com.google.api.services.slides.v1.model.TextStyle;
+import com.google.api.services.slides.v1.model.WeightedFontFamily;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,6 +32,31 @@ import java.util.regex.Pattern;
  * Reads what the app needs from a Slides presentation (contract C10): the tags in each slide's
  * speaker notes, the placeholders with their box size and font, the schedule roles, the
  * hymn-background pool, and, for the writer, every element id and the notes shape of each slide.
+ *
+ * <p>A placeholder's font size, family and bold are the effective ones, resolved the way Slides
+ * renders them. The Slides API returns inherited text style fields unset; a shape with a parent
+ * placeholder inherits each unset field from the newline run of the parent's paragraph at the same
+ * list level (level 0 for a paragraph not in a list), and so on up {@code
+ * Placeholder.parentObjectId}: the slide's shape, then the layout's, then the master's. Sources:
+ *
+ * <ul>
+ *   <li>TextStyle and ParagraphStyle inheritance:
+ *       https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages/text#TextStyle
+ *   <li>"Inherited styles" (eight ParagraphMarker/TextRun pairs, one per list level):
+ *       https://developers.google.com/workspace/slides/api/concepts/text
+ *   <li>Placeholder.parentObjectId ("If unset, ... the shape does not inherit properties from any
+ *       other shape"):
+ *       https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages/other#Page.Placeholder
+ *   <li>"Placeholders on the master contain the defaults for text styles":
+ *       https://developers.google.com/workspace/slides/api/concepts/page-elements
+ * </ul>
+ *
+ * <p>The API exposes no theme font: {@code PageProperties} has only {@code pageBackgroundFill} and
+ * {@code colorScheme}, and {@code MasterProperties} only {@code displayName}
+ * (https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages). The
+ * master's placeholder is therefore the last level. Text with no parent falls back to "the defaults
+ * in the Slides editor", which the API does not state, so a field still unset stays empty (bold
+ * reads as false) and the layout reports what is missing.
  */
 final class PresentationReading {
 
@@ -44,12 +71,45 @@ final class PresentationReading {
 
   private PresentationReading() {}
 
-  /** One text shape of a slide, with the text runs it was read from. */
+  /**
+   * One text shape of a slide, with the text runs it was read from.
+   *
+   * @param parentObjectId the shape's parent placeholder on a layout or master, when it has one
+   */
   record Shape(
-      String objectId, String text, List<Run> runs, OptionalDouble width, OptionalDouble height) {}
+      String objectId,
+      String text,
+      List<Run> runs,
+      OptionalDouble width,
+      OptionalDouble height,
+      Optional<String> parentObjectId) {}
 
-  /** One text run: where it starts in the shape's text, its length, and its style. */
-  record Run(int start, int length, Optional<Double> fontSizePt, Optional<String> fontFamily) {}
+  /**
+   * One text run: where it starts in the shape's text, its length, its own style, and the list
+   * nesting level of its paragraph (0 when the paragraph is not in a list).
+   */
+  record Run(int start, int length, Look look, int level) {}
+
+  /**
+   * The text style fields the layout needs. Each is empty when the style leaves it unset, which in
+   * the Slides API means it is inherited from the parent placeholder.
+   */
+  record Look(Optional<Double> fontSizePt, Optional<String> fontFamily, Optional<Boolean> bold) {
+
+    static final Look NONE = new Look(Optional.empty(), Optional.empty(), Optional.empty());
+
+    /** This look, with each unset field taken from {@code parent}. */
+    Look over(Look parent) {
+      return new Look(
+          fontSizePt.or(parent::fontSizePt),
+          fontFamily.or(parent::fontFamily),
+          bold.or(parent::bold));
+    }
+
+    boolean complete() {
+      return fontSizePt.isPresent() && fontFamily.isPresent() && bold.isPresent();
+    }
+  }
 
   /**
    * One slide as the writer needs it.
@@ -102,6 +162,7 @@ final class PresentationReading {
 
   static TemplateInfo templateInfo(String templateId, Presentation presentation) {
     List<SlideView> views = slides(presentation);
+    Map<String, PageElement> parents = parentPlaceholders(presentation);
     List<TemplateSlide> slides = new ArrayList<>();
     List<ScheduleRole> roles = new ArrayList<>();
     List<HymnBackground> backgrounds = new ArrayList<>();
@@ -113,10 +174,12 @@ final class PresentationReading {
         boolean any = false;
         while (matcher.find()) {
           any = true;
-          placeholders.add(placeholder(shape, matcher.group(), matcher.start()));
+          placeholders.add(placeholder(shape, matcher.group(), matcher.start(), parents));
         }
         if (any) {
-          shape.runs().forEach(r -> r.fontFamily().ifPresent(fonts::add));
+          shape
+              .runs()
+              .forEach(r -> effective(shape, r, parents).fontFamily().ifPresent(fonts::add));
         }
       }
       slides.add(new TemplateSlide(view.objectId(), view.tags(), placeholders, fonts));
@@ -143,12 +206,14 @@ final class PresentationReading {
     return slides.stream().filter(s -> s.tags().contains(tag)).findFirst();
   }
 
-  private static Placeholder placeholder(Shape shape, String name, int at) {
+  private static Placeholder placeholder(
+      Shape shape, String name, int at, Map<String, PageElement> parents) {
     Optional<Run> run =
         shape.runs().stream()
             .filter(r -> at >= r.start() && at < r.start() + r.length())
             .findFirst();
-    Optional<Double> fontSize = run.flatMap(Run::fontSizePt);
+    Look look = run.map(r -> effective(shape, r, parents)).orElse(Look.NONE);
+    Optional<Double> fontSize = look.fontSizePt();
     Optional<BoxSize> box = Optional.empty();
     if (shape.width().isPresent()
         && shape.height().isPresent()
@@ -161,7 +226,83 @@ final class PresentationReading {
               new BoxSize(
                   shape.width().getAsDouble(), shape.height().getAsDouble(), fontSize.get()));
     }
-    return new Placeholder(name, box, run.flatMap(Run::fontFamily));
+    return new Placeholder(name, box, look.fontFamily(), look.bold().orElse(false));
+  }
+
+  /**
+   * The run's style as Slides shows it: the run's own fields first, then each parent placeholder up
+   * the chain (the layout's, then the master's), each at the run's list level. The chain ends at a
+   * shape with no parent, a parent not in the presentation, or a parent already visited.
+   */
+  static Look effective(Shape shape, Run run, Map<String, PageElement> parents) {
+    Look look = run.look();
+    Set<String> visited = new java.util.HashSet<>();
+    Optional<String> next = shape.parentObjectId();
+    while (!look.complete() && next.isPresent() && visited.add(next.get())) {
+      PageElement parent = parents.get(next.get());
+      if (parent == null) {
+        break;
+      }
+      look = look.over(levelLook(parent, run.level()));
+      next = parentObjectId(parent);
+    }
+    return look;
+  }
+
+  /**
+   * The style a parent placeholder gives text at the list level: the style of the newline run that
+   * follows its paragraph marker of that level (Slides keeps one pair per level, eight in all).
+   * Level 0 is used when the parent has no pair for a deeper level.
+   */
+  private static Look levelLook(PageElement parent, int level) {
+    int paragraph = -1;
+    Look first = null;
+    for (TextElement part : orEmpty(parent.getShape().getText().getTextElements())) {
+      if (part.getParagraphMarker() != null) {
+        paragraph++;
+      } else if (part.getTextRun() != null) {
+        Look look = look(part.getTextRun().getStyle());
+        int at = Math.max(paragraph, 0);
+        if (at == level) {
+          return look;
+        }
+        if (first == null && at == 0) {
+          first = look;
+        }
+      }
+    }
+    return first == null ? Look.NONE : first;
+  }
+
+  /** The text shapes of every layout and master, by object id, the children of groups included. */
+  private static Map<String, PageElement> parentPlaceholders(Presentation presentation) {
+    Map<String, PageElement> parents = new java.util.HashMap<>();
+    List<Page> pages = new ArrayList<>(orEmpty(presentation.getLayouts()));
+    pages.addAll(orEmpty(presentation.getMasters()));
+    for (Page page : pages) {
+      addTextShapes(orEmpty(page.getPageElements()), parents);
+    }
+    return parents;
+  }
+
+  private static void addTextShapes(List<PageElement> elements, Map<String, PageElement> into) {
+    for (PageElement element : elements) {
+      if (element.getObjectId() != null
+          && element.getShape() != null
+          && element.getShape().getText() != null) {
+        into.put(element.getObjectId(), element);
+      }
+      if (element.getElementGroup() != null) {
+        addTextShapes(orEmpty(element.getElementGroup().getChildren()), into);
+      }
+    }
+  }
+
+  private static Optional<String> parentObjectId(PageElement element) {
+    if (element.getShape() == null || element.getShape().getPlaceholder() == null) {
+      return Optional.empty();
+    }
+    return Optional.ofNullable(element.getShape().getPlaceholder().getParentObjectId());
   }
 
   private static List<ScheduleRole> scheduleRoles(SlideView view) {
@@ -205,10 +346,13 @@ final class PresentationReading {
   private static Shape shape(PageElement element) {
     StringBuilder text = new StringBuilder();
     List<Run> runs = new ArrayList<>();
+    int level = 0;
     for (TextElement part : orEmpty(element.getShape().getText().getTextElements())) {
       String content = null;
       TextStyle style = null;
-      if (part.getTextRun() != null) {
+      if (part.getParagraphMarker() != null) {
+        level = nestingLevel(part.getParagraphMarker());
+      } else if (part.getTextRun() != null) {
         content = part.getTextRun().getContent();
         style = part.getTextRun().getStyle();
       } else if (part.getAutoText() != null) {
@@ -218,7 +362,7 @@ final class PresentationReading {
       if (content == null) {
         continue;
       }
-      runs.add(new Run(text.length(), content.length(), fontSize(style), fontFamily(style)));
+      runs.add(new Run(text.length(), content.length(), look(style), level));
       text.append(content);
     }
     return new Shape(
@@ -226,7 +370,40 @@ final class PresentationReading {
         text.toString(),
         runs,
         points(element, true),
-        points(element, false));
+        points(element, false),
+        parentObjectId(element));
+  }
+
+  /** The paragraph's list nesting level; 0 when it is not in a list. */
+  private static int nestingLevel(ParagraphMarker marker) {
+    if (marker.getBullet() == null || marker.getBullet().getNestingLevel() == null) {
+      return 0;
+    }
+    return marker.getBullet().getNestingLevel();
+  }
+
+  /** The weight from which a weighted font family is bold (TextStyle.weightedFontFamily). */
+  static final int BOLD_WEIGHT = 700;
+
+  /**
+   * One level's style. A {@code weightedFontFamily} gives the family and the weight together, so
+   * they are inherited as one: its weight sets bold (700 and above), and then the same level's
+   * {@code bold}, which Slides applies after the weight, overrides that (review RB-01; source:
+   * https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages/text#TextStyle).
+   */
+  private static Look look(TextStyle style) {
+    if (style == null) {
+      return Look.NONE;
+    }
+    Optional<Boolean> bold = Optional.ofNullable(style.getBold());
+    WeightedFontFamily weighted = style.getWeightedFontFamily();
+    if (weighted != null && weighted.getFontFamily() != null) {
+      Optional<Boolean> byWeight =
+          Optional.ofNullable(weighted.getWeight()).map(w -> w >= BOLD_WEIGHT);
+      return new Look(
+          fontSize(style), Optional.of(weighted.getFontFamily()), bold.or(() -> byWeight));
+    }
+    return new Look(fontSize(style), fontFamily(style), bold);
   }
 
   private static List<List<String>> table(PageElement element) {

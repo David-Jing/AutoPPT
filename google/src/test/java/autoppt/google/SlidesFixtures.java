@@ -1,5 +1,7 @@
 package autoppt.google;
 
+import java.util.List;
+
 /**
  * A small template as {@code presentations.get} returns it (Slides API shapes), with the tags of
  * contract C10 in the speaker notes. A copy of the template has the same object ids.
@@ -62,6 +64,138 @@ final class SlidesFixtures {
             text("none\\n"),
             notes("n4", "autoppt:schedule\\n"),
             notes("n6", "  autoppt:title-text 2  \\n"));
+  }
+
+  /**
+   * A presentation with one slide tagged {@code autoppt:title-text 2} whose {@code {Text}} shape is
+   * a placeholder with the given parent, plus the given layouts and masters (JSON arrays' items).
+   */
+  static String inheriting(String textShape, String layouts, String masters) {
+    return """
+        {"presentationId": "t1",
+         "slides": [{"objectId": "s1", "pageElements": [%s], "slideProperties": %s}],
+         "layouts": [{"objectId": "l1", "pageType": "LAYOUT", "pageElements": [%s]}],
+         "masters": [{"objectId": "m1", "pageType": "MASTER", "pageElements": [%s]}]}
+        """
+        .formatted(textShape, notes("n1", "autoppt:title-text 2\\n"), layouts, masters);
+  }
+
+  /**
+   * A slide's {@code {Text}} placeholder shape: BODY index 1 whose parent is {@code parentId} (none
+   * when null), with one run in the given style.
+   */
+  static String childPlaceholder(String id, String size, String parentId, String runStyle) {
+    String parent = parentId == null ? "" : ", \"parentObjectId\": \"" + parentId + "\"";
+    return """
+        {"objectId": "%s", "size": %s,
+         "transform": {"scaleX": 1, "scaleY": 1, "unit": "EMU"},
+         "shape": {"shapeType": "TEXT_BOX",
+           "placeholder": {"type": "BODY", "index": 1%s},
+           "text": {"textElements": [
+             {"endIndex": 7, "paragraphMarker": {"style": {}}},
+             {"endIndex": 7, "textRun": {"content": "{Text}\\n", "style": %s}}]}}}"""
+        .formatted(id, size, parent, runStyle);
+  }
+
+  /**
+   * A layout or master placeholder as the Slides API returns it: one paragraph marker and one
+   * newline run per list level, the run of level n styled with {@code levelStyles[n]}.
+   */
+  static String parentPlaceholder(String id, String parentId, String... levelStyles) {
+    String parent = parentId == null ? "" : ", \"parentObjectId\": \"" + parentId + "\"";
+    StringBuilder elements = new StringBuilder();
+    for (int level = 0; level < levelStyles.length; level++) {
+      if (level > 0) {
+        elements.append(",\n");
+      }
+      elements
+          .append("{\"startIndex\": ")
+          .append(level)
+          .append(", \"endIndex\": ")
+          .append(level + 1)
+          .append(", \"paragraphMarker\": {\"style\": {}, \"bullet\": {\"nestingLevel\": ")
+          .append(level)
+          .append("}}},\n{\"startIndex\": ")
+          .append(level)
+          .append(", \"endIndex\": ")
+          .append(level + 1)
+          .append(", \"textRun\": {\"content\": \"\\n\", \"style\": ")
+          .append(levelStyles[level])
+          .append("}}");
+    }
+    return """
+        {"objectId": "%s", "size": %s,
+         "shape": {"shapeType": "TEXT_BOX",
+           "placeholder": {"type": "BODY", "index": 1%s},
+           "text": {"textElements": [%s]}}}"""
+        .formatted(id, size(10_607_200, 4_069_200, "EMU"), parent, elements);
+  }
+
+  /** A text style with only the given fields set; null leaves a field unset (inherited). */
+  static String style(Double fontSize, String family, Boolean bold) {
+    List<String> fields = new java.util.ArrayList<>();
+    if (fontSize != null) {
+      fields.add("\"fontSize\": {\"magnitude\": " + fontSize + ", \"unit\": \"PT\"}");
+    }
+    if (family != null) {
+      fields.add("\"fontFamily\": \"" + family + "\"");
+    }
+    if (bold != null) {
+      fields.add("\"bold\": " + bold);
+    }
+    return "{" + String.join(", ", fields) + "}";
+  }
+
+  /**
+   * A text style with a {@code weightedFontFamily} (family and weight) and the other given fields;
+   * null leaves a field unset (inherited).
+   */
+  static String weightedStyle(Double fontSize, String family, int weight, Boolean bold) {
+    List<String> fields = new java.util.ArrayList<>();
+    if (fontSize != null) {
+      fields.add("\"fontSize\": {\"magnitude\": " + fontSize + ", \"unit\": \"PT\"}");
+    }
+    fields.add(
+        "\"weightedFontFamily\": {\"fontFamily\": \"" + family + "\", \"weight\": " + weight + "}");
+    if (bold != null) {
+      fields.add("\"bold\": " + bold);
+    }
+    return "{" + String.join(", ", fields) + "}";
+  }
+
+  /**
+   * The {@code {Text}} slide of the v3 "Source Worship Slide - Regular" template, shaped from its
+   * PowerPoint export: positions and styles only, no slide text. Slide 3's body placeholder (box
+   * 9777600 x 3889800 EMU) sets 30 pt bold on its run and no font; layout 2 ("OBJECT") leaves its
+   * body placeholder's level styles empty; master 1's body placeholder sets Century Gothic, 22 pt,
+   * not bold at level 0 (20, 18, then 16 pt deeper). The object ids follow the export's "Google
+   * Shape;297;p39", ";25;p3" and ";12;p1" names. How Google's import stores the master's level
+   * styles is assumed to follow the Slides API's parent placeholder shape.
+   */
+  static String sourceWorshipRegular() {
+    String master =
+        parentPlaceholder(
+            "p1_i12",
+            null,
+            style(22.0, "Century Gothic", false),
+            style(20.0, "Century Gothic", false),
+            style(18.0, "Century Gothic", false),
+            style(16.0, "Century Gothic", false),
+            style(16.0, "Century Gothic", false),
+            style(16.0, "Century Gothic", false),
+            style(16.0, "Century Gothic", false),
+            style(16.0, "Century Gothic", false));
+    String layout =
+        parentPlaceholder("p3_i25", "p1_i12", "{}", "{}", "{}", "{}", "{}", "{}", "{}", "{}");
+    String text =
+        childPlaceholder(
+            "p39_i297", size(9_777_600, 3_889_800, "EMU"), "p3_i25", style(30.0, null, true));
+    return inheriting(text, layout, master);
+  }
+
+  /** The size JSON of a page element. */
+  static String sizeOf(double width, double height, String unit) {
+    return size(width, height, unit);
   }
 
   /** The copy after its notes were cleared: the same slides, every notes shape empty. */

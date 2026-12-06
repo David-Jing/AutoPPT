@@ -121,7 +121,7 @@ class PortCallsOffUiThreadTest {
     files.createFolders();
     secrets = guard.guard(SecretStore.class, new FileSecretStore(location, files, new Redactor()));
     settings = guard.settings(location, files);
-    monitor = new ConnectionMonitor(probe, work, duration -> Thread.sleep(10));
+    monitor = new ConnectionMonitor(probe, work, duration -> Thread.sleep(10), System::nanoTime);
     monitor.addListener(
         new ConnectionMonitor.Listener() {
           @Override

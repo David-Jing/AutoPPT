@@ -2,6 +2,7 @@ package autoppt.core.layout;
 
 import autoppt.core.config.FontMap;
 import autoppt.core.config.LayoutSettings;
+import autoppt.core.layout.LayoutException.Reason;
 import autoppt.core.layout.Paginator.Block;
 import autoppt.core.layout.Paginator.Page;
 import autoppt.core.model.BoxSize;
@@ -18,6 +19,7 @@ import autoppt.core.model.Verse;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 
@@ -27,7 +29,9 @@ import java.util.OptionalInt;
  * width less layout.yaml's side inset on each side. Each verse is one paragraph (its number in
  * superscript, a space, the text with line breaks removed); paragraphs are separated by the verse
  * gap; each piece starts a new slide, and its reference is the last paragraph of its last slide,
- * aligned to the end. U3 completes it.
+ * aligned to the end. Bold text is measured with fonts.yaml's "family Bold" entry. When the slide
+ * cannot be measured, the {@link LayoutException} carries a {@link LayoutException.Reason} code and
+ * template facts for the log; the row shows only the plain message. U3 completes it.
  */
 public final class PassageLayout {
 
@@ -77,25 +81,55 @@ public final class PassageLayout {
     TemplateSlide slide =
         template
             .slideWithTag(tag)
-            .orElseThrow(() -> new LayoutException(LayoutException.CANNOT_MEASURE));
+            .orElseThrow(() -> cannotMeasure(Reason.TAG_MISSING, "tag=" + tag));
     Placeholder text =
-        slide
-            .placeholder(TEXT)
-            .orElseThrow(() -> new LayoutException(LayoutException.CANNOT_MEASURE));
-    BoxSize size =
-        text.box().orElseThrow(() -> new LayoutException(LayoutException.CANNOT_MEASURE));
-    String family =
-        text.fontFamily()
-            .flatMap(fonts::measurementFont)
-            .filter(measurer::supports)
-            .orElseThrow(() -> new LayoutException(LayoutException.CANNOT_MEASURE));
+        slide.placeholder(TEXT).orElseThrow(() -> cannotMeasure(Reason.TEXT_PLACEHOLDER_MISSING));
+    BoxSize size = text.box().orElseThrow(() -> cannotMeasure(Reason.BOX_SIZE_MISSING));
+    String family = measurementFamily(text);
     double line = measurer.lineHeight(family, size.fontSizePt());
     double capacity = size.heightPt() - settings.safetyMargin();
     double wrapWidth = size.widthPt() - 2 * settings.sideInset();
     if (capacity < line || wrapWidth <= 0) {
-      throw new LayoutException(LayoutException.CANNOT_MEASURE);
+      throw cannotMeasure(
+          Reason.BOX_TOO_SMALL,
+          String.format(
+              Locale.ROOT,
+              "widthPt=%.1f heightPt=%.1f fontSizePt=%.1f lineHeightPt=%.1f safetyMarginPt=%.1f"
+                  + " sideInsetPt=%.1f",
+              size.widthPt(),
+              size.heightPt(),
+              size.fontSizePt(),
+              line,
+              settings.safetyMargin(),
+              settings.sideInset()));
     }
     return new Box(family, size, wrapWidth, new Paginator(line, settings.verseGap(), capacity));
+  }
+
+  /**
+   * The measurement font for the placeholder's font: fonts.yaml's entry for the family, or for
+   * "family Bold" when the text is bold (fonts.yaml maps "Century Gothic Bold" to the bold face).
+   */
+  private String measurementFamily(Placeholder text) throws LayoutException {
+    String family = text.fontFamily().orElseThrow(() -> cannotMeasure(Reason.FONT_FAMILY_MISSING));
+    String key = text.bold() ? family + " Bold" : family;
+    String measurement =
+        fonts
+            .measurementFont(key)
+            .orElseThrow(() -> cannotMeasure(Reason.FONT_FAMILY_UNKNOWN, "family=" + key));
+    if (!measurer.supports(measurement)) {
+      throw cannotMeasure(
+          Reason.MEASUREMENT_FONT_MISSING, "family=" + key + " measurementFont=" + measurement);
+    }
+    return measurement;
+  }
+
+  private static LayoutException cannotMeasure(Reason reason) {
+    return new LayoutException(reason, "");
+  }
+
+  private static LayoutException cannotMeasure(Reason reason, String detail) {
+    return new LayoutException(reason, detail);
   }
 
   private List<Block> blocks(Passage piece, Box box) {

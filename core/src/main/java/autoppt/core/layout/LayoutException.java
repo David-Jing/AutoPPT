@@ -1,6 +1,12 @@
 package autoppt.core.layout;
 
-/** A row that cannot be laid out; the message is the plain reason shown on the row. */
+import java.util.Objects;
+
+/**
+ * A row that cannot be laid out. The message is the plain reason shown on the row; {@link
+ * #reason()} and {@link #detail()} say why, for the log only. The detail never holds passage text,
+ * the reference or a secret: only template facts such as a font name or box sizes.
+ */
 public final class LayoutException extends Exception {
 
   private static final long serialVersionUID = 1L;
@@ -8,8 +14,45 @@ public final class LayoutException extends Exception {
   /** The reason when the box size or the font cannot be measured (R20). */
   public static final String CANNOT_MEASURE = autoppt.core.Messages.get("layout.cannotMeasure");
 
-  /** A layout failure whose message is the plain line shown beside the row. */
-  public LayoutException(String plainReason) {
-    super(plainReason);
+  /** Why the slide could not be measured, as a stable code for the log. */
+  public enum Reason {
+    /** No template slide has the row's tag. */
+    TAG_MISSING,
+    /** The tagged slide has no {@code {Text}} placeholder. */
+    TEXT_PLACEHOLDER_MISSING,
+    /** The {@code {Text}} placeholder has no box size or no font size. */
+    BOX_SIZE_MISSING,
+    /** The {@code {Text}} placeholder's font family is not set anywhere in the template. */
+    FONT_FAMILY_MISSING,
+    /** fonts.yaml has no measurement font for the placeholder's font. */
+    FONT_FAMILY_UNKNOWN,
+    /** fonts.yaml names a measurement font that is not bundled. */
+    MEASUREMENT_FONT_MISSING,
+    /** The box is lower than one line, or narrower than the side insets. */
+    BOX_TOO_SMALL
+  }
+
+  private final Reason reason;
+  private final String detail;
+
+  /**
+   * A "Couldn't measure the slide" failure with its reason and a detail for the log.
+   *
+   * @param detail template facts only, never passage text; empty when there is nothing to add
+   */
+  public LayoutException(Reason reason, String detail) {
+    super(CANNOT_MEASURE);
+    this.reason = Objects.requireNonNull(reason, "reason");
+    this.detail = Objects.requireNonNull(detail, "detail");
+  }
+
+  /** Why the slide could not be measured. */
+  public Reason reason() {
+    return reason;
+  }
+
+  /** Template facts for the log, such as {@code family=Arial}; empty when there are none. */
+  public String detail() {
+    return detail;
   }
 }

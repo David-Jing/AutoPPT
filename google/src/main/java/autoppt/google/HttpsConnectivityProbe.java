@@ -15,6 +15,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 
 /**
  * The internet check (contract C1, functional-spec R5): one HTTPS request to a Google endpoint that
@@ -42,26 +43,35 @@ public final class HttpsConnectivityProbe implements ConnectivityProbe {
             .build();
   }
 
+  /**
+   * Each request's line is DEBUG, so the connection monitor's check every 5 s does not fill the
+   * log; the callers log the results that matter. A request slower than this is logged at INFO.
+   * This is only a log threshold: it never limits or waits for anything (the limit is {@link
+   * TimeLimits#quickCheck()}).
+   */
+  static final long SLOW_LOG_MILLIS = 1_000;
+
   @Override
   public boolean isConnected() {
     long start = System.nanoTime();
     try {
       int status = CallDeadline.run(limits.quickCheck(), "PROBE", this::status);
       boolean connected = status == 204;
-      LOG.info(
-          "probe connected={} status={} ms={}",
-          connected,
-          status,
-          (System.nanoTime() - start) / 1_000_000);
+      long ms = (System.nanoTime() - start) / 1_000_000;
+      LOG.atLevel(probeLogLevel(ms))
+          .log("probe connected={} status={} ms={}", connected, status, ms);
       return connected;
     } catch (PortFailure failure) {
-      LOG.info(
-          "probe connected=false kind={} code={} ms={}",
-          failure.kind(),
-          failure.code(),
-          (System.nanoTime() - start) / 1_000_000);
+      long ms = (System.nanoTime() - start) / 1_000_000;
+      LOG.atLevel(probeLogLevel(ms))
+          .log("probe connected=false kind={} code={} ms={}", failure.kind(), failure.code(), ms);
       return false;
     }
+  }
+
+  /** DEBUG, or INFO when the request took over {@link #SLOW_LOG_MILLIS}. */
+  static Level probeLogLevel(long elapsedMillis) {
+    return elapsedMillis > SLOW_LOG_MILLIS ? Level.INFO : Level.DEBUG;
   }
 
   private int status() throws PortFailure {

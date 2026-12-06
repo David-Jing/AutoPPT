@@ -68,7 +68,10 @@ public final class Startup {
     timings.clear();
     long start = clock.nanoTime();
     listener.status(StartupStatus.CHECKING_CONNECTION);
-    if (!timed("probe", CONNECTION_BUDGET, probe::isConnected)) {
+    boolean connected = timed("probe", CONNECTION_BUDGET, probe::isConnected);
+    // The probe logs its own request at DEBUG; this check's result is logged here, once.
+    LOG.info("startup connection connected={}", connected);
+    if (!connected) {
       return new StartupResult.NoConnection();
     }
     listener.status(StartupStatus.CHECKING_UPDATES);
