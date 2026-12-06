@@ -5,8 +5,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Test only: a {@link PrivateFiles} whose forced writes are counted. Each forced write is still
  * forced to disk; only the count is added. It lives in the test fixtures, in the same package, to
- * reach the package-private constructor that takes a forcer. Production code must never use it; the
- * source guard ({@code PrivateFilesRules} in {@code app}) fails if it does.
+ * reach the package-private constructor that takes a forcer. Production code must never use it.
  */
 public final class CountingPrivateFiles {
 

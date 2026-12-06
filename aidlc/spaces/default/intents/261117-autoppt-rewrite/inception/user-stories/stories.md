@@ -389,7 +389,7 @@ As a Developer, I want one slice running end to end first, so that I know the pi
 
 ### US18.1 Fast enough
 As an Operator, I want making slides and starting up to be quick, so that the 10-minute goal holds. Priority: Must Have. Requirements: NFR1, NFR2, NFR3.
-- AC18.1.1 Given a PPT of up to 60 slides, When I make slides on a normal home connection, Then it takes at most 2 minutes, and up to 100 slides take at most 3.5 minutes (provisional targets).
+- AC18.1.1 Given a PPT of up to 60 slides, When I make slides on a normal home connection, Then the progress dialog shows that it is working until the PPT is ready. The time taken is recorded against the reference values of about 2 minutes for 60 slides and 3.5 minutes for 100 slides; these are not pass/fail (Changed 2026-12-06, simplification).
 - AC18.1.2 Removed (Changed 2026-12-06, simplification): there is no start-up time target; the start-up screen shows its current status at each step.
 - AC18.1.3 Removed (Changed 2026-12-06, simplification): there is no library time target; the first download shows a progress bar and later starts show that they are checking for updates.
 

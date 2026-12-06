@@ -5,7 +5,7 @@ import java.time.Duration;
 
 /**
  * Time limits for tests only (performance-design D2). It lives in testFixtures so no production
- * code can use it; a guard test checks that.
+ * code can use it.
  *
  * <p>Pick {@link #generous()} unless the test's subject is a time limit. A slow CI runner can take
  * a second or more for a first request, so a short limit turns an error-mapping, parsing or happy

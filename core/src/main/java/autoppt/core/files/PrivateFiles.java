@@ -32,7 +32,7 @@ public final class PrivateFiles {
   /**
    * Forces a written temporary file to disk before it is moved over its target. Package-private:
    * production always forces to disk; only the test fixture {@code CountingPrivateFiles} passes
-   * another one, and the source guard ({@code PrivateFilesRules}) keeps it that way.
+   * another one.
    */
   @FunctionalInterface
   interface Forcer {

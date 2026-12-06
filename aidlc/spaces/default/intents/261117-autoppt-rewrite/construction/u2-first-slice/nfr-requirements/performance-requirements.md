@@ -22,7 +22,7 @@ Each requirement carries its inception id with a sub-number (for example `NFR2.1
 | NFR3.1 | **Archive sync on every start.** On the first start and on every later start after setup, `sync(progress)` downloads the whole `AutoPPTData` archive into a temporary folder next to the cache folder, extracts it, checks that the `config/` files parse, deletes the old cache folder and renames the temporary folder to the cache folder. If the download, the extraction or the config check fails, the old cache stays, the start-up screen says "Couldn't check for hymn updates" and the app opens with the old cache. With no old cache, the failure shows the "library not available" screen with Try again. There is no time target; later starts may take longer and download unchanged data, which is accepted (Changed 2026-12-06, simplification). | A test with a fake library that fails the download, and one that fails the config check, each finding the old cache in use |
 | NFR3.2 | The sync is **one archive request** (the repository tarball for `main`), so it costs one of the shared token's 5,000 requests an hour on each start, not one per file. There is no time target (Changed 2026-12-06, simplification). | Code review of the library adapter; a first download of the real library by hand |
 | NFR3.3 | **Visible activity.** While the sync runs, the start-up screen says it is checking for hymn updates; the first download shows a progress bar (Changed 2026-12-06, simplification). | A walk-through of a first start and a later start |
-| NFR3.4 | The size targets for making a 100-slide PPT are U4's (NFR3a). U2 makes one row. | Not checked in U2 |
+| NFR3.4 | The 3.5-minute value for a 100-slide PPT is U4's and is recorded only, not a pass or fail criterion (NFR3a) (Changed 2026-12-06, simplification). U2 makes one row. | Not checked in U2 |
 
 ## Call timeouts (contract C1)
 
@@ -40,7 +40,7 @@ Each requirement carries its inception id with a sub-number (for example `NFR2.1
 
 ## The thin run (NFR1)
 
-NFR1 (at most 2 minutes for a PPT of up to 60 slides) is measured on the full run in U4. U2 runs one passage row. U2's one-row run should finish in under about 20 seconds on a home connection (one access check, one read, the ESV calls, one copy, one row write, finish and mark finished). This is a working value for the demo and not a requirement of its own (Changed 2026-12-06, simplification).
+NFR1 (about 2 minutes for a PPT of up to 60 slides) is a reference value recorded on the full run in U4, not a pass or fail criterion (Changed 2026-12-06, simplification). U2 runs one passage row. U2's one-row run should finish in under about 20 seconds on a home connection (one access check, one read, the ESV calls, one copy, one row write, finish and mark finished). This is a working value for the demo and not a requirement of its own (Changed 2026-12-06, simplification).
 
 ## Reliability of what U2 writes (NFR11)
 

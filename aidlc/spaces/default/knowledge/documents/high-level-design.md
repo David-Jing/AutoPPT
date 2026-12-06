@@ -366,11 +366,11 @@ The setup screens appear only on first start, or when the saved keys are missing
 
   | Target | Runner |
   |---|---|
-  | Windows x64 | `windows-latest` |
-  | macOS Apple Silicon | `macos-latest` |
+  | Windows x64 | `windows-2025` |
+  | macOS Apple Silicon | `macos-15` |
   | macOS Intel | `macos-15-intel` |
 
-  `macos-15-intel` is GitHub's last x86_64 image and is available until August 2027 ([actions/runner-images#13045](https://github.com/actions/runner-images/issues/13045)). After that, Intel builds stop and Apple Silicon remains (D16).
+  The runners are pinned to the images CI uses (Changed 2026-12-06, simplification). `macos-15-intel` is GitHub's last x86_64 image and is available until August 2027 ([actions/runner-images#13045](https://github.com/actions/runner-images/issues/13045)). After that, Intel builds stop and Apple Silicon remains (D16).
 - Unsigned. A short "first run" guide covers Windows SmartScreen ("More info → Run anyway") and macOS (open once, then Privacy & Security → "Open Anyway").
 - **Update check.** During start-up (F0) the app makes one unauthenticated request to GitHub's public "latest release" endpoint for `AutoPPT` and compares its version tag with its own. If the release is newer, the start-up screen shows "A new version of AutoPPT is available (1.1.0)" with **Download** and **Continue**. Download opens the release's zip for this computer (Windows, Apple Silicon or Intel Mac, chosen from `os.name` and `os.arch`) in the browser; the user unzips it and replaces the old app by hand. Continue opens the app as usual. If the check fails or takes longer than 5 seconds, start-up carries on silently. Only the latest published release counts (the endpoint already ignores drafts and pre-releases), and "newer" means a higher `major.minor.patch` version. On this screen **Continue** is the default button and Escape means Continue.
 - The app never downloads or replaces itself.

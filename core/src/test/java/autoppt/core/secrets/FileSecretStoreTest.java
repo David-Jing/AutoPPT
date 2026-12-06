@@ -206,9 +206,6 @@ class FileSecretStoreTest {
     assertThat(store.load()).contains(new Secrets(KEYS, Optional.empty()));
   }
 
-  // The single-writer source scan (NFR9.3) moved to app's SourceGuardTest in plan Step 9, with
-  // the other cross-module scans, so there is one copy of it.
-
   private static void assertNeedsAppUpdate(ThrowingCallable call) {
     assertThatThrownBy(call)
         .isInstanceOfSatisfying(
