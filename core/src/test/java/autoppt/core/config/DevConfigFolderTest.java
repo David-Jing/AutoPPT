@@ -65,7 +65,7 @@ class DevConfigFolderTest {
     assertThat(lines)
         .containsExactly(
             "WARN app dev config folder=\""
-                + dev.folder()
+                + dev.folder().toString().replace("\\", "\\\\")
                 + "\" reads the configuration files from this folder, not the library");
   }
 
