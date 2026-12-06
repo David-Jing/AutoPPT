@@ -51,8 +51,12 @@ final class HymnFile {
 
   private HymnFile() {}
 
-  /** Parses the file at the library path {@code hymns/<id>.md}. */
-  static Hymn parse(String path, byte[] bytes) throws PortFailure {
+  /**
+   * Parses the file at the library path {@code hymns/<id>.md}.
+   *
+   * @param sha the file's version in the shared library
+   */
+  static Hymn parse(String path, byte[] bytes, String sha) throws PortFailure {
     if (bytes.length > SafeParsing.MAX_BYTES) {
       throw malformed("HYMN_TOO_LARGE");
     }
@@ -77,6 +81,7 @@ final class HymnFile {
         blocks(lines.subList(close + 1, lines.size())),
         date(front, "updated"),
         optionalText(front, "updatedBy"),
+        sha,
         extra(front));
   }
 

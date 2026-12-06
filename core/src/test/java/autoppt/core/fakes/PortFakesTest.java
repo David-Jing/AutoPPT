@@ -7,6 +7,7 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.Passage;
 import autoppt.core.model.PlannedRow;
 import autoppt.core.model.PlannedSlide;
+import autoppt.core.model.RefreshResult;
 import autoppt.core.model.RowId;
 import autoppt.core.model.SlidesFile;
 import autoppt.core.model.TemplateInfo;
@@ -84,7 +85,8 @@ class PortFakesTest {
             List.of(),
             List.of(),
             Optional.empty(),
-            Optional.empty());
+            Optional.empty(),
+            "sha0");
 
     String newSha = store.save(love, "sha0", "Grace");
 
@@ -181,6 +183,17 @@ class PortFakesTest {
   }
 
   @Test
+  void refreshResultSaysWhenAFullDownloadIsNeeded() throws PortFailure {
+    RefreshResult carried = new RefreshResult(List.of("hymns/a.md"), List.of(), List.of());
+    FakeLibrarySync library =
+        new FakeLibrarySync().refreshResult(RefreshResult.needsFullDownload());
+
+    assertThat(carried.fullDownloadNeeded()).isFalse();
+    assertThat(library.refresh().fullDownloadNeeded()).isTrue();
+    assertThat(library.refresh().changedPaths()).isEmpty();
+  }
+
+  @Test
   void hymnKeepsUnknownFrontMatterInOrderAndItCannotBeChanged() {
     Map<String, Object> extra = new LinkedHashMap<>();
     extra.put("key", "G");
@@ -196,6 +209,7 @@ class PortFakesTest {
             List.of(),
             Optional.empty(),
             Optional.empty(),
+            "sha0",
             extra);
     extra.put("added-later", "x");
 
@@ -212,7 +226,8 @@ class PortFakesTest {
                     List.of(),
                     List.of(),
                     Optional.empty(),
-                    Optional.empty())
+                    Optional.empty(),
+                    "s")
                 .extraFrontMatter())
         .isEmpty();
   }

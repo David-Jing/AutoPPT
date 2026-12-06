@@ -62,7 +62,7 @@ class AutoPptDataFilesTest {
             Configuration.NORMAL_PRESET,
             Configuration.LAYOUT,
             Configuration.FONTS)) {
-      library.withFile(new LibraryFile(path, 1, resource(path)));
+      library.withFile(new LibraryFile(path, "sha-" + path, 1, resource(path)));
     }
     return new Configuration(library).load();
   }

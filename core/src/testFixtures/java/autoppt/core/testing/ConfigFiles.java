@@ -23,10 +23,10 @@ public final class ConfigFiles {
   /** The library with the five configuration files in its cache. */
   public static FakeLibrarySync libraryWithConfig(FakeLibrarySync library) {
     return library
-        .withFile(new LibraryFile(Configuration.APP, 1, APP))
-        .withFile(new LibraryFile(Configuration.SLIDE_TYPES, 1, TYPES))
-        .withFile(new LibraryFile(Configuration.NORMAL_PRESET, 1, NORMAL))
-        .withFile(new LibraryFile(Configuration.LAYOUT, 1, LAYOUT))
-        .withFile(new LibraryFile(Configuration.FONTS, 1, FONTS));
+        .withFile(new LibraryFile(Configuration.APP, "a", 1, APP))
+        .withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b", 1, TYPES))
+        .withFile(new LibraryFile(Configuration.NORMAL_PRESET, "c", 1, NORMAL))
+        .withFile(new LibraryFile(Configuration.LAYOUT, "d", 1, LAYOUT))
+        .withFile(new LibraryFile(Configuration.FONTS, "e", 1, FONTS));
   }
 }

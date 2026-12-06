@@ -14,14 +14,17 @@ import java.util.Optional;
  */
 public interface LibrarySyncPort {
   /**
-   * Syncs the library on a start with a cache (changed 2026-12-06, simplification): downloads the
-   * whole library into a temporary folder, checks that config/ parses, then replaces the cache. A
-   * failure leaves the old cache as it was; a too-new config/ is NeedsAppUpdate. A malformed or
-   * too-new hymn is skipped and listed in the result.
+   * Lists the library, downloads only files whose SHA changed, and updates the cache. Time limit 5
+   * s (FR1.4). Every file it can read is kept in the cache even when other files are too new or
+   * malformed; those are listed in the result. It throws NeedsAppUpdate only when a too-new
+   * app.yaml or slide-types.yaml leaves no readable cached copy of that file.
    */
   RefreshResult refresh() throws PortFailure;
 
-  /** The same sync, with progress 0..1, on the first start (wizard step 4) or with no cache. */
+  /**
+   * First full download (wizard step 4). Reports progress 0..1. Time limit 60 s (the NFR3 target
+   * stays 30 s). Uses the saved keys.
+   */
   void firstDownload(ProgressListener listener) throws PortFailure;
 
   /**

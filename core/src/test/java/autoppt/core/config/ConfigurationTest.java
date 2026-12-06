@@ -46,7 +46,7 @@ class ConfigurationTest {
       "schemaVersion: 1\nfonts:\n  \"Century Gothic\": \"TeX Gyre Adventor\"\n";
 
   private static LibraryFile file(String path, String content) {
-    return new LibraryFile(path, 1, content);
+    return new LibraryFile(path, "sha-" + path, 1, content);
   }
 
   private static FakeLibrarySync library() {

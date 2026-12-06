@@ -94,22 +94,23 @@ class StartupTest {
 
   @Test
   void tooNewFilesWithACachedCopyGiveTheNewerVersionNote() {
-    library.refreshResult(new RefreshResult(List.of(), List.of("hymns/x.md")));
+    library.refreshResult(new RefreshResult(List.of(), List.of(), List.of("hymns/x.md")));
 
     assertThat(((StartupResult.Ready) run()).notes())
         .containsExactly(StartupNote.NEWER_VERSION_NEEDED);
   }
 
   @Test
-  void aTooNewConfigurationInTheSyncKeepsTheCacheAndATooNewCachedCopyIsUpdateRequired() {
-    // The sync refuses a too-new config/ and leaves the old cache (changed 2026-12-06).
+  void tooNewConfigurationWithNoReadableCopyIsUpdateRequired() {
     library.refreshFailures().failNext(Kind.NeedsAppUpdate);
-    assertThat(((StartupResult.Ready) run()).notes())
-        .containsExactly(StartupNote.NEWER_VERSION_NEEDED);
+    assertThat(run()).isEqualTo(new StartupResult.UpdateRequired());
 
     library.withFile(
         new LibraryFile(
-            Configuration.APP, 2, ConfigFiles.APP.replace("schemaVersion: 1", "schemaVersion: 2")));
+            Configuration.APP,
+            "sha",
+            2,
+            ConfigFiles.APP.replace("schemaVersion: 1", "schemaVersion: 2")));
     assertThat(run()).isEqualTo(new StartupResult.UpdateRequired());
   }
 
@@ -123,6 +124,56 @@ class StartupTest {
 
     assertThat(startup().retryDownload(statuses::add)).isInstanceOf(StartupResult.Ready.class);
     assertThat(library.calls()).containsExactly("firstDownload", "firstDownload");
+  }
+
+  @Test
+  void aRefreshWithTooManyChangesRunsTheFullDownloadWithProgress() {
+    library.refreshResult(RefreshResult.needsFullDownload());
+    List<Double> progress = new ArrayList<>();
+    StartupListener listener =
+        new StartupListener() {
+          @Override
+          public void status(StartupStatus status) {
+            statuses.add(status);
+          }
+
+          @Override
+          public void progress(double fraction) {
+            progress.add(fraction);
+          }
+        };
+
+    StartupResult result = startup().run(listener);
+
+    assertThat(result).isInstanceOf(StartupResult.Ready.class);
+    assertThat(((StartupResult.Ready) result).notes()).isEmpty();
+    assertThat(library.calls()).containsExactly("refresh", "firstDownload");
+    assertThat(statuses)
+        .containsExactly(
+            StartupStatus.CHECKING_CONNECTION,
+            StartupStatus.CHECKING_UPDATES,
+            StartupStatus.DOWNLOADING,
+            StartupStatus.GETTING_READY);
+    assertThat(progress).containsExactly(0.5, 1.0);
+  }
+
+  @Test
+  void aFailedFullDownloadOverACompleteCacheOpensWithTheCacheForEveryKind() {
+    library.refreshResult(RefreshResult.needsFullDownload());
+
+    for (Kind kind : List.of(Kind.NeedsAppUpdate, Kind.KeyRejected, Kind.TimedOut)) {
+      library.downloadFailures().failNext(kind);
+
+      StartupResult result = run();
+
+      assertThat(result).as(kind.name()).isInstanceOf(StartupResult.Ready.class);
+      assertThat(((StartupResult.Ready) result).notes())
+          .as(kind.name())
+          .containsExactly(StartupNote.COULD_NOT_CHECK_UPDATES);
+    }
+    assertThat(library.calls())
+        .containsExactly(
+            "refresh", "firstDownload", "refresh", "firstDownload", "refresh", "firstDownload");
   }
 
   @Test

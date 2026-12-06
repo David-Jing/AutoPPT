@@ -12,6 +12,7 @@ import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.ScriptedReleaseChecker;
+import autoppt.core.model.RefreshResult;
 import autoppt.core.model.Version;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.startup.SavedData;
@@ -160,6 +161,36 @@ class StartupViewModelTest {
 
     assertThat(opened).containsExactly("wizard 2");
     assertThat(library.calls()).isEmpty();
+  }
+
+  @Test
+  void aRefreshNeedingTheFullDownloadShowsS1dWithProgressThenOpens() {
+    library.refreshResult(RefreshResult.needsFullDownload());
+
+    model.start(listener);
+
+    assertThat(phases()).contains(Phase.DOWNLOADING);
+    assertThat(states.stream().filter(s -> s.phase() == Phase.DOWNLOADING))
+        .extracting(StartupViewModel.State::progress)
+        .contains(0.5, 1.0);
+    assertThat(states.stream().filter(s -> s.phase() == Phase.DOWNLOADING).findFirst().get())
+        .extracting(StartupViewModel.State::message)
+        .isEqualTo("Checking for updates\u2026");
+    assertThat(library.calls()).containsExactly("refresh", "firstDownload");
+    assertThat(opened).containsExactly("slice");
+    assertThat(sliceNotes).isEmpty();
+  }
+
+  @Test
+  void aFailedFullDownloadOverACompleteCacheOpensWithTheNoteNeverLna() {
+    library.refreshResult(RefreshResult.needsFullDownload());
+    library.downloadFailures().failNext(Kind.NeedsAppUpdate);
+
+    model.start(listener);
+
+    assertThat(phases()).doesNotContain(Phase.LIBRARY_NOT_AVAILABLE, Phase.UPDATE_REQUIRED);
+    assertThat(opened).containsExactly("slice");
+    assertThat(sliceNotes).containsExactly("Couldn't check for hymn updates");
   }
 
   @Test
