@@ -22,7 +22,7 @@ public final class FakeLibrarySync implements LibrarySyncPort {
   private final FailureScript refresh = new FailureScript();
   private final FailureScript download = new FailureScript();
   private final FailureScript tokenCheck = new FailureScript();
-  private RefreshResult refreshResult = new RefreshResult(List.of(), List.of(), List.of());
+  private RefreshResult refreshResult = RefreshResult.clean();
   private Map<String, LibraryFile> downloadFiles = Map.of();
   private Runnable whileRefreshing = () -> {};
 

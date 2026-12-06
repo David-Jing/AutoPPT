@@ -14,7 +14,6 @@ import java.util.Optional;
  * @param arrangement the sung order of block names; empty means the blocks in file order
  * @param updated the date of the last save, when the file has one
  * @param updatedBy the typed user name of the last save, when the file has one
- * @param sha the version of the file in the shared library
  * @param extraFrontMatter every front-matter key this app does not know, as read and in file order,
  *     so a save writes it back unchanged (added 2026-12-05, review A-02). The map cannot be
  *     changed; a value may be null, as YAML allows
@@ -28,7 +27,6 @@ public record Hymn(
     List<HymnBlock> blocks,
     Optional<LocalDate> updated,
     Optional<String> updatedBy,
-    String sha,
     Map<String, Object> extraFrontMatter) {
   public Hymn {
     Objects.requireNonNull(hymnId, "hymnId");
@@ -39,7 +37,6 @@ public record Hymn(
     blocks = List.copyOf(blocks);
     Objects.requireNonNull(updated, "updated");
     Objects.requireNonNull(updatedBy, "updatedBy");
-    Objects.requireNonNull(sha, "sha");
     extraFrontMatter = Collections.unmodifiableMap(new LinkedHashMap<>(extraFrontMatter));
   }
 
@@ -52,8 +49,7 @@ public record Hymn(
       List<String> arrangement,
       List<HymnBlock> blocks,
       Optional<LocalDate> updated,
-      Optional<String> updatedBy,
-      String sha) {
-    this(hymnId, title, language, aliases, arrangement, blocks, updated, updatedBy, sha, Map.of());
+      Optional<String> updatedBy) {
+    this(hymnId, title, language, aliases, arrangement, blocks, updated, updatedBy, Map.of());
   }
 }

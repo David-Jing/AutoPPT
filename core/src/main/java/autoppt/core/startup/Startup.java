@@ -114,43 +114,16 @@ public final class Startup {
       if (!result.tooNew().isEmpty()) {
         notes.add(StartupNote.NEWER_VERSION_NEEDED);
       }
-      if (result.fullDownloadNeeded()) {
-        downloadOverCompleteCache(listener, notes);
-      }
     } catch (PortFailure failure) {
       LOG.warn("startup refresh failed code={} kind={}", failure.code(), failure.kind());
       switch (failure.kind()) {
-        case NeedsAppUpdate -> {
-          return new StartupResult.UpdateRequired();
-        }
+        // A too-new config/ fails the sync and leaves the old cache (changed 2026-12-06).
+        case NeedsAppUpdate -> notes.add(StartupNote.NEWER_VERSION_NEEDED);
         case KeyRejected -> notes.add(StartupNote.NEW_SETUP_FILE_NEEDED);
         default -> notes.add(StartupNote.COULD_NOT_CHECK_UPDATES);
       }
     }
     return ready(listener, notes);
-  }
-
-  /**
-   * S1d entered from {@code fullDownloadNeeded}: the complete old cache is still there, so a failed
-   * full download of any kind, {@code NeedsAppUpdate} included, opens with that cache and the note
-   * "Couldn't check for hymn updates", never LNA or UR (functional-spec SM1 S1d, W1 step 6, the
-   * error table; verification N-1).
-   */
-  private void downloadOverCompleteCache(StartupListener listener, List<StartupNote> notes) {
-    listener.status(StartupStatus.DOWNLOADING);
-    try {
-      timedCall(
-          "download",
-          DOWNLOAD_BUDGET,
-          () -> {
-            library.firstDownload(listener::progress);
-            return null;
-          });
-    } catch (PortFailure failure) {
-      LOG.warn(
-          "startup download over cache failed code={} kind={}", failure.code(), failure.kind());
-      notes.add(StartupNote.COULD_NOT_CHECK_UPDATES);
-    }
   }
 
   private StartupResult downloadThenReady(StartupListener listener) {

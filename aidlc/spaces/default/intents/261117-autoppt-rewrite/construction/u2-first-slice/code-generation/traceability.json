@@ -146,7 +146,7 @@
     { "id": "NFR10.3", "status": "OK", "target": "library/src/main/java/autoppt/library/FileService.java" },
     { "id": "NFR11.1", "status": "OK", "target": "core/src/main/java/autoppt/core/files/PrivateFiles.java" },
     { "id": "NFR11.2", "status": "OK", "target": "core/src/main/java/autoppt/core/files/PrivateFiles.java" },
-    { "id": "NFR11.3", "status": "OK", "target": "library/src/main/java/autoppt/library/CacheMarker.java" },
+    { "id": "NFR11.3", "status": "OK", "target": "library/src/main/java/autoppt/library/LibrarySync.java" },
     { "id": "NFR11.4", "status": "OK", "target": "app/src/main/java/autoppt/app/SingleInstanceGuard.java" },
     { "id": "NFR11.5", "status": "OK", "target": "library/src/main/java/autoppt/library/LibrarySync.java" },
     { "id": "NFR12.1", "status": "OK", "target": "core/src/main/java/autoppt/core/config/SchemaVersionReader.java" },
