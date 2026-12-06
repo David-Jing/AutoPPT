@@ -60,9 +60,10 @@ class LibrarySpeedTest {
 
   @TempDir Path temp;
 
-  private final WireMockServer api = new WireMockServer(options().dynamicPort().gzipDisabled(true));
+  private final WireMockServer api =
+      new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort().gzipDisabled(true));
   private final WireMockServer archiveHost =
-      new WireMockServer(options().dynamicPort().gzipDisabled(true));
+      new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort().gzipDisabled(true));
   private AppDataLocation location;
   private PrivateFiles privateFiles;
 
@@ -103,7 +104,9 @@ class LibrarySpeedTest {
 
   private LibrarySync library() {
     LibraryEndpoints endpoints =
-        new LibraryEndpoints(URI.create(api.baseUrl() + "/"), URI.create(archiveHost.baseUrl()));
+        new LibraryEndpoints(
+            URI.create(("http://127.0.0.1:" + api.port()) + "/"),
+            URI.create(("http://127.0.0.1:" + archiveHost.port())));
     return new LibrarySync(
         secrets, endpoints, TimeLimits.standard(), location, privateFiles, Clock.systemUTC());
   }
@@ -162,7 +165,9 @@ class LibrarySpeedTest {
             .willReturn(
                 aResponse()
                     .withStatus(302)
-                    .withHeader("Location", archiveHost.baseUrl() + link + "?token=short-lived")));
+                    .withHeader(
+                        "Location",
+                        ("http://127.0.0.1:" + archiveHost.port()) + link + "?token=short-lived")));
     archiveHost.stubFor(
         get(urlPathEqualTo(link))
             .willReturn(aResponse().withStatus(200).withBody(archive.gzipped())));

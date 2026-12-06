@@ -37,18 +37,6 @@ final class TestArchive {
     return entry(name, '2', new byte[0], target);
   }
 
-  /** A file whose name is given by a pax extended header, with a short name in its own header. */
-  TestArchive paxNamedFile(String paxName, String headerName, String content) {
-    return entry("PaxHeaders/file", 'x', TarGzReaderTest.pax("path", paxName), "")
-        .file(headerName, content);
-  }
-
-  /** A file whose name is given by a GNU long-name record, with a short name in its own header. */
-  TestArchive gnuNamedFile(String longName, String headerName, String content) {
-    return entry("././@LongLink", 'L', (longName + "\0").getBytes(StandardCharsets.UTF_8), "")
-        .file(headerName, content);
-  }
-
   /** The archive, closed with two zero blocks and gzipped. */
   byte[] gzipped() {
     ByteArrayOutputStream out = new ByteArrayOutputStream();

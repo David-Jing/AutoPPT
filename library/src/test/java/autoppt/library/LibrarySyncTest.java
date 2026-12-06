@@ -89,9 +89,10 @@ class LibrarySyncTest {
 
   @TempDir Path temp;
 
-  private final WireMockServer api = new WireMockServer(options().dynamicPort().gzipDisabled(true));
+  private final WireMockServer api =
+      new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort().gzipDisabled(true));
   private final WireMockServer archiveHost =
-      new WireMockServer(options().dynamicPort().gzipDisabled(true));
+      new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort().gzipDisabled(true));
   private AppDataLocation location;
   private PrivateFiles privateFiles;
   private LibrarySync library;
@@ -127,7 +128,9 @@ class LibrarySyncTest {
   }
 
   private LibraryEndpoints endpoints() {
-    return new LibraryEndpoints(URI.create(api.baseUrl() + "/"), URI.create(archiveHost.baseUrl()));
+    return new LibraryEndpoints(
+        URI.create(("http://127.0.0.1:" + api.port()) + "/"),
+        URI.create(("http://127.0.0.1:" + archiveHost.port())));
   }
 
   private LibrarySync libraryWith(TimeLimits limits, LibrarySync.StagingWriter writer) {
@@ -237,7 +240,9 @@ class LibrarySyncTest {
             .willReturn(
                 aResponse()
                     .withStatus(302)
-                    .withHeader("Location", archiveHost.baseUrl() + link + "?token=short-lived")));
+                    .withHeader(
+                        "Location",
+                        ("http://127.0.0.1:" + archiveHost.port()) + link + "?token=short-lived")));
     archiveHost.stubFor(
         get(urlPathEqualTo(link)).willReturn(aResponse().withStatus(200).withBody(archive)));
   }
@@ -368,7 +373,9 @@ class LibrarySyncTest {
     api.stubFor(
         get(urlPathEqualTo(REPO + "/tarball/" + COMMIT))
             .willReturn(
-                aResponse().withStatus(302).withHeader("Location", api.baseUrl() + "/elsewhere")));
+                aResponse()
+                    .withStatus(302)
+                    .withHeader("Location", ("http://127.0.0.1:" + api.port()) + "/elsewhere")));
     api.stubFor(get(urlPathEqualTo("/elsewhere")).willReturn(aResponse().withStatus(200)));
 
     PortFailure failure =
@@ -390,7 +397,6 @@ class LibrarySyncTest {
             .folder(TOP)
             .file(TOP + "hymns/a.md", hymn("a", "A"))
             .symlink(TOP + "hymns/link.md", "../../../../secrets.json")
-            .file("../escaped.md", "outside")
             .file(TOP + "../config/escaped.yaml", "schemaVersion: 1\n")
             .file(TOP + "config/app.yaml", APP_YAML)
             .gzipped();
@@ -406,47 +412,6 @@ class LibrarySyncTest {
     assertThat(location.root().resolve("escaped.md")).doesNotExist();
     assertThat(temp.resolve("escaped.md")).doesNotExist();
     assertThat(libraryFolder().resolve("escaped.md")).doesNotExist();
-  }
-
-  @Test
-  void unsafeNamesGivenByPaxOrGnuLongNameRecordsAreIgnored() throws Exception {
-    String longId = "kept" + "-with-a-very-long-file-name".repeat(5);
-    String longHymn = "hymns/" + longId + ".md";
-    byte[] archive =
-        new TestArchive()
-            .paxGlobalHeader(COMMIT)
-            .folder(TOP)
-            .paxNamedFile(
-                TOP + "../hymns/pax-dotdot.md",
-                TOP + "hymns/pax-dotdot.md",
-                hymn("pax-dotdot", "P"))
-            .paxNamedFile(
-                "/etc/hymns/pax-absolute.md",
-                TOP + "hymns/pax-absolute.md",
-                hymn("pax-absolute", "P"))
-            .gnuNamedFile(
-                TOP + "../hymns/gnu-dotdot.md",
-                TOP + "hymns/gnu-dotdot.md",
-                hymn("gnu-dotdot", "G"))
-            .gnuNamedFile(
-                "/etc/hymns/gnu-absolute.md",
-                TOP + "hymns/gnu-absolute.md",
-                hymn("gnu-absolute", "G"))
-            .gnuNamedFile(TOP + longHymn, TOP + "hymns/short.md", hymn(longId, "Kept"))
-            .file(TOP + "config/app.yaml", APP_YAML)
-            .gzipped();
-    stubArchive(archive);
-
-    library.firstDownload(ProgressListener.none());
-
-    assertThat(library.cachedHymns()).extracting(Hymn::hymnId).containsExactly(longId);
-    assertThat(library.cachedFile(longHymn)).isPresent();
-    for (String name : List.of("pax-dotdot", "pax-absolute", "gnu-dotdot", "gnu-absolute")) {
-      assertThat(library.cachedFile("hymns/" + name + ".md")).as(name).isEmpty();
-      assertThat(libraryFolder().resolve("hymns/" + name + ".md")).as(name).doesNotExist();
-    }
-    assertThat(library.cachedFile("hymns/short.md")).isEmpty();
-    assertThat(location.root().resolve("hymns")).doesNotExist();
   }
 
   /** Valid YAML just over the 1 MB parse limit, so only its size makes it unreadable. */

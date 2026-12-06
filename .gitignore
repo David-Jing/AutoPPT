@@ -61,3 +61,6 @@ aidlc/diagnostics/
 .gradle/
 build/
 build-tools/
+
+# Editor settings
+.vscode/

@@ -54,7 +54,10 @@ class EsvClientTest {
       Whoever follows me will not walk in darkness, but will have the light of life.\\u201d\\n\\n"]}
       """;
 
-  private final WireMockServer esv = new WireMockServer(options().dynamicPort().gzipDisabled(true));
+  // Bound to 127.0.0.1 and dialled there, as FakeGoogleServer is, so no other listener on the same
+  // port can answer a test (a 501 reached EsvClientTest once on 2026-12-06).
+  private final WireMockServer esv =
+      new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort().gzipDisabled(true));
 
   {
     esv.start();
@@ -83,7 +86,8 @@ class EsvClientTest {
   private final EsvClient client = clientWith(TestTimeLimits.generous());
 
   private EsvClient clientWith(TimeLimits limits) {
-    return new EsvClient(secrets, new EsvEndpoints(URI.create(esv.baseUrl() + PATH)), limits);
+    return new EsvClient(
+        secrets, new EsvEndpoints(URI.create(("http://127.0.0.1:" + esv.port()) + PATH)), limits);
   }
 
   @AfterEach
@@ -389,7 +393,7 @@ class EsvClientTest {
   private EsvClient loggedClient() {
     return new EsvClient(
         secrets,
-        new EsvEndpoints(URI.create(esv.baseUrl() + PATH)),
+        new EsvEndpoints(URI.create(("http://127.0.0.1:" + esv.port()) + PATH)),
         TestTimeLimits.generous(),
         (level, line) -> lines.add(level + " " + line));
   }

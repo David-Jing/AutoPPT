@@ -21,7 +21,6 @@ import autoppt.core.secrets.SetupKeys;
 import autoppt.core.time.CallDeadline;
 import autoppt.core.time.TimeLimits;
 import autoppt.library.FileService.Missing;
-import autoppt.library.TarGzReader.Entry;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.inject.Inject;
 import java.io.IOException;
@@ -54,7 +53,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -477,9 +475,7 @@ public final class LibrarySync implements LibrarySyncPort {
   private Archive downloadArchive(Access access, ProgressListener listener) throws PortFailure {
     Commit commit = commit(access, "LIBRARY_DOWNLOAD", limits.fullDownload());
     byte[] bytes = archiveBytes(access, commit, listener);
-    List<Entry> entries = TarGzReader.read(bytes, ARCHIVE_LIMIT_BYTES);
-    Map<String, byte[]> kept = new TreeMap<>();
-    stripTopFolder(entries, kept);
+    Map<String, byte[]> kept = ArchiveExtractor.extract(bytes);
     Map<String, String> shas = new TreeMap<>();
     try {
       stopIfCancelled();
@@ -557,44 +553,6 @@ public final class LibrarySync implements LibrarySyncPort {
       throw new PortFailure(Kind.Unexpected, "LIBRARY_DOWNLOAD_REDIRECT_REFUSED");
     }
     return target;
-  }
-
-  /**
-   * Keeps the regular files under {@code hymns/} and {@code config/} below the single top-level
-   * folder. Entries with an unsafe name are ignored first; links and other entries are ignored.
-   */
-  private static void stripTopFolder(List<Entry> entries, Map<String, byte[]> kept)
-      throws PortFailure {
-    List<Entry> usable = entries.stream().filter(e -> isSafeName(e.name())).toList();
-    Set<String> tops =
-        usable.stream().map(e -> e.name().split("/", -1)[0]).collect(Collectors.toSet());
-    if (tops.size() != 1) {
-      throw new PortFailure(Kind.Malformed, "LIBRARY_ARCHIVE_LAYOUT");
-    }
-    String prefix = tops.iterator().next() + "/";
-    for (Entry entry : usable) {
-      if (entry.type() != TarGzReader.Type.FILE || !entry.name().startsWith(prefix)) {
-        continue;
-      }
-      String path = entry.name().substring(prefix.length());
-      if (LibraryPaths.isKept(path)) {
-        // A file over the parse limit is kept too; problem() then finds it Malformed (R7-03).
-        kept.put(path, entry.content());
-      }
-    }
-  }
-
-  private static boolean isSafeName(String name) {
-    if (name.isEmpty() || name.startsWith("/") || name.contains("\\")) {
-      return false;
-    }
-    String trimmed = name.endsWith("/") ? name.substring(0, name.length() - 1) : name;
-    for (String segment : trimmed.split("/", -1)) {
-      if (segment.isEmpty() || segment.equals(".") || segment.equals("..")) {
-        return false;
-      }
-    }
-    return true;
   }
 
   /** Swaps the downloaded set in; returns the blocking configuration files it stored. */
