@@ -11,7 +11,6 @@ import autoppt.core.model.LibraryFile;
 import autoppt.core.model.ProgressListener;
 import autoppt.core.model.RefreshResult;
 import autoppt.core.model.SkippedFile;
-import autoppt.core.model.TemporaryLibrary;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
@@ -685,40 +684,6 @@ public final class LibrarySync implements LibrarySyncPort {
             .map(Secrets::keys)
             .orElseThrow(() -> new PortFailure(Kind.KeyRejected, "LIBRARY_KEYS_MISSING"));
     return new Access(keys.libraryToken(), Repository.parse(keys.libraryRepository()));
-  }
-
-  // ---------------------------------------------------------------- not in U2
-
-  /** Not built in U2: Reload all hymns is U5's. */
-  @Override
-  public TemporaryLibrary downloadAllToTemporary(ProgressListener listener) throws PortFailure {
-    throw new PortFailure(Kind.Unexpected, "NOT_IN_U2");
-  }
-
-  /** Not built in U2: Reload all hymns is U5's. */
-  @Override
-  public void swapIn(TemporaryLibrary copy) throws PortFailure {
-    throw new PortFailure(Kind.Unexpected, "NOT_IN_U2");
-  }
-
-  /**
-   * Not built in U2: hymn writes are U5's. The port declares no failure here, so the {@code
-   * Unexpected} failure is the cause of an unchecked exception.
-   */
-  @Override
-  public void recordWritten(Hymn hymn, String newSha) {
-    throw notInU2();
-  }
-
-  /** Not built in U2: hymn deletes are U5's. See {@link #recordWritten}. */
-  @Override
-  public void recordDeleted(String hymnId) {
-    throw notInU2();
-  }
-
-  private static UnsupportedOperationException notInU2() {
-    return new UnsupportedOperationException(
-        "NOT_IN_U2", new PortFailure(Kind.Unexpected, "NOT_IN_U2"));
   }
 
   // ---------------------------------------------------------------- the cache readers

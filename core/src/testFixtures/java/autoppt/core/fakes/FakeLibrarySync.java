@@ -4,7 +4,6 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.model.ProgressListener;
 import autoppt.core.model.RefreshResult;
-import autoppt.core.model.TemporaryLibrary;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import java.util.ArrayList;
@@ -24,7 +23,6 @@ public final class FakeLibrarySync implements LibrarySyncPort {
   private final FailureScript tokenCheck = new FailureScript();
   private RefreshResult refreshResult = new RefreshResult(List.of(), List.of(), List.of());
   private Map<String, LibraryFile> downloadFiles = Map.of();
-  private Runnable whileRefreshing = () -> {};
 
   public FakeLibrarySync withFile(LibraryFile file) {
     files.put(file.path(), file);
@@ -51,12 +49,6 @@ public final class FakeLibrarySync implements LibrarySyncPort {
     return this;
   }
 
-  /** Runs {@code action} inside each refresh, for example to move a test clock on. */
-  public FakeLibrarySync whileRefreshing(Runnable action) {
-    whileRefreshing = action;
-    return this;
-  }
-
   public FailureScript refreshFailures() {
     return refresh;
   }
@@ -76,7 +68,6 @@ public final class FakeLibrarySync implements LibrarySyncPort {
   @Override
   public synchronized RefreshResult refresh() throws PortFailure {
     calls.add("refresh");
-    whileRefreshing.run();
     refresh.throwIfScripted();
     return refreshResult;
   }
@@ -99,26 +90,6 @@ public final class FakeLibrarySync implements LibrarySyncPort {
       throws PortFailure {
     calls.add("checkToken " + candidateRepository);
     tokenCheck.throwIfScripted();
-  }
-
-  @Override
-  public TemporaryLibrary downloadAllToTemporary(ProgressListener listener) throws PortFailure {
-    throw new PortFailure(PortFailure.Kind.Unexpected, "NOT_IN_U2");
-  }
-
-  @Override
-  public void swapIn(TemporaryLibrary copy) throws PortFailure {
-    throw new PortFailure(PortFailure.Kind.Unexpected, "NOT_IN_U2");
-  }
-
-  @Override
-  public synchronized void recordWritten(Hymn hymn, String newSha) {
-    calls.add("recordWritten " + hymn.hymnId());
-  }
-
-  @Override
-  public synchronized void recordDeleted(String hymnId) {
-    calls.add("recordDeleted " + hymnId);
   }
 
   @Override

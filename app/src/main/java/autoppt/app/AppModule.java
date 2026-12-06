@@ -164,9 +164,8 @@ public final class AppModule extends AbstractModule {
       ReleaseCheckerPort releases,
       LibrarySyncPort library,
       SavedDataReader saved,
-      Configuration configuration,
-      MonotonicClock clock) {
-    return new Startup(probe, releases, library, saved, configuration, clock, AppInfo.VERSION);
+      Configuration configuration) {
+    return new Startup(probe, releases, library, saved, configuration, AppInfo.VERSION);
   }
 
   @Provides

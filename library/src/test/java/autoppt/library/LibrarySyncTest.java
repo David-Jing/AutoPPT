@@ -947,7 +947,7 @@ class LibrarySyncTest {
     assertThat(titles()).containsExactly("A");
   }
 
-  // ------------------------------------------------------------------ token check, not in U2
+  // ------------------------------------------------------------------ token check
 
   @Test
   void theTokenCheckUsesTheCandidateValuesAndRejectsWhatTheServiceRefuses() throws Exception {
@@ -981,24 +981,5 @@ class LibrarySyncTest {
     assertThat(api.findAll(anyRequestedFor(anyUrl())))
         .hasSize(3)
         .noneMatch(r -> r.getHeader("Authorization").contains(TOKEN));
-  }
-
-  @Test
-  void theReloadAndHymnWriteStepsAreNotBuiltInU2() {
-    PortFailure reload =
-        catchThrowableOfType(
-            PortFailure.class, () -> library.downloadAllToTemporary(ProgressListener.none()));
-    PortFailure swap = catchThrowableOfType(PortFailure.class, () -> library.swapIn(null));
-
-    assertThat(reload.kind()).isEqualTo(Kind.Unexpected);
-    assertThat(reload.code()).isEqualTo("NOT_IN_U2");
-    assertThat(swap.code()).isEqualTo("NOT_IN_U2");
-    assertThatThrownBy(() -> library.recordDeleted("a"))
-        .isInstanceOf(UnsupportedOperationException.class)
-        .hasCauseInstanceOf(PortFailure.class)
-        .hasMessage("NOT_IN_U2");
-    assertThatThrownBy(() -> library.recordWritten(null, "sha"))
-        .hasCauseInstanceOf(PortFailure.class);
-    assertThat(api.findAll(anyRequestedFor(anyUrl()))).isEmpty();
   }
 }

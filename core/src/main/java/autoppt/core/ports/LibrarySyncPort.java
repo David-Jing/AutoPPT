@@ -4,13 +4,13 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.model.ProgressListener;
 import autoppt.core.model.RefreshResult;
-import autoppt.core.model.TemporaryLibrary;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Implemented in library (LibrarySync). Used by Startup, Configuration, ServiceBuilder,
- * SetupService and ReloadAllHymns. It never writes to the shared library.
+ * Implemented in library (LibrarySync). Used by Startup, Configuration, ServiceBuilder and
+ * SetupService. It never writes to the shared library. U5 adds the Reload all hymns steps and the
+ * hymn-write bookkeeping when it builds them (changed 2026-12-06, simplification).
  */
 public interface LibrarySyncPort {
   /**
@@ -33,28 +33,6 @@ public interface LibrarySyncPort {
    */
   void checkToken(String candidateLibraryToken, String candidateLibraryRepository)
       throws PortFailure;
-
-  /**
-   * Reload step 1: downloads every hymn into a temporary copy and never touches the cache. Time
-   * limit 60 s. A malformed or too-new hymn is skipped and listed in the copy; it does not fail the
-   * reload. A failed transfer of any other hymn fails the call and keeps nothing.
-   */
-  TemporaryLibrary downloadAllToTemporary(ProgressListener listener) throws PortFailure;
-
-  /**
-   * Reload step 2: replaces the cache with the temporary copy in one step. Local only, no network,
-   * no time limit.
-   */
-  void swapIn(TemporaryLibrary copy) throws PortFailure;
-
-  /**
-   * Records a hymn the app has just written, with its new SHA, so the next save sends the new SHA.
-   * Local only. Called by HymnStore after a successful write (same module).
-   */
-  void recordWritten(Hymn hymn, String newSha);
-
-  /** Removes a hymn the app has just deleted from the cache. Local only. */
-  void recordDeleted(String hymnId);
 
   /** Reads from the cache. No network. */
   List<Hymn> cachedHymns();

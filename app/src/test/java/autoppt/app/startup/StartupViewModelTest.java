@@ -49,7 +49,6 @@ class StartupViewModelTest {
                 return saved;
               },
               new Configuration(library),
-              System::nanoTime,
               new Version(0, 1, 0)),
           work,
           duration -> {},

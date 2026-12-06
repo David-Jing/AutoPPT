@@ -4,8 +4,8 @@ import autoppt.core.model.Hymn;
 
 /**
  * Implemented in library (HymnStore). U2 owns the signature, U5 builds the implementation. Time
- * limit for each call 30 s. After a success, the implementation calls LibrarySyncPort.recordWritten
- * or recordDeleted (R-11).
+ * limit for each call 30 s. After a success the cache must learn the new SHA; U5 adds the
+ * LibrarySyncPort method for that (R-11; changed 2026-12-06, simplification).
  */
 public interface HymnStorePort {
   /**

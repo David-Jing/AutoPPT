@@ -198,3 +198,5 @@ Chapter references and reference indent (2026-12-05, test-first, HLD D27 happy p
 S2 source guards removed (2026-12-06, simplification): the `app.guard` test package is deleted; no production change. Totals after it: core 255 (1 skipped), google 66, esv 25, library 43, app 84; 473 tests, 0 failures; core line coverage 91.4%, above the 80% floor.
 
 S3 Commons Compress (2026-12-06, simplification): new `ArchiveExtractor` in `library` reads the archive with Apache Commons Compress 1.28.0 (pinned in the version catalog, lockfiles updated), strips the single top-level folder and keeps regular files under `config/` and `hymns/`. `TarGzReader` and `TarGzReaderTest` are deleted. Totals after it: core 255 (1 skipped), google 66, esv 25, library 32, app 84; 462 tests, 0 failures.
+
+S4 reverted (70f3835): the per-file refresh is kept. S5 linear start-up (2026-12-06): `Startup` 217 to 146 lines with no timings or budgets; `LibrarySyncPort` 64 to 42 lines without the `NOT_IN_U2` methods; `StepTiming` and `TemporaryLibrary` deleted. Totals after it: core 250 (1 skipped), google 66, esv 25, library 31, app 84; 456 tests, 0 failures; core line coverage 91.1%.
