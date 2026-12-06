@@ -65,25 +65,27 @@ RetryOnce.run(call)   // retries once when failure.retryHint() is present
 |---|---|---|---|
 | ESV passages | The reference as typed | The session; at most 500 verses in all, the oldest dropped first | Fewer calls against the ESV limits; passage text never reaches the disk (FR5.11) |
 | `TemplateInfo` | The template id | 10 minutes; cleared on sign-out and when a different Google account signs in | A run reads the template once; an edited template is read again on a later run. `checkAccess` is **never cached**: every run checks access (functional-spec R16), so a changed share is seen at once |
-| Parsed configuration | — | Replaced after each sync (Changed 2026-12-06, simplification) | Parsed once and shared (D6) |
-| Hymns | The hymn id | Read once from the disk cache at start-up, replaced after each sync (Changed 2026-12-06, simplification) | Parsed once and shared, so each screen reads the same copy |
+| Parsed configuration | — | Replaced after a refresh or a full download (Changed 2026-12-06, per-file refresh kept) | Parsed once and shared (D6) |
+| Hymns | The hymn id | Read once from the disk cache at start-up, replaced after a refresh or a full download (Changed 2026-12-06, per-file refresh kept) | Parsed once and shared, so each screen reads the same copy |
 
 Nothing else is cached. Every cache is emptied when the app closes, because it lives only in memory.
 
-## D5. Library sync (NFR3.1 to NFR3.4)
+## D5. Library refresh and full download (NFR3.1 to NFR3.4)
 
-(Changed 2026-12-06, simplification.) `LibrarySync` has one operation, `sync(progress)`. The first start and every later start after setup use it, and Reload all hymns uses it too.
+(Changed 2026-12-06, per-file refresh kept.) `LibrarySync` implements `LibrarySyncPort`: `refresh()`, `firstDownload(progress)`, `checkToken(candidateToken, candidateRepository)`, `cachedHymns()` and `cachedFile(path)`. `RefreshResult` carries `changedPaths`, `skipped`, `tooNew` and `fullDownloadNeeded`. Each `Hymn` and `LibraryFile` carries the file's Git blob `sha`, which first save wins in U5 sends.
 
 | Requirement | Design |
 |---|---|
-| NFR3.1 | **Archive sync on every start** (Changed 2026-12-06, simplification): there is no changed-file refresh and no refresh time target; the first start and every later start run the same `sync`, with the status "Checking for updates…" shown |
-| NFR3.2 | **One archive request**: `GET /repos/{owner}/{repo}/tarball/main`. GitHub answers with a redirect to its download host; the app follows that one redirect by hand, only to `codeload.github.com` and without the `Authorization` header (any other host is refused). The body is read into a temporary folder next to the cache folder and extracted there (`security-design.md` S9). Then `LibrarySync` checks that the `config/` files parse, deletes the old cache folder, and renames the temporary folder to the cache folder. The first download shows a progress bar by bytes read. A later start can take longer and downloads unchanged data; that is accepted. There is no time target |
-| Failure | If the download, the extraction or the config check fails, the temporary folder is deleted, the old cache stays, the start-up screen says "Couldn't check for hymn updates", and the app opens with the old cache. With no old cache, the failure shows the "library not available" screen with Try again |
-| Hymns | A malformed hymn is skipped and reported and does not block the sync; only `config/` must parse |
-| NFR3.3 visible activity | While the sync runs the start-up screen shows "Checking for updates…"; the first download shows a progress bar by bytes read (Changed 2026-12-06, simplification: no cache-read time target) |
+| Listing | The latest commit of `main` (`commits/main`), then that commit's tree (`git/trees/{tree sha}?recursive=1`), so the listing and a full download come from one snapshot. Only `hymns/<id>.md` and the YAML files under `config/` are kept (Changed 2026-12-06, per-file refresh kept) |
+| NFR3.1 refresh of changed files | Runs on every start after setup that finds a complete cache, and on Check for updates. The listing is compared with the per-file SHA index in the marker `library/complete.json`. At most 20 changed files are fetched by blob SHA, up to 4 at a time on virtual threads, into `library/.staging/`; staged files that already have the listed SHA are reused, so an interrupted refresh catches up next time. The staged set is swapped in (below) only when every changed file has arrived; a failure keeps the old set and the old marker. More than 20 changed files: nothing is fetched and `fullDownloadNeeded` sends start-up to the full download. Each request has the ordinary 5 s timeout (D2); there is no time target for the whole refresh (Changed 2026-12-06, per-file refresh kept) |
+| NFR3.2 full download | Runs on the first start (wizard step 4), on a start that finds no complete cache, after a refresh that returned `fullDownloadNeeded`, and on Try again on the "library not available" screen. **One archive request**: `GET /repos/{owner}/{repo}/tarball/{commit sha}` for the commit read with the listing. GitHub answers with a redirect; the app follows it by hand, only to `codeload.github.com` and without the `Authorization` header (any other host is refused, `SERVICE`). Apache Commons Compress reads the archive and its files are staged in `library/.staging/` (`security-design.md` S9), then swapped in with the marker. The first download shows a progress bar by bytes read. The request timeout is 5 minutes (connect 10 s), an ordinary timeout (D2); there is no time target (Changed 2026-12-06, per-file refresh kept) |
+| Swap | Only when every file has arrived: the marker is renamed to `complete.json.swapping`, the staged files are moved in, the new marker (commit, tree, time, per-file SHA index) is written by temporary file then rename (D7), and the `.swapping` file is deleted. A start that finds `.swapping`, or a marker whose listed files are missing or have another SHA, treats the cache as not complete and runs the full download (Changed 2026-12-06, per-file refresh kept) |
+| Bad files | A too-new or unreadable file never replaces a readable cached copy; it is listed in the result (`skipped`, and `tooNew` for too new). One bad hymn is skipped and reported; the rest load. A too-new or unreadable `app.yaml` or `slide-types.yaml` with no readable cached copy blocks the configuration (the update-required screen) (Changed 2026-12-06, per-file refresh kept) |
+| Errors | The five failure kinds (contract C2): 401, a 404 on the listing, the archive or the token check, and a 403 saying the token cannot reach the repository are `CREDENTIALS`; a 404 for one blob while the listing works skips that file; 429, a 403 with rate-limit headers and 5xx are `SERVICE` with a retry hint where given; an archive or reply that cannot be read is `SERVICE`, or `INPUT` for one file; a blocking too-new configuration is `INPUT` with a `…_TOO_NEW` code; a timeout or network failure is `CONNECTION` (Changed 2026-12-06, per-file refresh kept) |
+| NFR3.3 visible activity | While the refresh or the full download runs the start-up screen shows "Checking for updates…"; the full download also shows a progress bar by bytes read (Changed 2026-12-06, per-file refresh kept) |
 | NFR3.4 | U4's (100-slide runs); nothing in U2 |
 
-Removed (Changed 2026-12-06, simplification): per-file refresh, parallel downloads, the persistent per-file index, the more-than-20-files switch to a full download, and the archive size cap. No blob SHA is stored in U2; first-save-wins in U5 computes it from the file's bytes when it saves.
+The limit of 4 downloads at a time is a working value, low enough to stay inside the shared library service's rate limits (contract C11). Removed (Changed 2026-12-06, simplification): the archive size cap and the whole-call time limits.
 
 ## D6. Start-up flow (Q6, NFR2.1 to NFR2.3)
 
@@ -91,11 +93,11 @@ Removed (Changed 2026-12-06, simplification): per-file refresh, parallel downloa
 
 | Part | Design |
 |---|---|
-| Flow | The single-copy lock; delete stale temporary files and a leftover temporary library folder; load `secrets.json`; connectivity probe (no connection: the NC screen, which checks again every 5 s); update check; the wizard if setup data is missing; otherwise `sync` (old cache on failure with the note; the "library not available" screen when there is no cache); load the configuration; open the window |
+| Flow | The single-copy lock; delete stale temporary files; load `secrets.json`; connectivity probe (no connection: the NC screen, which checks again every 5 s); update check (silent on failure); the wizard at the first missing step if setup data is missing. **No complete cache**: `firstDownload` with the status "Checking for updates…" and the progress bar; a failure shows the "library not available" screen with Try again, or the update-required screen for a blocking too-new configuration. **A complete cache**: `refresh()`. A non-empty `tooNew` gives the note "A newer version of AutoPPT is needed…". `fullDownloadNeeded` runs the full download over the cache (S1d); if that fails, the app opens with the cache and "Couldn't check for hymn updates", never the "library not available" or update-required screen. A failed refresh opens with the cache and "Couldn't check for hymn updates", or "Ask the developer for a new setup file" for rejected credentials; a blocking too-new configuration with no readable copy goes to the update-required screen. Then "Getting ready…", load the configuration, open the window (Changed 2026-12-06, per-file refresh kept) |
 | Timing | Removed (Changed 2026-12-06, simplification): no start-up time target, no per-step budgets, no timing log lines, no over-budget warnings |
 | Shared work | The configuration is read and parsed once and shared with every consumer |
 | One window build | The first window is built only after the keys and configuration are loaded, so no screen is built twice |
-| Check | A `Startup` test with fakes checks the successful screen sequence, the old-cache fallback and the no-cache screen |
+| Check | A `Startup` test with fakes checks the successful screen sequence, the cache fallback with its note and the no-cache screen (Changed 2026-12-06, per-file refresh kept) |
 
 The single-copy lock is taken first, before any other work, so a second copy exits at once (FR3.10). Then the stale temporary files are deleted and `secrets.json` is loaded (registering every secret with the `Redactor`, `security-design.md` S3), before any call that uses a key.
 
@@ -104,9 +106,9 @@ The single-copy lock is taken first, before any other work, so a second copy exi
 | Requirement | Design |
 |---|---|
 | NFR11.1, NFR11.2 atomic writes, full disk | Every write goes through `PrivateFiles` in `core`: create a temporary file in the same folder (owner-only on macOS, `security-design.md` S1), write, flush to disk, then rename over the old file with an atomic move. A failure at any step removes the temporary file and leaves the old file untouched, and the caller gets a clear message |
-| NFR11.3 interrupted download | (Changed 2026-12-06, simplification.) There is no marker file. The cache folder only ever appears by renaming a complete, checked temporary folder (D5). A leftover temporary folder is deleted at the next start. If the app stops between deleting the old cache and the rename, the next start finds no cache and runs the first download |
+| NFR11.3 cache complete only with the marker | (Changed 2026-12-06, per-file refresh kept.) `LibrarySync` writes `library/complete.json` last, through the same atomic write; a missing marker means "no complete cache" (functional-spec R8). Before moving staged files in, it renames the old marker to `library/complete.json.swapping`, and deletes that file after the new marker is written. A start that finds `.swapping`, or a marker whose listed files are missing or have another SHA, treats the cache as not complete and runs the full download, so a crash mid-swap never leaves a mixed set under a complete marker (D5) |
 | NFR11.4 lock released on a crash | `SingleInstanceGuard` holds a `FileChannel.tryLock` on a lock file in the app-data folder for the life of the process; the operating system releases it when the process ends |
-| NFR11.5 one bad hymn among good ones | Each hymn is parsed on its own; a failure is collected in the sync result and the rest are kept |
+| NFR11.5 one bad hymn among good ones | Each hymn is parsed on its own; a failure is collected in the refresh result (`skipped`, and `tooNew` for too new) and the rest are kept. A bad file never replaces a readable cached copy (D5) (Changed 2026-12-06, per-file refresh kept) |
 | NFR12.1 to NFR12.3 schema versions | (Changed 2026-12-06, simplification.) Only shared files (hymns, configuration) and the setup file carry `schemaVersion`. Their reader reads it first; a known version is parsed with unknown fields ignored (Jackson `FAIL_ON_UNKNOWN_PROPERTIES` off); a higher version is refused as `INPUT` with a `…_TOO_NEW` code and the update message. `secrets.json` and `settings.json` have no `schemaVersion`; Jackson ignores unknown fields, so an older file that still has the field reads normally |
 
 ## D8. Keyboard and contrast (NFR8.1, NFR8.2)
@@ -128,5 +130,5 @@ The single-copy lock is taken first, before any other work, so a second copy exi
 ## Assumptions & Open Questions
 
 - [assumption] The 500-verse cap on the passage cache counts verses, using the number of verses each reply returns.
-- [assumption] Downloading the whole archive on every start stays within the shared library service's rate limits, because it is one request per start (Changed 2026-12-06, simplification).
+- [assumption] Up to 4 downloads at a time and at most 20 changed files per refresh stay inside the shared library service's rate limits for a 500-hymn library; a larger change costs one archive request (Changed 2026-12-06, per-file refresh kept).
 - None otherwise.

@@ -118,14 +118,14 @@ All UI text is in `ResourceBundle` files. A build test searches them for "GitHub
 
 ## S9. Archive extraction (NFR10.1, FR1.4)
 
-(Added 2026-12-06, simplification.) `ArchiveExtractor` in `library` unpacks the library archive into the temporary folder of the sync (`performance-design.md` D5).
+(Changed 2026-12-06, per-file refresh kept.) `ArchiveExtractor` in `library` unpacks the library archive of the full download into the staging folder `library/.staging/` (`performance-design.md` D5). The refresh of changed files fetches single files by blob SHA and does not use it.
 
 | Part | Design |
 |---|---|
 | Reader | Apache Commons Compress `TarArchiveInputStream` over the JDK `GZIPInputStream`; the dependency is pinned in the version catalogue. No hand-written archive reader |
-| Top-level folder | The archive's single top-level folder is stripped from every entry name |
+| Top-level folder | The archive's single top-level folder is stripped from every entry name; a second top-level folder fails the archive as `SERVICE` (Changed 2026-12-06, per-file refresh kept) |
 | Entries kept | Only regular files whose remaining path starts with `config/` or `hymns/`. Every other entry (links, folders, other files) is skipped |
-| Destination | Each destination is resolved against the temporary folder and normalised, and must stay inside it; an entry that would land outside fails the extraction, so the sync keeps the old cache |
+| Destination | Each destination is resolved against the staging folder and normalised, and must stay inside it; an entry that would land outside fails the extraction, so the full download keeps the old cache (Changed 2026-12-06, per-file refresh kept) |
 | Tests | One test checks that extraction stays inside its folder and skips non-regular entries |
 
 ## Sources

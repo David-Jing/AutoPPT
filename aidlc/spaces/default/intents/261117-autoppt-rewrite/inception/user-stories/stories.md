@@ -8,9 +8,9 @@ Inputs: `requirements.md` (the FR and NFR ids cited below), `team-practices.md`,
 As an Operator, I want a start-up screen that shows the app name, the version and what the app is doing, so that I know the app is working when it opens. Priority: Must Have. Requirements: FR1.1, FR1.4, FR1.5.
 - AC1.1.1 Given the app has been set up, When I launch it, Then one status line at a time shows "Checking your internet connection…", then "Checking for updates…", then "Getting ready…", and the main window opens.
 - AC1.1.2 Given this is my first start, When I launch the app, Then only the first two status lines show, the shared library loads in the last wizard step, and the wizard opens.
-- AC1.1.3 Given the shared library cannot be synced but a cached copy exists, When the app starts, Then it uses the cached copy, shows "Couldn't check for hymn updates", and opens the main window. (Changed 2026-12-06, simplification.)
-- AC1.1.6 Given the shared library has changed since my last start, When the app starts, Then it downloads the whole library under "Checking for updates…" and replaces the cached copy only when the download and the configuration check succeed; an interrupted or failed download leaves the previous copy in use. (Changed 2026-12-06, simplification.)
-- AC1.1.4 Given the library cannot be synced and no cached copy exists, When the app starts, Then the main window does not open and I see "Couldn't get the shared hymn library. Check your connection and choose Try again." (Changed 2026-12-06, simplification.)
+- AC1.1.3 Given the shared library cannot be refreshed but a complete cached copy exists, When the app starts, Then it uses the cached copy, shows "Couldn't check for hymn updates", and opens the main window. (Changed 2026-12-06, per-file refresh kept.)
+- AC1.1.6 Given some shared-library files changed since my last start, When the app starts, Then under "Checking for updates…" it downloads only the changed files and replaces the cached files only when every one has arrived; when more than 20 files changed, it downloads the whole library with a progress bar instead, and an interrupted or failed download leaves the previous copy in use. (Changed 2026-12-06, per-file refresh kept.)
+- AC1.1.4 Given no complete cached copy exists and the whole library cannot be downloaded, When the app starts, Then the main window does not open and I see "Couldn't get the shared hymn library. Check your connection and choose Try again." (Changed 2026-12-06, per-file refresh kept.)
 - AC1.1.5 Given the saved keys are missing or were replaced, When I launch the app, Then the wizard runs again from step 1, only the connection and the app version are checked first, and "Getting ready…" is skipped.
 
 ### US1.2 No connection at start-up
@@ -193,7 +193,7 @@ As an Operator, I want to remove a hymn nobody sings, so that the library stays 
 
 ### US7.6 Keep the library fresh
 As an Operator, I want my hymn list to update, so that I see what others saved. Priority: Must Have. Requirements: FR7.8, FR7.9.
-- AC7.6.1 Given a hymn changed elsewhere, When I choose "Check for updates", Then the app shows that it is checking, downloads the whole library, and I see the newer version. (Changed 2026-12-06, simplification.)
+- AC7.6.1 Given a hymn changed elsewhere, When I choose "Check for updates", Then the app shows that it is checking, downloads only the changed files, and I see the newer version. (Changed 2026-12-06, per-file refresh kept.)
 - AC7.6.2 Given a locally edited hymn with a newer shared version, When I check for updates, Then my edit is kept and a "newer shared version available" badge appears, and local edits survive closing the app until "New service".
 - AC7.6.3 Given a shared file (a hymn or a configuration file) or a setup file with a higher `schemaVersion` than the app knows, When it loads, Then the app refuses it and tells me to update; local files carry no `schemaVersion`. (Changed 2026-12-06, simplification.)
 

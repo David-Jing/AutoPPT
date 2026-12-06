@@ -225,7 +225,7 @@
   {
    "id": "AC7.6.1",
    "status": "N/A",
-   "target": "delivered by u4-service-builder (the Check for updates button; U2 builds the start-up library sync, functional-spec.md R6 and R8; the 5-second refresh limit was removed 2026-12-06, simplification)"
+   "target": "delivered by u4-service-builder (the Check for updates button; U2 builds the start-up library refresh and full download, functional-spec.md R6 and R8; the 5-second refresh time limit was removed 2026-12-06, simplification; per-file refresh kept 2026-12-06)"
   },
   {
    "id": "AC7.6.2",

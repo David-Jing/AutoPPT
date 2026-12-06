@@ -38,8 +38,8 @@ Only the files that are shared or handed over carry a whole-number `schemaVersio
 
 - Adding an optional field keeps the version. Removing or renaming a field, or changing what a field means, raises it.
 - An app that finds a version higher than it knows treats the file as too new. A newer app reads every lower version it has shipped.
-- **A too-new configuration file never replaces the cache.** Each sync checks that every `config/` file parses and has a version the app knows before the new copy replaces the cache (C1). A too-new `app.yaml`, `slide-types.yaml`, preset, `layout.yaml` or `fonts.yaml` fails that check: the old cache stays and the app tells the user to update; with no old cache, the configuration is blocked and the app says to update. (Changed 2026-12-06, simplification.)
-- **One too-new hymn** is skipped and reported, like a malformed one, and does not block the sync (FR7.10) (Changed 2026-12-06, simplification).
+- **A too-new shared-library file never replaces a cached copy the app can still read.** The refresh and the full download keep the readable cached copy and list the file in the result (`skipped`, and `tooNew` for a too-new file); a `tooNew` that is not empty makes the app tell the user a newer version is needed (C1). A too-new or unreadable `app.yaml` or `slide-types.yaml` with no readable cached copy blocks the configuration (`INPUT` with a `_TOO_NEW` code for a too-new one), and the app shows the update-required screen. (Changed 2026-12-06, per-file refresh kept.)
+- **One too-new hymn** is skipped and reported, like a malformed one; a readable cached copy of it stays, and the rest load (FR7.10) (Changed 2026-12-06, per-file refresh kept).
 - A too-new setup file is refused with an update message.
 - **Removed (Changed 2026-12-06, simplification):** the rule that a too-new `secrets.json` is never overwritten and refuses every `SecretStore` change. `secrets.json` has no `schemaVersion`.
 - Unknown fields are ignored for reading. Jackson ignores unknown fields, so an older local file that still holds a `schemaVersion` field reads normally; no special reader exists (Changed 2026-12-06, simplification). **A file the app rewrites keeps them:** the hymn file (Save for everyone), `secrets.json`, the settings file and the service file are read with their unknown keys kept and written back with those keys unchanged, so an older app never drops a field a newer one added. (Changed 2026-12-05, review A-02.)
@@ -75,37 +75,55 @@ public interface BibleSource {
 /** Implemented in library (LibrarySyncPort's implementation, LibrarySync).
  *  Used by Startup, Configuration, ServiceBuilder and SetupService.
  *  It never writes to the shared library.
- *  (Changed 2026-12-06, simplification: archive sync plus cache reads. Removed: the per-file
- *  refresh, library/.staging/, the per-file SHA index, the cache marker, fullDownloadNeeded,
- *  and the U2 stubs downloadAllToTemporary, swapIn, recordWritten and recordDeleted that only
- *  threw NOT_IN_U2. U5 adds what Reload all hymns and hymn saving need when it builds them.) */
+ *  (Changed 2026-12-06, per-file refresh kept: the per-file refresh, the full download, the
+ *  cache marker and library/.staging/ stay. These five methods are the whole port. The U2 stubs
+ *  downloadAllToTemporary, swapIn, recordWritten and recordDeleted are not in it; U5 adds what
+ *  Reload all hymns and hymn-write bookkeeping need when it builds them.) */
 public interface LibrarySyncPort {
-  /** The one library download, used on the first start (wizard step 4) and on every later
-   *  start after setup. One archive request (the GitHub tarball of AutoPPTData for main),
-   *  saved and extracted into a temporary folder next to the cache folder. It checks that
-   *  every config/ file parses and has a schemaVersion the app knows, then deletes the old
-   *  cache folder and renames the temporary folder to the cache folder. If the download, the
-   *  extraction or the config check fails, it throws and the old cache stays as it was. A
-   *  malformed or too-new hymn is skipped and listed in the result; it does not fail the sync.
-   *  A temporary folder left over from an earlier start is deleted first.
-   *  progress is optional: pass ProgressListener.NONE when no progress bar is shown; the first
-   *  download shows one. Timeouts: connect 10 s, archive request 5 minutes. Uses the saved keys.
-   *  (Changed 2026-12-06, simplification.) */
-  SyncResult sync(ProgressListener progress) throws PortFailure;
+  /** Refresh: every start after setup that finds a complete cache, and Check for updates.
+   *  Lists the library from one snapshot: the latest commit of main, then that commit's tree.
+   *  Only hymns/<id>.md and the YAML files under config/ are kept from the listing. It compares
+   *  each file's SHA with the per-file SHA index in the cache marker library/complete.json.
+   *  At most 20 changed files are fetched by blob SHA, up to 4 at a time, into library/.staging/.
+   *  Files already staged with the listed SHA are reused, so an interrupted refresh catches up
+   *  next time. Only when every changed file has arrived is the new set swapped in with its new
+   *  marker, so a failure keeps the old set and the old marker. More than 20 changed files: it
+   *  fetches nothing and returns fullDownloadNeeded = true; the caller then runs firstDownload.
+   *  A too-new or unreadable file never replaces a readable cached copy; it is listed in the
+   *  result (skipped, and tooNew for a too-new file). It throws INPUT with a _TOO_NEW code only
+   *  when a too-new or unreadable app.yaml or slide-types.yaml leaves no readable cached copy.
+   *  Each request has an ordinary timeout (5 s, connect 10 s); there is no whole-refresh time
+   *  target. Uses the saved keys. (Changed 2026-12-06, per-file refresh kept.) */
+  RefreshResult refresh() throws PortFailure;
+  /** Full download: the first start (wizard step 4), a start that finds no complete cache,
+   *  a refresh that returned fullDownloadNeeded (start-up S1d), and Try again on the
+   *  library-not-available screen. One archive request for the listed commit SHA, extracted
+   *  with Apache Commons Compress into library/.staging/ (its single top-level folder stripped;
+   *  only regular files under config/ and hymns/ kept), then swapped in with the marker.
+   *  Reports progress 0..1 by bytes read. Timeouts: connect 10 s, archive request 5 minutes.
+   *  Uses the saved keys. (Changed 2026-12-06, per-file refresh kept.) */
+  void firstDownload(ProgressListener listener) throws PortFailure;
   /** Checks a CANDIDATE library token and repository with one inexpensive request,
    *  before anything is saved (FR2.4, FR2.9). CREDENTIALS if refused. Timeouts: connect 10 s,
    *  request 10 s. (Changed 2026-12-06, simplification.) */
   void checkToken(String candidateLibraryToken, String candidateLibraryRepository) throws PortFailure;
-  /** Reads from the cache. No network. Empty when there is no cache. */
+  /** Reads from the cache. No network. Empty when there is no complete cache.
+   *  (Changed 2026-12-06, per-file refresh kept.) */
   List<Hymn> cachedHymns();
   Optional<LibraryFile> cachedFile(String path);
 }
 
+// The swap (Changed 2026-12-06, per-file refresh kept): only when every file has arrived, the
+// marker is renamed to complete.json.swapping, the staged files are moved in, the new marker
+// (commit, tree, time, per-file SHA index) is written by temporary file then rename, and the
+// .swapping file is deleted. A start that finds .swapping, or a marker whose listed files are
+// missing or have another SHA, treats the cache as not complete and runs the full download.
+
 // HymnStorePort: removed from U2's contract (Changed 2026-12-06, simplification). U5 adds it to
 // core when it builds HymnStore and ShareHymn. Its rules stay as C6 and C11 state them: first
-// save wins, the SHA sent is the one the local edit was based on (LocalHymnEdit.basedOnSha), U5
-// computes the Git blob SHA from the file's bytes, and the save message names the hymn and the
-// typed user name (FR7.3, FR7.4, FR7.7).
+// save wins, the SHA sent is the one the local edit was based on (LocalHymnEdit.basedOnSha), taken
+// from the Git blob sha that Hymn carries, and the save message names the hymn and the typed user
+// name (FR7.3, FR7.4, FR7.7). (Changed 2026-12-06, per-file refresh kept.)
 
 /** Implemented in library (ReleaseChecker). U2 owns the signature, U7 builds the implementation. */
 public interface ReleaseCheckerPort {
@@ -208,7 +226,8 @@ Timeouts, plain constants (Changed 2026-12-06, simplification). They exist only 
 | `ReleaseCheckerPort.newerThan` | 5 s | FR16.3 |
 | `BibleSource.passage`, `BibleSource.checkKey` | 10 s | working value |
 | `LibrarySyncPort.checkToken` | 10 s | working value |
-| `LibrarySyncPort.sync` | 5 minutes for the archive request | the first download shows a progress bar; later starts show "checking for updates" |
+| `LibrarySyncPort.refresh` | 5 s for each request (listing and blobs) | ordinary timeout; no whole-refresh time target (Changed 2026-12-06, per-file refresh kept) |
+| `LibrarySyncPort.firstDownload` | 5 minutes for the archive request | the first download shows a progress bar by bytes read (Changed 2026-12-06, per-file refresh kept) |
 | `GoogleAuthPort.accessToken` and every Google call (`copyTemplate`, `clearNotes`, `writeRow`, `finish`, `markFinished`, `checkAccess`, `read`) | read 30 s | working value. `RetryOnce` waits between the two attempts of `writeRow` and `clearNotes` (C2) |
 | `GoogleAuthPort.signIn` | 5 minutes | waits on the user in the browser; ends as `CANCELLED`. This is not a network timeout |
 | `cachedHymns`, `cachedFile`, `GoogleAuthPort.signOut`, `GoogleAuthPort.cancelSignIn`, `SlideWriterPort.link` | none | local, no network |
@@ -260,8 +279,11 @@ How an operation turns a failure into what the user sees. The message comes from
 |---|---|---|
 | Connectivity probe | (no failure) | `false` means not connected: the no-connection screen, re-checked every 5 s (FR1.2) |
 | Update check | any | Nothing; the app carries on (FR16.5) |
-| Library sync at start-up | any | The old cache stays and the start-up screen says "Couldn't check for hymn updates"; the app opens with it. A `_TOO_NEW` configuration code shows the update message instead. With no old cache, the "library not available" screen with Try again (FR1.4) |
-| Wizard and Replace setup file: `checkKey`, `checkToken`, `signIn`, the first `sync` | `CONNECTION` | The connection cover; stay on the same step with what was typed (FR1.6) |
+| Library refresh at start-up (a complete cache) | any | The app opens with the cache and the note "Couldn't check for hymn updates" (FR1.4). `CREDENTIALS`: the note says "Ask the developer for a new setup file." (FR15.5). A blocking too-new configuration with no readable cached copy (`INPUT`, `_TOO_NEW` code): the update-required screen (Changed 2026-12-06, per-file refresh kept) |
+| Library refresh at start-up | (a result) `tooNew` not empty | The app opens with the cache and the note "A newer version of AutoPPT is needed…" (Changed 2026-12-06, per-file refresh kept) |
+| Full download over the cache at start-up (S1d, after `fullDownloadNeeded`) | any | The app opens with the cache and the note "Couldn't check for hymn updates"; never the library-not-available or update-required screen (Changed 2026-12-06, per-file refresh kept) |
+| Full download at start-up with no complete cache | any | The "library not available" screen with Try again (FR1.4). A blocking too-new configuration with no readable copy (`INPUT`, `_TOO_NEW` code): the update-required screen (Changed 2026-12-06, per-file refresh kept) |
+| Wizard and Replace setup file: `checkKey`, `checkToken`, `signIn`, `firstDownload` in wizard step 4 (Changed 2026-12-06, per-file refresh kept) | `CONNECTION` | The connection cover; stay on the same step with what was typed (FR1.6) |
 | `checkKey`, `checkToken` | `CREDENTIALS` | Name the part that failed in plain words and keep Next off; the old keys stay in use (FR2.4, FR2.9) |
 | Reading the setup file | `INPUT` | `SETUP_TOO_NEW`: the update message. Otherwise: the setup file cannot be used; ask the developer for a new one |
 | `signIn` | `CREDENTIALS` | "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (FR2.7) |
@@ -329,12 +351,13 @@ These types are defined in `core` and cross the ports (ADR-001). The owning comp
 
 | Type | Owner component | Fields |
 |---|---|---|
-| `Hymn` | `LibrarySync` | `hymnId`, `title`, `language`, `aliases`, `arrangement`, `blocks`, `updated`, `updatedBy`, `extraFrontMatter` (every front-matter key this app does not know, kept as read and written back unchanged; added 2026-12-05, review A-02). No `sha`: U5 computes the Git blob SHA for first-save-wins from the file's bytes when it saves (Changed 2026-12-06, simplification) |
-| `LibraryFile` | `LibrarySync` | `path`, `schemaVersion`, `content` (the file's UTF-8 text, so `Configuration` can read the YAML). No `sha` (Changed 2026-12-06, simplification) |
-| `SyncResult` | `LibrarySync` | `skipped` (a list of `SkippedFile`: hymns that are malformed or too new). Replaces `RefreshResult`; no changed-path list and no `fullDownloadNeeded` (Changed 2026-12-06, simplification) |
+| `Hymn` | `LibrarySync` | `hymnId`, `title`, `language`, `aliases`, `arrangement`, `blocks`, `updated`, `updatedBy`, `sha` (the file's Git blob SHA from the listing; first save wins in U5 sends it), `extraFrontMatter` (every front-matter key this app does not know, kept as read and written back unchanged; added 2026-12-05, review A-02) (Changed 2026-12-06, per-file refresh kept) |
+| `LibraryFile` | `LibrarySync` | `path`, `sha` (the file's Git blob SHA), `schemaVersion`, `content` (the file's UTF-8 text, so `Configuration` can read the YAML) (Changed 2026-12-06, per-file refresh kept) |
+| `RefreshResult` | `LibrarySync` | `changedPaths`, `skipped` (a list of `SkippedFile`), `tooNew` (paths of files too new for this app), `fullDownloadNeeded` (true when more than 20 files changed, so the caller runs `firstDownload`; review S-04) (Changed 2026-12-06, per-file refresh kept) |
 | `SkippedFile` | `LibrarySync` | `path`, `reason` (a plain reason: malformed or too new) (Changed 2026-12-06, simplification) |
+| Cache marker | `LibrarySync` | `library/complete.json`, local to `LibrarySync` and never crossing a port: the commit, the tree, the time, and the per-file SHA index (path to blob SHA). During a swap it is renamed to `complete.json.swapping` (C1) (Changed 2026-12-06, per-file refresh kept) |
 | `TemporaryLibrary` | — | Removed (Changed 2026-12-06, simplification): the Reload all hymns steps leave U2's contract; U5 adds what it needs |
-| `ProgressListener` | `core` | `progress(double fraction)`, a fraction from 0 to 1, called from the downloading thread. `ProgressListener.NONE` ignores it, for a sync that shows no progress bar (Changed 2026-12-06, simplification) |
+| `ProgressListener` | `core` | `progress(double fraction)`, a fraction from 0 to 1, called from the downloading thread. `ProgressListener.NONE` ignores it, for a download that shows no progress bar (Changed 2026-12-06, per-file refresh kept) |
 | `Version` | `ReleaseChecker` | `major`, `minor`, `patch`, compared in that order (FR16.3) |
 | `ReleaseInfo` | `ReleaseChecker` | `version`, `downloadUrls` (one for each platform) |
 | `AccessToken` | `GoogleAuth` | `value`, `expiresAt`. The value is registered as a known secret when it is obtained, so the log converter replaces it with `[removed]`; it is never logged (Changed 2026-12-06, simplification) |
@@ -370,11 +393,11 @@ hymn-file:
 rules:
   - Read as UTF-8; tolerate a byte-order mark and CRLF line ends (FR7.10).
   - A malformed file is skipped and reported; every valid hymn still loads.
-  - A file whose schemaVersion is higher than the app knows is skipped and reported like a malformed one; it does not block the sync (Changed 2026-12-06, simplification: the sync replaces the whole cache, so no older copy of that hymn is kept).
+  - A file whose schemaVersion is higher than the app knows is skipped and reported like a malformed one (skipped, and tooNew); it never replaces a readable cached copy of that hymn, and the rest load (Changed 2026-12-06, per-file refresh kept).
   - The id is derived from the title; a number is added when the id exists (love-incarnate-2); clashes are checked case-insensitively (FR7.6).
   - The save message reads "Update hymn: <title> (by <name>)" (FR7.3).
   - Front-matter keys this app does not know are kept as read and written back unchanged on Save for everyone, so an older app never drops a field a newer app added. A save, new or rewrite, writes the lowest schemaVersion that can hold the content: 1 for every v1 hymn, and higher only when the hymn holds a field an older app would get wrong (FR7.9; added 2026-12-05, review A-02; changed 2026-12-05, verification P-2: one rule with the Versioning policy).
-  - A save sends the SHA the local edit was based on (LocalHymnEdit.basedOnSha), never the SHA of the newest cached copy (ShareHymn and the hymn-write port U5 adds; FR7.4; added 2026-12-05, review A-01). U5 computes each SHA as the Git blob SHA of the file's bytes; the cache stores no SHAs (Changed 2026-12-06, simplification). basedOnSha moves forward only when the user chooses Use my text on the newer version after seeing that version (ShareHymn.useMyTextOnNewer; changed 2026-12-05, verification P-1). A delete with no local edit sends the SHA of the version the row showed when the user confirmed (P-1b).
+  - A save sends the SHA the local edit was based on (LocalHymnEdit.basedOnSha), never the SHA of the newest cached copy (ShareHymn and the hymn-write port U5 adds; FR7.4; added 2026-12-05, review A-01). Each SHA is the file's Git blob SHA, which Hymn carries from the listing and the cache marker's per-file SHA index (Changed 2026-12-06, per-file refresh kept). basedOnSha moves forward only when the user chooses Use my text on the newer version after seeing that version (ShareHymn.useMyTextOnNewer; changed 2026-12-05, verification P-1). A delete with no local edit sends the SHA of the version the row showed when the user confirmed (P-1b).
   - Files proposed by the one-time migration (HymnMigrator, U5) use this same format. Each distinct block is stored once and the sung order is the arrangement; lyrics keep repeat marks such as "(x2)" as written. The title never carries a slide counter "(n/N)"; the counter is added when slides are made (FR6.4) (FR8.4; added 2026-12-04).
 ```
 
@@ -420,7 +443,7 @@ rules:
   - The slide-type key is the identity of a type. Keys are unique in slide-types.yaml. A preset row and a service-file row name a type by its key; the tag (or the ordered tags list) is a property of the type, and several types may share one layout tag. Changed at U2's Functional Design (review R-13, the developer's decision; a U2-owned change).
   - A preset row whose key is not in slide-types.yaml is skipped and reported, and the rest of the preset loads.
   - presets/normal.yaml is the only preset and the default slide list for every new service; the app offers no preset choice, and it does not read any other file in presets/. The presets/ folder stays so a later Chinese template can have its own list (FR3.3, FR13.6). There is no presets/holy-communion.yaml; the Holy Communion slides are the static type holy-communion, added with "+ Add slide". Changed 2026-12-04 (the developer's decision).
-  - Every config/ file must parse and have a schemaVersion the app knows before a sync replaces the cache (C1). A malformed or too-new config file fails the sync: the old cache stays, and a too-new one makes the app tell the user to update. With no old cache, the configuration is blocked (Changed 2026-12-06, simplification).
+  - A too-new or unreadable config/ file never replaces a readable cached copy of it; it is listed in the refresh or full-download result (skipped, and tooNew for a too-new file), and a tooNew that is not empty makes the app say a newer version is needed. A too-new or unreadable app.yaml or slide-types.yaml with no readable cached copy blocks the configuration (INPUT, a _TOO_NEW code for a too-new one): the update-required screen (C1) (Changed 2026-12-06, per-file refresh kept).
   - A font in a placeholder box with no entry in fonts.yaml is an error that Check template reports; fonts in fixed static text are not checked.
 ```
 
@@ -544,9 +567,10 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 
 | Call | We send | We read | Error mapping | Caller's action |
 |---|---|---|---|---|
-| List the library; Read a file | Removed (Changed 2026-12-06, simplification): the per-file refresh, the tree listing and the blob reads are gone. Every sync is one archive download. | | | |
-| Sync (every start after setup, and the first download) | `GET /repos/{owner}/{repo}/tarball/main` with the token. The 302 reply is followed **once, by hand, without the `Authorization` header**, and only when its host is the expected download host `codeload.github.com`; the link is temporary (5 minutes for a private repository). (Changed 2026-12-06, simplification.) | The repository archive, saved into a temporary folder next to the cache folder and extracted with Apache Commons Compress (`TarArchiveInputStream` over `GZIPInputStream`). The archive's single top-level folder (`<owner>-<repo>-<sha>/`) is stripped; only regular files whose remaining path starts with `config/` or `hymns/` are kept; every other entry (links, folders, other files) is skipped; each destination must resolve inside the temporary folder. Then the `config/` check, the delete of the old cache folder and the rename (C1). (Changed 2026-12-06, simplification.) | 401, 404 on the private repository, and 403 saying the token cannot access the resource are `CREDENTIALS` (`LIBRARY_TOKEN_REJECTED`). 403 with rate-limit headers, 429 and 5xx are `SERVICE`; `x-ratelimit-reset` gives the hint. A redirect to any other host is `SERVICE` and is not followed. An archive that cannot be extracted is `SERVICE`. A `config/` file that is malformed or too new is `INPUT`. (Changed 2026-12-06, simplification.) | The old cache stays and the start-up screen says "Couldn't check for hymn updates"; with no old cache, the "library not available" screen with Try again (FR1.4). `LIBRARY_TOKEN_REJECTED` says "Ask the developer for a new setup file." (FR15.5). Not retried. |
-| Write or add a hymn (U5) | A contents write with the SHA the edit was based on, computed by U5 as the Git blob SHA of the file's bytes (none for a new hymn), and a message naming the hymn and the user (Changed 2026-12-06, simplification) | The new SHA | 409 is `CONFLICT`. 422 is `CONFLICT` only when the body says the file already exists or the SHA was not supplied; any other 422 is `SERVICE`. 401 and a 403 saying the token cannot access the resource are `CREDENTIALS`. 403 with rate-limit headers, 429 and 5xx are `SERVICE`. (Changed 2026-12-06, simplification.) | `CONFLICT`: "Someone else saved this hymn first…" (FR7.4). `CREDENTIALS`: "Ask the developer for a new setup file." U5 decides how the cache shows the new version. (Changed 2026-12-06, simplification.) |
+| List the library (refresh and full download) | The latest commit of `main` (`GET /repos/{owner}/{repo}/commits/main`), then that commit's tree (`GET /repos/{owner}/{repo}/git/trees/{tree sha}?recursive=1`), so the listing and a full download come from one snapshot. (Changed 2026-12-06, per-file refresh kept.) | The commit SHA, and each file's path and blob SHA. Only `hymns/<id>.md` and the YAML files under `config/` are kept; the refresh compares them with the per-file SHA index in the cache marker `library/complete.json` (C1). (Changed 2026-12-06, per-file refresh kept.) | 401, a 404 on the listing, and a 403 saying the token cannot reach the repository are `CREDENTIALS` (`LIBRARY_TOKEN_REJECTED`). A 403 with rate-limit headers, 429 and 5xx are `SERVICE`, with `x-ratelimit-reset` or `Retry-After` as the hint where given. A reply that cannot be read is `SERVICE`. (Changed 2026-12-06, per-file refresh kept.) | As C2 says for the library at start-up: with a complete cache, the app opens with it and "Couldn't check for hymn updates" (`CREDENTIALS`: "Ask the developer for a new setup file."); with no complete cache, the "library not available" screen with Try again (FR1.4). Not retried. (Changed 2026-12-06, per-file refresh kept.) |
+| Read a file (refresh only) | The file's blob by SHA (`GET /repos/{owner}/{repo}/git/blobs/{sha}`), only for files whose SHA changed, at most 20 per refresh, up to 4 at a time, into `library/.staging/`; staged files that already have the listed SHA are reused. (Changed 2026-12-06, per-file refresh kept.) | The file content | A 404 for one blob while the listing works skips that file. A file that cannot be read is `INPUT` for that file and is skipped. Others as for the listing. (Changed 2026-12-06, per-file refresh kept.) | A skipped hymn is reported and the rest load; a readable cached copy stays. More than 20 changed files: no blob is read and the result says `fullDownloadNeeded`, so the caller runs the full download (S-04). (Changed 2026-12-06, per-file refresh kept.) |
+| Full download (the first start in wizard step 4, a start with no complete cache, a refresh that returned `fullDownloadNeeded`, and Try again on the library-not-available screen) | `GET /repos/{owner}/{repo}/tarball/{commit sha}` with the token, where the commit SHA is the one just listed. GitHub answers with a redirect; the app follows it **by hand, only to `codeload.github.com`, without the `Authorization` header**. The link is temporary (5 minutes for a private repository). (Changed 2026-12-06, per-file refresh kept.) | The repository archive, read with Apache Commons Compress (`TarArchiveInputStream` over `GZIPInputStream`). The archive's single top-level folder (`<owner>-<repo>-<sha>/`) is stripped; only regular files under `config/` and `hymns/` are kept; links and every other entry are skipped; each destination must resolve inside `library/.staging/`. Then the swap with the new marker (C1). The first download shows a progress bar by bytes read. (Changed 2026-12-06, per-file refresh kept.) | 401, a 404 on the archive, and a 403 saying the token cannot reach the repository are `CREDENTIALS` (`LIBRARY_TOKEN_REJECTED`). A 403 with rate-limit headers, 429 and 5xx are `SERVICE` with the hint where given. A redirect to any other host is `SERVICE` and is not followed. An archive that cannot be read, or one with a second top-level folder, is `SERVICE`. A blocking too-new configuration is `INPUT` with a `_TOO_NEW` code. (Changed 2026-12-06, per-file refresh kept.) | As C2 says: with no complete cache, the "library not available" screen with Try again, or the update-required screen for a blocking too-new configuration; over a complete cache (S1d), the app opens with the cache and "Couldn't check for hymn updates". Not retried. (Changed 2026-12-06, per-file refresh kept.) |
+| Write or add a hymn (U5) | A contents write with the SHA the edit was based on, the Git blob SHA that `Hymn.sha` carried (none for a new hymn), and a message naming the hymn and the user (Changed 2026-12-06, per-file refresh kept) | The new SHA | 409 is `CONFLICT`. 422 is `CONFLICT` only when the body says the file already exists or the SHA was not supplied; any other 422 is `SERVICE`. 401 and a 403 saying the token cannot access the resource are `CREDENTIALS`. 403 with rate-limit headers, 429 and 5xx are `SERVICE`. (Changed 2026-12-06, simplification.) | `CONFLICT`: "Someone else saved this hymn first…" (FR7.4). `CREDENTIALS`: "Ask the developer for a new setup file." U5 decides how the cache shows the new version. (Changed 2026-12-06, simplification.) |
 | Delete a hymn (U5) | A contents delete with the SHA `ShareHymn` chose: the edit's `basedOnSha`, or the version the row showed when the user confirmed (changed 2026-12-05, P-1b) | Confirmation | 409 is `CONFLICT`. 404 means already gone. Others as above. (Changed 2026-12-06, simplification.) | Its own refusal message (C2; FR7.7) |
 | Key check (a candidate token and repository) | One inexpensive request for the repository with the candidate values | Any 200 | 401, 404, and 403 saying the token cannot access the resource are `CREDENTIALS` (Changed 2026-12-06, simplification) | Names the failing part in the wizard (FR2.4) |
 
@@ -572,15 +596,15 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 
 ## Assumptions & Open Questions
 
-- [assumption] The timeouts are plain working values: connect 10 s; 5 s for the probe and the update check (FR1.2, FR16.3); 10 s for an ESV call and the key and token checks; a 30 s read timeout for Google calls; 5 minutes for the library archive request; and 5 minutes of waiting on the user for sign-in. They exist only so a dead connection does not wait forever, and Construction may change them. (Changed 2026-12-06, simplification.)
+- [assumption] The timeouts are plain working values: connect 10 s; 5 s for the probe and the update check (FR1.2, FR16.3); 10 s for an ESV call and the key and token checks; a 30 s read timeout for Google calls; 5 s for each library refresh request; 5 minutes for the library archive request; and 5 minutes of waiting on the user for sign-in. They exist only so a dead connection does not wait forever, and Construction may change them. (Changed 2026-12-06, per-file refresh kept.)
 - [assumption] `copyTemplate` is never retried (developer's decision, R-13). FR12.8's one retry is about making a row, and a copy has no row (Changed 2026-12-06, simplification). So a rate limit or a 5xx on the copy stops the run, and the operator presses Make slides again. The orphan-copy cleanup at the end of every FINISHED run covers a copy that a lost reply left behind. A FINISHED run is one where every row was attempted and `markFinished` succeeded.
-- [assumption] Reload all hymns (U5) uses the same archive download and the same timeouts as `LibrarySyncPort.sync`; U5 adds its port method when it builds it (Changed 2026-12-06, simplification).
+- [assumption] Reload all hymns (U5) uses the same archive download and the same timeouts as `LibrarySyncPort.firstDownload`; U5 adds its port methods, and the hymn-write bookkeeping, when it builds them (Changed 2026-12-06, per-file refresh kept).
 - [assumption] The port method names and types are working names that Functional Design and Construction refine. A change to a signature is a U2 change (ownership rules).
 - [assumption] The Drive app property is key `autoppt`, value `in-progress` while a copy is being built and `slides` once a run has finished. The design document used the value `deck`; this contract uses `slides` to follow the wording rule. No release has shipped, so no existing file is affected.
 - [assumption] A Drive app property is visible only to the OAuth client ID that wrote it (Drive documentation). So the marker is tied to the Google client in the setup file, not to the app alone: a new setup file with a different client ID would stop the app finding slides made under the old one, and last week's file would not be moved. The developer asked for this to be noted as tied to the app and not the client ID, but the provider documentation says otherwise, so this contract states the limit. If it matters, the shared `properties` field, which every client can read, can be used instead; that is a change to this contract.
 - [assumption] `SlidePlan` here is a record with `planId`, `templateId` and a list of nested `PlannedRow` and `PlannedSlide`, and `PlannedSlide` carries `backgroundIndex`. `components.md` lists the `SlidePlan` entity with identifier `planId` and a flat list of attributes (`rows`, `slides`, `templateId`, `templateTag`, `replacements`, `styledRanges`, `notes`). The nesting is the same data, and `planId` is kept. Functional Design updates the entity listing to match.
 - [assumption] Removed (Changed 2026-12-06, simplification): the separate failure kind for a request over 500 verses. It is now `INPUT` with the code `PASSAGE_TOO_LONG`, which still gives the FR5.11 plain reason.
-- [assumption] `sync` keeps every readable hymn, skipping and listing hymns that are too new or malformed. A malformed or too-new `config/` file fails the sync and the old cache stays (Changed 2026-12-06, simplification).
+- [assumption] `refresh` and `firstDownload` keep every readable file. A too-new or unreadable file never replaces a readable cached copy and is listed in the result; only a too-new or unreadable `app.yaml` or `slide-types.yaml` with no readable cached copy blocks the configuration (Changed 2026-12-06, per-file refresh kept).
 - Open: the exact request bodies for the Slides `batchUpdate` depend on spike S2 (the hanging indent and superscript method) and S1 (line spacing and padding). They are set when U1 records its results, and the contract for `SlideWriterPort` is unchanged. Spike S2 must also prove one full row batch: a `duplicateObject` whose `objectIds` names every child element, `replaceAllText` scoped by `pageObjectIds`, and text and paragraph styles on the derived shape ids (added 2026-12-05, S-10, A-03).
 - [decided] The shared-library token (Contents read/write on `AutoPPTData`) can also force-push or delete branches, and branch protection needs GitHub Pro on a private repository. **Accepted risk** (the developer's decision, 2026-12-05, review A-04): the users are trusted; there is no backup mirror and no GitHub Pro; the developer backs `AutoPPTData` up locally now and then. Git history is therefore not a guaranteed undo.
 - [decided] `HymnMigrator` stays in U5. U4 gets a read-only hymn picker (choose a hymn, its lyrics shown; no editing or saving) and a test subset of about 5 hymns hand-picked from the archive, committed to `AutoPPTData` before B5, so the U4 demo can run (the developer's decision, 2026-12-05, review A-05).

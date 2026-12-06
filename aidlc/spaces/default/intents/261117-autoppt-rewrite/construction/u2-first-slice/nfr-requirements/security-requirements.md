@@ -64,7 +64,7 @@ The deployment shape is a single-user local program for fewer than 10 trusted op
 | NFR9.15 | A passage field is sent to the ESV service as a query parameter, encoded, and never put into a file path or a command. | A test with a passage that holds `&`, `;` and quotes |
 | **NFR9.16** Removed (Changed 2026-12-06, simplification): there are no reply-size caps; the services are fixed, trusted hosts, and each call has only an ordinary timeout (performance NFR2.4). | | |
 | NFR9.17 | **The PPT link** is built by the app only from the Drive file id the copy returned, as `https://docs.google.com/presentation/d/<id>/edit`, after checking the id holds only letters, digits, `-` and `_`. A link from any reply is never opened or copied as is. The same link is opened in the browser and put on the clipboard by Copy link. | A test with an id holding `/`, `?` or `:` refuses it; a test checks the built link |
-| NFR9.18 | **Archive extraction stays in its folder.** The library archive is read with Apache Commons Compress. The single top-level folder is stripped; only regular files whose remaining path starts with `config/` or `hymns/` are kept, and every other entry (links, folders, other files) is skipped. Each destination is resolved and must stay inside the temporary folder (Changed 2026-12-06, simplification: new). | A test with an archive holding a link, a `../` path and a file outside `config/` and `hymns/`: each is skipped or refused and nothing is written outside the temporary folder |
+| NFR9.18 | **Archive extraction stays in its folder.** The library archive of the full download (performance NFR3.2) is read with Apache Commons Compress. The single top-level folder is stripped, and an archive with a second top-level folder fails. Only regular files whose remaining path starts with `config/` or `hymns/` are kept, and every other entry (links, folders, other files) is skipped. Each destination is resolved and must stay inside the staging folder `library/.staging/` (Changed 2026-12-06, per-file refresh kept). | A test with an archive holding a link, a `../` path and a file outside `config/` and `hymns/`: each is skipped or refused and nothing is written outside the staging folder |
 
 ## Wording (FR15.7, NFR18)
 
@@ -78,7 +78,7 @@ The deployment shape is a single-user local program for fewer than 10 trusted op
 - [Q4] PKCE, a random `state`, the loopback on `127.0.0.1` and one answer only.
 - [Q5] INFO by default, what is never logged, and DEBUG by a system property or environment variable only.
 - [review R-01 to R-03, R-06 of iteration 1] The temporary files, the app's own loopback server, secret removal inside the logging pipeline, and the extra threats, as the developer decided. The Windows owner-only folders from R-01 and R-09 were removed on 2026-12-06 (simplification).
-- [simplification 2026-12-06] The developer's approved simplification (HLD D27): inherited Windows permissions, known-secret removal, exceptions logged as code, kind and class only, no reply-size caps, archive extraction confinement.
+- [simplification 2026-12-06] The developer's approved simplification (HLD D27): inherited Windows permissions, known-secret removal, exceptions logged as code, kind and class only, no reply-size caps, archive extraction confinement. The per-file library refresh was kept (item 12 of `simplification-overrides.md`), so the extraction applies to the full download only (Changed 2026-12-06, per-file refresh kept).
 - [scope] Rules from `functional-spec.md` and contracts C1, C8 and C11.
 
 ## Assumptions & Open Questions

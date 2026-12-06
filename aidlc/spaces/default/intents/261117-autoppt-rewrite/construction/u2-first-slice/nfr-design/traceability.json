@@ -78,7 +78,7 @@
   {
    "id": "NFR3.1",
    "status": "OK",
-   "target": "performance-design.md D5 (Changed 2026-12-06, simplification: archive sync on every start; no changed-file refresh)"
+   "target": "performance-design.md D5 (Changed 2026-12-06, per-file refresh kept: refresh of at most 20 changed files by blob SHA into staging, fullDownloadNeeded above that; no time target)"
   },
   {
    "id": "NFR9.6",
@@ -98,12 +98,12 @@
   {
    "id": "NFR3.2",
    "status": "OK",
-   "target": "performance-design.md D5 (Changed 2026-12-06, simplification: one archive sync into a temporary folder, config check, delete old cache, rename; no time target)"
+   "target": "performance-design.md D5 (Changed 2026-12-06, per-file refresh kept: the full download is one tarball request of the listed commit, staged and swapped in with the marker; no time target)"
   },
   {
    "id": "NFR3.3",
    "status": "OK",
-   "target": "performance-design.md D5 (Changed 2026-12-06, simplification: visible activity, a progress bar on the first download)"
+   "target": "performance-design.md D5 (Changed 2026-12-06, per-file refresh kept: Checking for updates during the refresh and the full download, a progress bar on the full download)"
   },
   {
    "id": "NFR3.4",
@@ -113,7 +113,7 @@
   {
    "id": "NFR2.5",
    "status": "OK",
-   "target": "performance-design.md D2 (Changed 2026-12-06, simplification: probe and update check 5 s, connect 10 s)"
+   "target": "performance-design.md D2, D5 (Changed 2026-12-06, per-file refresh kept: probe, update check and each library refresh request 5 s, connect 10 s)"
   },
   {
    "id": "NFR2.6",
@@ -133,7 +133,7 @@
   {
    "id": "NFR2.9",
    "status": "OK",
-   "target": "performance-design.md D2 (Changed 2026-12-06, simplification: library archive timeout 5 minutes)"
+   "target": "performance-design.md D2, D5 (Changed 2026-12-06, per-file refresh kept: full-download archive timeout 5 minutes)"
   },
   {
    "id": "NFR2.10",
@@ -153,7 +153,7 @@
   {
    "id": "NFR11.3",
    "status": "OK",
-   "target": "performance-design.md D7 (Changed 2026-12-06, simplification: no marker; no cache at start means the first download runs)"
+   "target": "performance-design.md D5, D7 (Changed 2026-12-06, per-file refresh kept: the cache is complete only with the marker; the swap uses complete.json.swapping, and a cache that is not complete runs the full download)"
   },
   {
    "id": "NFR11.4",
@@ -163,7 +163,7 @@
   {
    "id": "NFR11.5",
    "status": "OK",
-   "target": "performance-design.md D5, D7 (Changed 2026-12-06, simplification: a bad hymn does not block the sync)"
+   "target": "performance-design.md D5, D7 (Changed 2026-12-06, per-file refresh kept: a bad hymn is skipped and reported; a bad file never replaces a readable cached copy)"
   },
   {
    "id": "NFR12.1",
@@ -258,7 +258,7 @@
   {
    "id": "NFR10.1",
    "status": "OK",
-   "target": "security-design.md S5, S9 (Changed 2026-12-06, simplification: token-free archive redirect to the expected host; extraction stays inside the temporary folder)"
+   "target": "security-design.md S5, S9 (Changed 2026-12-06, per-file refresh kept: token-free archive redirect to the expected host; the full download's extraction stays inside the staging folder)"
   },
   {
    "id": "NFR10.2",
