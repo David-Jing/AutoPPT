@@ -1,66 +1,64 @@
 # Performance Requirements: u2-first-slice
 
-Unit U2 `u2-first-slice` (kind `ui`, the walking skeleton). This file sets U2's measurable speed, reliability and data-compatibility targets. It stands alone: U2 is a `ui` Unit, so it has no separate scalability, reliability or observability file, and the points of those that apply to U2 are written here. Security is in `security-requirements.md`, and the tools are in `tech-stack-decisions.md`.
+Unit U2 `u2-first-slice` (kind `ui`, the walking skeleton). This file sets U2's responsiveness, reliability and data-compatibility requirements. It stands alone: U2 is a `ui` Unit, so it has no separate scalability, reliability or observability file, and the points of those that apply to U2 are written here. Security is in `security-requirements.md`, and the tools are in `tech-stack-decisions.md`.
 
-Inputs: `functional-spec.md` and `frontend-components.md` (U2's Functional Design), `requirements.md` (NFR1 to NFR18), `contract-summary.md` (C1 time limits, C2 failure kinds), and `nfr-requirements-questions.md` (Q1 to Q6).
+Inputs: `functional-spec.md` and `frontend-components.md` (U2's Functional Design), `requirements.md` (NFR1 to NFR18), `contract-summary.md` (C1 timeouts, C2 failure kinds), and `nfr-requirements-questions.md` (Q1 to Q6).
 
-Each requirement carries its inception id with a sub-number (for example `NFR2.1`). A **time limit** is a failure limit: a call that passes it ends as `TimedOut` (contract C1). A **target** is what the normal case must meet.
+Each requirement carries its inception id with a sub-number (for example `NFR2.1`). The app is not performance sensitive: waiting is fine as long as the UI shows that work is in progress (HLD D27). A **timeout** only stops a dead connection from waiting forever; a call that passes it ends as a `CONNECTION` failure (contract C2). Nothing promises a time for a whole call or for start-up (Changed 2026-12-06, simplification).
 
 ## Start-up speed (NFR2)
 
 | Id | Requirement | How it is checked |
 |---|---|---|
-| NFR2.1 | With every start-up check answering normally on a home connection, the slice window (the main window in U4) opens within 10 seconds of launch. | Time start-up by hand on macOS and Windows; the log's step timings add up to under 10 seconds |
-| NFR2.2 | Budget for the normal case (Q6), about 8 seconds in all with 2 seconds to spare: the single-copy lock and the start-up window under 1 s; the connection check under 1 s; the update check under 1 s; the refresh of changed files under 3 s (NFR3.1); loading the keys and the configuration under 1 s; opening the window under 1 s. | Each step's duration is written to the log at INFO (security-requirements NFR9.6) |
-| NFR2.3 | The app's own code adds no more than 1 second to start-up beyond the time the services take. | A test runs start-up with fakes that answer at once and checks it finishes within 1 second |
-| NFR2.4 | The failure limits stay as contract C1 sets them: 5 s for the connection check, 5 s for the update check, 5 s for the refresh, 60 s for a full download. A timeout is a failure path with its own message (functional-spec SM1, the error table), not part of the 10-second target. **Each limit is enforced by the adapter** (the HTTP client's request timeout and a whole-call deadline in the adapter), not by its caller. | Adapter tests against WireMock replies delayed past the limit (with the limits scaled down through a test-only `TimeLimits` value, so a 60 s limit runs as 600 ms): each call ends as `TimedOut`; a test with a delay just under the limit succeeds |
+| NFR2.1 | Start-up is one linear flow: connection check, update check, the wizard if setup data is missing, otherwise the library sync, loading the configuration, opening the window. The start-up screen shows its current status at each step. There is no time target (Changed 2026-12-06, simplification). | A walk-through of start-up on macOS and Windows |
+| **NFR2.2** Removed (Changed 2026-12-06, simplification): the 8-second start-up budget and its per-step timings are gone; NFR2.1's visible status replaces them. | | |
+| NFR2.3 | The UI never freezes. Blocking work (every service call, the library sync, file reads and writes) never runs on the Swing thread: it runs on a virtual thread, its result is delivered on the Swing thread, and the UI shows status or progress while it waits. The button that starts a task is disabled while the task runs (Changed 2026-12-06, simplification). | One end-to-end test runs a slow action and checks the Swing thread stays free |
+| NFR2.4 | Every network call has an ordinary timeout (NFR2.5 to NFR2.9), set as a plain constant on the HTTP client or request: a connect timeout and a request or read timeout. A timeout ends as a `CONNECTION` failure with the message of the step that failed (functional-spec SM1, the error table). There is no whole-call deadline (Changed 2026-12-06, simplification). | Code review of each adapter's timeout settings |
 
 ## Library speed (NFR3)
 
 | Id | Requirement | How it is checked |
 |---|---|---|
-| NFR3.1 | A start-up refresh of changed shared-library files completes within **3 seconds** in the normal case (up to 20 changed files on a home connection). Its time limit is 5 seconds (FR1.4); passing it is the failure path, not the target. NFR3(b)'s "within 5 seconds" is met by the 3-second target. When more than 20 files changed, the refresh fetches nothing and start-up runs the full download with a progress bar (NFR3.2) instead of timing out on every start (added 2026-12-05, review S-04). | Time a refresh of 20 changed hymns against the real library; a test with a WireMock library that answers at once checks the code adds under 1 second |
-| NFR3.2 | The first full download of 500 hymns completes within 30 seconds on a home connection. 30 seconds is the target; 60 seconds is the failure limit, so a slow working connection does not fail (contract C1). It is **one archive request** (the repository tarball) rather than one request per file, so it costs one of the shared token's 5,000 requests an hour, not about 500 (changed 2026-12-05, reviews S-05 and A-07). | Time a first download of the real library; a fake archive of 500 hymns checks the code adds under 3 seconds |
-| NFR3.3 | Reading the cache at start-up (500 hymns and the configuration) takes under 1 second. | A test reads a cache of 500 hymn files |
+| NFR3.1 | **Archive sync on every start.** On the first start and on every later start after setup, `sync(progress)` downloads the whole `AutoPPTData` archive into a temporary folder next to the cache folder, extracts it, checks that the `config/` files parse, deletes the old cache folder and renames the temporary folder to the cache folder. If the download, the extraction or the config check fails, the old cache stays, the start-up screen says "Couldn't check for hymn updates" and the app opens with the old cache. With no old cache, the failure shows the "library not available" screen with Try again. There is no time target; later starts may take longer and download unchanged data, which is accepted (Changed 2026-12-06, simplification). | A test with a fake library that fails the download, and one that fails the config check, each finding the old cache in use |
+| NFR3.2 | The sync is **one archive request** (the repository tarball for `main`), so it costs one of the shared token's 5,000 requests an hour on each start, not one per file. There is no time target (Changed 2026-12-06, simplification). | Code review of the library adapter; a first download of the real library by hand |
+| NFR3.3 | **Visible activity.** While the sync runs, the start-up screen says it is checking for hymn updates; the first download shows a progress bar (Changed 2026-12-06, simplification). | A walk-through of a first start and a later start |
 | NFR3.4 | The size targets for making a 100-slide PPT are U4's (NFR3a). U2 makes one row. | Not checked in U2 |
 
-## Call time limits (contract C1)
+## Call timeouts (contract C1)
 
-| Id | Call | Limit |
+(Changed 2026-12-06, simplification.) Every call also has a 10-second connect timeout. The values below are plain constants in the adapter that makes the call; they exist only so a dead connection does not wait forever.
+
+| Id | Call | Timeout |
 |---|---|---|
-| NFR2.5 | Connection check, refresh, update check | 5 s each |
-| NFR2.6 | ESV passage, key check, token check | 10 s each |
-| NFR2.7 | Every Google call (access check, template read, copy, row write, finish, mark finished, access token) | 30 s each |
-| NFR2.8 | Sign-in | 5 minutes, ending as `CANCELLED` |
-| NFR2.9 | Full download | 60 s |
+| NFR2.5 | Connection check, update check | 5 s each (Changed 2026-12-06, simplification: the per-file refresh is gone) |
+| NFR2.6 | ESV passage, key check, token check | 10 s each (Changed 2026-12-06, simplification) |
+| NFR2.7 | Every Google call (access check, template read, copy, row write, finish, mark finished, access token) | 30 s read timeout each (Changed 2026-12-06, simplification) |
+| NFR2.8 | Sign-in | 5 minutes, or the user's Cancel, ending as `CANCELLED` |
+| NFR2.9 | Library archive download (`sync`) | 5 minutes (Changed 2026-12-06, simplification) |
 
-A limit covers the whole call and is enforced by the adapter that makes the call (NFR2.4). Every limit is held in one value object in `core`, `TimeLimits`, so U3 to U7 use the same values; a code search finds no other timeout value. **Production code uses only `TimeLimits.standard()`**, the values in the table above. Scaled-down limits are made only by test code, through a constructor or factory that lives in the test fixtures; production code reads no system property, environment variable or file to change a limit. Each limit is checked by an adapter test against a WireMock reply delayed past it, with the limits scaled down for the test.
-
-| Id | Requirement | How it is checked |
-|---|---|---|
-| NFR2.10 | Production code cannot change a time limit: `TimeLimits` is a value object, the app wires only `TimeLimits.standard()` through Guice, and the scaled factory exists only in the `testFixtures` source set. | A test scans the production source sets for any read of a system property, environment variable or file that sets a limit, and for any use of the scaled factory, and finds none |
+**NFR2.10** Removed (Changed 2026-12-06, simplification): there is no scaled test timeout factory and no source scan; timeouts are plain constants checked by code review (NFR2.4).
 
 ## The thin run (NFR1)
 
-NFR1 (at most 2 minutes for a PPT of up to 60 slides) is measured on the full run in U4. U2 runs one passage row. U2's one-row run should finish in under 20 seconds on a home connection (one access check, one read, the ESV calls, one copy, one row write, finish and mark finished, each well under its 30-second limit). This is a working value for the demo and not a requirement of its own.
+NFR1 (at most 2 minutes for a PPT of up to 60 slides) is measured on the full run in U4. U2 runs one passage row. U2's one-row run should finish in under about 20 seconds on a home connection (one access check, one read, the ESV calls, one copy, one row write, finish and mark finished). This is a working value for the demo and not a requirement of its own (Changed 2026-12-06, simplification).
 
 ## Reliability of what U2 writes (NFR11)
 
 | Id | Requirement | How it is checked |
 |---|---|---|
-| NFR11.1 | `secrets.json`, `settings.json` and the cache marker are written by temporary file then rename, so an interrupted write never replaces the last good file. | A test kills the write between the two steps and reads the previous file |
+| NFR11.1 | `secrets.json` and `settings.json` are written by temporary file then rename, so an interrupted write never replaces the last good file. The library cache is replaced only by renaming a fully extracted and checked temporary folder (NFR3.1) (Changed 2026-12-06, simplification). | A test stops the write between the two steps and reads the previous file |
 | NFR11.2 | A full disk fails with a clear message and the previous good file survives. | A test with a file system that refuses the write |
-| NFR11.3 | The library cache is complete only when the marker exists, and an interrupted first download is recovered at the next start (functional-spec R8, S1d). | A test removes the marker and starts the app with fakes |
+| NFR11.3 | An interrupted first download is recovered at the next start: a leftover temporary folder is deleted, and with no cache folder the next start runs the first download again. If the app stopped between deleting the old cache and the rename, the next start also finds no cache and runs the download (functional-spec R8, S1d) (Changed 2026-12-06, simplification). | A test starts with a leftover temporary folder and no cache, and checks the download runs and the leftover is gone |
 | NFR11.4 | A crash never blocks the next launch: the single-copy lock is released when the process ends (FR3.10). | Kill the app and launch it again |
-| NFR11.5 | One malformed or too-new hymn among good ones is skipped and reported, and every valid hymn still loads. | A test with one bad file in a fake library |
+| NFR11.5 | One malformed or too-new hymn among good ones is skipped and reported, every valid hymn still loads, and the bad hymn does not fail the sync; only the `config/` files must parse (Changed 2026-12-06, simplification). | A test with one bad hymn in a fake library |
 
 ## Data compatibility (NFR12)
 
 | Id | Requirement | How it is checked |
 |---|---|---|
-| NFR12.1 | Every file U2 reads or writes carries a whole-number `schemaVersion` (contract versioning policy). | A test of each reader with a file of version 1 |
-| NFR12.2 | A file with a higher version than the app knows is refused with the update message and never replaces a readable cached copy (functional-spec R9, state UR). | A test with a file of version 2 |
-| NFR12.3 | A field the app does not know is ignored while the version is one it knows. | A test with an extra field |
+| NFR12.1 | Only the shared files (hymns and configuration) and the setup file carry a whole-number `schemaVersion` (contract versioning policy). `secrets.json` and `settings.json` carry none (Changed 2026-12-06, simplification). | A test of each shared-file and setup-file reader with a file of version 1 |
+| NFR12.2 | A shared or setup file with a higher version than the app knows is refused with the update message. A too-new configuration file fails the sync's config check, so the old cache stays (functional-spec R9, state UR) (Changed 2026-12-06, simplification). | A test with a setup file of version 2 |
+| NFR12.3 | A field the app does not know is ignored. For `secrets.json` and `settings.json`, Jackson ignores unknown fields, so an older file that still holds `schemaVersion` reads normally with no special reader (Changed 2026-12-06, simplification). | A test with an extra field |
 
 ## Usability targets U2 meets (NFR8)
 
@@ -71,15 +69,15 @@ NFR1 (at most 2 minutes for a PPT of up to 60 slides) is measured on the full ru
 
 ## Sources
 
-- [Q1] The speed targets and time limits from NFR2, NFR3 and contract C1.
-- [Q6] The 8-second budget for start-up, with each step logged.
-- [review R-04, R-05, R-07 of iteration 1] One refresh target of 3 s with a 5 s limit, adapter-level time-limit tests, and NFR8 partly covered, as the developer decided.
+- [Q1] The speed targets and time limits from NFR2, NFR3 and contract C1, replaced on 2026-12-06 by visible status and ordinary timeouts (simplification).
+- [Q6] Start-up steps; the 8-second budget it set was removed on 2026-12-06 (simplification).
+- [review R-04, R-05, R-07 of iteration 1] NFR8 partly covered, as the developer decided. The refresh target and the time-limit tests from these reviews were removed on 2026-12-06 (simplification).
+- [simplification 2026-12-06] The developer's approved simplification (HLD D27): archive sync on every start, ordinary timeouts, no budgets and no source scans.
 - [scope] Requirement ids come from `requirements.md`; workflow and state names from `functional-spec.md`.
 
 ## Assumptions & Open Questions
 
-- [assumption] "A home connection" means a working broadband connection of at least 10 Mbit/s. Times are measured on such a connection.
-- [decided] Scaled limits come only from a test-only `TimeLimits` value, never from a setting (review R-12).
+- [assumption] "A home connection" means a working broadband connection of at least 10 Mbit/s.
 - [assumption] The 20-second figure for the one-row run is a working value for the demo only.
 - [assumption] NFR8 is a usability requirement, kept here because U2 has no separate file for it.
 - None otherwise.

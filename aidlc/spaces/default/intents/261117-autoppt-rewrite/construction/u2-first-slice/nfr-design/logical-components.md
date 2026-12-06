@@ -1,6 +1,6 @@
 # Logical Components: u2-first-slice
 
-Unit U2 `u2-first-slice` (kind `ui`, the walking skeleton). This file lists where each NFR design part lives, which failure stays inside which part, and what the parts share. It stands alone: the parts are designed in `performance-design.md` (D1 to D8) and `security-design.md` (S1 to S8). U2 is one desktop program with no server and no cloud resources, so there is no infrastructure to place; the boundaries here are the five Gradle modules and the app-data folder.
+Unit U2 `u2-first-slice` (kind `ui`, the walking skeleton). This file lists where each NFR design part lives, which failure stays inside which part, and what the parts share. It stands alone: the parts are designed in `performance-design.md` (D1 to D8) and `security-design.md` (S1 to S9; S9 added 2026-12-06, simplification). U2 is one desktop program with no server and no cloud resources, so there is no infrastructure to place; the boundaries here are the five Gradle modules and the app-data folder.
 
 Inputs: `components.md` (the modules, the ports and ADR-001), U2's `functional-spec.md`, `performance-design.md`, `security-design.md`, and `nfr-design-questions.md` (Q5).
 
@@ -10,13 +10,15 @@ The module direction holds: `core` depends on no other module; `google`, `esv` a
 
 | Module | NFR parts | Uses |
 |---|---|---|
-| `core` | `TimeLimits`, `RetryPolicy`, `WritePacer` (A-08, 2026-12-05) and `Sleeper` (D2, D3); `AppDataLocation`, the one small class that knows the app-data folder of each system (NFR4.1); `PrivateFiles` and `PlatformPermissions` (S1, D7); `SecretStore` and its file implementation (S1); `Redactor`, `RedactorHolder` and `SafeThrowableFormatter` (S3); `Startup` with its step timing (D6); the passage, template and configuration caches (D4); the `schemaVersion` readers (D7); the failure kinds (contract C2) | The file system only |
-| `google` | `GoogleAuth` with the loopback server, PKCE and `state` (S4); `JdkHttpTransport`, the Google clients' transport on `java.net.http`, for the reply cap and the deadline (S5, D2; replaces the unbuildable `LimitedHttpTransport`, 2026-12-05, S-03); `SlideWriter` with the link builder (S5); `TemplateReader`; `HttpsConnectivityProbe` | `core`, the Google client libraries, the JDK HTTP server |
-| `esv` | `EsvClient` with the key header, the reply limit and the passage encoding (S5) | `core`, `java.net.http` |
-| `library` | `LibrarySync` with the staged refresh, the one-request tarball download with its redirect rule, the marker with its per-file SHA index, and per-file parsing (D5, D7; changed 2026-12-05, S-04, S-05) | `core`, `java.net.http` |
-| `app` | `BackgroundWork` with the connection monitor task (D1); the Logback setup through a `Configurator` service file (S-06, 2026-12-05) with the thin redacting converter and the safe-throwable converter (a `ThrowableHandlingConverter`), the JUL bridge, the uncaught-exception handler and the levels (S3); `SingleInstanceGuard` (D7); the screens' focus and default buttons (D8); the Gradle `run` task's launch options (S7) | every module |
+| `core` | `RetryOnce`, one retry for `clearNotes` and `writeRow` (D3); `AppDataLocation`, the one small class that knows the app-data folder of each system (NFR4.1); `PrivateFiles` with POSIX attributes on macOS, atomic writes, stale-file cleanup and the inside-app-data path check (S1, D7); `SecretStore` and its file implementation (S1); `Redactor` (the set of known secrets) and `RedactorHolder` (S3); `Startup` as one linear flow (D6); the passage, template and configuration caches (D4); the `schemaVersion` reader for shared and setup files only (D7); `PortFailure` with the five kinds (contract C2) (Changed 2026-12-06, simplification) | The file system only |
+| `google` | `GoogleAuth` with the loopback server, PKCE and `state` (S4); the standard `NetHttpTransport` wired through the existing `HttpRequestInitializer`, which sets the connect and read timeouts and turns off automatic redirects (S5, D2); `SlideWriter` with the link builder (S5); `TemplateReader`; `HttpsConnectivityProbe` (Changed 2026-12-06, simplification) | `core`, the Google client libraries, the JDK HTTP server |
+| `esv` | `EsvClient` with the key header, its timeouts and the passage encoding (S5, D2) (Changed 2026-12-06, simplification) | `core`, `java.net.http` |
+| `library` | `LibrarySync` with one `sync(progress)`: the archive download into a temporary folder with its redirect rule, the `config/` check, deleting the old cache and renaming the temporary folder, and per-file hymn parsing (D5, D7); `ArchiveExtractor` on Apache Commons Compress (S9) (Changed 2026-12-06, simplification) | `core`, `java.net.http`, Apache Commons Compress |
+| `app` | `BackgroundWork` on virtual threads with Swing-thread delivery and the connection monitor task, with no per-kind task registry (D1); the Logback setup through a `Configurator` service file with the known-secret converter and a pattern that writes no exception text, the JUL bridge, the uncaught-exception handler and the levels (S3); `SingleInstanceGuard` (D7); the screens' focus and default buttons (D8); the Gradle `run` task's launch options (S7) (Changed 2026-12-06, simplification) | every module |
 
-`Startup` itself is in `core` (components.md), and so is its step timing (D6); it logs through SLF4J. Only the window it opens is built in `app`.
+`Startup` itself is in `core` (components.md); it logs through SLF4J. Only the window it opens is built in `app`.
+
+Removed (Changed 2026-12-06, simplification): the time-limit value object and its scaled test factory, the whole-call deadline, the write pacer, the three-retry policy with jitter, the injected sleeper, random source and clock, the Windows access-list classes and their result type, the safe exception formatter and its converter, the custom Google transport classes, the limiting body handler and its reply-too-large exception, the hand-written archive reader, the cache marker, the staging folder and the per-file index, start-up step timing, the per-kind task type, and the source-guard tests (no module owns them now).
 
 ## Failure domains
 
@@ -24,29 +26,30 @@ Each row is a part whose failure is kept inside it, and what the rest of the app
 
 | Part | What can fail | What the rest sees | Blast radius |
 |---|---|---|---|
-| A port adapter (`google`, `esv`, `library`) | The service, the network, a reply over 10 MB (50 MB for the library archive; changed 2026-12-05, N-3), a time limit | One `PortFailure` kind (contract C2), never an exception of the service's own library | The one call; the caller decides from the kind (functional-spec error table) |
-| `RetryPolicy` | All retries fail | The last failure kind | One row (the row is Problem) |
-| `BackgroundWork` task | An unhandled exception | `Unexpected` with an error code, logged | That task only; the window stays usable |
-| `PrivateFiles` write | Disk full, permission refused | A clear message; the old file is untouched | That file |
-| `PlatformPermissions` on Windows | Both ACL and `icacls` fail | A WARN line; inheritance restored if the user would lose access; the app continues; the result (limited or not) is kept for the support details (S-08, 2026-12-05) | The folders keep their parent's access (accepted) |
+| A port adapter (`google`, `esv`, `library`) | The service, the network, a timeout | One `PortFailure` of the five kinds (`CONNECTION`, `CREDENTIALS`, `INPUT`, `CONFLICT`, `SERVICE`) with a stable code, never an exception of the service's own library (contract C2) (Changed 2026-12-06, simplification) | The one call; the operation that failed chooses the message from the kind and code (functional-spec error table) |
+| `RetryOnce` | The retry fails too | The second failure (Changed 2026-12-06, simplification) | One row (the row is Problem), or the run for `clearNotes` |
+| `BackgroundWork` task | An unhandled exception | `SERVICE` with an error code, logged as code, kind and class names (Changed 2026-12-06, simplification) | That task only; the window stays usable |
+| `PrivateFiles` write | Disk full, permission refused, a path outside the app-data folder | A clear message; the old file is untouched | That file |
+| `PlatformPermissions` on Windows | Removed (Changed 2026-12-06, simplification): Windows folders keep the profile's inherited permissions, so nothing here can fail | — | — |
 | Logging pipeline | The log file cannot be written | Logback's own fallback drops the lines; the app continues | Logging only |
 | The loopback server | Port in use, wrong `state`, the user leaves, or Google never redirects (a bad client) | A refusal page, or `CANCELLED` when the user presses Cancel or after 5 minutes (S-01, 2026-12-05) | The sign-in step only |
-| `LibrarySync` refresh | One bad file | The file is skipped and reported | That file; the rest load |
+| `LibrarySync` sync | The download, the extraction (including an entry that would land outside the temporary folder) or the `config/` check fails | With an old cache: the temporary folder is deleted, the old cache is used and the start-up screen says "Couldn't check for hymn updates". With no cache: the "library not available" screen with Try again (Changed 2026-12-06, simplification) | That start's update only |
+| `LibrarySync` hymn parsing | One bad hymn file | The file is skipped and reported (Changed 2026-12-06, simplification: it does not block the sync) | That file; the rest load |
 
 ## Shared resources
 
 | Resource | Shared by | Rule |
 |---|---|---|
-| The app-data folder `AutoPPT` (`secrets.json`, `settings.json`, `library/`, `logs/`, the lock file) | Every part that writes a file | Owner-only (S1); one writer for each file (`SecretStore`, `UserSettings`, `LibrarySync`, the logger, `SingleInstanceGuard`) |
-| `TimeLimits.standard()` | Every adapter | One instance bound by Guice |
-| The `Redactor`'s set of secrets | `SecretStore` (adds), the log converter and the support text (read) | Thread-safe set; filled before any secret is used |
+| The app-data folder `AutoPPT` (`secrets.json`, `settings.json`, `library/`, `logs/`, the lock file) | Every part that writes a file | Owner-only on macOS; the profile's permissions on Windows (S1); one writer for each file (`SecretStore`, `UserSettings`, `LibrarySync`, the logger, `SingleInstanceGuard`) (Changed 2026-12-06, simplification) |
+| The timeout constants | Each adapter | Removed as a shared resource (Changed 2026-12-06, simplification): each adapter holds its own plain constants (D2) |
+| The `Redactor`'s set of secrets | `SecretStore`, `GoogleAuth` and `SetupService` (add), the log converter and the support text (read) | Thread-safe set; filled before any secret is used |
 | The Swing thread | Every view | Only views touch it; tasks report through `invokeLater` (D1) |
 | The shared Jackson mapper | Every reader | Configured once with the safe settings (S6) |
 
 ## Sources
 
 - [Q5] The placement of each security part.
-- [scope] Modules and the module direction from `components.md` (ADR-001); parts from `performance-design.md` and `security-design.md`.
+- [scope] Modules and the module direction from `components.md` (ADR-001); parts from `performance-design.md` and `security-design.md`; the simplification decisions of 2026-12-06 (HLD D27).
 
 ## Assumptions & Open Questions
 

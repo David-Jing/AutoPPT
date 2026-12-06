@@ -4,6 +4,8 @@ Unit U2 `u2-first-slice` (kind `ui`, the walking skeleton). This file designs ho
 
 Inputs: U2's `performance-requirements.md`, `security-requirements.md` and `tech-stack-decisions.md`, `functional-spec.md`, `contract-summary.md` (C1 to C3, C11), `components.md`, and `nfr-design-questions.md` (Q1 to Q6). Sketches are short and illustrative; the code is Code Generation's.
 
+The principle (HLD D27, Changed 2026-12-06, simplification): all users are trusted and the app is not performance sensitive. Waiting is fine as long as the UI shows that work is in progress. The design below builds the happy path simply and keeps only what prevents data loss, UI freezes, duplicate PPTs and writes outside the cache.
+
 ## D1. Background work (Q2)
 
 One `BackgroundWork` service in `app` runs every long task off the Swing thread.
@@ -11,48 +13,50 @@ One `BackgroundWork` service in `app` runs every long task off the Swing thread.
 | Part | Design |
 |---|---|
 | Thread | Each task runs as one **virtual thread** (`Thread.ofVirtual()`), so blocking port calls stay simple and cost little |
-| Kinds of task | Start-up, a wizard check (key, token), the full download, a sign-in wait, a Make slides run, and the **connection monitor**: one long-lived task that loops on a virtual thread, calls the probe, sleeps 5 s through the injected `Sleeper`, and raises lost and restored events; it is stopped when the app quits |
-| One at a time | At most one task of each kind runs at once. A second request of the same kind is refused (the button is also off, FR3.9) |
-| Reporting | The task reports to a listener held by the view model. The view moves each event to the Swing thread with `SwingUtilities.invokeLater` (contract C3) |
-| Failure | An exception the task does not handle is written to the log (through the redactor) and reported to the view model as `Unexpected` with its error code |
-| Tests | A fake `BackgroundWork` runs tasks on the calling thread, so view models are tested without Swing or real threads |
+| Tasks | Start-up, a wizard check (key, token), the library sync, a sign-in wait, a Make slides run, and the **connection monitor**: one long-lived task that loops on a virtual thread, calls the probe, sleeps 5 s, and raises lost and restored events; it is stopped when the app quits (Changed 2026-12-06, simplification: no injected `Sleeper`) |
+| One at a time | The button or control that starts a task is disabled while the task runs (FR3.9). There is no per-kind task registry (Changed 2026-12-06, simplification) |
+| Reporting | The task reports to a listener held by the view model. The view moves each event to the Swing thread with `SwingUtilities.invokeLater` (contract C3). The UI shows status or progress while it waits |
+| Failure | An exception the task does not handle is logged as its code, kind and exception class names (`security-design.md` S3) and reported to the view model as a `PortFailure` of kind `SERVICE` with its error code (Changed 2026-12-06, simplification: the five failure kinds) |
+| Tests | A fake `BackgroundWork` runs tasks on the calling thread, so view models are tested without Swing or real threads. One end-to-end test checks that slow work stays off the Swing thread |
 
 `SwingWorker` is not used, because it would tie view models to Swing.
 
 ```
-// sketch
-interface BackgroundWork { <T> void run(TaskKind kind, Task<T> task, TaskListener<T> listener); }
+// sketch (Changed 2026-12-06, simplification)
+interface BackgroundWork { <T> void run(Task<T> task, TaskListener<T> listener); }
 ```
 
 ## D2. Time limits (NFR2.4 to NFR2.10)
 
+(Changed 2026-12-06, simplification.) The limits are ordinary client timeouts. They exist only so a dead connection does not wait forever. Nothing promises a whole-call limit, and there is no future, cancel or grace wrapper around a call.
+
 | Part | Design |
 |---|---|
-| Where the values live | `TimeLimits`, an immutable value object in `core`. `TimeLimits.standard()` holds the values of NFR2.5 to NFR2.9 (5 s, 10 s, 30 s, 5 minutes, 60 s) |
-| Who enforces them | Each adapter, with a **hard whole-call deadline**. The adapter runs the call on a virtual thread as a future and waits for it until the deadline (`Future.get(remaining, ...)`) from a monotonic clock. At the deadline it cancels the future and closes the connection (for `java.net.http`, cancelling the response future aborts the exchange; the Google clients run over `JdkHttpTransport`, the app's own `HttpTransport` on `java.net.http.HttpClient`, so the same `sendAsync` future is cancelled; there is one deadline mechanism for every adapter (changed 2026-12-05, review S-03)), so a reply that dribbles its body slowly cannot outlast the limit. It also passes the remaining time to the HTTP client as the request and read timeouts, and checks the deadline between the steps of a multi-request call (for example a full download) |
-| Result of passing a limit | The adapter throws `PortFailure` of kind `TimedOut` (contract C2) |
-| Production | Guice binds `TimeLimits.standard()` only. No code in `app`, `google`, `esv` or `library` reads a system property, environment variable or file to change a limit |
-| Tests | A scaled factory (for example a factor of 0.01, so 60 s becomes 600 ms) lives in the `testFixtures` source set only. Adapter tests run against WireMock replies delayed just past and just under each scaled limit, and against a reply whose body is sent in small chunks over twice the limit (it must end as `TimedOut` at the limit) |
-| Guard | A test scans the production source sets for a read of a property, variable or file that sets a limit, and for any use of the scaled factory (NFR2.10) |
+| Values | Plain constants in the adapter that uses them: connect 10 s for every client; connectivity probe and update check 5 s; ESV 10 s; Google read 30 s; library archive 5 minutes. The sign-in wait stays 5 minutes (`security-design.md` S4) |
+| Google clients | The Google library's standard `NetHttpTransport`. The existing `HttpRequestInitializer` sets the connect timeout and the read timeout on every request |
+| ESV, library, update check, probe | Plain synchronous `java.net.http.HttpClient.send`, with the connect timeout on the client and the call's value in `HttpRequest.timeout` |
+| Result of a timeout | The adapter throws `PortFailure` of kind `CONNECTION` (contract C2). Timeout and offline share one message |
+| Production | The constants are the only values. No code reads a system property, environment variable or file to change a timeout |
+| Tests | No timing tests. Adapter tests check one successful request, the main credentials failure and one representative service failure (NFR13) |
+| Guard | Removed (Changed 2026-12-06, simplification): no source scan for timeout values; NFR2.10's guard test is deleted |
 
 ## D3. Retries (contract C2, functional-spec R16)
 
-One `RetryPolicy` in `core` holds the retry rule (Q3). No retry library is added.
+(Changed 2026-12-06, simplification.) One small `RetryOnce` in `core` holds the retry rule. No retry library is added.
 
 | Rule | Value |
 |---|---|
-| Which call | `SlideWriterPort.writeRow` and `TemplateCopyPort.clearNotes` (both idempotent; clearNotes added 2026-12-05). `copyTemplate` is never retried; no other call is retried |
-| Which failures | `RateLimited`, `ServerBusy`, `TimedOut` |
-| Attempts | 3 retries after the first try |
-| Waits | `ServerBusy` and `TimedOut`: 1 s, 2 s and 4 s, each with up to 20% random extra. `RateLimited` with a wait hint: the hint. `RateLimited` with no hint: 10 s, 20 s and 40 s plus up to 20%, so the three waits cover Slides' 60-second quota window (changed 2026-12-05, review A-08) |
-| Pacing | A `WritePacer` in `core` lets at most 50 Slides write requests (`clearNotes`, `writeRow`, `finish`, `markFinished`) through in any rolling 60 s, below Slides' 60 per minute per user; a call that would pass it waits through the injected `Sleeper`. The clock and sleeper are injected, so tests do not wait (added 2026-12-05, review A-08) |
-| Stop | When a wait hint is over 60 s, the retries stop and the row is Problem |
-| Waiting | Through an injected `Sleeper`, so tests do not wait. The random part comes from an injected source, so tests are repeatable |
-| Safety | A retry is safe because `writeRow` is one atomic batch with object ids derived from the row id and position (contract C1) |
+| Which call | `SlideWriterPort.writeRow` and `TemplateCopyPort.clearNotes` (both safe to repeat). `copyTemplate` is never retried; no other call is retried |
+| Which failures | A `PortFailure` that carries a retry hint: Google answered rate limited (429) or a server error (5xx) |
+| Attempts | One retry after the first try |
+| Wait | The service's wait hint capped at 5 s, or 2 s when there is no hint. The wait is a plain sleep on the background thread |
+| Second failure | Ends the row as Problem (`writeRow`), or ends the run (`clearNotes`) |
+| Pacing | Removed (Changed 2026-12-06, simplification): no `WritePacer`, no rolling-minute limit |
+| Safety | A retry is safe because `writeRow` is one atomic batch with object ids derived from the row id and position (contract C1). If the retried write fails because the ids already exist, the row is Problem; there is no duplicate-ID recovery |
 
 ```
-// sketch
-RetryPolicy.run(call, failure -> failure.kind() in {RateLimited, ServerBusy, TimedOut})
+// sketch (Changed 2026-12-06, simplification)
+RetryOnce.run(call)   // retries once when failure.retryHint() is present
 ```
 
 ## D4. In-memory caches (Q4)
@@ -61,44 +65,49 @@ RetryPolicy.run(call, failure -> failure.kind() in {RateLimited, ServerBusy, Tim
 |---|---|---|---|
 | ESV passages | The reference as typed | The session; at most 500 verses in all, the oldest dropped first | Fewer calls against the ESV limits; passage text never reaches the disk (FR5.11) |
 | `TemplateInfo` | The template id | 10 minutes; cleared on sign-out and when a different Google account signs in | A run reads the template once; an edited template is read again on a later run. `checkAccess` is **never cached**: every run checks access (functional-spec R16), so a changed share is seen at once |
-| Parsed configuration | — | Replaced after each refresh | Parsed once and shared (D6) |
-| Hymns | The hymn id | Read once from the disk cache at start-up, replaced after a refresh | NFR3.3: reading the cache stays under 1 s |
+| Parsed configuration | — | Replaced after each sync (Changed 2026-12-06, simplification) | Parsed once and shared (D6) |
+| Hymns | The hymn id | Read once from the disk cache at start-up, replaced after each sync (Changed 2026-12-06, simplification) | Parsed once and shared, so each screen reads the same copy |
 
 Nothing else is cached. Every cache is emptied when the app closes, because it lives only in memory.
 
-## D5. Library speed (NFR3.1 to NFR3.4)
+## D5. Library sync (NFR3.1 to NFR3.4)
+
+(Changed 2026-12-06, simplification.) `LibrarySync` has one operation, `sync(progress)`. The first start and every later start after setup use it, and Reload all hymns uses it too.
 
 | Requirement | Design |
 |---|---|
-| NFR3.1 refresh within 3 s | One listing request, compared with the per-file SHA index in the marker. Up to 20 changed files are downloaded (up to 4 at a time on virtual threads) into `library/.staging/`; files already staged with the listed SHA are reused. Only when all have arrived is the staged set moved in and the new marker written last; a timeout keeps the old set and the old marker, and the staged files help the next refresh catch up. More than 20 changed files: nothing is downloaded and `fullDownloadNeeded` sends start-up to the full download with progress (changed 2026-12-05, review S-04) |
-| NFR3.2 full download of 500 hymns within 30 s | **One archive request**: `GET /repos/{owner}/{repo}/tarball/{commit sha}` for the commit read with the listing (changed 2026-12-05, P-5/N-2: not the tree SHA), the 302 followed by hand without the `Authorization` header to `codeload.github.com` (any other host refused), the body read up to its own 50 MB cap (N-3) with progress by bytes read, its single top-level folder stripped (P-5), unpacked into staging (only `hymns/` and `config/` entries; no links, no `..`), then swapped in with the marker. The whole call is limited to 60 s. Reload all hymns uses the same download into its temporary copy (changed 2026-12-05, reviews S-05 and A-07) |
-| NFR3.3 cache read under 1 s | Files are read in one pass at start-up and parsed once; the configuration is parsed before the hymns, so the window can be built first |
+| NFR3.1 | **Archive sync on every start** (Changed 2026-12-06, simplification): there is no changed-file refresh and no refresh time target; the first start and every later start run the same `sync`, with the status "Checking for updates…" shown |
+| NFR3.2 | **One archive request**: `GET /repos/{owner}/{repo}/tarball/main`. GitHub answers with a redirect to its download host; the app follows that one redirect by hand, only to `codeload.github.com` and without the `Authorization` header (any other host is refused). The body is read into a temporary folder next to the cache folder and extracted there (`security-design.md` S9). Then `LibrarySync` checks that the `config/` files parse, deletes the old cache folder, and renames the temporary folder to the cache folder. The first download shows a progress bar by bytes read. A later start can take longer and downloads unchanged data; that is accepted. There is no time target |
+| Failure | If the download, the extraction or the config check fails, the temporary folder is deleted, the old cache stays, the start-up screen says "Couldn't check for hymn updates", and the app opens with the old cache. With no old cache, the failure shows the "library not available" screen with Try again |
+| Hymns | A malformed hymn is skipped and reported and does not block the sync; only `config/` must parse |
+| NFR3.3 visible activity | While the sync runs the start-up screen shows "Checking for updates…"; the first download shows a progress bar by bytes read (Changed 2026-12-06, simplification: no cache-read time target) |
 | NFR3.4 | U4's (100-slide runs); nothing in U2 |
 
-The limit of 4 downloads at a time is a working value, low enough to stay inside the shared library service's rate limits (contract C11).
+Removed (Changed 2026-12-06, simplification): per-file refresh, parallel downloads, the persistent per-file index, the more-than-20-files switch to a full download, and the archive size cap. No blob SHA is stored in U2; first-save-wins in U5 computes it from the file's bytes when it saves.
 
-## D6. Start-up budget (Q6, NFR2.1 to NFR2.3)
+## D6. Start-up flow (Q6, NFR2.1 to NFR2.3)
+
+(Changed 2026-12-06, simplification.) `Startup` in `core` is one linear flow. The screen shows its current status at each step.
 
 | Part | Design |
 |---|---|
-| Timing | `Startup` times each step with a monotonic clock (`System.nanoTime`) |
-| Log | One INFO line per step, for example `startup step=refresh ms=812`, and a total at the end (`startup total ms=4120`) |
-| Over budget | A step that goes over its budget in NFR2.2 writes one WARN line and does nothing else. The time limit (D2) is the only failure |
+| Flow | The single-copy lock; delete stale temporary files and a leftover temporary library folder; load `secrets.json`; connectivity probe (no connection: the NC screen, which checks again every 5 s); update check; the wizard if setup data is missing; otherwise `sync` (old cache on failure with the note; the "library not available" screen when there is no cache); load the configuration; open the window |
+| Timing | Removed (Changed 2026-12-06, simplification): no start-up time target, no per-step budgets, no timing log lines, no over-budget warnings |
 | Shared work | The configuration is read and parsed once and shared with every consumer |
 | One window build | The first window is built only after the keys and configuration are loaded, so no screen is built twice |
-| Check | A test runs start-up with fakes that answer at once and checks the total is under 1 s (NFR2.3) |
+| Check | A `Startup` test with fakes checks the successful screen sequence, the old-cache fallback and the no-cache screen |
 
-The single-copy lock is taken first, before any other work, so a second copy exits at once (FR3.10). Then the stale temporary files are deleted and `secrets.json` is loaded (registering every secret with the `Redactor`, `security-design.md` S3), before any call that uses a key. The timing of D6 lives in `Startup` in `core`.
+The single-copy lock is taken first, before any other work, so a second copy exits at once (FR3.10). Then the stale temporary files are deleted and `secrets.json` is loaded (registering every secret with the `Redactor`, `security-design.md` S3), before any call that uses a key.
 
 ## D7. Reliable writes and data compatibility (NFR11, NFR12)
 
 | Requirement | Design |
 |---|---|
-| NFR11.1, NFR11.2 atomic writes, full disk | Every write goes through `PrivateFiles` in `core`: create an owner-only temporary file in the same folder, write, flush to disk, then rename over the old file with an atomic move. A failure at any step removes the temporary file and leaves the old file untouched, and the caller gets a clear message |
-| NFR11.3 cache complete only with the marker | `LibrarySync` writes `library/complete.json` last, through the same atomic write; a missing marker means "no complete cache" (functional-spec R8). Before moving staged files in, it renames the old marker to `library/complete.json.swapping`, and deletes that file after the new marker is written; a start that finds it treats the cache as not complete and runs the full download, so a crash mid-swap never leaves a mixed set under a complete marker (changed 2026-12-05, verification N-4) |
+| NFR11.1, NFR11.2 atomic writes, full disk | Every write goes through `PrivateFiles` in `core`: create a temporary file in the same folder (owner-only on macOS, `security-design.md` S1), write, flush to disk, then rename over the old file with an atomic move. A failure at any step removes the temporary file and leaves the old file untouched, and the caller gets a clear message |
+| NFR11.3 interrupted download | (Changed 2026-12-06, simplification.) There is no marker file. The cache folder only ever appears by renaming a complete, checked temporary folder (D5). A leftover temporary folder is deleted at the next start. If the app stops between deleting the old cache and the rename, the next start finds no cache and runs the first download |
 | NFR11.4 lock released on a crash | `SingleInstanceGuard` holds a `FileChannel.tryLock` on a lock file in the app-data folder for the life of the process; the operating system releases it when the process ends |
-| NFR11.5 one bad hymn among good ones | Each hymn is parsed on its own; a failure is collected in the refresh result and the rest are kept |
-| NFR12.1 to NFR12.3 schema versions | Every reader first reads `schemaVersion`. A known version is parsed with unknown fields ignored (Jackson `FAIL_ON_UNKNOWN_PROPERTIES` off); a higher version is refused as `NeedsAppUpdate` and the readable cached copy is kept |
+| NFR11.5 one bad hymn among good ones | Each hymn is parsed on its own; a failure is collected in the sync result and the rest are kept |
+| NFR12.1 to NFR12.3 schema versions | (Changed 2026-12-06, simplification.) Only shared files (hymns, configuration) and the setup file carry `schemaVersion`. Their reader reads it first; a known version is parsed with unknown fields ignored (Jackson `FAIL_ON_UNKNOWN_PROPERTIES` off); a higher version is refused as `INPUT` with a `…_TOO_NEW` code and the update message. `secrets.json` and `settings.json` have no `schemaVersion`; Jackson ignores unknown fields, so an older file that still has the field reads normally |
 
 ## D8. Keyboard and contrast (NFR8.1, NFR8.2)
 
@@ -109,15 +118,15 @@ The single-copy lock is taken first, before any other work, so a second copy exi
 
 ## Sources
 
-- [Q1] Time limits, retries, blocking calls, atomic files and the reply limit, as the NFR Requirements set them.
+- [Q1] Time limits, retries, blocking calls and atomic files, as the NFR Requirements set them; the time limits are now ordinary client timeouts (Changed 2026-12-06, simplification).
 - [Q2] One `BackgroundWork` service on virtual threads.
-- [Q3] One `RetryPolicy` in `core`, with an injected `Sleeper`.
+- [Q3] One retry rule in `core`; now `RetryOnce` with one retry (Changed 2026-12-06, simplification).
 - [Q4] The three in-memory caches.
-- [Q6] Per-step timing and logging at start-up.
-- [scope] Requirement ids from U2's `performance-requirements.md`; contract ids from `contract-summary.md`.
+- [Q6] Start-up as a sequence of steps; the per-step timing it chose is removed (Changed 2026-12-06, simplification).
+- [scope] Requirement ids from U2's `performance-requirements.md`; contract ids from `contract-summary.md`; the simplification decisions of 2026-12-06 (HLD D27).
 
 ## Assumptions & Open Questions
 
-- [assumption] Up to 4 downloads at a time stays inside the shared library service's rate limits for a 500-hymn library. A `RateLimited` reply slows the download down by the wait hint.
 - [assumption] The 500-verse cap on the passage cache counts verses, using the number of verses each reply returns.
+- [assumption] Downloading the whole archive on every start stays within the shared library service's rate limits, because it is one request per start (Changed 2026-12-06, simplification).
 - None otherwise.

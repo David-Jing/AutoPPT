@@ -8,7 +8,7 @@ Inputs: `requirements.md`, `stories.md`, `team-practices.md`, `high-level-design
 components:
   - name: Startup
     summary: "Runs the fixed start-up sequence and decides what opens next."
-    behaviour: "The sequence is internet check, update check, library refresh, then loading saved keys (FR1.1). On first start, or when keys are missing or replaced, only the version check runs and the library loads in the last wizard step (FR1.4). A library refresh has a 5-second timeout and falls back to the cached copy with a note; with no cache the main window stays closed (FR1.4). The whole sequence is within 10 seconds when every check answers normally (NFR2). It reports the next screen: no connection, new version, wizard, main window, or library not available."
+    behaviour: "The sequence is internet check, update check, library sync, then loading the configuration (FR1.1). On first start, or when keys are missing or replaced, only the version check runs and the library loads in the last wizard step (FR1.4). A library sync that fails falls back to the cached copy with a note; with no cache the main window stays closed (FR1.4). There is no time target; the screen shows its current status at each step (NFR2) (Changed 2026-12-06, simplification). It reports the next screen: no connection, new version, wizard, main window, or library not available."
     responsibilities:
       - "The start-up sequence and its timeouts"
       - "Choosing the first screen to open"
@@ -77,7 +77,7 @@ components:
         attributes: [version, downloadUrls]
   - name: SecretStore
     summary: "The only owner and writer of secrets.json."
-    behaviour: "Holds the Google client ID and secret, the ESV key, the shared-library token and repository name, and the Google refresh token (FR2.5, FR2.7). Writes by temporary file then rename (NFR11). On macOS the file mode is 0600; on Windows the access list is limited to the current user (FR2.5). Sign out removes the refresh token (FR14.2). Tells the Redactor every secret it holds (FR15.4). It never logs or shows a value."
+    behaviour: "Holds the Google client ID and secret, the ESV key, the shared-library token and repository name, and the Google refresh token (FR2.5, FR2.7). Writes by temporary file then rename (NFR11). On macOS the file mode is 0600; on Windows it keeps the profile's inherited AppData permissions (FR2.5) (Changed 2026-12-06, simplification). Sign out removes the refresh token (FR14.2). Tells the Redactor every secret it holds (FR15.4). It never logs or shows a value."
     responsibilities:
       - "secrets.json contents, permissions and atomic write"
       - "Sign out of the Google token"
@@ -109,7 +109,7 @@ components:
         attributes: [googleClientId, googleClientSecret, esvKey, libraryToken, libraryRepository, googleRefreshToken]
   - name: Redactor
     summary: "Removes secrets from anything that reaches a log or support details."
-    behaviour: "Runs before any text reaches the log file or the 'Copy details for support' text. Removes authorization header values, the OAuth client secret, refresh and access tokens, the key, token, code and client_secret values, and every value from the setup file (FR15.4). Passage text is never logged."
+    behaviour: "Runs before any text reaches the log file or the 'Copy details for support' text. Removes every known secret value: the values from the setup file and secrets.json, and each token as it is obtained; there is no pattern-based redaction (FR15.4) (Changed 2026-12-06, simplification). Passage text is never logged."
     responsibilities:
       - "Redacting log lines and support details"
     depends_on: []
@@ -121,7 +121,7 @@ components:
     entities: []
   - name: ErrorModel
     summary: "Turns failures into plain messages and support details."
-    behaviour: "Maps each key failure to one plain message: a rejected ESV key or library token and a disabled Google client say 'Ask the developer for a new setup file.'; an invalid Google sign-in asks to sign in again; a lost connection says 'The internet connection was lost' (FR15.5, FR15.6). Builds the support text (version, OS, Java version, error code, stack trace, affected row) through the Redactor (FR15.3). Keeps the rolling local log (FR15.1). Never uses GitHub, repo, commit, API or token wording (FR15.7)."
+    behaviour: "Maps each key failure to one plain message: a rejected ESV key or library token and a disabled Google client say 'Ask the developer for a new setup file.'; an invalid Google sign-in asks to sign in again; a lost connection says 'The internet connection was lost' (FR15.5, FR15.6). Builds the support text (version, OS, Java version, error code, exception class, affected row; (Changed 2026-12-06, simplification)) through the Redactor (FR15.3). Keeps the rolling local log (FR15.1). Never uses GitHub, repo, commit, API or token wording (FR15.7)."
     responsibilities:
       - "Error messages and error codes"
       - "Support details text"
@@ -192,10 +192,10 @@ components:
         attributes: [reference, canonicalReference, verses]
   - name: LibrarySync
     summary: "Reads the shared hymn library into a local cache and keeps it fresh."
-    behaviour: "Lists the shared library and compares each file's SHA with the per-file SHA index kept in the cache marker (FR7.8). A refresh downloads the changed files (at most 20) into a staging folder and swaps them in with a new marker only when all have arrived, so an interrupted refresh keeps the old set; staged files survive for the next refresh. When more files changed, the refresh downloads nothing and asks for the full download with progress. The first download, the start-up full download and Reload all hymns fetch the whole library as one archive download, followed by hand without the token to the archive host, unpacked into staging and swapped in with the marker (changed 2026-12-05, reviews S-04, S-05, A-07). Refresh runs on start (not on first start) and on Check for updates, within 5 seconds for changed files (NFR3). Unknown front-matter keys are kept on each Hymn so a save can write them back (A-02). A hymn file is read as UTF-8 and tolerates a byte-order mark and CRLF; a malformed file is skipped and reported (FR7.10). Files newer than the app understands are refused with an update message (FR7.9). For Reload all hymns it offers two steps to ReloadAllHymns: download every hymn into a temporary copy, and swap that copy in as the cache. It never decides to swap on its own (FR14.5). It never writes to the shared library. A newer shared version of a locally edited hymn is reported so the badge can show (FR7.8)."
+    behaviour: "One sync, used on the first start, on every later start and on Check for updates: it downloads the whole library as one archive (the redirect followed by hand without the token to the archive host), extracts regular files under config/ and hymns/ into a temporary folder, checks that config/ parses, then deletes the old cache and renames the temporary folder to the cache. A failure keeps the old cache (FR1.4, FR7.8). There is no per-file refresh, staging folder, cache marker or stored SHA; U5 computes a hymn's SHA from its bytes when it saves (Changed 2026-12-06, simplification). Unknown front-matter keys are kept on each Hymn so a save can write them back (A-02). A hymn file is read as UTF-8 and tolerates a byte-order mark and CRLF; a malformed file is skipped and reported (FR7.10). Shared files newer than the app understands are refused with an update message (FR7.9). Reload all hymns (U5) uses the same sync (FR14.5). It never writes to the shared library. A newer shared version of a locally edited hymn is reported so the badge can show (FR7.8)."
     responsibilities:
       - "The local library cache and SHAs"
-      - "Refresh, first download, and the download and swap steps of Reload all hymns"
+      - "The library sync (first start, later starts, Check for updates and Reload all hymns)"
       - "Skipping malformed hymn files"
     depends_on:
       - component: SecretStore
@@ -586,7 +586,7 @@ components:
     entities: []
   - name: MakeSlidesRun
     summary: "Owns a Make slides run and its results."
-    behaviour: "Builds the slide plan for every row in list order and runs it through SlideWriter, one row at a time (FR12.1, FR12.2). Each row ends Done, Problem, Skipped, To do in Google Slides, or is In progress. A run STOPS on a lost connection, a sign-in failure, a template copy failure or a full Google Drive; rows not yet done show Skipped (FR12.3). A run FINISHES when every row was attempted and one bad row does not stop it (FR12.3). Retries a 429 or 5xx up to 3 times with growing waits, then marks that row Problem (FR12.8). Moves last week's PPT to the Trash only after a finished run with no Problem rows, only the newest earlier PPT made by the app and owned by the user (FR12.4). A stopped run tries to trash its half-built PPT, else leaves it marked in progress; every FINISHED run trashes the user's copies still marked in progress, found in Drive, so no id is remembered locally; a stopped run never touches last week's PPT (FR12.5; changed 2026-12-05, review A-09). Only one run at a time (FR3.9). Rows that cannot be made are left out. A connection error from SlideWriter or SlidesCleaner is treated as the lost-connection stop, and the rows not yet done show Skipped (FR1.6, FR12.3). The template access check runs before the first run and after a failed copy; a 403 or 404 gives the share-the-template message (FR12.6). The template id comes from Configuration (FR13.3)."
+    behaviour: "Builds the slide plan for every row in list order and runs it through SlideWriter, one row at a time (FR12.1, FR12.2). Each row ends Done, Problem, Skipped, To do in Google Slides, or is In progress. A run STOPS on a lost connection, a sign-in failure or a template copy failure (a full Google Drive included) (Changed 2026-12-06, simplification); rows not yet done show Skipped (FR12.3). A run FINISHES when every row was attempted and one bad row does not stop it (FR12.3). Retries a 429 or 5xx on a row write or the notes clear once after a short wait, then marks that row Problem or stops the run (FR12.8) (Changed 2026-12-06, simplification). Moves last week's PPT to the Trash only after a finished run with no Problem rows, only the newest earlier PPT made by the app and owned by the user (FR12.4). A stopped run tries to trash its half-built PPT, else leaves it marked in progress; every FINISHED run trashes the user's copies still marked in progress, found in Drive, so no id is remembered locally; a stopped run never touches last week's PPT (FR12.5; changed 2026-12-05, review A-09). Only one run at a time (FR3.9). Rows that cannot be made are left out. A connection error from SlideWriter or SlidesCleaner is treated as the lost-connection stop, and the rows not yet done show Skipped (FR1.6, FR12.3). The template access check runs before the first run and after a failed copy; a 403 or 404 gives the share-the-template message (FR12.6). The template id comes from Configuration (FR13.3)."
     responsibilities:
       - "Run, row results and the stopped or finished rule"
       - "Retries"

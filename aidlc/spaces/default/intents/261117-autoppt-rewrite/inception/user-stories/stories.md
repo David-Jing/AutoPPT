@@ -8,9 +8,9 @@ Inputs: `requirements.md` (the FR and NFR ids cited below), `team-practices.md`,
 As an Operator, I want a start-up screen that shows the app name, the version and what the app is doing, so that I know the app is working when it opens. Priority: Must Have. Requirements: FR1.1, FR1.4, FR1.5.
 - AC1.1.1 Given the app has been set up, When I launch it, Then one status line at a time shows "Checking your internet connection…", then "Checking for updates…", then "Getting ready…", and the main window opens.
 - AC1.1.2 Given this is my first start, When I launch the app, Then only the first two status lines show, the shared library loads in the last wizard step, and the wizard opens.
-- AC1.1.3 Given the shared library cannot be refreshed but a cached copy exists, When the app starts, Then it uses the cached copy, shows "Couldn't check for hymn updates", and opens the main window.
-- AC1.1.6 Given many shared-library files changed since my last start (more than one refresh carries), When the app starts, Then it downloads the whole library with a progress bar under "Checking for updates…" instead of failing the refresh, and an interrupted download leaves the previous copy in use. (Added 2026-12-05, S-04.)
-- AC1.1.4 Given the library cannot be refreshed and no cached copy exists, When the app starts, Then the main window does not open and I see "Couldn't get the shared hymn library. Check your connection and choose Try again."
+- AC1.1.3 Given the shared library cannot be synced but a cached copy exists, When the app starts, Then it uses the cached copy, shows "Couldn't check for hymn updates", and opens the main window. (Changed 2026-12-06, simplification.)
+- AC1.1.6 Given the shared library has changed since my last start, When the app starts, Then it downloads the whole library under "Checking for updates…" and replaces the cached copy only when the download and the configuration check succeed; an interrupted or failed download leaves the previous copy in use. (Changed 2026-12-06, simplification.)
+- AC1.1.4 Given the library cannot be synced and no cached copy exists, When the app starts, Then the main window does not open and I see "Couldn't get the shared hymn library. Check your connection and choose Try again." (Changed 2026-12-06, simplification.)
 - AC1.1.5 Given the saved keys are missing or were replaced, When I launch the app, Then the wizard runs again from step 1, only the connection and the app version are checked first, and "Getting ready…" is skipped.
 
 ### US1.2 No connection at start-up
@@ -193,9 +193,9 @@ As an Operator, I want to remove a hymn nobody sings, so that the library stays 
 
 ### US7.6 Keep the library fresh
 As an Operator, I want my hymn list to update, so that I see what others saved. Priority: Must Have. Requirements: FR7.8, FR7.9.
-- AC7.6.1 Given a hymn changed elsewhere, When I choose "Check for updates", Then I see the newer version, and a refresh of changed files completes within 5 seconds.
+- AC7.6.1 Given a hymn changed elsewhere, When I choose "Check for updates", Then the app shows that it is checking, downloads the whole library, and I see the newer version. (Changed 2026-12-06, simplification.)
 - AC7.6.2 Given a locally edited hymn with a newer shared version, When I check for updates, Then my edit is kept and a "newer shared version available" badge appears, and local edits survive closing the app until "New service".
-- AC7.6.3 Given a file with a higher `schemaVersion` than the app knows, When it loads, Then the app refuses it and tells me to update.
+- AC7.6.3 Given a shared file (a hymn or a configuration file) or a setup file with a higher `schemaVersion` than the app knows, When it loads, Then the app refuses it and tells me to update; local files carry no `schemaVersion`. (Changed 2026-12-06, simplification.)
 
 ## Group 8: Hymn migration (FR8)
 
@@ -268,7 +268,7 @@ As an Operator, I want one button to build the PPT from the church template, so 
 As an Operator, I want to see how each row went, so that I know what to fix. Priority: Must Have. Requirements: FR12.3.
 - AC12.2.1 Given a run, When it is going, Then each row shows Done, Problem with a plain reason, Skipped, To do in Google Slides, or In progress, and the count equals the finished rows over all rows.
 - AC12.2.2 Given one row fails, When every row was attempted, Then the run finishes with that row as Problem and its slides left out.
-- AC12.2.3 Given the connection is lost, sign-in fails, the template copy fails or the Drive is full, When the run cannot go on, Then it stops and the rows not yet done show Skipped.
+- AC12.2.3 Given the connection is lost, sign-in fails, the template copy fails (a full Drive included) or the notes clear fails after its retry, When the run cannot go on, Then it stops and the rows not yet done show Skipped. (Changed 2026-12-06, simplification.)
 
 ### US12.3 Clear last week's PPT safely
 As an Operator, I want last week's PPT moved to the Trash only when the new one is complete, so that I am never left with nothing. Priority: Must Have. Requirements: FR12.4.
@@ -291,10 +291,10 @@ As the Developer, I want made PPTs to follow the intended layout and not the old
 - AC12.6.1 Given the two reference PPTs, When I compare a made PPT, Then it includes the Spiritual Wisdom slide and shows hymn counts such as (1/5) to (5/5), the balanced rule of FR5.7 holds on its passages, hymns and text items (the split with the smallest line-count difference among the valid break points), and the line-splitting rule of FR6.2 holds on its hymn lines. As a stated extra, the developer's own visual judgement of the layout also applies.
 
 ### US12.7 Handle Google limits
-As an Operator, I want the app to wait and retry when Google is busy, so that one busy moment does not ruin a run. Priority: Must Have. Requirements: FR12.8.
-- AC12.7.1 Given Google answers with a rate limit or server error, When a row is being made, Then the app retries up to 3 times with increasing waits and then marks the row Problem; a rate limit with no wait hint is retried over at least one minute.
-- AC12.7.3 Given I press Make slides again right after a run, When the rows are written, Then the app sends no more than 50 slide writes in any minute, so Google's 60-a-minute limit is not reached. (Added 2026-12-05, A-08.)
-- AC12.7.2 Given Google says my Drive is full, When I make slides, Then the run stops with "Your Google Drive is full".
+As an Operator, I want the app to wait and try once more when Google is busy, so that one busy moment does not ruin a run. Priority: Must Have. Requirements: FR12.8. (Changed 2026-12-06, simplification.)
+- AC12.7.1 Given Google answers with a rate limit or server error, When a row is being written, Then the app waits briefly (the service's hint up to 5 seconds, or 2 seconds) and tries once more, and if that fails too the row is Problem. (Changed 2026-12-06, simplification.)
+- AC12.7.3 Removed (Changed 2026-12-06, simplification): writes are not paced; a run that reaches Google's limit gets one retry per write (AC12.7.1).
+- AC12.7.2 Given Google says my Drive is full, When I make slides, Then the run stops with the general Google problem message. (Changed 2026-12-06, simplification.)
 
 ## Group 13: Template and configuration (FR13)
 
@@ -342,7 +342,7 @@ As an Operator, I want to replace every hymn on my computer with the shared vers
 As an Operator, I want a plain message and a way to send details, so that I can get help. Priority: Must Have. Requirements: FR15.2, FR15.3.
 - AC15.1.1 Given a problem with what I typed, When I look at the row, Then it shows a warning before I make slides.
 - AC15.1.2 Given a runtime problem, When a dialog opens, Then it has a plain summary and what to try, "Copy details for support" and "Open log folder".
-- AC15.1.3 Given I copy the details, When I paste them, Then they hold the version, operating system, Java version, error code, stack trace and the affected row.
+- AC15.1.3 Given I copy the details, When I paste them, Then they hold the version, operating system, Java version, error code, exception class and the affected row. (Changed 2026-12-06, simplification.)
 
 ### US15.2 Keep secrets out of logs
 As a Developer, I want a local log with secrets removed, so that support details are safe to share. Priority: Must Have. Requirements: FR15.1, FR15.4.
@@ -390,8 +390,8 @@ As a Developer, I want one slice running end to end first, so that I know the pi
 ### US18.1 Fast enough
 As an Operator, I want making slides and starting up to be quick, so that the 10-minute goal holds. Priority: Must Have. Requirements: NFR1, NFR2, NFR3.
 - AC18.1.1 Given a PPT of up to 60 slides, When I make slides on a normal home connection, Then it takes at most 2 minutes, and up to 100 slides take at most 3.5 minutes (provisional targets).
-- AC18.1.2 Given every start-up check answers normally, When I launch the app, Then the main window opens within 10 seconds.
-- AC18.1.3 Given a shared library of 500 hymns, When I first download it, Then it takes at most 30 seconds, and a refresh of changed files takes at most 5 seconds.
+- AC18.1.2 Removed (Changed 2026-12-06, simplification): there is no start-up time target; the start-up screen shows its current status at each step.
+- AC18.1.3 Removed (Changed 2026-12-06, simplification): there is no library time target; the first download shows a progress bar and later starts show that they are checking for updates.
 
 ### US18.2 Runs on my computer
 As an Operator, I want the app to run on my Windows or Mac, so that anyone can use it. Priority: Must Have. Requirements: NFR4.

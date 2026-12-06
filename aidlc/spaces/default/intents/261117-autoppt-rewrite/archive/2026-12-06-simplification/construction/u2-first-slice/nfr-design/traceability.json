@@ -1,0 +1,369 @@
+{
+ "stage": "nfr-design",
+ "unit": "u2-first-slice",
+ "note": "Each target names the design section that covers the requirement. Build-level requirements are N/A here: no NFR design pattern applies, and Code Generation meets them.",
+ "upstream_ids": [
+  "NFR2.1",
+  "NFR2.2",
+  "NFR3.1",
+  "NFR9.6",
+  "NFR2.3",
+  "NFR2.4",
+  "NFR3.2",
+  "NFR3.3",
+  "NFR3.4",
+  "NFR2.5",
+  "NFR2.6",
+  "NFR2.7",
+  "NFR2.8",
+  "NFR2.9",
+  "NFR2.10",
+  "NFR11.1",
+  "NFR11.2",
+  "NFR11.3",
+  "NFR11.4",
+  "NFR11.5",
+  "NFR12.1",
+  "NFR12.2",
+  "NFR12.3",
+  "NFR8.1",
+  "NFR8.2",
+  "NFR9.1",
+  "NFR9.2",
+  "NFR9.3",
+  "NFR9.4",
+  "NFR9.5",
+  "NFR9.7",
+  "NFR9.8",
+  "NFR9.9",
+  "NFR9.10",
+  "NFR9.11",
+  "NFR9.12",
+  "NFR9.12a",
+  "NFR9.13",
+  "NFR10.1",
+  "NFR10.2",
+  "NFR10.3",
+  "NFR9.14",
+  "NFR9.15",
+  "NFR9.16",
+  "NFR9.17",
+  "NFR18.1",
+  "NFR9.2a",
+  "NFR9.2b",
+  "NFR9.6a",
+  "NFR9.6b",
+  "NFR9.6c",
+  "NFR9.7a",
+  "NFR9.8a",
+  "NFR4.1",
+  "NFR13.1",
+  "NFR13.2",
+  "NFR13.3",
+  "NFR14.1",
+  "NFR15.1",
+  "NFR16.1"
+ ],
+ "coverage": [
+  {
+   "id": "NFR2.1",
+   "status": "OK",
+   "target": "performance-design.md D6"
+  },
+  {
+   "id": "NFR2.2",
+   "status": "OK",
+   "target": "performance-design.md D6"
+  },
+  {
+   "id": "NFR3.1",
+   "status": "OK",
+   "target": "performance-design.md D5"
+  },
+  {
+   "id": "NFR9.6",
+   "status": "OK",
+   "target": "security-design.md S3"
+  },
+  {
+   "id": "NFR2.3",
+   "status": "OK",
+   "target": "performance-design.md D6"
+  },
+  {
+   "id": "NFR2.4",
+   "status": "OK",
+   "target": "performance-design.md D2"
+  },
+  {
+   "id": "NFR3.2",
+   "status": "OK",
+   "target": "performance-design.md D5"
+  },
+  {
+   "id": "NFR3.3",
+   "status": "OK",
+   "target": "performance-design.md D4, D5"
+  },
+  {
+   "id": "NFR3.4",
+   "status": "N/A",
+   "target": "delivered by u4-service-builder (the 100-slide run)"
+  },
+  {
+   "id": "NFR2.5",
+   "status": "OK",
+   "target": "performance-design.md D2"
+  },
+  {
+   "id": "NFR2.6",
+   "status": "OK",
+   "target": "performance-design.md D2"
+  },
+  {
+   "id": "NFR2.7",
+   "status": "OK",
+   "target": "performance-design.md D2"
+  },
+  {
+   "id": "NFR2.8",
+   "status": "OK",
+   "target": "performance-design.md D2 and security-design.md S4"
+  },
+  {
+   "id": "NFR2.9",
+   "status": "OK",
+   "target": "performance-design.md D2"
+  },
+  {
+   "id": "NFR2.10",
+   "status": "OK",
+   "target": "performance-design.md D2"
+  },
+  {
+   "id": "NFR11.1",
+   "status": "OK",
+   "target": "performance-design.md D7"
+  },
+  {
+   "id": "NFR11.2",
+   "status": "OK",
+   "target": "performance-design.md D7"
+  },
+  {
+   "id": "NFR11.3",
+   "status": "OK",
+   "target": "performance-design.md D7"
+  },
+  {
+   "id": "NFR11.4",
+   "status": "OK",
+   "target": "performance-design.md D7"
+  },
+  {
+   "id": "NFR11.5",
+   "status": "OK",
+   "target": "performance-design.md D7"
+  },
+  {
+   "id": "NFR12.1",
+   "status": "OK",
+   "target": "performance-design.md D7"
+  },
+  {
+   "id": "NFR12.2",
+   "status": "OK",
+   "target": "performance-design.md D7"
+  },
+  {
+   "id": "NFR12.3",
+   "status": "OK",
+   "target": "performance-design.md D7 and security-design.md S6"
+  },
+  {
+   "id": "NFR8.1",
+   "status": "OK",
+   "target": "performance-design.md D8"
+  },
+  {
+   "id": "NFR8.2",
+   "status": "OK",
+   "target": "performance-design.md D8"
+  },
+  {
+   "id": "NFR9.1",
+   "status": "OK",
+   "target": "security-design.md S1"
+  },
+  {
+   "id": "NFR9.2",
+   "status": "OK",
+   "target": "security-design.md S1"
+  },
+  {
+   "id": "NFR9.3",
+   "status": "OK",
+   "target": "security-design.md S1"
+  },
+  {
+   "id": "NFR9.4",
+   "status": "OK",
+   "target": "security-design.md S2"
+  },
+  {
+   "id": "NFR9.5",
+   "status": "OK",
+   "target": "security-design.md S3"
+  },
+  {
+   "id": "NFR9.7",
+   "status": "OK",
+   "target": "security-design.md S3, S7"
+  },
+  {
+   "id": "NFR9.8",
+   "status": "OK",
+   "target": "performance-design.md D4"
+  },
+  {
+   "id": "NFR9.9",
+   "status": "OK",
+   "target": "security-design.md S4"
+  },
+  {
+   "id": "NFR9.10",
+   "status": "OK",
+   "target": "security-design.md S4"
+  },
+  {
+   "id": "NFR9.11",
+   "status": "OK",
+   "target": "security-design.md S4"
+  },
+  {
+   "id": "NFR9.12",
+   "status": "OK",
+   "target": "security-design.md S4"
+  },
+  {
+   "id": "NFR9.12a",
+   "status": "OK",
+   "target": "security-design.md S4"
+  },
+  {
+   "id": "NFR9.13",
+   "status": "OK",
+   "target": "security-design.md S4"
+  },
+  {
+   "id": "NFR10.1",
+   "status": "OK",
+   "target": "security-design.md S5"
+  },
+  {
+   "id": "NFR10.2",
+   "status": "OK",
+   "target": "security-design.md S4, S5"
+  },
+  {
+   "id": "NFR10.3",
+   "status": "OK",
+   "target": "security-design.md S5"
+  },
+  {
+   "id": "NFR9.14",
+   "status": "OK",
+   "target": "security-design.md S6"
+  },
+  {
+   "id": "NFR9.15",
+   "status": "OK",
+   "target": "security-design.md S5, S6"
+  },
+  {
+   "id": "NFR9.16",
+   "status": "OK",
+   "target": "security-design.md S5"
+  },
+  {
+   "id": "NFR9.17",
+   "status": "OK",
+   "target": "security-design.md S5"
+  },
+  {
+   "id": "NFR18.1",
+   "status": "OK",
+   "target": "security-design.md S8"
+  },
+  {
+   "id": "NFR9.2a",
+   "status": "OK",
+   "target": "security-design.md S1"
+  },
+  {
+   "id": "NFR9.2b",
+   "status": "OK",
+   "target": "security-design.md S1"
+  },
+  {
+   "id": "NFR9.6a",
+   "status": "OK",
+   "target": "security-design.md S3"
+  },
+  {
+   "id": "NFR9.6b",
+   "status": "OK",
+   "target": "security-design.md S3"
+  },
+  {
+   "id": "NFR9.6c",
+   "status": "OK",
+   "target": "security-design.md S3"
+  },
+  {
+   "id": "NFR9.7a",
+   "status": "OK",
+   "target": "security-design.md S7"
+  },
+  {
+   "id": "NFR9.8a",
+   "status": "OK",
+   "target": "security-design.md S2"
+  },
+  {
+   "id": "NFR4.1",
+   "status": "OK",
+   "target": "logical-components.md (AppDataLocation) and security-design.md S1 (PlatformPermissions)"
+  },
+  {
+   "id": "NFR13.1",
+   "status": "N/A",
+   "target": "build-level requirement, met by the Gradle build in Code Generation (tech-stack-decisions.md)"
+  },
+  {
+   "id": "NFR13.2",
+   "status": "N/A",
+   "target": "build-level requirement, met by the test setup in Code Generation (tech-stack-decisions.md)"
+  },
+  {
+   "id": "NFR13.3",
+   "status": "N/A",
+   "target": "build-level requirement, met by the commit order in Code Generation (tech-stack-decisions.md)"
+  },
+  {
+   "id": "NFR14.1",
+   "status": "N/A",
+   "target": "build-level requirement, met by Spotless in the Gradle build (tech-stack-decisions.md)"
+  },
+  {
+   "id": "NFR15.1",
+   "status": "N/A",
+   "target": "build-level requirement, met by the bundled font in the build (tech-stack-decisions.md)"
+  },
+  {
+   "id": "NFR16.1",
+   "status": "N/A",
+   "target": "build-level requirement, met by the dependency list (tech-stack-decisions.md)"
+  }
+ ]
+}

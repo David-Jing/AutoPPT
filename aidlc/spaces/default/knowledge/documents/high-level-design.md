@@ -35,9 +35,18 @@ Reference PPTs: "Sunday Worship Slides September 27th 2026 – Regular" (60 slid
 | D22 | Dependency injection uses Google Guice 7, with constructor injection only and no method interception (§9.1). |
 | D23 | Each service is built from the template and its own inputs only. Nothing carries over from earlier services or PPTs; the user enters every week's settings, including "next week" rows. |
 | D24 | Hymn saves: the first save wins. A later save based on an older copy is refused, and the user is told to check for updates (§8.3). |
-| D25 | Keys and the Google refresh token are saved in a file in the app-data folder, readable only by the user. No OS keychain is used. |
+| D25 | Keys and the Google refresh token are saved in a file in the app-data folder. On macOS only the user can read it; on Windows it keeps the profile's normal permissions (D33). No OS keychain is used (Changed 2026-12-06, simplification). |
 | D26 | The legacy Python app is a reference, not a specification. Its business logic and heuristics (pagination, line splitting, lyric cleanup, ordering) may be changed or replaced wherever a better approach meets the same goals. The rules in this doc and the reference PPTs define the expected result, not the legacy code. |
-| D27 | All users are trusted and not malicious, and the app is not performance sensitive. Build the happy path simply; do not add defences against attacks, rare edge cases or slow paths (Changed 2026-12-05, the developer's standing principle). |
+| D27 | All users are trusted (fewer than 10 operators, no hostile local users) and the app is not performance sensitive: waiting is fine as long as the UI shows that work is in progress. Build the happy path simply. Do not add defences against attacks by users, rare edge cases or slow paths. What stays is what prevents ordinary data loss, UI freezes, Google-account mistakes, token leakage into logs, writing outside the cache, duplicate PPTs and layout errors (Changed 2026-12-06, simplification). |
+| D28 | Every start after setup, and the first start, downloads the whole `AutoPPTData` archive into a temporary folder, checks that `config/` parses, then replaces the cache folder with it. If that fails the old cache stays and the app opens with it; with no old cache the "library not available" screen offers Try again (Changed 2026-12-06, simplification). |
+| D29 | HTTP uses the standard transports (Google's `NetHttpTransport`, the JDK `HttpClient`) with ordinary connect and read timeouts, only so a dead connection does not wait forever. There are no reply-size caps and no whole-call deadlines (Changed 2026-12-06, simplification). |
+| D30 | Only `clearNotes` and `writeRow` are retried, once, after a short wait when Google answers 429 or 5xx. There is no write pacing; the template copy is never retried (Changed 2026-12-06, simplification). |
+| D31 | A failure has one of five kinds: `CONNECTION`, `CREDENTIALS`, `INPUT`, `CONFLICT`, `SERVICE`. It keeps a stable code, and the operation that failed chooses the message (Changed 2026-12-06, simplification). |
+| D32 | The log removes every known secret value (setup file, `secrets.json`, tokens as obtained); there is no pattern-based redaction. References are logged as one line, and an exception is logged as its code, kind and class names only (Changed 2026-12-06, simplification). |
+| D33 | On macOS the app-data folders are `0700` and its files `0600`. On Windows they are made normally under `%APPDATA%\AutoPPT` with the profile's inherited permissions. **Accepted risk:** Windows administrators and SYSTEM keep their normal access (Changed 2026-12-06, simplification). |
+| D34 | Only shared files (hymns, configuration) and the setup file carry `schemaVersion`. `secrets.json`, `settings.json` and other local files have none (Changed 2026-12-06, simplification). |
+| D35 | Tests are compact: thorough layout tests, and for each adapter and view model a success and its main failures. There are no source-guard tests; the `core` 80% line-coverage floor stays (Changed 2026-12-06, simplification). |
+| D36 | After the behaviour changes, the code layout is simplified: tiny files and near-empty packages are merged, one- or two-class packages flattened and forward-only layers removed, keeping the five modules and the core ports. A reader should follow "Make slides" from the button to Google in a handful of files (Changed 2026-12-06, simplification). |
 
 ---
 
@@ -231,8 +240,8 @@ The main window is a master–detail view. The left side lists the service's sli
 - **Assembly order.**
   1. Drive `files.copy` copies the template into the user's Drive and sets `appProperties.autoppt=in-progress` on the copy; only after a finished run is it set to `slides` (contract C10; changed 2026-12-05, A-10).
   2. The speaker notes of every slide in the copy are cleared once, right after the copy, so every duplicate starts with empty notes and tags don't show in Presenter View. Only the F12 reminder is written afterwards (changed 2026-12-05, S-10, A-03).
-  3. For each row in list order, one atomic `batchUpdate`: the slide with the row's tag is duplicated (`duplicateObject`, with ids derived for the slide and every element on it), placeholders are filled with `replaceAllText` scoped to the row's new slides (`pageObjectIds`), and styles are applied to the derived shapes. A row that spans several slides gets one duplicate per slide. Hymns use one background per hymn (H6). Writes are paced to at most 50 a minute (Slides allows 60).
-  4. A retry that finds the derived ids already present, or gets a duplicate-id 400, counts the row as written.
+  3. For each row in list order, one atomic `batchUpdate`: the slide with the row's tag is duplicated (`duplicateObject`, with ids derived for the slide and every element on it), placeholders are filled with `replaceAllText` scoped to the row's new slides (`pageObjectIds`), and styles are applied to the derived shapes. A row that spans several slides gets one duplicate per slide. Hymns use one background per hymn (H6). Writes are not paced (Changed 2026-12-06, simplification).
+  4. A row write that Google answers with a rate limit (429) or a server error (5xx) is retried once after a short wait: the service's hint capped at 5 seconds, or 2 seconds without one. If the retry fails, including because the derived ids already exist, the row is a Problem (Changed 2026-12-06, simplification).
   5. `updateSlidesPosition`, one slide per request in list order, puts the generated slides in list order.
   6. Every original template slide (layouts, static slides and hymn backgrounds) is deleted, leaving only the service.
 - The progress view shows each row as Done, Problem (plain reason), Skipped, or **To do in Google Slides**. The last one is used for the Chinese Monthly Scripture, with the slide number. One failed row does not stop the run. Its slides are left out and the row shows the reason.
@@ -249,7 +258,7 @@ The main window is a master–detail view. The left side lists the service's sli
 - **Discard my changes.** Returns to the shared version (D13).
 - **New hymn….** The last dropdown entry. Takes a title and pasted lyrics, auto-split into blocks on blank lines and `[Chorus]`-style headers.
 - **Reload all hymns** (Settings, F10). Throws away this computer's copy of the shared library and every unsaved hymn edit (including edits kept in the current service's rows), then downloads every hymn again from the shared library. It asks first: "Replace every hymn on this computer with the shared version? Changes you haven't saved for everyone will be lost." Cancel is the default button. It downloads into a temporary copy first; only when every hymn has arrived does it replace the local copy and clear the unsaved edits. If the download fails, nothing changes and the app says "Couldn't reload the hymns. Nothing was changed." It never changes the shared library itself.
-- **Updates.** The shared library is refreshed on start and on "Check for updates". The local copy is a cache that makes start-up fast; the app does not run offline (F0).
+- **Updates.** The whole shared library is downloaded again on every start and on "Check for updates" (D28). The local copy is a cache the app falls back to when a download fails, with "Couldn't check for hymn updates" on the start-up screen; the app does not run offline (F0). A later start may take longer while it downloads; the start-up screen shows that it is checking for updates (Changed 2026-12-06, simplification).
 - **Conflict.** The first save wins (D24). A later save based on an older copy is refused with "Someone else saved this hymn first. Choose Check for updates to see their version, then choose Use my text on the newer version, or Discard my changes." A new hymn whose id already exists is refused with "Someone else added a hymn with this title first. Choose Check for updates, then Save for everyone again to add yours as a separate hymn."; the next save makes the id again (`love-incarnate-2`) (§8.3). "Older copy" is the version the edit was made from (the row's `basedOnSha`), not the cache's current version, so a refresh never lets an old edit overwrite a newer save. After a successful save the row's local edit is dropped; after a refused one it stays (changed 2026-12-05, A-01). Once Check for updates has brought the newer version, it shows read-only under the edit with **Use my text on the newer version**, which keeps the typed text and bases the edit on the version shown, so the next confirmed save deliberately replaces it; a third person's save in between is still refused (changed 2026-12-05, P-1). A save writes back every front-matter field the app does not know (A-02), with the lowest `schemaVersion` that can hold the content (P-2).
 - **New hymn id.** Derived from the title (`love-incarnate`). If that id already exists in the library, a number is added (`love-incarnate-2`).
 - **Migration.** A one-time developer tool, run on the developer's Mac, builds the first shared library. Nothing is saved to `AutoPPTData` until the developer has reviewed the result.
@@ -322,7 +331,7 @@ The setup screens appear only on first start, or when the saved keys are missing
    - the ESV API key;
    - the shared-library token and its repo name.
 2. The app checks the ESV key and the shared-library token with a cheap call each, and names the one that failed, in plain words. The Google client can only be checked by signing in (step 5); a failure there maps to "This setup file doesn't work with Google sign-in. Ask the developer for a new one."
-3. Keys are saved to `secrets.json` in the app-data folder (D25). On macOS the file is set to `0600`; on Windows its only access entry is the current user's, inherited from the owner-only app-data folder (restated 2026-12-05, S-08). The app then offers "Delete the setup file now". Settings → "Replace setup file" accepts a new one.
+3. Keys are saved to `secrets.json` in the app-data folder (D25). On macOS the file is set to `0600`; on Windows it keeps the inherited permissions of `%APPDATA%\AutoPPT`, so administrators and SYSTEM keep their normal access (accepted risk, D33) (Changed 2026-12-06, simplification). The app then offers "Delete the setup file now". Settings → "Replace setup file" accepts a new one.
 4. The user enters their name, used in hymn save messages.
 5. "Sign in with Google" opens the browser (loopback redirect). The refresh token is saved in the same `secrets.json`. While it waits, a **Cancel** button ends the wait: a bad client is shown by Google as an error page and never returns to the app, so after a cancel the step says "If Google showed an error, ask the developer for a new setup file." `invalid_client`, `unauthorized_client` and `deleted_client` from the token endpoint map to that message. The granted scopes are checked: if Slides or Drive access was unticked, nothing is saved and the user is asked to allow all access and sign in again (changed 2026-12-05, S-01, S-02).
 6. The app downloads the shared library.
@@ -332,14 +341,9 @@ The setup screens appear only on first start, or when the saved keys are missing
 - Problems with what the user typed show on the row (⚠) before "Make slides".
 - Runtime problems open a dialog with:
   - a plain summary and what to try;
-  - "Copy details for support": version, OS, Java version, error code, stack trace and the affected row;
+  - "Copy details for support": version, OS, Java version, error code, exception class and the affected row (Changed 2026-12-06, simplification);
   - "Open log folder".
-- **Redaction.** One redactor runs before anything reaches the log file or the details text. It removes:
-  - `Authorization` header values (`Token …` for ESV, `Bearer …` for the shared library);
-  - the OAuth client secret, refresh and access tokens (`1//…`, `ya29.…`), and `key`, `token`, `code` and `client_secret` query or form values;
-  - any value read from the setup file.
-
-  Passage text is not logged.
+- **Secrets in the log.** The log file's appender replaces every known secret value with `[removed]`: the values loaded from the setup file and `secrets.json`, and tokens as they are obtained. There is no pattern-based redaction. A typed reference and the canonical reference ESV returned are logged as they are, with line breaks removed. An exception is logged as its failure code, kind and exception class names only, with no message and no stack frames. Passage text and reply bodies are not logged (Changed 2026-12-06, simplification).
 - **Keys that stop working.** No key is set to expire (§10), but any can be revoked or disabled. The app maps each case to one plain message instead of a generic error:
   - ESV key or shared-library token rejected (401/403): "Ask the developer for a new setup file."
   - Google sign-in no longer valid (`invalid_grant`): the app asks the user to sign in with Google again.
@@ -470,7 +474,7 @@ AutoPPTData/                          (private)
   README.md                           # for the developer
 ```
 
-Files carry `schemaVersion`. An older app refuses files newer than it understands and tells the user to update. A shared file is written with the lowest version that can hold its content, so older apps keep reading it; a local file may use the app's own version (changed 2026-12-05, P-2). `AutoPPTData` holds only `hymns/` and `config/` (changed 2026-12-05, N-3).
+Shared files (hymns and configuration) and the setup file carry `schemaVersion`. An older app refuses files newer than it understands and tells the user to update. A shared file is written with the lowest version that can hold its content, so older apps keep reading it (changed 2026-12-05, P-2). Local files (`secrets.json`, `settings.json`, the service file) carry no `schemaVersion`; unknown fields are ignored, so an older local file that still has the field reads normally (Changed 2026-12-06, simplification). `AutoPPTData` holds only `hymns/` and `config/` (changed 2026-12-05, N-3).
 
 ### 8.2 Hymn file
 
@@ -500,9 +504,9 @@ Love incarnate, Love divine
   - a quote and source;
   - schedule names;
   - a title.
-- **Library cache**: a copy of `hymns/` and `config/` with their blob SHAs.
+- **Library cache**: a copy of `hymns/` and `config/`. No SHAs are stored; "Save for everyone" computes the Git blob SHA from the file's bytes when it saves (Changed 2026-12-06, simplification).
 - **Name suggestions** for the schedule.
-- **Read**: the app reads the branch's latest commit, and the GitHub Trees API lists that commit's tree of `AutoPPTData`, compared with a per-file SHA index kept in the cache marker. A refresh downloads up to 20 changed files into a staging folder and swaps them in with the marker only when all arrived (the old marker is renamed to `complete.json.swapping` during the swap, so a crash mid-swap leads to a full download, not a mixed set); with more changes, and for the first download and Reload all hymns, the whole library comes as one `tarball` download of that commit (the 302 followed without the token to `codeload.github.com`, up to 50 MB), with the archive's top-level folder stripped, unpacked into staging and swapped in (changed 2026-12-05, verification P-5, N-2 to N-4). This keeps the token's 5,000 requests an hour for real work and makes the 30 s first download reachable (changed 2026-12-05, S-04, S-05, A-07).
+- **Read** (D28): on every start, and for Reload all hymns, the app downloads the whole library as one GitHub `tarball` of `main` into a temporary folder next to the cache folder. It follows GitHub's one redirect by hand, only to the expected download host and without the token. It extracts the archive with Apache Commons Compress, strips its single top-level folder, and keeps only regular files under `config/` and `hymns/`; every destination must stay inside the temporary folder. When `config/` parses, the old cache folder is deleted and the temporary folder renamed to it. A malformed hymn is skipped and reported and does not block the sync. On any failure the old cache stays; a leftover temporary folder is deleted at the next start (Changed 2026-12-06, simplification).
 - **Write**: a Contents API `PUT` with the `sha` of the version the edit was made from (the row's `basedOnSha`, not the cache's current one; none for a new hymn), through the `ShareHymn` use case (changed 2026-12-05, A-01). The first save wins (D24). GitHub rejects a stale update (409) or a new file whose name already exists (422), and both map to the same plain message (§5). The user's text stays in this service's row, so nothing typed is lost. No git tooling is needed.
 
 ---
@@ -515,17 +519,17 @@ Love incarnate, Love divine
 │   Header, TitleOnly) · MakeSlidesView · ErrorDialog                          │
 │ SetupWizard · Settings · i18n ResourceBundles                                │
 └───────────────┬──────────────────────────────────────────────────────────────┘
-                │ view models; background work on SwingWorker
+                │ view models; background work on virtual threads
 ┌───────────────▼────────────── core (pure Java, unit-tested) ──────────────────┐
 │ Service, SlideRow · SlideTypeRegistry · Presets                             │
 │ Paginator + TextMeasurer (bundled fonts via fonts.yaml) + LineBreaker       │
 │ PassageLayout · HymnLayout (LyricsCleaner, LineSplitter) · TextBlockLayout  │
 │ SlidePlan ← slides {templateTag, replacements, styled ranges, notes}       │
-│ ErrorModel (user message, support details, redaction)                       │
+│ ErrorModel (user message, support details, secret removal)                  │
 └──────┬─────────────────────────┬──────────────────────────┬──────────────────┘
 ┌──────▼──────── google ───────┐ ┌───────▼──── esv ────────┐ ┌───▼──── library ─────┐
-│ GoogleAuth (loopback)        │ │ EsvClient (session cache │ │ LibrarySync (trees,  │
-│ TemplateReader (tags, boxes, │ │  ≤500 verses)            │ │  blobs, cache)       │
+│ GoogleAuth (loopback)        │ │ EsvClient (session cache │ │ LibrarySync (whole   │
+│ TemplateReader (tags, boxes, │ │  ≤500 verses)            │ │  archive, cache)     │
 │  fonts in use)               │ └──────────────────────────┘ │ HymnStore (PUT+sha)  │
 │ SlideWriter (batchUpdate)    │                              │ ReleaseChecker       │
 │ SlidesCleaner (Trash)        │  secrets: SetupFile →        └──────────────────────┘
@@ -534,16 +538,18 @@ Love incarnate, Love divine
 
 - `core` has no network or Swing dependencies. Layout rules (§7.3) become unit tests, with cases from the two reference PPTs. Tests check the rules' intended result, not exact legacy output (D26).
 - `SlidePlan` is the seam: layout produces it, and `SlideWriter` turns it into a `batchUpdate`.
+- Blocking work never runs on the Swing thread. It runs on a virtual thread, and its result is delivered on the Swing thread; the UI shows status or progress while it waits. The button that starts a task is disabled while it runs (Changed 2026-12-06, simplification; the diagram above is updated to match).
 - `TextMeasurer` uses AWT `TextLayout` / `LineBreakMeasurer` with fonts loaded through `Font.createFont` from bundled resources.
 - Gradle (Kotlin DSL) with the wrapper pinned to a 9.x release and a Java 21 toolchain. Modules: `core`, `google`, `esv`, `library`, `app`.
 - Libraries:
   - FlatLaf;
   - Google Guice 7 (§9.1);
-  - Google API clients for Slides and Drive and `google-oauth-client` for the token exchange, running over the app's own `HttpTransport` on `java.net.http` (`NetHttpTransport` is `final` and cannot be wrapped for the reply cap and deadline); the sign-in loopback is the app's own JDK HTTP server, not `google-oauth-client-jetty` (changed 2026-12-05, S-03);
+  - Google API clients for Slides and Drive and `google-oauth-client` for the token exchange, running over the Google library's standard `NetHttpTransport`, with connect and read timeouts set in the `HttpRequestInitializer` (D29; Changed 2026-12-06, simplification); the sign-in loopback is the app's own JDK HTTP server, not `google-oauth-client-jetty` (changed 2026-12-05, S-03);
   - Jackson (JSON / YAML);
   - commonmark-java;
-  - SLF4J + Logback (file only), configured by a Logback `Configurator` service file so it applies before the first logger, with the safe exception converter extending `ThrowableHandlingConverter` (changed 2026-12-05, S-06);
-  - `java.net.http`.
+  - SLF4J + Logback (file only), configured by a Logback `Configurator` service file so it applies before the first logger (changed 2026-12-05, S-06), with a converter in the file appender that replaces known secret values (D32; Changed 2026-12-06, simplification);
+  - Apache Commons Compress, for extracting the library archive (D28; Changed 2026-12-06, simplification);
+  - `java.net.http`, used through plain synchronous `HttpClient.send` with a connect timeout and `HttpRequest.timeout` for ESV and the library (D29; Changed 2026-12-06, simplification).
 
 ### 9.1 Dependency injection (Guice)
 
@@ -588,7 +594,7 @@ Love incarnate, Love divine
 - **Fallback if S3 fails** (sign-in blocked instead of warned, or tokens still expire): drop `drive` for `drive.file` plus the Google Picker. Each user picks the church template once, which grants the app access to it; copies, Trash and `appProperties` then work on files the app created. Full Google verification of the restricted scope is not pursued: a small group of operators known to the developer, who accept the warning and the 100-user cap, is Google's personal-use case. Removing those limits would need restricted-scope review; a third-party security assessment would apply only if the app stored or sent restricted data through its own server, which it does not (changed 2026-12-05, review R10-03; source: [Restricted-scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification)).
 - The template is shared with each user as a viewer, with **"Viewers and commenters can see the option to download, print, and copy"** left on (`copyRequiresWriterPermission=false`); otherwise `files.copy` fails (F2). Every template version sits in one Drive folder shared that way, because a copy inherits its folder's sharing, not the original's (F6; added 2026-12-05, A-06). PPTs are created in each user's own Drive.
 - The consent screen lets a user untick a scope, so the app checks the granted scopes after sign-in; a Drive or Slides 403 for insufficient scope asks the user to sign in again (added 2026-12-05, S-02). The `drive.file` plus Picker fallback is heavier than it looks: the Picker is a web widget the app would serve on the loopback address.
-- **Slides write quota**: 60 write requests per minute per user. The app paces itself at 50, and a rate limit with no wait hint is retried over at least a minute (added 2026-12-05, A-08).
+- **Slides write quota**: 60 write requests per minute per user. The app does not pace its writes; a rate-limited row write is retried once (D30, F2) (Changed 2026-12-06, simplification).
 
 **ESV.** The key is in the setup file, and usage stays within the F4 limits. ESV keys have no expiry date.
 

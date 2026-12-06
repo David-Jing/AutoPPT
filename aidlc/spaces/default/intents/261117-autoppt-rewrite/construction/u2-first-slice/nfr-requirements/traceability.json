@@ -1,7 +1,7 @@
 {
  "stage": "nfr-requirements",
  "unit": "u2-first-slice",
- "note": "OK targets list every NFRx.y requirement in performance-requirements.md, security-requirements.md and tech-stack-decisions.md. NFR8 is partly covered here (light theme only; the dark theme and its contrast check are owned by u4-service-builder). N/A rows are delivered by, or checked after launch through, another Unit.",
+ "note": "OK targets list every NFRx.y requirement in performance-requirements.md, security-requirements.md and tech-stack-decisions.md. NFR8 is partly covered here (light theme only; the dark theme and its contrast check are owned by u4-service-builder). N/A rows are delivered by, or checked after launch through, another Unit. Changed 2026-12-06 (simplification): removed requirements keep their ids as Removed lines in their files and are listed after 'removed' in their target; NFR9.18 (archive extraction) is new.",
  "upstream_ids": [
   "NFR1",
   "NFR2",
@@ -31,7 +31,7 @@
   {
    "id": "NFR2",
    "status": "OK",
-   "target": "NFR2.1, NFR2.2, NFR2.3, NFR2.4, NFR2.5, NFR2.6, NFR2.7, NFR2.8, NFR2.9, NFR2.10"
+   "target": "NFR2.1, NFR2.3, NFR2.4, NFR2.5, NFR2.6, NFR2.7, NFR2.8, NFR2.9; removed 2026-12-06 (simplification): NFR2.2, NFR2.10"
   },
   {
    "id": "NFR3",
@@ -66,7 +66,7 @@
   {
    "id": "NFR9",
    "status": "OK",
-   "target": "NFR9.1, NFR9.2, NFR9.2a, NFR9.2b, NFR9.3, NFR9.4, NFR9.5, NFR9.6, NFR9.6a, NFR9.6b, NFR9.6c, NFR9.7, NFR9.7a, NFR9.8, NFR9.8a, NFR9.9, NFR9.10, NFR9.11, NFR9.12, NFR9.12a, NFR9.13, NFR9.14, NFR9.15, NFR9.16, NFR9.17"
+   "target": "NFR9.1, NFR9.2, NFR9.2a, NFR9.2b, NFR9.3, NFR9.4, NFR9.5, NFR9.6, NFR9.6a, NFR9.6b, NFR9.6c, NFR9.7, NFR9.7a, NFR9.8, NFR9.8a, NFR9.9, NFR9.10, NFR9.11, NFR9.12, NFR9.12a, NFR9.13, NFR9.14, NFR9.15, NFR9.17, NFR9.18; removed 2026-12-06 (simplification): NFR9.16"
   },
   {
    "id": "NFR10",

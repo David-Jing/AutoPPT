@@ -68,42 +68,42 @@
   {
    "id": "NFR2.1",
    "status": "OK",
-   "target": "performance-design.md D6"
+   "target": "performance-design.md D6 (Changed 2026-12-06, simplification: linear start-up flow with visible status; no start-up time target)"
   },
   {
    "id": "NFR2.2",
-   "status": "OK",
-   "target": "performance-design.md D6"
+   "status": "N/A",
+   "target": "Removed (Changed 2026-12-06, simplification): no start-up budget or per-step timings; NFR2.1 visible status (performance-design.md D6)"
   },
   {
    "id": "NFR3.1",
    "status": "OK",
-   "target": "performance-design.md D5"
+   "target": "performance-design.md D5 (Changed 2026-12-06, simplification: archive sync on every start; no changed-file refresh)"
   },
   {
    "id": "NFR9.6",
    "status": "OK",
-   "target": "security-design.md S3"
+   "target": "security-design.md S3 (Changed 2026-12-06, simplification: references logged on one line; no reference grammar; no step timing)"
   },
   {
    "id": "NFR2.3",
    "status": "OK",
-   "target": "performance-design.md D6"
+   "target": "performance-design.md D6 (Changed 2026-12-06, simplification: linear flow tested with fakes; no timing check)"
   },
   {
    "id": "NFR2.4",
    "status": "OK",
-   "target": "performance-design.md D2"
+   "target": "performance-design.md D2 (Changed 2026-12-06, simplification: ordinary client timeouts set in each adapter; no whole-call deadline)"
   },
   {
    "id": "NFR3.2",
    "status": "OK",
-   "target": "performance-design.md D5"
+   "target": "performance-design.md D5 (Changed 2026-12-06, simplification: one archive sync into a temporary folder, config check, delete old cache, rename; no time target)"
   },
   {
    "id": "NFR3.3",
    "status": "OK",
-   "target": "performance-design.md D4, D5"
+   "target": "performance-design.md D5 (Changed 2026-12-06, simplification: visible activity, a progress bar on the first download)"
   },
   {
    "id": "NFR3.4",
@@ -113,17 +113,17 @@
   {
    "id": "NFR2.5",
    "status": "OK",
-   "target": "performance-design.md D2"
+   "target": "performance-design.md D2 (Changed 2026-12-06, simplification: probe and update check 5 s, connect 10 s)"
   },
   {
    "id": "NFR2.6",
    "status": "OK",
-   "target": "performance-design.md D2"
+   "target": "performance-design.md D2 (Changed 2026-12-06, simplification: ESV 10 s client timeout)"
   },
   {
    "id": "NFR2.7",
    "status": "OK",
-   "target": "performance-design.md D2"
+   "target": "performance-design.md D2 (Changed 2026-12-06, simplification: Google read timeout 30 s through the HttpRequestInitializer)"
   },
   {
    "id": "NFR2.8",
@@ -133,12 +133,12 @@
   {
    "id": "NFR2.9",
    "status": "OK",
-   "target": "performance-design.md D2"
+   "target": "performance-design.md D2 (Changed 2026-12-06, simplification: library archive timeout 5 minutes)"
   },
   {
    "id": "NFR2.10",
-   "status": "OK",
-   "target": "performance-design.md D2"
+   "status": "N/A",
+   "target": "Removed (Changed 2026-12-06, simplification): timeouts are plain constants in each adapter; no source-scan guard"
   },
   {
    "id": "NFR11.1",
@@ -153,7 +153,7 @@
   {
    "id": "NFR11.3",
    "status": "OK",
-   "target": "performance-design.md D7"
+   "target": "performance-design.md D7 (Changed 2026-12-06, simplification: no marker; no cache at start means the first download runs)"
   },
   {
    "id": "NFR11.4",
@@ -163,17 +163,17 @@
   {
    "id": "NFR11.5",
    "status": "OK",
-   "target": "performance-design.md D7"
+   "target": "performance-design.md D5, D7 (Changed 2026-12-06, simplification: a bad hymn does not block the sync)"
   },
   {
    "id": "NFR12.1",
    "status": "OK",
-   "target": "performance-design.md D7"
+   "target": "performance-design.md D7 (Changed 2026-12-06, simplification: schemaVersion only on shared files and the setup file)"
   },
   {
    "id": "NFR12.2",
    "status": "OK",
-   "target": "performance-design.md D7"
+   "target": "performance-design.md D7 (Changed 2026-12-06, simplification: a too-new shared or setup file is INPUT with a _TOO_NEW code)"
   },
   {
    "id": "NFR12.3",
@@ -198,7 +198,7 @@
   {
    "id": "NFR9.2",
    "status": "OK",
-   "target": "security-design.md S1"
+   "target": "security-design.md S1 (Changed 2026-12-06, simplification: 0600 on macOS; profile permissions on Windows)"
   },
   {
    "id": "NFR9.3",
@@ -213,7 +213,7 @@
   {
    "id": "NFR9.5",
    "status": "OK",
-   "target": "security-design.md S3"
+   "target": "security-design.md S3 (Changed 2026-12-06, simplification: known-secret removal in the file appender converter; no patterns)"
   },
   {
    "id": "NFR9.7",
@@ -243,12 +243,12 @@
   {
    "id": "NFR9.12",
    "status": "OK",
-   "target": "security-design.md S4"
+   "target": "security-design.md S4 (Changed 2026-12-06, simplification: insufficient scope is CREDENTIALS)"
   },
   {
    "id": "NFR9.12a",
    "status": "OK",
-   "target": "security-design.md S4"
+   "target": "security-design.md S4 (Changed 2026-12-06, simplification: disabled Google client is CREDENTIALS)"
   },
   {
    "id": "NFR9.13",
@@ -258,12 +258,12 @@
   {
    "id": "NFR10.1",
    "status": "OK",
-   "target": "security-design.md S5"
+   "target": "security-design.md S5, S9 (Changed 2026-12-06, simplification: token-free archive redirect to the expected host; extraction stays inside the temporary folder)"
   },
   {
    "id": "NFR10.2",
    "status": "OK",
-   "target": "security-design.md S4, S5"
+   "target": "security-design.md S4, S5 (Changed 2026-12-06, simplification: standard transports with TLS defaults)"
   },
   {
    "id": "NFR10.3",
@@ -282,13 +282,13 @@
   },
   {
    "id": "NFR9.16",
-   "status": "OK",
-   "target": "security-design.md S5"
+   "status": "N/A",
+   "target": "Removed (Changed 2026-12-06, simplification): no reply size caps or decompression accounting (security-design.md S5)"
   },
   {
    "id": "NFR9.17",
    "status": "OK",
-   "target": "security-design.md S5"
+   "target": "security-design.md S5 (Changed 2026-12-06, simplification: a bad file id is SERVICE)"
   },
   {
    "id": "NFR18.1",
@@ -298,7 +298,7 @@
   {
    "id": "NFR9.2a",
    "status": "OK",
-   "target": "security-design.md S1"
+   "target": "security-design.md S1 (Changed 2026-12-06, simplification: 0700 folders on macOS; no Windows access-list rewriting)"
   },
   {
    "id": "NFR9.2b",
@@ -308,7 +308,7 @@
   {
    "id": "NFR9.6a",
    "status": "OK",
-   "target": "security-design.md S3"
+   "target": "security-design.md S3 (Changed 2026-12-06, simplification: exceptions logged as code, kind and class names only)"
   },
   {
    "id": "NFR9.6b",
@@ -318,7 +318,7 @@
   {
    "id": "NFR9.6c",
    "status": "OK",
-   "target": "security-design.md S3"
+   "target": "security-design.md S3 (Changed 2026-12-06, simplification: one end-to-end known-secret test)"
   },
   {
    "id": "NFR9.7a",
@@ -333,7 +333,7 @@
   {
    "id": "NFR4.1",
    "status": "OK",
-   "target": "logical-components.md (AppDataLocation) and security-design.md S1 (PlatformPermissions)"
+   "target": "logical-components.md (AppDataLocation) and security-design.md S1 (PrivateFiles) (Changed 2026-12-06, simplification: PlatformPermissions removed)"
   },
   {
    "id": "NFR13.1",

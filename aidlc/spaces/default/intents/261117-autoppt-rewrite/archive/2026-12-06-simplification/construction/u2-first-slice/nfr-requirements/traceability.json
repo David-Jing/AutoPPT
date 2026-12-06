@@ -1,0 +1,117 @@
+{
+ "stage": "nfr-requirements",
+ "unit": "u2-first-slice",
+ "note": "OK targets list every NFRx.y requirement in performance-requirements.md, security-requirements.md and tech-stack-decisions.md. NFR8 is partly covered here (light theme only; the dark theme and its contrast check are owned by u4-service-builder). N/A rows are delivered by, or checked after launch through, another Unit.",
+ "upstream_ids": [
+  "NFR1",
+  "NFR2",
+  "NFR3",
+  "NFR4",
+  "NFR5",
+  "NFR6",
+  "NFR7",
+  "NFR8",
+  "NFR9",
+  "NFR10",
+  "NFR11",
+  "NFR12",
+  "NFR13",
+  "NFR14",
+  "NFR15",
+  "NFR16",
+  "NFR17",
+  "NFR18"
+ ],
+ "coverage": [
+  {
+   "id": "NFR1",
+   "status": "N/A",
+   "target": "delivered by u4-service-builder (the time to make a 60-slide PPT is measured on the full run; U2 makes one row)"
+  },
+  {
+   "id": "NFR2",
+   "status": "OK",
+   "target": "NFR2.1, NFR2.2, NFR2.3, NFR2.4, NFR2.5, NFR2.6, NFR2.7, NFR2.8, NFR2.9, NFR2.10"
+  },
+  {
+   "id": "NFR3",
+   "status": "OK",
+   "target": "NFR3.1, NFR3.2, NFR3.3, NFR3.4"
+  },
+  {
+   "id": "NFR4",
+   "status": "OK",
+   "target": "NFR4.1"
+  },
+  {
+   "id": "NFR5",
+   "status": "N/A",
+   "target": "a post-launch check owned by u4-service-builder: one operator's first full 10-minute build needs the complete service builder"
+  },
+  {
+   "id": "NFR6",
+   "status": "N/A",
+   "target": "a post-launch check over 4 Sundays of use, owned by u3-layout (slide layout) and u4-service-builder (the full run)"
+  },
+  {
+   "id": "NFR7",
+   "status": "N/A",
+   "target": "a post-launch review after 4 Sundays, owned by u4-service-builder as the Unit that completes the app operators use"
+  },
+  {
+   "id": "NFR8",
+   "status": "OK",
+   "target": "NFR8.1, NFR8.2"
+  },
+  {
+   "id": "NFR9",
+   "status": "OK",
+   "target": "NFR9.1, NFR9.2, NFR9.2a, NFR9.2b, NFR9.3, NFR9.4, NFR9.5, NFR9.6, NFR9.6a, NFR9.6b, NFR9.6c, NFR9.7, NFR9.7a, NFR9.8, NFR9.8a, NFR9.9, NFR9.10, NFR9.11, NFR9.12, NFR9.12a, NFR9.13, NFR9.14, NFR9.15, NFR9.16, NFR9.17"
+  },
+  {
+   "id": "NFR10",
+   "status": "OK",
+   "target": "NFR10.1, NFR10.2, NFR10.3"
+  },
+  {
+   "id": "NFR11",
+   "status": "OK",
+   "target": "NFR11.1, NFR11.2, NFR11.3, NFR11.4, NFR11.5"
+  },
+  {
+   "id": "NFR12",
+   "status": "OK",
+   "target": "NFR12.1, NFR12.2, NFR12.3"
+  },
+  {
+   "id": "NFR13",
+   "status": "OK",
+   "target": "NFR13.1, NFR13.2, NFR13.3"
+  },
+  {
+   "id": "NFR14",
+   "status": "OK",
+   "target": "NFR14.1"
+  },
+  {
+   "id": "NFR15",
+   "status": "OK",
+   "target": "NFR15.1"
+  },
+  {
+   "id": "NFR16",
+   "status": "OK",
+   "target": "NFR16.1"
+  },
+  {
+   "id": "NFR17",
+   "status": "N/A",
+   "target": "delivered by u7-packaging (draft releases)"
+  },
+  {
+   "id": "NFR18",
+   "status": "OK",
+   "target": "NFR18.1"
+  }
+ ]
+}
