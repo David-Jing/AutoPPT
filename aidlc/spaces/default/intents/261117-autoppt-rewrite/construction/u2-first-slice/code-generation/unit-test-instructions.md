@@ -43,7 +43,7 @@ Run from the repository root, `/Users/david/Documents/AutoPPT`.
    ./gradlew :core:test :core:jacocoTestCoverageVerification
    ```
 
-System-specific tests (POSIX permissions on macOS, ACL and `icacls` on Windows) carry JUnit's `@EnabledOnOs` and are skipped on other systems; CI runs each on its own runner.
+System-specific tests (POSIX permissions on macOS) carry JUnit's `@EnabledOnOs` and are skipped on other systems; CI runs each on its own runner. The Windows ACL tests were removed with S10 (Changed 2026-12-06, S10).
 
 ## Expected coverage targets
 

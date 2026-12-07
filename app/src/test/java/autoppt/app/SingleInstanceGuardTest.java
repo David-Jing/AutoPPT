@@ -41,7 +41,8 @@ class SingleInstanceGuardTest {
   @EnabledOnOs({OS.MAC, OS.LINUX})
   void theLockFileIsCreatedOwnerOnly() throws Exception {
     try (SingleInstanceGuard.Held held = guard.tryAcquire(lockFile()).orElseThrow()) {
-      assertThat(permissions.isOwnerOnly(lockFile())).isTrue();
+      assertThat(java.nio.file.Files.getPosixFilePermissions(lockFile()))
+          .isEqualTo(java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
       assertThat(held.isValid()).isTrue();
     }
   }

@@ -118,7 +118,7 @@
     { "id": "NFR8.2", "status": "OK", "target": "app/src/main/java/autoppt/app/Main.java" },
     { "id": "NFR9.1", "status": "OK", "target": "core/src/main/java/autoppt/core/secrets/FileSecretStore.java" },
     { "id": "NFR9.2", "status": "OK", "target": "core/src/main/java/autoppt/core/files/PrivateFiles.java" },
-    { "id": "NFR9.2a", "status": "OK", "target": "core/src/main/java/autoppt/core/files/WindowsPermissions.java" },
+    { "id": "NFR9.2a", "status": "OK", "target": "core/src/main/java/autoppt/core/files/PlatformPermissions.java" },
     { "id": "NFR9.2b", "status": "OK", "target": "core/src/main/java/autoppt/core/files/PrivateFiles.java" },
     { "id": "NFR9.3", "status": "OK", "target": "core/src/main/java/autoppt/core/secrets/FileSecretStore.java" },
     { "id": "NFR9.4", "status": "OK", "target": "core/src/main/java/autoppt/core/setup/SetupService.java" },
