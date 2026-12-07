@@ -43,6 +43,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.bridge.SLF4JBridgeHandler;
 
 @U2
 class LoggingTest {
@@ -296,7 +297,8 @@ class LoggingTest {
     RedactorHolder.set(redactor);
     redactor.register("test-secret-jul");
     LoggerFactory.getLogger("autoppt.test.global").info("global logging configured");
-    JulBridge.install();
+    SLF4JBridgeHandler.removeHandlersForRootLogger();
+    SLF4JBridgeHandler.install();
     String marker = UUID.randomUUID().toString();
     java.util.logging.Logger jul = java.util.logging.Logger.getLogger("com.example.jul");
     jul.warning("jul warning " + marker + " test-secret-jul");

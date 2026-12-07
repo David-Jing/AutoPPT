@@ -21,6 +21,8 @@
 
 ## Deviations
 
+- 2026-12-06: S12 to S14 done partly (override item 20). The plan's S12 asked for a much smaller suite; only the speed, fake-self and most off-UI-thread tests and duplicate log-line tests were cut, so every message, Try again, layout, template style, sign-in and library sync test stays. The off-UI-thread check now covers only the slice window's flow: the start-up, wizard and cover flows are no longer guarded by a test. S13 deleted only `SlidePlan` (contract C4 notes it), S14 only inlined `JulBridge`.
+
 - 2026-12-06: S9 done partly. The design text written at the simplification said `SafeThrowableFormatter`, the 100-character cut and stack-frame removal would go; the developer's item 20 keeps them, so FR15.4, NFR9.6a, security-design S3 and functional-spec R3 now say stack frames are logged and exception messages never. A string shaped like a secret but never registered is no longer masked in the log; every secret the app knows is registered (setup file, secrets.json, tokens). A garbage canonical value from ESV could put up to 100 characters of its text in one log line.
 
 - 2026-12-06: S11. `FileSecretStore` and `UserSettings` read with `SafeParsing.json().readTree` and write no `schemaVersion`; an older file that has one keeps it on rewrite like any unknown key. Two small losses nobody reaches: a hand-edited secrets or settings file with a byte-order mark now reads as unreadable, and the 1 MB file-size pre-check is gone (Jackson's string-length limit stays). The `SecretStore` mutations no longer declare `PortFailure`.

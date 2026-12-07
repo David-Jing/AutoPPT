@@ -14,11 +14,11 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * The runtime check of contract C1 for tests (review R8-08): wraps each port, and the saved-data
- * reader, the user settings and the secret store, so that every call is recorded with the thread it
- * ran on. A call made on the {@link TestUiThread} is a violation. A violation is recorded rather
- * than thrown, because an exception on the UI thread would end that thread without reaching the
- * test; the test asserts {@link #violations()} is empty.
+ * The runtime check of contract C1 for tests (review R8-08): wraps each port, and the user
+ * settings, so that every call is recorded with the thread it ran on. A call made on the {@link
+ * TestUiThread} is a violation. A violation is recorded rather than thrown, because an exception on
+ * the UI thread would end that thread without reaching the test; the test asserts {@link
+ * #violations()} is empty.
  */
 public final class UiThreadGuard {
 

@@ -371,6 +371,8 @@ Rules (Changed 2026-12-06, all or nothing): the count shown equals the rows no l
 
 ## C4. `SlidePlan` (U2 freezes the closed shape)
 
+(Changed 2026-12-06, S13.) The `SlidePlan` record is not in the code: nothing in U2 used it, so it was deleted. U2's run passes `PlannedRow` values straight to `SlideWriterPort`. The shape below stays the agreed shape for the Unit that first needs a whole plan, which adds the record then.
+
 The layouts produce it, and `SlideWriterPort` writes it (design document section 9: the seam between layout and Google). U2 fixes this shape for one passage row, and it already includes the hymn background (R-06). U3 adds content to it but does not change its fields, and an addition is a U2 change (C1 rules).
 
 ```java

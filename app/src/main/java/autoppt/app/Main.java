@@ -1,6 +1,5 @@
 package autoppt.app;
 
-import autoppt.app.log.JulBridge;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.UiThread;
 import autoppt.core.config.DevConfigFolder;
@@ -24,6 +23,7 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.bridge.SLF4JBridgeHandler;
 
 /**
  * Starts the app (functional-spec W1 step 1; security-design S3, S7; performance-design D6). The
@@ -100,7 +100,10 @@ public final class Main {
 
     SecretStore secrets = new FileSecretStore(location, files, redactor);
     log.info("app secret store loaded present={}", secrets.load().isPresent());
-    JulBridge.install();
+    // java.util.logging goes into the same redacted log file: the JDK's console handler is removed
+    // first (security-design S3).
+    SLF4JBridgeHandler.removeHandlersForRootLogger();
+    SLF4JBridgeHandler.install();
 
     Optional<DevConfigFolder> devConfig;
     try {

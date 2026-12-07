@@ -8,7 +8,6 @@ import autoppt.core.config.LayoutSettings;
 import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeGoogleSlides;
 import autoppt.core.fakes.RecordingRunListener;
-import autoppt.core.layout.LayoutException;
 import autoppt.core.layout.PassageLayout;
 import autoppt.core.layout.TextMeasurer;
 import autoppt.core.log.Redactor;
@@ -483,28 +482,6 @@ class MakeSlidesRunTest {
             "ended FINISHED");
   }
 
-  @Test
-  void theLayoutLogLineNamesTheRowTheTypedReferenceTheReasonCodeAndTheTemplateDetail() {
-    RunRequest request = new RunRequest("t1", ROW, TAG, "John 8:12");
-    for (LayoutException.Reason reason : LayoutException.Reason.values()) {
-      assertThat(MakeSlidesRun.layoutLog(request, new LayoutException(reason, "")))
-          .isEqualTo(
-              "run layout cannot-measure row=\"r1\" ref=\"John 8:12\" reason=" + reason.name());
-    }
-    assertThat(
-            MakeSlidesRun.layoutLog(
-                request,
-                new LayoutException(LayoutException.Reason.FONT_FAMILY_UNKNOWN, "family=Arial")))
-        .isEqualTo(
-            "run layout cannot-measure row=\"r1\" ref=\"John 8:12\" reason=FONT_FAMILY_UNKNOWN"
-                + " family=Arial");
-    // The plain message goes on the row's problem line, so the layout line does not repeat it.
-    assertThat(
-            MakeSlidesRun.layoutLog(
-                request, new LayoutException(LayoutException.Reason.BOX_SIZE_MISSING, "")))
-        .doesNotContain("Couldn't");
-  }
-
   // Log lines (FR15.4 as changed 2026-12-05): the reference the user typed may be logged; the
   // passage text the service returned never; secrets never.
 
@@ -549,31 +526,6 @@ class MakeSlidesRunTest {
       assertThat(line)
           .doesNotContain(VERSE_TEXT, SECOND_VERSE_TEXT, "UNIQUE-VERSE", "light of life", SECRET);
     }
-  }
-
-  @Test
-  void aNotFoundRowLogsTheTypedReferenceItsKindCodeAndThePlainReason() {
-    BibleSource noText =
-        new BibleSource() {
-          @Override
-          public Passage passage(String reference) throws PortFailure {
-            throw new PortFailure(Kind.NotFound, "ESV_PASSAGE_NO_TEXT");
-          }
-
-          @Override
-          public void checkKey(String candidateEsvKey) {}
-        };
-
-    loggedRun(noText, slides, "Jhon 3:16");
-
-    assertThat(lines)
-        .containsExactly(
-            "INFO run start rows=1 template=t1",
-            "INFO run row start row=\"r1\" ref=\"Jhon 3:16\"",
-            "INFO run passage row=\"r1\" ref=\"Jhon 3:16\" code=ESV_PASSAGE_NO_TEXT kind=NotFound",
-            "WARN run problem row=\"r1\" ref=\"Jhon 3:16\" kind=NotFound code=ESV_PASSAGE_NO_TEXT"
-                + " reason=\"We couldn't find 'Jhon 3:16'\"",
-            "INFO run end outcome=FINISHED how=nothing made");
   }
 
   @Test
@@ -662,93 +614,6 @@ class MakeSlidesRunTest {
                 assertThat(line)
                     .startsWith("WARN run problem row=\"r1\" ref=\"John 8:12 [removed]\"")
                     .endsWith("reason=\"We couldn't find 'John 8:12 [removed]'\""));
-    assertNoPassageTextOrSecret();
-  }
-
-  @Test
-  void aFailedWriteLogsTheWriteTheTrashAndTheStop() {
-    slides.writeFailures().failAlways(Kind.ServerBusy);
-
-    loggedRun(uniqueVerses(), slides, "John 8:12");
-
-    assertThat(lines)
-        .contains(
-            "WARN run write row=\"r1\" ref=\"John 8:12\" code=ServerBusy kind=ServerBusy",
-            "INFO run copy trashed",
-            "INFO run row skipped row=\"r1\" ref=\"John 8:12\" kind=ServerBusy",
-            "INFO run end outcome=STOPPED how=stopped ServerBusy");
-    assertNoPassageTextOrSecret();
-  }
-
-  @Test
-  void aSkippedRowLogsTheRowTheReferenceAndTheStopKind() {
-    slides.accessFailures().failNext(Kind.AccessDenied);
-
-    loggedRun(uniqueVerses(), slides, "John 8:12");
-
-    assertThat(lines)
-        .containsExactly(
-            "INFO run start rows=1 template=t1",
-            "INFO run row start row=\"r1\" ref=\"John 8:12\"",
-            "WARN run template code=AccessDenied kind=AccessDenied",
-            "INFO run row skipped row=\"r1\" ref=\"John 8:12\" kind=AccessDenied",
-            "INFO run end outcome=STOPPED how=stopped AccessDenied");
-  }
-
-  @Test
-  void aLayoutProblemLogsTheReasonCodeAndThePlainReason() {
-    TemplateInfo noTag = new TemplateInfo("t1", List.of(), List.of(), List.of());
-    FakeGoogleSlides google = new FakeGoogleSlides(noTag);
-    PassageLayout layout =
-        new PassageLayout(
-            TextMeasurer.bundled(),
-            new LayoutSettings(0, 0, 0, 0, "N/A"),
-            new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
-
-    new MakeSlidesRun(
-            google,
-            google,
-            google,
-            uniqueVerses(),
-            new RetryOnce(d -> {}),
-            layout,
-            (level, line) -> lines.add(level + " " + line))
-        .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
-
-    assertThat(lines)
-        .contains(
-            "WARN run layout cannot-measure row=\"r1\" ref=\"John 8:12\" reason=TAG_MISSING"
-                + " tag=autoppt:title-text 2",
-            "WARN run problem row=\"r1\" ref=\"John 8:12\" kind=Layout code=TAG_MISSING"
-                + " reason=\"Couldn't measure the slide. Ask the developer.\"");
-    assertNoPassageTextOrSecret();
-  }
-
-  @Test
-  void anUnexpectedErrorHoldingPassageTextLeavesItOutOfEveryLine() {
-    SlideWriterPort broken =
-        new SlideWriterPort() {
-          @Override
-          public List<SlideRef> writeRow(SlidesFile target, PlannedRow row) {
-            throw new IllegalStateException("bad row " + VERSE_TEXT);
-          }
-
-          @Override
-          public void finish(SlidesFile target, List<SlideRef> orderedSlides) {}
-
-          @Override
-          public void markFinished(SlidesFile target) {}
-
-          @Override
-          public URI link(SlidesFile target) {
-            return slides.link(target);
-          }
-        };
-
-    loggedRun(uniqueVerses(), broken, "John 8:12");
-
-    assertThat(lines).contains("INFO run row skipped row=\"r1\" ref=\"John 8:12\" kind=Unexpected");
-    assertThat(lines).anySatisfy(line -> assertThat(line).startsWith("ERROR run unexpected"));
     assertNoPassageTextOrSecret();
   }
 

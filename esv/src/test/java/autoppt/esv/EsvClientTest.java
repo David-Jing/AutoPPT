@@ -9,7 +9,6 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
-import autoppt.core.log.Redactor;
 import autoppt.core.log.RedactorHolder;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Verse;
@@ -425,16 +424,6 @@ class EsvClientTest {
   }
 
   @Test
-  void aKeyTypedIntoTheQueryIsRemovedFromTheCallLine() {
-    Redactor redactor = new Redactor();
-    redactor.register(SAVED_KEY);
-    RedactorHolder.set(redactor);
-
-    assertThat(EsvClient.callLog("ESV_PASSAGE", "John 1:1 " + SAVED_KEY, Optional.empty(), 3))
-        .isEqualTo("esv call=ESV_PASSAGE ref=\"John 1:1 [removed]\" ms=3");
-  }
-
-  @Test
   void aPassageCallLogsTheTypedAndCanonicalReferenceButNeverThePassageText() throws Exception {
     answer(200, JOHN_8_12);
 
@@ -444,33 +433,6 @@ class EsvClientTest {
     assertThat(lines.getFirst())
         .matches("INFO esv call=ESV_PASSAGE ref=\"Jn 8:12\" canonical=\"John 8:12\" ms=\\d+");
     assertThat(lines.getFirst()).doesNotContain("light", "Jesus", "darkness", SAVED_KEY);
-  }
-
-  @Test
-  void aReplyWithNoPassageTextIsLoggedAsANotFoundCallWithTheTypedReference() {
-    answer(200, "{\"query\": \"Jhon 3:16\", \"canonical\": \"\", \"passages\": []}");
-
-    PortFailure failure =
-        catchThrowableOfType(PortFailure.class, () -> loggedClient().passage("Jhon 3:16"));
-
-    assertThat(failure.code()).isEqualTo("ESV_PASSAGE_NO_TEXT");
-    assertThat(lines).hasSize(1);
-    assertThat(lines.getFirst())
-        .matches(
-            "INFO esv call=ESV_PASSAGE ref=\"Jhon 3:16\" kind=NotFound code=ESV_PASSAGE_NO_TEXT"
-                + " ms=\\d+");
-  }
-
-  @Test
-  void theKeyCheckLogsItsFixedQueryAndNeverTheCandidateKey() throws Exception {
-    answer(200, JOHN_8_12);
-
-    loggedClient().checkKey("candidate-key-555");
-
-    assertThat(lines).hasSize(1);
-    assertThat(lines.getFirst())
-        .matches("INFO esv call=ESV_KEY_CHECK ref=\"John 1:1\" ms=\\d+")
-        .doesNotContain("candidate-key-555");
   }
 
   @Test
