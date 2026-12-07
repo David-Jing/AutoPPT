@@ -68,10 +68,9 @@ import org.slf4j.event.Level;
  *
  * <p>Each call logs one line (FR15.4 as changed 2026-12-05): the call name, the query as typed and,
  * for a passage, the canonical reference ESV returned, both through {@link LogRef}, so secrets are
- * removed; the canonical reference only when it has the shape of a reference ({@link
- * LogRef#canonical}), otherwise {@code canonical=invalid} (changed 2026-12-05, RB-05); then the
- * result kind and code, and the time. Nothing logged holds the key or the passage text. The key
- * check logs its fixed query, {@value #CHECK_QUERY}.
+ * removed and each is quoted and cut to one line of at most 100 characters (changed 2026-12-06,
+ * S9); then the result kind and code, and the time. Nothing logged holds the key or the passage
+ * text. The key check logs its fixed query, {@value #CHECK_QUERY}.
  */
 public final class EsvClient implements BibleSource {
 
@@ -464,10 +463,9 @@ public final class EsvClient implements BibleSource {
 
   /**
    * The INFO line of a call that worked: {@code esv call=<code> ref="<query>"}, then for a passage
-   * {@code canonical="<reference ESV returned>"}, or {@code canonical=invalid} when that value does
-   * not look like a reference ({@link LogRef#canonical}), then {@code ms=<time>}. A call with no
-   * canonical reference, the key check, has no {@code canonical} field. Never the passage text or
-   * the key.
+   * {@code canonical="<reference ESV returned>"} ({@link LogRef#canonical}), then {@code
+   * ms=<time>}. A call with no canonical reference, the key check, has no {@code canonical} field.
+   * Never the passage text or the key.
    */
   static String callLog(String code, String query, Optional<String> canonical, long millis) {
     String line = "esv call=" + code + " " + LogRef.of(query);

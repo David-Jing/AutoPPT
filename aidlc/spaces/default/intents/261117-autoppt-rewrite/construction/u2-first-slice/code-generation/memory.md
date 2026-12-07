@@ -21,6 +21,8 @@
 
 ## Deviations
 
+- 2026-12-06: S9 done partly. The design text written at the simplification said `SafeThrowableFormatter`, the 100-character cut and stack-frame removal would go; the developer's item 20 keeps them, so FR15.4, NFR9.6a, security-design S3 and functional-spec R3 now say stack frames are logged and exception messages never. A string shaped like a secret but never registered is no longer masked in the log; every secret the app knows is registered (setup file, secrets.json, tokens). A garbage canonical value from ESV could put up to 100 characters of its text in one log line.
+
 - 2026-12-06: S11. `FileSecretStore` and `UserSettings` read with `SafeParsing.json().readTree` and write no `schemaVersion`; an older file that has one keeps it on rewrite like any unknown key. Two small losses nobody reaches: a hand-edited secrets or settings file with a byte-order mark now reads as unreadable, and the 1 MB file-size pre-check is gone (Jackson's string-length limit stays). The `SecretStore` mutations no longer declare `PortFailure`.
 - 2026-12-06: item 21 message fixes (timeout reading the template, full Drive after the copy). `Kind.TimedOut` from `checkAccess` or `read` gives the generic could-not-make message with Try again; `DriveFull` after the copy keeps its own message and is trashed like any other failure. Contract C2, the functional-spec error table, R16, FR12.8 and AC12.7.2 say so.
 - 2026-12-06: S10. `PlatformPermissions` checks for the `posix` file attribute view instead of being chosen as two classes, so a Windows run takes the plain path the design already described (Windows CI covers it). Nothing the user sees changed: on Windows the failed-ACL WARN line was already only a fallback.

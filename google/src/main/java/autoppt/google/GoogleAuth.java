@@ -144,6 +144,7 @@ public final class GoogleAuth implements GoogleAuthPort {
         return SignInResult.CANCELLED;
       }
       receiver.stopAfterDone();
+      redactor.register(code.get());
       SignInResult result = finishSignIn(keys, code.get(), verifier, redirect);
       LOG.info("google signIn result={}", result);
       return result;

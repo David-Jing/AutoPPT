@@ -22,21 +22,9 @@ class RedactorTest {
   }
 
   @Test
-  void authorizationHeaderValueIsRemoved() {
-    assertThat(redactor.redact("Authorization: Token abcdef123456 sent"))
-        .isEqualTo("Authorization: [removed] sent");
-  }
-
-  @Test
-  void bearerTokenIsRemoved() {
-    assertThat(redactor.redact("got bearer ya29.a0AfB_byC-xyz")).isEqualTo("got bearer [removed]");
-  }
-
-  @Test
-  void queryAndFormValuesAreRemoved() {
-    assertThat(redactor.redact("GET /cb?code=4/0Ab12&state=s1 key=k1 token=t1&client_secret=cs1"))
-        .isEqualTo(
-            "GET /cb?code=[removed]&state=s1 key=[removed] token=[removed]&client_secret=[removed]");
+  void aSecretShapedStringThatWasNeverRegisteredIsLeftAlone() {
+    assertThat(redactor.redact("got bearer ya29.a0AfB key=k1 token=t1"))
+        .isEqualTo("got bearer ya29.a0AfB key=k1 token=t1");
   }
 
   @Test
@@ -52,41 +40,6 @@ class RedactorTest {
             .format(new PortFailure(PortFailure.Kind.Malformed, "CONFIG_TOO_DEEP"));
 
     assertThat(redactor.redact(formatted)).startsWith("code=CONFIG_TOO_DEEP kind=Malformed");
-  }
-
-  @Test
-  void oauthCodeInAFormBodyAfterAnotherFieldIsRemoved() {
-    assertThat(redactor.redact("grant_type=authorization_code&code=4/0Ab12&redirect_uri=x"))
-        .isEqualTo("grant_type=authorization_code&code=[removed]&redirect_uri=x");
-  }
-
-  @Test
-  void oauthCodeAsTheFirstFormFieldIsRemoved() {
-    assertThat(redactor.redact("code=oauth-secret&grant_type=authorization_code"))
-        .isEqualTo("code=[removed]&grant_type=authorization_code");
-    assertThat(redactor.redact("code=4/0Ab12&redirect_uri=http://127.0.0.1:5000/callback"))
-        .isEqualTo("code=[removed]&redirect_uri=http://127.0.0.1:5000/callback");
-  }
-
-  @Test
-  void oauthCodeAsTheFirstFieldOfABodyLaterInTheLineIsRemoved() {
-    assertThat(redactor.redact("POST /token body: code=oauth-secret&grant_type=authorization_code"))
-        .isEqualTo("POST /token body: code=[removed]&grant_type=authorization_code");
-  }
-
-  @Test
-  void urlQueryCodesAreStillRemovedAndLogCodesStayVisible() {
-    assertThat(redactor.redact("GET http://127.0.0.1:5000/callback?code=4/0Ab12"))
-        .isEqualTo("GET http://127.0.0.1:5000/callback?code=[removed]");
-    assertThat(redactor.redact("code=RETRY_INTERRUPTED kind=Unexpected"))
-        .isEqualTo("code=RETRY_INTERRUPTED kind=Unexpected");
-    assertThat(redactor.redact("code=RETRY_INTERRUPTED")).isEqualTo("code=RETRY_INTERRUPTED");
-  }
-
-  @Test
-  void jsonTokenFieldsAreRemoved() {
-    assertThat(redactor.redact("{\"refresh_token\": \"1//0g-abc\", \"expires_in\": 3599}"))
-        .isEqualTo("{\"refresh_token\": \"[removed]\", \"expires_in\": 3599}");
   }
 
   @Test
@@ -115,9 +68,9 @@ class RedactorTest {
   }
 
   @Test
-  void holderGivesTheInstalledRedactorAndPatternsBeforeInstall() {
+  void holderGivesTheInstalledRedactorAndAnEmptyOneBeforeInstall() {
     RedactorHolder.clearForTests();
-    assertThat(RedactorHolder.get().redact("key=k1")).isEqualTo("key=[removed]");
+    assertThat(RedactorHolder.get().redact("key=k1")).isEqualTo("key=k1");
 
     redactor.register("held-secret-1");
     RedactorHolder.set(redactor);

@@ -419,47 +419,9 @@ class EsvClientTest {
             "esv call=ESV_PASSAGE ref=\"Jhon 3:16\" kind=NotFound code=ESV_PASSAGE_NO_TEXT"
                 + " ms=210");
     assertThat(EsvClient.callLog("ESV_PASSAGE", "a\nb\"", Optional.of("x\u2028y"), 1))
-        .isEqualTo("esv call=ESV_PASSAGE ref=\"ab\\\"\" canonical=invalid ms=1");
+        .isEqualTo("esv call=ESV_PASSAGE ref=\"ab\\\"\" canonical=\"xy\" ms=1");
     assertThat(EsvClient.callLog("ESV_PASSAGE", "Jn 3:16", Optional.of("John 3:16\u201317"), 5))
         .isEqualTo("esv call=ESV_PASSAGE ref=\"Jn 3:16\" canonical=\"John 3:16\u201317\" ms=5");
-  }
-
-  // Only letters, spaces, a comma and a full stop (RB-05): the old character check let this
-  // through, so this test fails unless the canonical is checked for the shape of a reference.
-  private static final String PASSAGE_SENTINEL =
-      "For God so loved the world, that he gave his only Son.";
-
-  @Test
-  void aCanonicalHoldingPassageTextIsLoggedAsInvalidAndTheTextNeverReachesTheLine()
-      throws Exception {
-    answer(
-        200,
-        """
-        {"query": "John 3:16", "canonical": "John 3:16",
-         "passage_meta": [{"canonical": "%s"}],
-         "passages": ["[16] %s"]}
-        """
-            .formatted(PASSAGE_SENTINEL, PASSAGE_SENTINEL));
-
-    loggedClient().passage("John 3:16");
-
-    assertThat(lines).hasSize(1);
-    assertThat(lines.getFirst())
-        .matches("INFO esv call=ESV_PASSAGE ref=\"John 3:16\" canonical=invalid ms=\\d+");
-    for (String line : lines) {
-      assertThat(line).doesNotContain(PASSAGE_SENTINEL, "loved", "world", SAVED_KEY);
-    }
-  }
-
-  @Test
-  void aCanonicalOverOneHundredCharactersIsLoggedAsInvalid() {
-    // Well shaped, but 101 characters.
-    String tooLong = "John 111:11" + "; John 1:1".repeat(9);
-
-    assertThat(EsvClient.callLog("ESV_PASSAGE", "John 1:1", Optional.of(tooLong), 2))
-        .isEqualTo("esv call=ESV_PASSAGE ref=\"John 1:1\" canonical=invalid ms=2");
-    assertThat(EsvClient.callLog("ESV_PASSAGE", "John 1:1", Optional.of(""), 2))
-        .isEqualTo("esv call=ESV_PASSAGE ref=\"John 1:1\" canonical=invalid ms=2");
   }
 
   @Test
