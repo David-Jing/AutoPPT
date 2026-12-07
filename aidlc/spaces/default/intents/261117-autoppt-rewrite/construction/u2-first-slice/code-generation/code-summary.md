@@ -2,24 +2,24 @@
 
 Unit U2, the walking skeleton: start-up and the internet check, the setup-file wizard with Google sign-in, the shared-library download, and one Bible passage row written into a real PPT copied from the template. The code is in `/Users/david/Documents/AutoPPT` (Java 21, Gradle 9.9.3, five modules). Six configuration files were also written into `/Users/david/Documents/AutoPPTData/config/`.
 
-Steps 1 to 11 span ten commits, `5e096b5` to `aa4f879`. Steps 1 to 5 are one commit (`5e096b5`); Steps 5a and 6 to 11 have a commit each. Two other commits sit in the range: `e4cfa9b` fixes the core review findings, and `110ba7e` updates the design, contracts and plan after the architecture and U2 design reviews. Step 12 (this file, the Javadoc pass, `source-manifest.json`, `traceability.json`, the Step 12 review fixes and the verification run) is not committed yet.
+**State today (Changed 2026-12-07, review R-03):** everything is committed and pushed. The build and the simplification (S1 to S14, with S4 reverted, S8 dropped and S9, S12, S13 and S14 done partly) are in `main`. The tables and the verification below describe the code at that state: 370 tests, 0 failures, `core` line coverage 90.9% (floor 80%). CI run 47748935232 on commit `1bd0a44` passed on `windows-2025`, `macos-15` and `macos-15-intel`, and the developer's manual checklist passed (`docs/manual-test-checklist.md`, commit `b019494`). The sections after "Decisions and deviations", and the per-step table, are the history of how it got here.
 
 ## What was built, per module
 
 | Module | Main parts | Tests |
 |---|---|---|
-| `core` (no other module; `jakarta.inject` only) | The ten ports of contract C1 and `PortFailure` with its 14 kinds (C2); shared types (C5); `RunListener`, `RunOutcome`, `SlidePlan`; pure logic: `TimeLimits`, `RetryPolicy`, `WritePacer`, `CallDeadline`, `TextMeasurer`, `Paginator`, `PassageLayout`, `Redactor`, `RedactorHolder`, `SafeThrowableFormatter`, `SchemaVersionReader`, `SafeParsing`, `Configuration`, `Startup`, `MakeSlidesRun`; files and secrets: `AppDataLocation`, `PlatformPermissions` (POSIX and Windows), `PrivateFiles`, `FileSecretStore`, `SetupService`, `UserSettings`; the passage and template caches; `LimitedBodyHandler`; the bundled TeX Gyre Adventor font; port fakes in `testFixtures` | 201 (1 skipped) |
-| `google` | `JdkHttpTransport` (with `JdkLowLevelRequest` and `JdkLowLevelResponse`), `GoogleAuth` and `LoopbackReceiver` (PKCE sign-in, Cancel, scope check, token-endpoint errors), `HttpsConnectivityProbe`, `TemplateReader`, `SlideWriter` with `DerivedIds`, `GoogleFailures` (error mapping), `GoogleClients`, `GoogleEndpoints`, `BrowserOpener` | 49 |
-| `esv` | `EsvClient` (key in the header, encoded query, 10 s, 10 MB, C11 error mapping), `EsvEndpoints` | 8 |
-| `library` | `LibrarySync` (listing by commit and tree, refresh of at most 20 files through staging, full download as one tarball by commit SHA, safe unpacking, crash-safe swap), `FileService` (requests and C11 error mapping), `TarGzReader`, `CacheMarker`, `HymnFile`, `LibraryPaths`, `LibraryEndpoints`, `FakeReleaseChecker` | 43 |
-| `app` | `Main` and `StartupOrder` (lock, stale-file cleanup and secrets load before anything logs), Logback through `AutoPptLogConfigurator` with the redacting and safe-exception converters, `JulBridge`, `SafeUncaughtExceptionHandler`, `SingleInstanceGuard`, `BackgroundWork` on virtual threads, `ConnectionMonitor`, the view models (`StartupViewModel`, `WizardViewModel`, `CoverViewModel`, `SliceViewModel`) and views (`StartupScreen`, `WizardWindow`, `ConnectionCover`, `SliceWindow`), `ScreenFlow`, `AppModule` (Guice), `messages.properties`; source guard tests across modules | 100 |
-| Build and CI | `settings.gradle.kts` (foojay toolchain resolver), root `build.gradle.kts` (Java 21, Spotless with google-java-format, JUnit Platform, dependency locking, JaCoCo report after each test task, the `-PincludeTags` option), module build files, `gradle/libs.versions.toml`, lock files, wrapper with its checksum, `.github/workflows/build.yml`, `.github/dependabot.yml`, `docs/google-setup.md` | none |
+| `core` (no other module; `jakarta.inject` only) | The ten ports of contract C1 (`HymnStorePort` and `SlidesCleanerPort` have no production caller yet) and `PortFailure` with its 14 kinds (C2); shared types (C5); `RunListener`, `RunOutcome`; pure logic: `RetryOnce`, `TextMeasurer`, `Paginator`, `PassageLayout`, `ChapterReferences`, `Redactor`, `RedactorHolder`, `LogRef`, `SafeThrowableFormatter`, `SchemaVersionReader`, `SafeParsing`, `Configuration`, `DevConfigFolder`, `Startup`, `MakeSlidesRun`; files and secrets: `AppDataLocation`, `PlatformPermissions` (one class), `PrivateFiles`, `FileSecretStore`, `SetupService`, `UserSettings`; the passage and template caches; the bundled TeX Gyre Adventor font; port fakes in `testFixtures` | 187 |
+| `google` | `GoogleAuth` and `LoopbackReceiver` (PKCE sign-in, Cancel, scope check, token-endpoint errors), `HttpsConnectivityProbe`, `TemplateReader`, `SlideWriter` with `DerivedIds`, `GoogleFailures` (error mapping), `GoogleClients` (one shared `NetHttpTransport`, 30 s read timeout), `GoogleEndpoints`, `BrowserOpener` | 56 |
+| `esv` | `EsvClient` (key in the header, encoded query, 10 s whole-call limit, C11 error mapping), `EsvEndpoints` | 20 |
+| `library` | `LibrarySync` (listing by commit and tree, per-file refresh through staging, full download as one tarball by commit SHA, crash-safe swap), `ArchiveExtractor` (Apache Commons Compress), `FileService` (requests, the 5 minute and token-check limits, C11 error mapping), `CacheMarker`, `HymnFile`, `LibraryPaths`, `LibraryEndpoints`, `FakeReleaseChecker` | 25 |
+| `app` | `Main` and `StartupOrder` (lock, stale-file cleanup and secrets load before anything logs; the `java.util.logging` bridge is installed in `Main`), Logback through `AutoPptLogConfigurator` with the redacting and safe-exception converters, `SafeUncaughtExceptionHandler`, `SingleInstanceGuard`, `BackgroundWork` on virtual threads (`VirtualThreadBackgroundWork`, with the `TaskKind` registry), `ConnectionMonitor`, the view models (`StartupViewModel`, `WizardViewModel`, `CoverViewModel`, `SliceViewModel`) and views (`StartupScreen`, `WizardWindow`, `ConnectionCover`, `SliceWindow`), `ScreenFlow`, `AppModule` (Guice), `messages.properties` | 82 |
+| Build and CI | `settings.gradle.kts` (foojay toolchain resolver), root `build.gradle.kts` (Java 21, Spotless with google-java-format, JUnit Platform, dependency locking, JaCoCo report after each test task, the `-PincludeTags` option, the `-PdevConfigDir` option on `:app:run`), module build files, `gradle/libs.versions.toml`, lock files, wrapper with its checksum, `.github/workflows/build.yml`, `.github/dependabot.yml`, `docs/google-setup.md`, `docs/layout-calibration.md`, `docs/manual-test-checklist.md` | none |
 
-Total: 401 tests, 0 failures, 0 errors, 1 skipped.
+Total: 370 tests, 0 failures, 0 errors, 0 skipped on the Mac build.
 
-Connection log fix after the manual test: the probe logs each request at DEBUG (INFO when over 1 s), the monitor logs only changes (WARN `connection lost`, INFO `connection restored after-ms=N`), and start-up and each Try again log one INFO result line (`startup connection connected=B`, `connection check connected=B`). Totals after it, from `./gradlew build --rerun-tasks`: core 205 (1 skipped), google 56, esv 8, library 43, app 107; 419 tests, 0 failures, 0 errors, 1 skipped. The per-module counts in the table above are from Step 12 and predate later fixes.
+Not in the code any more (deleted by the simplification): `TimeLimits`, `RetryPolicy`, `WritePacer`, `CallDeadline`, `LimitedBodyHandler`, `JdkHttpTransport` and its two helper classes, `TarGzReader`, `StepTiming`, `TemporaryLibrary`, `WindowsPermissions`, `PosixPermissions`, `OwnerOnlyResult`, `SlidePlan`, `JulBridge`, the source-guard tests, `LibrarySpeedTest` and `PortFakesTest`.
 
-## What was built, per plan step
+## What was built, per plan step (history: later steps changed some of it)
 
 | Step | Result |
 |---|---|
@@ -85,39 +85,35 @@ The audit ran `./gradlew javadoc` with javadoc's 100-warning cap lifted, and cou
 Command (from `unit-test-instructions.md`, run in a scratch copy of the repository, never in the project folder):
 
 ```
-./gradlew build --rerun-tasks
+./gradlew build --no-daemon --rerun-tasks
 ```
 
-Result: `BUILD SUCCESSFUL`. Every module's `spotlessCheck`, `test` and `jacocoTestReport` ran, plus `core`'s `checkBundledFonts` and `jacocoTestCoverageVerification`.
+Result after the last code change (`1bd0a44`, S12 to S14), run in the scratch copy: `BUILD SUCCESSFUL`. Every module's `spotlessCheck`, `test` and `jacocoTestReport` ran, plus `core`'s `checkBundledFonts` and `jacocoTestCoverageVerification`.
 
 | Module | Tests | Failures | Skipped | Line coverage |
 |---|---|---|---|---|
-| `core` | 201 | 0 | 1 | 90.3% (1371 of 1519 lines; floor 80%) |
-| `google` | 49 | 0 | 0 | 90.1% (880 of 977 lines; no floor) |
-| `esv` | 8 | 0 | 0 | 88.1% (148 of 168 lines; no floor) |
-| `library` | 43 | 0 | 0 | 87.8% (847 of 965 lines; no floor) |
-| `app` | 100 | 0 | 0 | 55.2% (892 of 1615 lines; no floor) |
+| `core` | 187 | 0 | 0 | 90.9% (floor 80%) |
+| `google` | 56 | 0 | 0 | no floor |
+| `esv` | 20 | 0 | 0 | no floor |
+| `library` | 25 | 0 | 0 | no floor |
+| `app` | 82 | 0 | 0 | no floor |
 
-The figures come from each module's JaCoCo XML report of this `--rerun-tasks` build. `library` and `google` coverage can vary between runs, because some cancellation paths depend on timing.
+Only `core`'s coverage was re-measured after the simplification; the other modules have no floor. The earlier figures (401 tests in Step 12, 419 to 497 after the manual-test fixes) are in the history paragraphs below.
 
-The one skipped test is `PrivateFilesTest.foldersAreOwnerOnlyOnWindows`, which runs only on Windows.
+CI: run 47748935232 on `1bd0a44` passed on `windows-2025`, `macos-15` and `macos-15-intel`, so the Windows and Intel code paths ran there. The commit after it (`b019494`) changed only `docs/manual-test-checklist.md`.
 
-### Tests written but not run here
-
-- The Windows-only tests (owner-only folders through the access list and `icacls`) ran only through their system-independent paths on this Mac. They run for real on the `windows-2025` CI runner.
-- The CI workflow has not run on GitHub yet, so the Windows and macOS Intel runs are unconfirmed.
-- No test calls a real Google, ESV or shared-library service (NFR13.2). The end-to-end check is a manual `./gradlew :app:run` with a real setup file, which only the developer holds.
+The manual check (`./gradlew :app:run` with a real setup file) was done by the developer with the checklist, `docs/manual-test-checklist.md`. No test calls a real Google, ESV or shared-library service (NFR13.2).
 
 ## How to run the tests
 
-From `/Users/david/Documents/AutoPPT`:
+Build in a scratch copy of the project, never in the project folder, and always with `--no-daemon`. The copy and the commands are in `unit-test-instructions.md`. From the scratch copy:
 
-- All of U2's tests: `./gradlew test -PincludeTags=u2`
-- One module: `./gradlew :core:test -PincludeTags=u2`
-- One class: `./gradlew :core:test -PincludeTags=u2 --tests 'autoppt.core.layout.PaginatorTest'`
-- The `core` coverage floor, on its own: `./gradlew :core:test :core:jacocoTestCoverageVerification` (the verification task alone is skipped on a clean checkout, because it has no coverage data)
-- Everything, as CI does: `./gradlew build`
-- Try the app: `./gradlew :app:run` (needs a real setup file)
+- Everything, as CI does: `./gradlew build --no-daemon`
+- All of U2's tests: `./gradlew test -PincludeTags=u2 --no-daemon`
+- One module: `./gradlew :core:test -PincludeTags=u2 --no-daemon`
+- One class: `./gradlew :core:test -PincludeTags=u2 --no-daemon --tests 'autoppt.core.layout.PaginatorTest'`
+- The `core` coverage floor, on its own: `./gradlew :core:test :core:jacocoTestCoverageVerification --no-daemon` (the verification task alone is skipped on a clean checkout, because it has no coverage data)
+- Try the app, from the project folder: `./gradlew :app:run` (needs a real setup file); `./gradlew :app:run -PdevConfigDir=../AutoPPTData/config` reads the configuration files from that folder instead of the library cache
 
 The first build downloads a Java 21 toolchain through the foojay resolver, so it needs the network once.
 
@@ -141,14 +137,14 @@ The first build downloads a Java 21 toolchain through the foojay resolver, so it
 | US12.5 template access message | `MakeSlidesRun`, `TemplateReader` | `MakeSlidesRunTest`, `TemplateReaderTest` |
 | US13.1 template found by tag | `TemplateReader`, `slide-types.yaml` | `TemplateReaderTest`, `AutoPptDataFilesTest` |
 | US13.2 configuration read-only, text in resources | `Configuration`, `messages.properties` | `ConfigurationTest`, `WordingTest` |
-| US15.2 log and redactor | `Redactor`, `SafeThrowableFormatter`, `AutoPptLogConfigurator` | `RedactorTest`, `SafeThrowableFormatterTest`, `LoggingTest` |
-| US15.3 messages and sign-in again | the view models, `MakeSlidesRun` | `SliceViewModelTest`, `WizardViewModelTest`, `MakeSlidesRunTest` |
+| US15.2 log and redactor | `Redactor`, `LogRef`, `SafeThrowableFormatter`, `AutoPptLogConfigurator` | `RedactorTest`, `LogRefTest`, `SafeThrowableFormatterTest`, `LoggingTest` |
+| US15.3 messages and sign-in again | the view models, `MakeSlidesRun` (all or nothing, Try again) | `SliceViewModelTest`, `WizardViewModelTest`, `MakeSlidesRunTest` |
 | US15.4 plain words | `messages.properties` | `WordingTest` |
 | US17.2 thin first slice | Steps 3 to 8 and 11, wired by `ScreenFlow` and `AppModule` | `AppModuleTest`, `StartupOrderTest`, the manual run |
-| US18.1 speed | `Startup` timing and budgets, `LibrarySync` parallel download | `StartupTest`, `LibrarySyncTest`, `LibrarySpeedTest` |
+| US18.1 speed | none: there are no start-up or download time targets; blocking work stays off the Swing thread and the screen shows its status (R21 removed; Changed 2026-12-07, review R-03) | `PortCallsOffUiThreadTest` |
 | US18.4 keyboard and contrast | the views, `OrderedFocus`, FlatLaf light in `Main` | none automated; checked by hand |
-| US18.5 secrets, privacy, destinations | `FileSecretStore`, `PrivateFiles`, `GoogleAuth`, the guard rules | `FileSecretStoreTest`, `PrivateFilesTest`, `WindowsPermissionsTest`, `SourceGuardTest` |
-| US18.6 reliable writes, compatibility | `SchemaVersionReader`, `PrivateFiles`, `CacheMarker` | `SchemaVersionReaderTest`, `PrivateFilesTest`, `LibrarySyncTest` |
+| US18.5 secrets, privacy, destinations | `FileSecretStore`, `PrivateFiles`, `PlatformPermissions`, `GoogleAuth`, `Redactor` | `FileSecretStoreTest`, `PrivateFilesTest`, `RedactorTest`, `LoggingTest` |
+| US18.6 reliable writes, compatibility | `SchemaVersionReader` (setup file, configuration and hymns only), `PrivateFiles`, `CacheMarker` | `SchemaVersionReaderTest`, `PrivateFilesTest`, `LibrarySyncTest` |
 | US18.7 build, Spotless, coverage | the Gradle build and CI | the build itself |
 | US18.10 no "deck" | `messages.properties` | `WordingTest` |
 
@@ -163,7 +159,7 @@ These come from the plan's `[decided]` items, the brief for Step 12 and the code
 - **Step 11 default titles**: corrected by the developer before commit: `spiritual-wisdom` is "SPIRITUAL WISDOM AND PROFOUND SAYINGS" and `chinese-monthly-scripture` is "本月金句".
 - **Slide-type count**: the plan says 17 entries; `slide-types.yaml` has 19 (`opening-passage`, `bible-passage`, `offering`, `sunday-service-header`, `worship-header`, `sermon-header`, `announcements`, `supplications`, `catechism`, `spiritual-wisdom`, `chinese-monthly-scripture`, `title-only`, `hymn`, `next-week-schedule`, `lords-prayer`, `holy-communion`, `apostles-creed`, `doxology`, `benediction`). The Step 11 commit message also says 19. The default slide list has the planned 25 rows.
 - **Layout values**: `layout.yaml` carries the provisional zeros and "N/A", and leaves `sideInset` out, which means the provisional 7.2 pt on each side (from the core review fix that allows for Slides side insets).
-- **Test counts**: several components have more tests than the plan's estimates (for example `MakeSlidesRun` 19, `LibrarySync` 24 plus 3 speed checks in `LibrarySpeedTest`, `Startup` 14, `Redactor` 14, `SourceGuardSelfTest` 18). `BackgroundWork` and `ConnectionMonitor` together have the planned 7 (4 and 3), with 8 more in `PortCallsOffUiThreadTest`. The total of 401 is well above the plan's estimate of about 230.
+- **Test counts**: after the simplification the suite has 370 tests (`MakeSlidesRun` 30, `PassageLayout` 26, `LibrarySync` 19, `TemplateReader` 18, `EsvClient` 20). `BackgroundWork` and `ConnectionMonitor` together have 10 (4 and 6), with 2 more in `PortCallsOffUiThreadTest`. The plan's original estimate was about 230; the total reached 497 before the simplification pruned the speed, source-scan and duplicate tests.
 - **Manifest**: the six AutoPPTData files are listed here instead of in `source-manifest.json` (see above). `.gitignore` is in the manifest as a changed file.
 
 ## Open questions
@@ -174,7 +170,7 @@ These come from the plan's `[decided]` items, the brief for Step 12 and the code
 - **ESV over 500 verses**: the exact wording the ESV service uses for a too-large query is not confirmed against the real service; `EsvClient` matches it by text.
 - **Archive Content-Length**: whether GitHub's tarball download sends a length; without one, the progress bar uses a 1 MB estimate.
 - **Hymn id and file name mismatch**: what to do when a hymn's id does not match its file name is not decided.
-- **CI**: the workflow has not run on GitHub yet.
+- **CI**: answered (Changed 2026-12-07, review R-03): run 47748935232 on `1bd0a44` passed on all three runners. No CI result is recorded for the document-only commits after it.
 
 ## For the developer to check
 
