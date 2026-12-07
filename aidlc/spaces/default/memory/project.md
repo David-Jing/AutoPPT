@@ -74,3 +74,4 @@
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- ALWAYS copy each design document into the intent's archive folder before changing it, and mark each change in the text with (Changed <date>, <step>). (learned 2026-12-07) <!-- cid:261117-autoppt-rewrite:code-generation:232d384230b3242d9685f2d45a42c19c908ff95a586be6de8e7d2c304a345d6f -->

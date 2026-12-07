@@ -1,0 +1,47 @@
+# Working agreements for AI-assisted work on AutoPPT
+
+Standing rules David set for the assistant (orchestrator), the AI-DLC CLI session and any subagents. Read this file at the start of every AutoPPT session and after a context compaction.
+
+## Models
+
+| Role | Model |
+|---|---|
+| AI-DLC CLI session (all turns, including simple ones) | `claude-opus-5.5` |
+| Orchestrator (the dashboard assistant) | `claude-opus-5.5` |
+| Reviewers (every pre-commit and design review) | `claude-opus-5.5` |
+| Main worker, complex or cross-module tasks | `claude-opus-5.5` |
+| Helper subagents outside the CLI session, straightforward tasks | `claude-sonnet-5.5` |
+
+- Pass `--model` explicitly on every `kiro-cli` call and every subagent. Never rely on a default model.
+- `gpt-5.6-sol` is no longer used for reviews (changed 2026-12-06 to save tokens).
+
+## Design assumptions
+
+- In every implementation phase, confirm with David any functional or non-functional design assumption that isn't clear from the task description or the design doc, before building on it. This includes behaviour choices a CLI session or reviewer proposes.
+- Quote the CLI session's questions word for word, with their context, and put a recommendation under each.
+- Before any simplification or refactor step, check what it removes and what users would see change. Skip a step that adds helpers or changes user-visible behaviour without David's say-so.
+- Don't remove code (for example placeholder methods) that a later unit will need to add back.
+
+## Design principle
+
+- Users are trusted and not malicious, and the app is not performance sensitive. Build the happy path simply.
+- Reviews look for correctness bugs on the normal path, not hardening, rare races or speed.
+
+## Construction workflow
+
+- Construction mode is "Review each checkpoint". Decide routine design questions from prior agreements, bring David only the unclear ones, and stop at the end of each construction step so he can review and commit.
+- At AI-DLC approval gates, wait for David's explicit approval. Confirming a revision summary is not an approval.
+- When revising a design doc, archive it first and mark each change `(Changed <date>, <step>)`; remove outdated notes rather than striking them.
+- Call the output "PPT" or "slides", never "deck".
+
+## Commits and checks
+
+- One commit per code-generation step or smaller. Each commit gets a review of the staged diff, the warranted fixes, and a green build first.
+- Chain the commit after the build with `&&`, so a failed build (including Spotless) blocks it.
+- Start a verifier only after the agent it checks has finished, and confirm each fix in the code before reporting it.
+- From the sandbox, run Gradle with `--no-daemon`.
+
+## Running work
+
+- While a CLI session or subagent runs, keep the turn open and check its status at least every 5 minutes. Read the output file and changed files directly.
+- When David says pause, stop the CLI session at once, confirm nothing is running, and record where work stopped.
