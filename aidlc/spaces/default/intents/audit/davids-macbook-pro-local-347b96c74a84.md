@@ -328,3 +328,14 @@
 **Digest**: e54170b5b07aba9e4b761d610bf3ed193e68a23b4505c112f2a58c66c2d89f4f
 
 ---
+
+## Document Updated
+**Timestamp**: 2026-12-07T03:16:52Z
+**Event**: DOCUMENT_UPDATED
+**Space**: default
+**Document**: 01a1e753-568e-78ac-a57a-07984d7d0fe2
+**Change**: changed
+**Source**: documents/high-level-design.md
+**Digest**: a1936dfd2f9abe1961a4d3c25b892e892f8ea1588c3ae6c3e8a0994e81d8058e
+
+---

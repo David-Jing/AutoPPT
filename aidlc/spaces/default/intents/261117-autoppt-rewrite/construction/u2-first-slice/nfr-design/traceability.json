@@ -173,7 +173,7 @@
   {
    "id": "NFR12.2",
    "status": "OK",
-   "target": "performance-design.md D7 (Changed 2026-12-06, simplification: a too-new shared or setup file is INPUT with a _TOO_NEW code)"
+   "target": "performance-design.md D7 (Changed 2026-12-06, S8 dropped: a too-new shared or setup file is NeedsAppUpdate)"
   },
   {
    "id": "NFR12.3",
@@ -243,12 +243,12 @@
   {
    "id": "NFR9.12",
    "status": "OK",
-   "target": "security-design.md S4 (Changed 2026-12-06, simplification: insufficient scope is CREDENTIALS)"
+   "target": "security-design.md S4 (Changed 2026-12-06, S8 dropped: insufficient scope is SignInExpired)"
   },
   {
    "id": "NFR9.12a",
    "status": "OK",
-   "target": "security-design.md S4 (Changed 2026-12-06, simplification: disabled Google client is CREDENTIALS)"
+   "target": "security-design.md S4 (Changed 2026-12-06, S8 dropped: disabled Google client is KeyRejected)"
   },
   {
    "id": "NFR9.13",
