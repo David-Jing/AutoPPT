@@ -39,8 +39,8 @@ import org.slf4j.event.Level;
  * the run as before, with no PPT. Any failure after the copy stops the run, moves the copy to the
  * Trash and says "Couldn't make the slides. Try again. ..." with Try again. Three keep their own
  * message: a lost connection leaves the copy marked in progress, and an expired sign-in and a full
- * Drive still trash it. A failed Trash adds nothing to the message. "Ask the developer for a new setup file."
- * also offers Try again. U4 completes the run.
+ * Drive still trash it. A failed Trash adds nothing to the message. "Ask the developer for a new
+ * setup file." also offers Try again. U4 completes the run.
  */
 public final class MakeSlidesRun {
 
