@@ -52,8 +52,7 @@ import autoppt.core.startup.SavedDataReader;
 import autoppt.core.startup.Startup;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
-import autoppt.core.time.RetryPolicy;
-import autoppt.core.time.WritePacer;
+import autoppt.core.time.RetryOnce;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -410,8 +409,7 @@ class PortCallsOffUiThreadTest {
                 guard.guard(TemplateCopyPort.class, slidesFake),
                 guard.guard(SlideWriterPort.class, slidesFake),
                 bible,
-                new RetryPolicy(duration -> {}, () -> 0),
-                new WritePacer(() -> 0, duration -> {}),
+                new RetryOnce(duration -> {}),
                 new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
     SliceViewModel model = new SliceViewModel(work, runs, auth, settings, monitor, new UiText());
     settings.saveName("Grace");

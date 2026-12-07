@@ -32,7 +32,7 @@ interface BackgroundWork { <T> void run(Task<T> task, TaskListener<T> listener);
 
 | Part | Design |
 |---|---|
-| Values | Plain constants in the adapter that uses them: connect 10 s for every client; connectivity probe and update check 5 s; ESV 10 s; Google read 30 s; the shared-library token check 60 s; every other shared-library request (commit, listing, each file, archive) 5 minutes. The sign-in wait stays 5 minutes (`security-design.md` S4) |
+| Values | Plain constants in the adapter that uses them: connect 10 s for every client; connectivity probe and update check 5 s; ESV 10 s; Google read 30 s; the shared-library token check 5 s (it only validates the connection); every other shared-library request (commit, listing, each file, archive) 5 minutes. The sign-in wait stays 5 minutes (`security-design.md` S4) |
 | Google clients | The Google library's standard `NetHttpTransport`, one shared instance. The existing `HttpRequestInitializer` sets the connect timeout and the read timeout on every request and turns the library's retries and redirects off. The transport has no `PATCH`, so Drive `files.update` goes as `POST` with `X-HTTP-Method-Override: PATCH`, which Google accepts. It does not pass a 401 reply's body on, so a 401 from the token endpoint is mapped by status (contract C11; Changed 2026-12-06, standard HTTP transports) |
 | ESV, library, update check, probe | `java.net.http.HttpClient.sendAsync(...).get(limit)`, with the connect timeout on the client and the same value in `HttpRequest.timeout`. The request timeout covers only the wait for the headers, so the `get(limit)` is what ends a body that stops arriving; on the limit the request is cancelled and the call is `TimedOut` (`CONNECTION`). Automatic redirects are off; only the archive redirect is followed, by hand, to the archive host and without the token |
 | Result of a timeout | The adapter throws `PortFailure` of kind `CONNECTION` (contract C2). Timeout and offline share one message |
@@ -47,16 +47,16 @@ interface BackgroundWork { <T> void run(Task<T> task, TaskListener<T> listener);
 | Rule | Value |
 |---|---|
 | Which call | `SlideWriterPort.writeRow` and `TemplateCopyPort.clearNotes` (both safe to repeat). `copyTemplate` is never retried; no other call is retried |
-| Which failures | A `PortFailure` that carries a retry hint: Google answered rate limited (429) or a server error (5xx) |
+| Which failures | Google answered rate limited (429, kind `RateLimited`) or with a server error (5xx, kind `ServerBusy`), with or without a wait hint. Any other failure, a timeout included, is thrown at once (Changed 2026-12-06, simplification) |
 | Attempts | One retry after the first try |
-| Wait | The service's wait hint capped at 5 s, or 2 s when there is no hint. The wait is a plain sleep on the background thread |
-| Second failure | Ends the row as Problem (`writeRow`), or ends the run (`clearNotes`) |
+| Wait | The service's wait hint capped at 5 s, or 2 s when there is no hint. The wait is a plain sleep on the background thread, through an injected `Sleeper` so tests do not wait. An interrupted wait ends the call as `Unexpected` (`RETRY_INTERRUPTED`) |
+| Second failure | Stops the run for both `writeRow` and `clearNotes`: the copy is moved to the Trash and the app shows "Couldn't make the slides…" (Changed 2026-12-06, all or nothing) |
 | Pacing | Removed (Changed 2026-12-06, simplification): no `WritePacer`, no rolling-minute limit |
 | Safety | A retry is safe because `writeRow` is one atomic batch with object ids derived from the row id and position (contract C1). If the retried write fails because the ids already exist, the run stops and the copy is moved to the Trash; there is no duplicate-ID recovery (Changed 2026-12-06, all or nothing) |
 
 ```
 // sketch (Changed 2026-12-06, simplification)
-RetryOnce.run(call)   // retries once when failure.retryHint() is present
+RetryOnce.run(call)   // retries once on RateLimited or ServerBusy, after min(hint, 5 s) or 2 s
 ```
 
 ## D4. In-memory caches (Q4)

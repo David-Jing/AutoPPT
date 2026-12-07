@@ -51,8 +51,11 @@ final class FileService {
    */
   static final Duration LIMIT = Duration.ofMinutes(5);
 
-  /** The limit of the wizard's token check, one small request (NFR2.6; overrides item 17). */
-  static final Duration TOKEN_CHECK_LIMIT = Duration.ofSeconds(60);
+  /**
+   * The limit of the wizard's token check, one small request that only validates the connection
+   * (NFR2.6; overrides item 18).
+   */
+  static final Duration TOKEN_CHECK_LIMIT = Duration.ofSeconds(5);
 
   private final HttpClient client;
   private final Clock clock;
@@ -110,7 +113,7 @@ final class FileService {
   HttpResponse<byte[]> send(
       HttpRequest request, HttpResponse.BodyHandler<byte[]> handler, String code)
       throws PortFailure {
-    // The request's own timeout is its whole-call limit too (60 s for the token check).
+    // The request's own timeout is its whole-call limit too (5 s for the token check).
     Duration callLimit = request.timeout().orElse(limit);
     CompletableFuture<HttpResponse<byte[]>> future = client.sendAsync(request, handler);
     try {

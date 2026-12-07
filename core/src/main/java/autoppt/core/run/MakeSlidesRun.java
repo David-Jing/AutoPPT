@@ -17,8 +17,7 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
-import autoppt.core.time.RetryPolicy;
-import autoppt.core.time.WritePacer;
+import autoppt.core.time.RetryOnce;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,9 +32,8 @@ import org.slf4j.event.Level;
  * The thin Make slides run with one passage row (functional-spec SM4, W6, R16, R17). The order is:
  * check access and read the template, then fetch and lay out the passage, then copy, clear the
  * copy's speaker notes, write, finish and mark finished. Nothing is written in Drive before the row
- * has a plan. The copy is never retried; clearing the notes and the row write are retried by {@link
- * RetryPolicy}. Every Slides write (notes, row, finish, mark) goes through the {@link WritePacer},
- * once per attempt, with the retry waits outside it.
+ * has a plan. The copy is never retried; clearing the notes and the row write are retried once by
+ * {@link RetryOnce}. Writes are not paced (Changed 2026-12-06, simplification).
  *
  * <p>All or nothing (changed 2026-12-06, the developer's decisions): a failure before the copy ends
  * the run as before, with no PPT. Any failure after the copy stops the run, moves the copy to the
@@ -63,21 +61,19 @@ public final class MakeSlidesRun {
   private final TemplateCopyPort copier;
   private final SlideWriterPort writer;
   private final BibleSource bible;
-  private final RetryPolicy retry;
-  private final WritePacer pacer;
+  private final RetryOnce retry;
   private final PassageLayout layout;
 
   /** Where each log line goes: the class logger, or a test's list. */
   private final BiConsumer<Level, String> log;
 
-  /** A run over these ports; writes go through {@code retry} and {@code pacer}. */
+  /** A run over these ports; the notes clear and the row write go through {@code retry}. */
   public MakeSlidesRun(
       TemplateReaderPort reader,
       TemplateCopyPort copier,
       SlideWriterPort writer,
       BibleSource bible,
-      RetryPolicy retry,
-      WritePacer pacer,
+      RetryOnce retry,
       PassageLayout layout) {
     this(
         reader,
@@ -85,7 +81,6 @@ public final class MakeSlidesRun {
         writer,
         bible,
         retry,
-        pacer,
         layout,
         (level, line) -> LOG.atLevel(level).log("{}", line));
   }
@@ -96,8 +91,7 @@ public final class MakeSlidesRun {
       TemplateCopyPort copier,
       SlideWriterPort writer,
       BibleSource bible,
-      RetryPolicy retry,
-      WritePacer pacer,
+      RetryOnce retry,
       PassageLayout layout,
       BiConsumer<Level, String> log) {
     this.log = log;
@@ -106,7 +100,6 @@ public final class MakeSlidesRun {
     this.writer = writer;
     this.bible = bible;
     this.retry = retry;
-    this.pacer = pacer;
     this.layout = layout;
   }
 
@@ -267,16 +260,8 @@ public final class MakeSlidesRun {
       attempt.link = writer.link(copy);
       clearNotes(copy);
       List<SlideRef> written = write(request, copy, plan);
-      pacer.run(
-          () -> {
-            writer.finish(copy, written);
-            return null;
-          });
-      pacer.run(
-          () -> {
-            writer.markFinished(copy);
-            return null;
-          });
+      writer.finish(copy, written);
+      writer.markFinished(copy);
       attempt.finished = true;
     } catch (PortFailure failure) {
       throw afterCopy(failure.kind(), attempt);
@@ -285,16 +270,17 @@ public final class MakeSlidesRun {
     end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
   }
 
-  /** Clears the copy's speaker notes before the row write (W6 step 5a), retried like a write. */
+  /**
+   * Clears the copy's speaker notes before the row write (W6 step 5a), retried once like a row
+   * write.
+   */
   private void clearNotes(SlidesFile copy) throws PortFailure {
     try {
       retry.run(
-          () ->
-              pacer.run(
-                  () -> {
-                    copier.clearNotes(copy);
-                    return null;
-                  }));
+          () -> {
+            copier.clearNotes(copy);
+            return null;
+          });
     } catch (PortFailure failure) {
       log.accept(Level.WARN, "run notes" + codeKind(failure));
       throw failure;
@@ -304,7 +290,7 @@ public final class MakeSlidesRun {
   private List<SlideRef> write(RunRequest request, SlidesFile copy, PlannedRow plan)
       throws PortFailure {
     try {
-      List<SlideRef> written = retry.run(() -> pacer.run(() -> writer.writeRow(copy, plan)));
+      List<SlideRef> written = retry.run(() -> writer.writeRow(copy, plan));
       log.accept(Level.INFO, "run write " + rowRef(request) + " slides=" + written.size());
       return written;
     } catch (PortFailure failure) {

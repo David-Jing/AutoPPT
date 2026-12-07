@@ -74,8 +74,8 @@ import org.slf4j.LoggerFactory;
  * missing marker does (re-review N12-01). A too-new or unreadable file never replaces a readable
  * cached copy (R9); one bad hymn is skipped and reported (NFR11.5). <b>Time limits:</b> every
  * request has a 10 s connect timeout and a whole-call limit, after which the request is cancelled:
- * 5 minutes for downloads and listings, 60 s for the token check ({@link FileService}; overrides
- * items 16 and 17). An interrupted thread stops before its next staging write, and a refresh waits
+ * 5 minutes for downloads and listings, 5 s for the token check ({@link FileService}; overrides
+ * items 16 to 18). An interrupted thread stops before its next staging write, and a refresh waits
  * for its file tasks.
  *
  * <p>Error mapping (C11): 401, a 404 on the listing, the archive or the token check, and a 403

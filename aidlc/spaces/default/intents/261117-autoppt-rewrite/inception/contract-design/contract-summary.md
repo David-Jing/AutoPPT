@@ -105,7 +105,7 @@ public interface LibrarySyncPort {
   void firstDownload(ProgressListener listener) throws PortFailure;
   /** Checks a CANDIDATE library token and repository with one inexpensive request,
    *  before anything is saved (FR2.4, FR2.9). CREDENTIALS if refused. Timeouts: connect 10 s,
-   *  request 60 s. (Changed 2026-12-06, standard HTTP transports.) */
+   *  request 5 s. (Changed 2026-12-06, standard HTTP transports; overrides item 18.) */
   void checkToken(String candidateLibraryToken, String candidateLibraryRepository) throws PortFailure;
   /** Reads from the cache. No network. Empty when there is no complete cache.
    *  (Changed 2026-12-06, per-file refresh kept.) */
@@ -232,7 +232,7 @@ Timeouts, plain constants (Changed 2026-12-06, standard HTTP transports). They e
 | `ConnectivityProbe.isConnected` | 5 s, whole call | FR1.2 |
 | `ReleaseCheckerPort.newerThan` | 5 s | FR16.3 |
 | `BibleSource.passage`, `BibleSource.checkKey` | 10 s, whole call | working value |
-| `LibrarySyncPort.checkToken` | 60 s, whole call | the developer's value (Changed 2026-12-06, standard HTTP transports) |
+| `LibrarySyncPort.checkToken` | 5 s, whole call | one small request that only validates the connection (Changed 2026-12-06, overrides item 18) |
 | `LibrarySyncPort.refresh` | 5 minutes for each request (commit, listing and blobs), whole call | a weak connection or a large repository can be slow; no whole-refresh time target (Changed 2026-12-06, standard HTTP transports) |
 | `LibrarySyncPort.firstDownload` | 5 minutes for each request (commit and archive), whole call | the first download shows a progress bar by bytes read (Changed 2026-12-06, standard HTTP transports) |
 | `GoogleAuthPort.accessToken` and every Google call (`copyTemplate`, `clearNotes`, `writeRow`, `finish`, `markFinished`, `checkAccess`, `read`) | read 30 s | working value. `RetryOnce` waits between the two attempts of `writeRow` and `clearNotes` (C2) |
@@ -278,7 +278,7 @@ Rules for the kinds (Q5, Q6; Changed 2026-12-06, simplification):
 - A GitHub 409, or a 422 whose body says the file already exists or the SHA was not supplied, is `CONFLICT` (U5). Any other 422 is `SERVICE`.
 - Drive storage full is `SERVICE` and shows the general Google problem message. A local disk-full is handled inside `ServiceStore` and never crosses a port.
 - A Google 403 whose reason is insufficient scope (`ACCESS_TOKEN_SCOPE_INSUFFICIENT` or `insufficientPermissions`) is `CREDENTIALS` with the sign-in-expired code, so the user is asked to sign in again and allow all access. Drive's `insufficientFilePermissions` is a file-access error and stays `INPUT` (template not shared). The granted `scope` of a token reply is split on spaces and compared as list members against the full scope URLs, never as substrings. (Added 2026-12-05, review S-02.)
-- **Retry (FR12.8):** one small `RetryOnce`. `writeRow` and `clearNotes` are retried once, after a short wait, when the failure has a retry hint (Google answered 429 or 5xx). The wait is the hint capped at 5 s, or 2 s when the service sent none. A second failure stops the run (FR12.3, all or nothing). `copyTemplate` is never retried (R-13): any failure of the copy stops the run. No other call is retried. There is no pacing of writes and no re-read of the copy before a retry; if the retried `writeRow` fails because the derived ids already exist, the run stops too (Changed 2026-12-06, all or nothing).
+- **Retry (FR12.8):** one small `RetryOnce`. `writeRow` and `clearNotes` are retried once, after a short wait, when Google answered 429 (`RateLimited`) or 5xx (`ServerBusy`), with or without a retry hint; any other failure, a timeout included, is thrown at once. The wait is the hint capped at 5 s, or 2 s when the service sent none. A second failure stops the run (FR12.3, all or nothing). `copyTemplate` is never retried (R-13): any failure of the copy stops the run. No other call is retried. There is no pacing of writes and no re-read of the copy before a retry; if the retried `writeRow` fails because the derived ids already exist, the run stops too (Changed 2026-12-06, all or nothing).
 
 How an operation turns a failure into what the user sees. The message comes from the operation and, where it says so, the code:
 
@@ -604,7 +604,7 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 
 ## Assumptions & Open Questions
 
-- [assumption] The timeouts are plain working values: connect 10 s; 5 s for the probe and the update check (FR1.2, FR16.3); 10 s for an ESV call and the key check; 60 s for the library token check; a 30 s read timeout for Google calls; 5 minutes for every other library request (commit, listing, each file, archive); and 5 minutes of waiting on the user for sign-in. They exist only so a dead connection does not wait forever, and Construction may change them. (Changed 2026-12-06, per-file refresh kept.)
+- [assumption] The timeouts are plain working values: connect 10 s; 5 s for the probe and the update check (FR1.2, FR16.3); 10 s for an ESV call and the key check; 5 s for the library token check; a 30 s read timeout for Google calls; 5 minutes for every other library request (commit, listing, each file, archive); and 5 minutes of waiting on the user for sign-in. They exist only so a dead connection does not wait forever, and Construction may change them. (Changed 2026-12-06, per-file refresh kept.)
 - [assumption] `copyTemplate` is never retried (developer's decision, R-13). FR12.8's one retry is about making a row, and a copy has no row (Changed 2026-12-06, simplification). So a rate limit or a 5xx on the copy stops the run, and the operator presses Make slides again. The orphan-copy cleanup at the end of every FINISHED run covers a copy that a lost reply left behind. A FINISHED run is one where every row was attempted and `markFinished` succeeded.
 - [assumption] Reload all hymns (U5) uses the same archive download and the same timeouts as `LibrarySyncPort.firstDownload`; U5 adds its port methods, and the hymn-write bookkeeping, when it builds them (Changed 2026-12-06, per-file refresh kept).
 - [assumption] The port method names and types are working names that Functional Design and Construction refine. A change to a signature is a U2 change (ownership rules).

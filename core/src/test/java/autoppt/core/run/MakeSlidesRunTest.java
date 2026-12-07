@@ -28,8 +28,7 @@ import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.testing.U2;
-import autoppt.core.time.RetryPolicy;
-import autoppt.core.time.WritePacer;
+import autoppt.core.time.RetryOnce;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,22 +75,9 @@ class MakeSlidesRunTest {
             new LayoutSettings(0, 0, 0, 0, "N/A"),
             new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
     MakeSlidesRun run =
-        new MakeSlidesRun(
-            slides, slides, slides, bible, new RetryPolicy(d -> {}, () -> 0), pacer, layout);
+        new MakeSlidesRun(slides, slides, slides, bible, new RetryOnce(d -> {}), layout);
     run.run(new RunRequest("t1", ROW, TAG, field), listener);
   }
-
-  /** The fake clock of the pacer; the pacer's sleeper moves it on and records each wait. */
-  private long now;
-
-  private final List<String> waitsAfterCalls = new ArrayList<>();
-  private final WritePacer pacer =
-      new WritePacer(
-          () -> now,
-          duration -> {
-            waitsAfterCalls.add(duration.toSeconds() + "s after " + slides.calls().getLast());
-            now += duration.toNanos();
-          });
 
   @Test
   void onePassageRowIsReadPreparedCopiedClearedWrittenAndFinished() {
@@ -165,7 +151,7 @@ class MakeSlidesRunTest {
 
     run("John 8:12");
 
-    assertThat(slides.calls().stream().filter("writeRow"::equals)).hasSize(4);
+    assertThat(slides.calls().stream().filter("writeRow"::equals)).hasSize(2);
     assertThat(slides.calls()).doesNotContain("finish", "markFinished");
     assertThat(slides.trashed()).containsExactly("copy1");
     assertMadeNothing(listener, Kind.ServerBusy);
@@ -198,17 +184,16 @@ class MakeSlidesRunTest {
             TextMeasurer.bundled(),
             new LayoutSettings(0, 0, 0, 0, "N/A"),
             new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
-    return new MakeSlidesRun(
-        slides, slides, writer, source, new RetryPolicy(d -> {}, () -> 0), pacer, layout);
+    return new MakeSlidesRun(slides, slides, writer, source, new RetryOnce(d -> {}), layout);
   }
 
   @Test
-  void busyClearNotesIsRetriedLikeARowWrite() {
-    slides.notesFailures().failNext(Kind.ServerBusy).failNext(Kind.TimedOut);
+  void busyClearNotesIsRetriedOnceLikeARowWrite() {
+    slides.notesFailures().failNext(Kind.ServerBusy);
 
     run("John 8:12");
 
-    assertThat(slides.calls().stream().filter("clearNotes"::equals)).hasSize(3);
+    assertThat(slides.calls().stream().filter("clearNotes"::equals)).hasSize(2);
     assertThat(slides.calls().indexOf("writeRow"))
         .isGreaterThan(slides.calls().lastIndexOf("clearNotes"));
     assertThat(listener.events()).containsExactly("started r1", "done r1", "ended FINISHED");
@@ -220,23 +205,10 @@ class MakeSlidesRunTest {
 
     run("John 8:12");
 
-    assertThat(slides.calls().stream().filter("clearNotes"::equals)).hasSize(4);
+    assertThat(slides.calls().stream().filter("clearNotes"::equals)).hasSize(2);
     assertThat(slides.calls()).doesNotContain("writeRow", "finish", "markFinished");
     assertThat(slides.trashed()).containsExactly("copy1");
     assertMadeNothing(listener, Kind.ServerBusy);
-  }
-
-  @Test
-  void clearNotesRowWriteFinishAndMarkFinishedEachUseTheWritePacer() throws Exception {
-    for (int i = 0; i < 47; i++) {
-      pacer.run(() -> "earlier write");
-    }
-
-    run("John 8:12");
-
-    // 47 earlier writes plus clearNotes, writeRow and finish fill the 50; markFinished waits.
-    assertThat(waitsAfterCalls).containsExactly("60s after finish");
-    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
   }
 
   @Test
@@ -400,8 +372,7 @@ class MakeSlidesRunTest {
               new LayoutSettings(0, 0, 0, 0, "N/A"),
               new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
 
-      new MakeSlidesRun(
-              google, google, google, bible, new RetryPolicy(d -> {}, () -> 0), pacer, layout)
+      new MakeSlidesRun(google, google, google, bible, new RetryOnce(d -> {}), layout)
           .run(new RunRequest("t1", ROW, TAG, "John 8:12"), events);
 
       List<String> made = google.calls();
@@ -501,8 +472,7 @@ class MakeSlidesRunTest {
             new LayoutSettings(0, 0, 0, 0, "N/A"),
             new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
 
-    new MakeSlidesRun(
-            google, google, google, bible, new RetryPolicy(d -> {}, () -> 0), pacer, layout)
+    new MakeSlidesRun(google, google, google, bible, new RetryOnce(d -> {}), layout)
         .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
 
     assertThat(google.calls()).containsExactly("checkAccess", "read");
@@ -561,8 +531,7 @@ class MakeSlidesRunTest {
             slides,
             writer,
             source,
-            new RetryPolicy(d -> {}, () -> 0),
-            pacer,
+            new RetryOnce(d -> {}),
             layout,
             (level, line) -> lines.add(level + " " + line))
         .run(new RunRequest("t1", ROW, TAG, field), listener);
@@ -644,8 +613,7 @@ class MakeSlidesRunTest {
             slides,
             slides,
             uniqueVerses(),
-            new RetryPolicy(d -> {}, () -> 0),
-            pacer,
+            new RetryOnce(d -> {}),
             new PassageLayout(
                 TextMeasurer.bundled(),
                 new LayoutSettings(0, 0, 0, 0, "N/A"),
@@ -742,8 +710,7 @@ class MakeSlidesRunTest {
             google,
             google,
             uniqueVerses(),
-            new RetryPolicy(d -> {}, () -> 0),
-            pacer,
+            new RetryOnce(d -> {}),
             layout,
             (level, line) -> lines.add(level + " " + line))
         .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);

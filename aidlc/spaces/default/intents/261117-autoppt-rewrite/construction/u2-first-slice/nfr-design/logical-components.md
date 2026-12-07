@@ -18,7 +18,9 @@ The module direction holds: `core` depends on no other module; `google`, `esv` a
 
 `Startup` itself is in `core` (components.md); it logs through SLF4J. Only the window it opens is built in `app`.
 
-Removed (Changed 2026-12-06, simplification): the time-limit value object and its scaled test factory, the whole-call deadline, the write pacer, the three-retry policy with jitter, the injected sleeper, random source and clock, the Windows access-list classes and their result type, the safe exception formatter and its converter, the custom Google transport classes, the limiting body handler and its reply-too-large exception, the hand-written archive reader, start-up step timing, the per-kind task type, and the source-guard tests (no module owns them now). The cache marker, the staging folder and the per-file SHA index stay in `library` (Changed 2026-12-06, per-file refresh kept).
+`Sleeper` and `MonotonicClock` stay in `core`: `RetryOnce`, the connection monitor, the start-up screen and the template cache use them (S7; Changed 2026-12-06, simplification).
+
+Removed (Changed 2026-12-06, simplification): the time-limit value object and its scaled test factory, the whole-call deadline, the write pacer, the three-retry policy with jitter, the random source of the retry wait, the Windows access-list classes and their result type, the safe exception formatter and its converter, the custom Google transport classes, the limiting body handler and its reply-too-large exception, the hand-written archive reader, start-up step timing, the per-kind task type, and the source-guard tests (no module owns them now). The cache marker, the staging folder and the per-file SHA index stay in `library` (Changed 2026-12-06, per-file refresh kept).
 
 ## Failure domains
 

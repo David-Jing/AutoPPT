@@ -33,8 +33,7 @@ import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
-import autoppt.core.time.RetryPolicy;
-import autoppt.core.time.WritePacer;
+import autoppt.core.time.RetryOnce;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -116,8 +115,7 @@ class SliceViewModelTest {
                 slides,
                 slides,
                 bible,
-                new RetryPolicy(duration -> {}, () -> 0),
-                new WritePacer(() -> 0, duration -> {}),
+                new RetryOnce(duration -> {}),
                 new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
     return new SliceViewModel(background, runs, auth, settings, monitor, new UiText());
   }

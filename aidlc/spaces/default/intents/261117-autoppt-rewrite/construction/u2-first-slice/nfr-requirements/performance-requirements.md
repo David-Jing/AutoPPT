@@ -31,7 +31,7 @@ Each requirement carries its inception id with a sub-number (for example `NFR2.1
 | Id | Call | Timeout |
 |---|---|---|
 | NFR2.5 | Connection check and update check | 5 s each (Changed 2026-12-06, standard HTTP transports) |
-| NFR2.6 | ESV passage and key check; the shared-library token check in the wizard | ESV 10 s each; the token check 60 s (Changed 2026-12-06, standard HTTP transports, overrides item 17) |
+| NFR2.6 | ESV passage and key check; the shared-library token check in the wizard | ESV 10 s each; the token check 5 s, because it only validates the connection (Changed 2026-12-06, overrides item 18) |
 | NFR2.7 | Every Google call (access check, template read, copy, row write, finish, mark finished, access token) | 30 s read timeout each (Changed 2026-12-06, simplification) |
 | NFR2.8 | Sign-in | 5 minutes, or the user's Cancel, ending as `CANCELLED` |
 | NFR2.9 | Every download and listing request to the shared library: the commit, the refresh listing, each changed file, and the full download's archive request | 5 minutes each, because a weak connection or a large repository can be slow (Changed 2026-12-06, standard HTTP transports, overrides item 16) |

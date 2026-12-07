@@ -26,11 +26,9 @@ import autoppt.core.settings.UserSettings;
 import autoppt.core.setup.SetupService;
 import autoppt.core.startup.SavedDataReader;
 import autoppt.core.startup.Startup;
-import autoppt.core.time.JitterSource;
 import autoppt.core.time.MonotonicClock;
-import autoppt.core.time.RetryPolicy;
+import autoppt.core.time.RetryOnce;
 import autoppt.core.time.Sleeper;
-import autoppt.core.time.WritePacer;
 import autoppt.esv.EsvClient;
 import autoppt.esv.EsvEndpoints;
 import autoppt.google.BrowserOpener;
@@ -104,7 +102,6 @@ public final class AppModule extends AbstractModule {
 
     bind(MonotonicClock.class).toInstance(MonotonicClock.system());
     bind(Sleeper.class).toInstance(Sleeper.system());
-    bind(JitterSource.class).toInstance(JitterSource.random());
     bind(Clock.class).toInstance(Clock.systemUTC());
 
     bind(GoogleEndpoints.class).toInstance(GoogleEndpoints.production());
@@ -123,7 +120,6 @@ public final class AppModule extends AbstractModule {
     bind(LibrarySync.class).in(Singleton.class);
     bind(LibrarySyncPort.class).to(LibrarySync.class);
     bind(ReleaseCheckerPort.class).to(FakeReleaseChecker.class);
-    bind(WritePacer.class).in(Singleton.class);
 
     bind(BackgroundWork.class).to(VirtualThreadBackgroundWork.class);
   }
@@ -169,8 +165,7 @@ public final class AppModule extends AbstractModule {
       TemplateCopyPort copier,
       SlideWriterPort writer,
       BibleSource bible,
-      RetryPolicy retry,
-      WritePacer pacer) {
+      RetryOnce retry) {
     return snapshot ->
         new MakeSlidesRun(
             reader,
@@ -178,7 +173,6 @@ public final class AppModule extends AbstractModule {
             writer,
             bible,
             retry,
-            pacer,
             new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
   }
 }
