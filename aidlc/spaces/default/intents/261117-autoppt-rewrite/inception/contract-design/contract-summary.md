@@ -215,8 +215,9 @@ public interface SlideWriterPort {
  *  SimpleSlideLayout, TemplateChecker and the Schedule editor. */
 public interface TemplateReaderPort {
   /** Checks the template can be read and copied. AccessDenied or NotFound (and any kind that
-   *  does not stop the run) gives the share-the-template message (FR12.6). Run before the first
-   *  run and after a failed copy. (Changed 2026-12-06, S8 dropped.) */
+   *  does not stop the run, except TimedOut) gives the share-the-template message (FR12.6); a
+   *  TimedOut gives "Couldn't make the slides. Try again. ..." with Try again. Run before the first
+   *  run and after a failed copy. (Changed 2026-12-06, S8 dropped; item 21.) */
   void checkAccess(String templateId) throws PortFailure;
   /** Tags, placeholders, fonts in placeholder boxes, schedule roles and the hymn-background pool. */
   TemplateInfo read(String templateId) throws PortFailure;
@@ -316,7 +317,8 @@ How each caller turns a kind into what the user sees (Changed 2026-12-06 (S8 dro
 | `signIn` | `CANCELLED` (a result) | Stay on the sign-in step. When the browser was opened, show one line: "If Google showed an error, ask the developer for a new setup file." (S-01) |
 | `signIn` | `MISSING_ACCESS` (a result) | Nothing is saved; stay on the sign-in step with "Please allow all the requested access and sign in again." (S-02) |
 | Make slides: `checkAccess`, `read` | `ConnectionLost`, `SignInExpired`, `DriveFull`, `KeyRejected` | The run STOPS with the notice for the kind (the rows below) |
-| Make slides: `checkAccess`, `read` | any other kind (`AccessDenied`, `NotFound`, `TimedOut`, `RateLimited`, `ServerBusy`, `Malformed`, `Unexpected`) | The run STOPS with "Ask the developer to share the slide template with your Google account and allow copying." (FR12.6) |
+| Make slides: `checkAccess`, `read` | `TimedOut` | The run STOPS with "Couldn't make the slides. Try again. If it keeps happening, contact the developer." and Try again; no PPT is made (Changed 2026-12-06, item 21) |
+| Make slides: `checkAccess`, `read` | any other kind (`AccessDenied`, `NotFound`, `RateLimited`, `ServerBusy`, `Malformed`, `Unexpected`) | The run STOPS with "Ask the developer to share the slide template with your Google account and allow copying." (FR12.6) |
 | Make slides: `BibleSource.passage` | `ConnectionLost`, `SignInExpired`, `DriveFull` | The run STOPS with the notice for the kind |
 | Make slides: `BibleSource.passage` | `NotFound` | The row is Problem with "We couldn't find '…'" (FR5.10); no PPT is made (all or nothing) |
 | Make slides: `BibleSource.passage` | `TooLarge` | The row is Problem with "This passage is too long for one request. Choose a shorter passage." (FR5.11); no PPT is made |
@@ -329,10 +331,11 @@ How each caller turns a kind into what the user sees (Changed 2026-12-06 (S8 dro
 | Make slides: `copyTemplate` | any other kind, `TimedOut`, `RateLimited` and `ServerBusy` included (never retried) | The run STOPS with "Couldn't make a copy of the slide template. Try Make slides again." (FR12.3) |
 | Make slides: `clearNotes`, `writeRow`, `finish`, `markFinished`, or an unexpected error after the copy | `ConnectionLost` | The run STOPS with "The internet connection was lost" and the cover; the copy is left marked in progress (Changed 2026-12-06, all or nothing) |
 | Make slides: after the copy | `SignInExpired` | The run STOPS with "⚠ Please sign in with Google again." and Sign in again; the copy is moved to the Trash |
-| Make slides: after the copy | any other kind, `TimedOut` included, after `RetryOnce` where it applies, and a retried `writeRow` whose ids already exist | The run STOPS at once; the copy is moved to the Trash; "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again. A failed Trash adds nothing (FR12.3, FR12.5, FR12.8) |
+| Make slides: after the copy | `DriveFull` | The run STOPS with "Your Google Drive is full", the same message as during the copy, and no Try again; the copy is moved to the Trash (Changed 2026-12-06, item 21) |
+| Make slides: after the copy | any other kind other than `ConnectionLost`, `SignInExpired` and `DriveFull`, `TimedOut` included, after `RetryOnce` where it applies, and a retried `writeRow` whose ids already exist | The run STOPS at once; the copy is moved to the Trash; "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again. A failed Trash adds nothing (FR12.3, FR12.5, FR12.8) |
 | Make slides, any call (the stop notices) | `ConnectionLost` | "The internet connection was lost" and the cover (FR1.6) |
 | Make slides, any call | `SignInExpired` | "⚠ Please sign in with Google again." and Sign in again (FR15.5) |
-| Make slides, before the copy | `DriveFull` | "Your Google Drive is full" (FR12.8) |
+| Make slides, before or after the copy | `DriveFull` | "Your Google Drive is full" (FR12.8) (Changed 2026-12-06, item 21) |
 | Make slides, a Google call before the copy (including the access-token refresh) | `KeyRejected` (the Google client was rejected) | "Ask the developer for a new setup file." with Try again (FR15.5). An ESV `KeyRejected` is a row Problem (above) |
 | Make slides: in every stopped run | | The rows not yet done show Skipped and no link is shown (FR12.3) |
 | End of every FINISHED run (U4) | (a step, not a failure) | `MakeSlidesRun` moves each leftover in progress to the Trash (R-13). A failure is a notice in the summary and changes nothing else |

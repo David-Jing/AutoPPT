@@ -296,7 +296,7 @@ As the Developer, I want made PPTs to follow the intended layout and not the old
 As an Operator, I want the app to wait and try once more when Google is busy, so that one busy moment does not ruin a run. Priority: Must Have. Requirements: FR12.8. (Changed 2026-12-06, simplification.)
 - AC12.7.1 Given Google answers with a rate limit or server error, When a row is being written, Then the app waits briefly (the service's hint up to 5 seconds, or 2 seconds) and tries once more, and if that fails too the run stops as AC12.2.4 says. (Changed 2026-12-06, all or nothing.)
 - AC12.7.3 Removed (Changed 2026-12-06, simplification): writes are not paced; a run that reaches Google's limit gets one retry per write (AC12.7.1).
-- AC12.7.2 Given Google says my Drive is full when the template is copied, When I make slides, Then the run stops with "Your Google Drive is full". (Changed 2026-12-06, S8 dropped.)
+- AC12.7.2 Given Google says my Drive is full, when the template is copied or later, When I make slides, Then the run stops with "Your Google Drive is full", and a copy that exists moves to the Trash. (Changed 2026-12-06, S8 dropped; (Changed 2026-12-06, item 21).)
 
 ## Group 13: Template and configuration (FR13)
 

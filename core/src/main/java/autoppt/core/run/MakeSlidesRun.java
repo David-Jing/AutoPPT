@@ -37,9 +37,9 @@ import org.slf4j.event.Level;
  *
  * <p>All or nothing (changed 2026-12-06, the developer's decisions): a failure before the copy ends
  * the run as before, with no PPT. Any failure after the copy stops the run, moves the copy to the
- * Trash and says "Couldn't make the slides. Try again. ..." with Try again. Two keep their own
- * message: a lost connection leaves the copy marked in progress, and an expired sign-in still
- * trashes it. A failed Trash adds nothing to the message. "Ask the developer for a new setup file."
+ * Trash and says "Couldn't make the slides. Try again. ..." with Try again. Three keep their own
+ * message: a lost connection leaves the copy marked in progress, and an expired sign-in and a full
+ * Drive still trash it. A failed Trash adds nothing to the message. "Ask the developer for a new setup file."
  * also offers Try again. U4 completes the run.
  */
 public final class MakeSlidesRun {
@@ -194,6 +194,10 @@ public final class MakeSlidesRun {
       if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
         throw stop(failure.kind(), attempt);
       }
+      if (failure.kind() == Kind.TimedOut) {
+        // Not a template that is not shared: the generic message, with Try again (item 21).
+        throw new Stop(Kind.TimedOut, List.of(Messages.get("run.couldNotMake")), true);
+      }
       throw new Stop(failure.kind(), List.of(Messages.get("run.shareTemplate")));
     }
   }
@@ -305,9 +309,10 @@ public final class MakeSlidesRun {
 
   /**
    * The stop for any failure after the copy (all or nothing, changed 2026-12-06). A lost connection
-   * keeps its message and leaves the copy marked in progress; an expired sign-in keeps its message;
-   * every other failure gives the generic message with Try again. Except for a lost connection the
-   * copy is moved to the Trash, and a failed Trash adds nothing: the copy stays marked in progress.
+   * keeps its message and leaves the copy marked in progress; an expired sign-in and a full Drive
+   * keep their messages; every other failure gives the generic message with Try again. Except for a
+   * lost connection the copy is moved to the Trash, and a failed Trash adds nothing: the copy stays
+   * marked in progress.
    */
   private Stop afterCopy(Kind kind, Attempt attempt) {
     if (kind == Kind.ConnectionLost) {
@@ -321,7 +326,7 @@ public final class MakeSlidesRun {
     } catch (RuntimeException e) {
       log.accept(Level.ERROR, "run copy trash failed\n" + SAFE_TEXT.format(e));
     }
-    if (kind == Kind.SignInExpired) {
+    if (kind == Kind.SignInExpired || kind == Kind.DriveFull) {
       return stop(kind, attempt);
     }
     return new Stop(kind, List.of(Messages.get("run.couldNotMake")), true);

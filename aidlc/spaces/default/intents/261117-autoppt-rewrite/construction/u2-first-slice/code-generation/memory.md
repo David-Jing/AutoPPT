@@ -20,6 +20,7 @@
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
+- 2026-12-06: item 21 message fixes (timeout reading the template, full Drive after the copy). `Kind.TimedOut` from `checkAccess` or `read` gives the generic could-not-make message with Try again; `DriveFull` after the copy keeps its own message and is trashed like any other failure. Contract C2, the functional-spec error table, R16, FR12.8 and AC12.7.2 say so.
 - 2026-12-06: S10. `PlatformPermissions` checks for the `posix` file attribute view instead of being chosen as two classes, so a Windows run takes the plain path the design already described (Windows CI covers it). Nothing the user sees changed: on Windows the failed-ACL WARN line was already only a fallback.
 - 2026-12-06: S8 dropped (overrides item 19). The design documents written in step 1 described the five kinds; they now describe the 14 kinds and the messages the code shows, read from the code at S7 (HEAD 5b7899f). Later decisions stay: all or nothing, the one retry (RateLimited and ServerBusy, not TimedOut), the whole-call limits, the 5 s token check and the per-file refresh.
 - 2026-12-06: the wizard's AutoPPTData token check is 5 s, not 60 s (overrides item 18, replacing item 17's 60 s): it only validates the connection. `FileService.TOKEN_CHECK_LIMIT`, NFR2.6, performance-design D2, contract C1 and C11, the plan's S6 lines, the code summary and HLD D29 were updated; no test named 60 s.

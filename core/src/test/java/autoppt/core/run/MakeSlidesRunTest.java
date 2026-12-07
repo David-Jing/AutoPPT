@@ -765,4 +765,55 @@ class MakeSlidesRunTest {
     assertThat(listener.outcome().notices()).containsExactly("The internet connection was lost");
     assertThat(slides.calls()).doesNotContain("copyTemplate");
   }
+
+  // Message fixes (Changed 2026-12-06, overrides item 21).
+
+  @Test
+  void aTimeoutWhileReadingTheTemplateIsTheCouldNotMakeMessageWithTryAgain() {
+    slides.readFailures().failNext(Kind.TimedOut);
+
+    run("John 8:12");
+
+    assertThat(listener.outcome().notices()).containsExactly(COULD_NOT_MAKE);
+    assertThat(listener.outcome().tryAgain()).isTrue();
+    assertThat(listener.outcome().stopReason()).contains(Kind.TimedOut);
+    assertThat(slides.calls()).doesNotContain("copyTemplate");
+  }
+
+  @Test
+  void aTimeoutWhileCheckingAccessIsTheSameAndAnUnsharedTemplateStillSaysShare() {
+    slides.accessFailures().failNext(Kind.TimedOut);
+    run("John 8:12");
+    assertThat(listener.outcome().notices()).containsExactly(COULD_NOT_MAKE);
+    assertThat(listener.outcome().tryAgain()).isTrue();
+
+    slides.accessFailures().failNext(Kind.AccessDenied);
+    run("John 8:12");
+    assertThat(listener.outcome().notices()).containsExactly(SHARE);
+    assertThat(listener.outcome().tryAgain()).isFalse();
+  }
+
+  @Test
+  void aFullDriveAfterTheCopyShowsTheDriveFullMessageAndStillTrashesTheCopy() {
+    slides.writeFailures().failNext(Kind.DriveFull);
+
+    run("John 8:12");
+
+    assertThat(listener.outcome().notices()).containsExactly("Your Google Drive is full");
+    assertThat(listener.outcome().tryAgain()).isFalse();
+    assertThat(listener.outcome().stopReason()).contains(Kind.DriveFull);
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertThat(listener.outcome().link()).isEmpty();
+  }
+
+  @Test
+  void aTimeoutDuringTheCopyKeepsItsOwnMessage() {
+    slides.copyFailures().failNext(Kind.TimedOut);
+
+    run("John 8:12");
+
+    assertThat(listener.outcome().notices())
+        .containsExactly("Couldn't make a copy of the slide template. Try Make slides again.");
+    assertThat(slides.trashed()).isEmpty();
+  }
 }
