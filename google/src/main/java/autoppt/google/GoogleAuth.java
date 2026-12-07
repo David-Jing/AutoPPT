@@ -9,15 +9,13 @@ import autoppt.core.ports.SignInResult;
 import autoppt.core.secrets.SecretStore;
 import autoppt.core.secrets.Secrets;
 import autoppt.core.secrets.SetupKeys;
-import autoppt.core.time.CallDeadline;
-import autoppt.core.time.TimeLimits;
 import com.google.api.client.auth.oauth2.AuthorizationCodeTokenRequest;
 import com.google.api.client.auth.oauth2.ClientParametersAuthentication;
 import com.google.api.client.auth.oauth2.RefreshTokenRequest;
 import com.google.api.client.auth.oauth2.TokenResponse;
 import com.google.api.client.auth.oauth2.TokenResponseException;
 import com.google.api.client.http.GenericUrl;
-import com.google.api.client.http.HttpRequestInitializer;
+import com.google.api.client.http.HttpTransport;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.io.IOException;
@@ -56,7 +54,8 @@ import org.slf4j.LoggerFactory;
  * deleted_client} are {@code KeyRejected}, at the exchange and at a refresh; {@code invalid_grant}
  * at a refresh is {@code SignInExpired}. Every access token is given to the {@link Redactor} as
  * soon as it is received, before it is used. Nothing here logs a token, a code, the verifier or the
- * client secret.
+ * client secret. The token requests have the ordinary Google timeouts (connect 10 s, read 30 s) and
+ * no whole-call deadline (Changed 2026-12-06, simplification).
  *
  * <p>One instance per app (review R6-03): the cached access token, the waiting sign-in that {@link
  * #cancelSignIn()} ends, and the credential lock only work when every user shares it.
@@ -76,12 +75,15 @@ public final class GoogleAuth implements GoogleAuthPort {
   private static final Duration DEFAULT_LIFETIME = Duration.ofHours(1);
   private static final Logger LOG = LoggerFactory.getLogger(GoogleAuth.class);
 
-  private final JdkHttpTransport transport;
+  /** How long the sign-in waits for the browser (NFR2.8, security-design S4). */
+  static final Duration SIGN_IN_WAIT = Duration.ofMinutes(5);
+
+  private final HttpTransport transport;
   private final SecretStore secrets;
   private final Redactor redactor;
   private final BrowserOpener browser;
   private final GoogleEndpoints endpoints;
-  private final TimeLimits limits;
+  private final Duration signInWait;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
   private final AtomicReference<LoopbackReceiver> waiting = new AtomicReference<>();
@@ -90,20 +92,30 @@ public final class GoogleAuth implements GoogleAuthPort {
 
   @Inject
   public GoogleAuth(
-      JdkHttpTransport transport,
       SecretStore secrets,
       Redactor redactor,
       BrowserOpener browser,
       GoogleEndpoints endpoints,
-      TimeLimits limits,
       Clock clock) {
+    this(GoogleClients.STANDARD, secrets, redactor, browser, endpoints, clock, SIGN_IN_WAIT);
+  }
+
+  /** For tests: another transport and a shorter wait for the browser. */
+  GoogleAuth(
+      HttpTransport transport,
+      SecretStore secrets,
+      Redactor redactor,
+      BrowserOpener browser,
+      GoogleEndpoints endpoints,
+      Clock clock,
+      Duration signInWait) {
     this.transport = transport;
     this.secrets = secrets;
     this.redactor = redactor;
     this.browser = browser;
     this.endpoints = endpoints;
-    this.limits = limits;
     this.clock = clock;
+    this.signInWait = signInWait;
   }
 
   @Override
@@ -122,7 +134,7 @@ public final class GoogleAuth implements GoogleAuthPort {
     try {
       URI redirect = receiver.redirectUri();
       openBrowser(authorizationAddress(keys, redirect, challenge(verifier), state));
-      Optional<String> code = receiver.await(limits.signIn());
+      Optional<String> code = receiver.await(signInWait);
       if (code.isEmpty()) {
         if (receiver.refused()) {
           // The browser was sent on to /done; timeout and Cancel stop at once in finally.
@@ -255,54 +267,41 @@ public final class GoogleAuth implements GoogleAuthPort {
   private TokenResponse exchange(SetupKeys keys, String code, String verifier, URI redirect)
       throws PortFailure {
     String call = "GOOGLE_TOKEN_EXCHANGE";
-    return CallDeadline.run(
-        limits.googleCall(),
-        call,
-        () -> {
-          try {
-            return new AuthorizationCodeTokenRequest(
-                    transport, GoogleClients.JSON, new GenericUrl(endpoints.token()), code)
-                .setRedirectUri(redirect.toString())
-                .setClientAuthentication(
-                    new ClientParametersAuthentication(
-                        keys.googleClientId(), keys.googleClientSecret()))
-                .setRequestInitializer(noRetries())
-                .set("code_verifier", verifier)
-                .execute();
-          } catch (TokenResponseException e) {
-            throw tokenFailure(call, e, false);
-          } catch (IOException e) {
-            throw GoogleFailures.from(call, e);
-          }
-        });
+    try {
+      return new AuthorizationCodeTokenRequest(
+              transport, GoogleClients.JSON, new GenericUrl(endpoints.token()), code)
+          .setRedirectUri(redirect.toString())
+          .setClientAuthentication(
+              new ClientParametersAuthentication(keys.googleClientId(), keys.googleClientSecret()))
+          .setRequestInitializer(GoogleClients::plainRequest)
+          .set("code_verifier", verifier)
+          .execute();
+    } catch (TokenResponseException e) {
+      throw tokenFailure(call, e, false);
+    } catch (IOException e) {
+      throw GoogleFailures.from(call, e);
+    }
   }
 
   private TokenResponse refresh(SetupKeys keys, String refreshToken) throws PortFailure {
     String call = "GOOGLE_TOKEN_REFRESH";
     long start = System.nanoTime();
     try {
-      TokenResponse reply =
-          CallDeadline.run(
-              limits.googleCall(),
-              call,
-              () -> {
-                try {
-                  return new RefreshTokenRequest(
-                          transport,
-                          GoogleClients.JSON,
-                          new GenericUrl(endpoints.token()),
-                          refreshToken)
-                      .setClientAuthentication(
-                          new ClientParametersAuthentication(
-                              keys.googleClientId(), keys.googleClientSecret()))
-                      .setRequestInitializer(noRetries())
-                      .execute();
-                } catch (TokenResponseException e) {
-                  throw tokenFailure(call, e, true);
-                } catch (IOException e) {
-                  throw GoogleFailures.from(call, e);
-                }
-              });
+      TokenResponse reply;
+      try {
+        reply =
+            new RefreshTokenRequest(
+                    transport, GoogleClients.JSON, new GenericUrl(endpoints.token()), refreshToken)
+                .setClientAuthentication(
+                    new ClientParametersAuthentication(
+                        keys.googleClientId(), keys.googleClientSecret()))
+                .setRequestInitializer(GoogleClients::plainRequest)
+                .execute();
+      } catch (TokenResponseException e) {
+        throw tokenFailure(call, e, true);
+      } catch (IOException e) {
+        throw GoogleFailures.from(call, e);
+      }
       LOG.info("google call={} ms={}", call, (System.nanoTime() - start) / 1_000_000);
       return reply;
     } catch (PortFailure failure) {
@@ -318,6 +317,8 @@ public final class GoogleAuth implements GoogleAuthPort {
    * <ul>
    *   <li>{@code invalid_client}, {@code unauthorized_client} or {@code deleted_client} is {@code
    *       KeyRejected}, code {@code <call>_<ERROR>}: the setup file's Google client is refused;
+   *   <li>any other 401 is {@code KeyRejected}, code {@code <call>_401}: Google sends these errors
+   *       with a 401, whose body the standard transport does not pass on (Changed 2026-12-06);
    *   <li>{@code invalid_grant} at refresh is {@code SignInExpired}, code {@code
    *       <call>_INVALID_GRANT} (at the code exchange it falls through to the status rules);
    *   <li>status 429 is {@code RateLimited} (no wait hint), 5xx is {@code ServerBusy};
@@ -335,6 +336,12 @@ public final class GoogleAuth implements GoogleAuthPort {
       return new PortFailure(Kind.SignInExpired, call + "_INVALID_GRANT", e);
     }
     int status = e.getStatusCode();
+    if (status == 401) {
+      // The standard transport does not hand a 401's body to the token library, so the error
+      // name is not readable; at the token endpoint a 401 means the client failed to authenticate
+      // (RFC 6749 section 5.2; overrides item 17).
+      return new PortFailure(Kind.KeyRejected, call + "_401", e);
+    }
     if (status == 429) {
       return new PortFailure(Kind.RateLimited, call + "_429", e);
     }
@@ -342,14 +349,6 @@ public final class GoogleAuth implements GoogleAuthPort {
       return new PortFailure(Kind.ServerBusy, call + "_" + status, e);
     }
     return new PortFailure(Kind.Unexpected, call + "_" + status, e);
-  }
-
-  private static HttpRequestInitializer noRetries() {
-    return request -> {
-      request.setFollowRedirects(false);
-      request.setNumberOfRetries(0);
-      request.setIOExceptionHandler(null);
-    };
   }
 
   private URI authorizationAddress(SetupKeys keys, URI redirect, String challenge, String state) {

@@ -18,9 +18,8 @@ import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.TestTimeLimits;
 import autoppt.core.testing.U2;
-import autoppt.core.time.TimeLimits;
+import com.google.api.client.http.javanet.NetHttpTransport;
 import java.time.Duration;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -33,35 +32,14 @@ class TemplateReaderTest {
   private static final String PRESENTATION = "/v1/presentations/t1";
   private static final String FILE = "/drive/v3/files/t1";
 
-  /** Only for the tests about the limit: 30 s becomes 3 s. */
-  private static final TimeLimits SHORT = TestTimeLimits.scaled(0.1);
-
-  /** How long a stalled reply waits: as long as the standard 30 s, ten times the short limit. */
-  private static final int STALL_MILLIS = 30_000;
-
-  /** The most a read that timed out may take on a slow runner, far below the stall. */
-  private static final long BOUND_MILLIS = 10_000;
-
   private final FakeGoogleServer google = new FakeGoogleServer();
   private final FakeGoogleAuth auth = new FakeGoogleAuth();
   private final TemplateReader reader;
 
   TemplateReaderTest() throws PortFailure {
     auth.signIn();
-    reader = readerWith(TestTimeLimits.generous());
-  }
-
-  private TemplateReader readerWith(TimeLimits limits) {
-    return new TemplateReader(
-        new GoogleClients(new JdkHttpTransport(), auth, google.endpoints(), limits));
-  }
-
-  /** A reader with the short limit, after a first read outside it warmed up the fake server. */
-  private TemplateReader warmedUpTimedReader() throws PortFailure {
-    google.wire.stubFor(
-        get(urlPathEqualTo(PRESENTATION)).willReturn(okJson(SlidesFixtures.template())));
-    reader.read("t1");
-    return readerWith(SHORT);
+    reader =
+        new TemplateReader(new GoogleClients(new NetHttpTransport(), auth, google.endpoints()));
   }
 
   @AfterEach
@@ -393,47 +371,6 @@ class TemplateReaderTest {
 
     stubRead(200, "{not json", null);
     assertKind(() -> reader.read("t1"), Kind.Malformed, "SLIDES_TEMPLATE_READ_MALFORMED");
-  }
-
-  @Test
-  void aReplyPastTheLimitOrADribbledBodyEndsAsTimedOutAtTheLimit() throws Exception {
-    TemplateReader timed = warmedUpTimedReader();
-    google.wire.stubFor(
-        get(urlPathEqualTo(PRESENTATION))
-            .willReturn(okJson(SlidesFixtures.template()).withFixedDelay(STALL_MILLIS)));
-    long start = System.nanoTime();
-    assertKind(() -> timed.read("t1"), Kind.TimedOut, "SLIDES_TEMPLATE_READ_TIMED_OUT");
-    assertThat(elapsedMillis(start)).isLessThan(BOUND_MILLIS);
-
-    google.wire.stubFor(
-        get(urlPathEqualTo(PRESENTATION))
-            .willReturn(
-                okJson(SlidesFixtures.template()).withChunkedDribbleDelay(30, STALL_MILLIS)));
-    start = System.nanoTime();
-    assertKind(() -> timed.read("t1"), Kind.TimedOut, "SLIDES_TEMPLATE_READ_TIMED_OUT");
-    assertThat(elapsedMillis(start)).isLessThan(BOUND_MILLIS);
-  }
-
-  @Test
-  void aReplyJustUnderTheLimitIsReadAndAnElevenMegabyteReplyIsMalformed() throws Exception {
-    TemplateReader timed = warmedUpTimedReader();
-    google.wire.stubFor(
-        get(urlPathEqualTo(PRESENTATION))
-            .willReturn(okJson(SlidesFixtures.template()).withFixedDelay(millis(0.25))));
-    assertThat(timed.read("t1").slides()).hasSize(6);
-
-    google.wire.stubFor(
-        get(urlPathEqualTo(PRESENTATION))
-            .willReturn(aResponse().withStatus(200).withBody(new byte[11 * 1024 * 1024])));
-    assertKind(() -> reader.read("t1"), Kind.Malformed, "SLIDES_TEMPLATE_READ_TOO_LARGE");
-  }
-
-  private static int millis(double timesTheLimit) {
-    return (int) Math.round(SHORT.googleCall().toMillis() * timesTheLimit);
-  }
-
-  private static long elapsedMillis(long start) {
-    return (System.nanoTime() - start) / 1_000_000;
   }
 
   private void stubFile(int status, String reason) {

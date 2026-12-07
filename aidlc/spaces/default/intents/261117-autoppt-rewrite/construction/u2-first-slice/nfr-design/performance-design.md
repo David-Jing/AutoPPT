@@ -28,13 +28,13 @@ interface BackgroundWork { <T> void run(Task<T> task, TaskListener<T> listener);
 
 ## D2. Time limits (NFR2.4 to NFR2.10)
 
-(Changed 2026-12-06, simplification.) The limits are ordinary client timeouts. They exist only so a dead connection does not wait forever. Nothing promises a whole-call limit, and there is no future, cancel or grace wrapper around a call.
+(Changed 2026-12-06, standard HTTP transports, overrides items 16 and 17.) The limits are ordinary client timeouts plus, for `java.net.http`, a whole-call limit of the same value. They exist only so a dead connection does not wait forever. There is no shared deadline class and no grace wrapper: each `java.net.http` call is `sendAsync(...).get(limit)`, and the request is cancelled when the time is up.
 
 | Part | Design |
 |---|---|
-| Values | Plain constants in the adapter that uses them: connect 10 s for every client; connectivity probe and update check 5 s; ESV 10 s; Google read 30 s; library archive 5 minutes. The sign-in wait stays 5 minutes (`security-design.md` S4) |
-| Google clients | The Google library's standard `NetHttpTransport`. The existing `HttpRequestInitializer` sets the connect timeout and the read timeout on every request |
-| ESV, library, update check, probe | Plain synchronous `java.net.http.HttpClient.send`, with the connect timeout on the client and the call's value in `HttpRequest.timeout` |
+| Values | Plain constants in the adapter that uses them: connect 10 s for every client; connectivity probe and update check 5 s; ESV 10 s; Google read 30 s; the shared-library token check 60 s; every other shared-library request (commit, listing, each file, archive) 5 minutes. The sign-in wait stays 5 minutes (`security-design.md` S4) |
+| Google clients | The Google library's standard `NetHttpTransport`, one shared instance. The existing `HttpRequestInitializer` sets the connect timeout and the read timeout on every request and turns the library's retries and redirects off. The transport has no `PATCH`, so Drive `files.update` goes as `POST` with `X-HTTP-Method-Override: PATCH`, which Google accepts. It does not pass a 401 reply's body on, so a 401 from the token endpoint is mapped by status (contract C11; Changed 2026-12-06, standard HTTP transports) |
+| ESV, library, update check, probe | `java.net.http.HttpClient.sendAsync(...).get(limit)`, with the connect timeout on the client and the same value in `HttpRequest.timeout`. The request timeout covers only the wait for the headers, so the `get(limit)` is what ends a body that stops arriving; on the limit the request is cancelled and the call is `TimedOut` (`CONNECTION`). Automatic redirects are off; only the archive redirect is followed, by hand, to the archive host and without the token |
 | Result of a timeout | The adapter throws `PortFailure` of kind `CONNECTION` (contract C2). Timeout and offline share one message |
 | Production | The constants are the only values. No code reads a system property, environment variable or file to change a timeout |
 | Tests | No timing tests. Adapter tests check one successful request, the main credentials failure and one representative service failure (NFR13) |

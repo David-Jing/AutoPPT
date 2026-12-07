@@ -13,7 +13,7 @@ Each requirement carries its inception id with a sub-number (for example `NFR2.1
 | NFR2.1 | Start-up is one linear flow: connection check, update check, the wizard if setup data is missing, otherwise the library refresh (or the full download when there is no complete cache, NFR3.2), loading the configuration, opening the window. The start-up screen shows its current status at each step. There is no time target (Changed 2026-12-06, per-file refresh kept). | A walk-through of start-up on macOS and Windows |
 | **NFR2.2** Removed (Changed 2026-12-06, simplification): the 8-second start-up budget and its per-step timings are gone; NFR2.1's visible status replaces them. | | |
 | NFR2.3 | The UI never freezes. Blocking work (every service call, the library sync, file reads and writes) never runs on the Swing thread: it runs on a virtual thread, its result is delivered on the Swing thread, and the UI shows status or progress while it waits. The button that starts a task is disabled while the task runs (Changed 2026-12-06, simplification). | One end-to-end test runs a slow action and checks the Swing thread stays free |
-| NFR2.4 | Every network call has an ordinary timeout (NFR2.5 to NFR2.9), set as a plain constant on the HTTP client or request: a connect timeout and a request or read timeout. A timeout ends as a `CONNECTION` failure with the message of the step that failed (functional-spec SM1, the error table). There is no whole-call deadline (Changed 2026-12-06, simplification). | Code review of each adapter's timeout settings |
+| NFR2.4 | Every network call has an ordinary timeout (NFR2.5 to NFR2.9), set as a plain constant on the HTTP client or request: a connect timeout and a request or read timeout. The `java.net.http` calls (the connection check, ESV, and every request to the shared library) also have a whole-call limit of the same value: the request is cancelled when the time is up, because `java.net.http`'s request timeout covers only the wait for the headers, and a body that stops arriving would otherwise wait on. Google calls use the standard transport's read timeout, which covers a stalled body. A timeout ends as a `CONNECTION` failure with the message of the step that failed (functional-spec SM1, the error table) (Changed 2026-12-06, standard HTTP transports, overrides items 16 and 17). | Code review of each adapter's timeout settings |
 
 ## Library speed (NFR3)
 
@@ -30,11 +30,11 @@ Each requirement carries its inception id with a sub-number (for example `NFR2.1
 
 | Id | Call | Timeout |
 |---|---|---|
-| NFR2.5 | Connection check, update check, each request of the library refresh (the listing and each changed file) | 5 s each (Changed 2026-12-06, per-file refresh kept) |
-| NFR2.6 | ESV passage, key check, token check | 10 s each (Changed 2026-12-06, simplification) |
+| NFR2.5 | Connection check and update check | 5 s each (Changed 2026-12-06, standard HTTP transports) |
+| NFR2.6 | ESV passage and key check; the shared-library token check in the wizard | ESV 10 s each; the token check 60 s (Changed 2026-12-06, standard HTTP transports, overrides item 17) |
 | NFR2.7 | Every Google call (access check, template read, copy, row write, finish, mark finished, access token) | 30 s read timeout each (Changed 2026-12-06, simplification) |
 | NFR2.8 | Sign-in | 5 minutes, or the user's Cancel, ending as `CANCELLED` |
-| NFR2.9 | Library full download (`firstDownload`, the one archive request) | 5 minutes (Changed 2026-12-06, per-file refresh kept) |
+| NFR2.9 | Every download and listing request to the shared library: the commit, the refresh listing, each changed file, and the full download's archive request | 5 minutes each, because a weak connection or a large repository can be slow (Changed 2026-12-06, standard HTTP transports, overrides item 16) |
 
 **NFR2.10** Removed (Changed 2026-12-06, simplification): there is no scaled test timeout factory and no source scan; timeouts are plain constants checked by code review (NFR2.4).
 

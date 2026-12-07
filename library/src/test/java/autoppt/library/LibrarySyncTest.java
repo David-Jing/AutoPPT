@@ -27,9 +27,7 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.SecretStore;
 import autoppt.core.secrets.Secrets;
 import autoppt.core.secrets.SetupKeys;
-import autoppt.core.testing.TestTimeLimits;
 import autoppt.core.testing.U2;
-import autoppt.core.time.TimeLimits;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -52,11 +50,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,7 +59,7 @@ import org.junit.jupiter.api.io.TempDir;
 @U2
 class LibrarySyncTest {
 
-  private static final TimeLimits LIMITS = TestTimeLimits.generous();
+  private static final Duration LIMIT = FileService.LIMIT;
 
   /** The refresh's or the full download's limit, only in a test about that limit. */
   private static final Duration SHORT = Duration.ofSeconds(2);
@@ -124,7 +118,7 @@ class LibrarySyncTest {
     location = AppDataLocation.at(temp.resolve("AutoPPT"));
     privateFiles = new PrivateFiles(location, PlatformPermissions.forThisSystem());
     privateFiles.createFolders();
-    library = libraryWith(LIMITS, privateFiles::writeAtomically);
+    library = libraryWith(LIMIT, privateFiles::writeAtomically);
   }
 
   private LibraryEndpoints endpoints() {
@@ -133,30 +127,15 @@ class LibrarySyncTest {
         URI.create(("http://127.0.0.1:" + archiveHost.port())));
   }
 
-  private LibrarySync libraryWith(TimeLimits limits, LibrarySync.StagingWriter writer) {
+  private LibrarySync libraryWith(Duration limit, LibrarySync.StagingWriter writer) {
     return new LibrarySync(
         secrets,
         endpoints(),
-        limits,
         location,
         privateFiles,
         Clock.fixed(NOW, ZoneOffset.UTC),
-        writer);
-  }
-
-  /**
-   * The generous limits with only the refresh's limit short, for a test about that limit: the full
-   * download that sets up its cache still has the generous limit.
-   */
-  private static TimeLimits shortRefresh() {
-    return new TimeLimits(
-        SHORT, LIMITS.serviceCall(), LIMITS.googleCall(), LIMITS.signIn(), LIMITS.fullDownload());
-  }
-
-  /** The generous limits with only the full download's limit short. */
-  private static TimeLimits shortFullDownload() {
-    return new TimeLimits(
-        LIMITS.quickCheck(), LIMITS.serviceCall(), LIMITS.googleCall(), LIMITS.signIn(), SHORT);
+        writer,
+        limit);
   }
 
   /**
@@ -168,7 +147,7 @@ class LibrarySyncTest {
       for (WireMockServer server : List.of(api, archiveHost)) {
         client.send(
             HttpRequest.newBuilder(URI.create(server.baseUrl() + "/warm-up"))
-                .timeout(LIMITS.serviceCall())
+                .timeout(Duration.ofSeconds(10))
                 .build(),
             HttpResponse.BodyHandlers.discarding());
         server.resetRequests();
@@ -178,8 +157,7 @@ class LibrarySyncTest {
 
   /** The library as a new start makes it, with the app's own staging writes. */
   private LibrarySync restarted(PrivateFiles files) {
-    return new LibrarySync(
-        secrets, endpoints(), LIMITS, location, files, Clock.fixed(NOW, ZoneOffset.UTC));
+    return new LibrarySync(secrets, endpoints(), location, files, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @AfterEach
@@ -523,19 +501,6 @@ class LibrarySyncTest {
     assertThat(titles()).containsExactly("Old A");
   }
 
-  @Test
-  void anArchiveOverFiftyMegabytesIsMalformed() {
-    stubArchive(new byte[51 * 1024 * 1024]);
-
-    PortFailure failure =
-        catchThrowableOfType(
-            PortFailure.class, () -> library.firstDownload(ProgressListener.none()));
-
-    assertThat(failure.kind()).isEqualTo(Kind.Malformed);
-    assertThat(failure.code()).isEqualTo("LIBRARY_ARCHIVE_TOO_LARGE");
-    assertThat(library.cacheComplete()).isFalse();
-  }
-
   // ------------------------------------------------------------------ refresh
 
   @Test
@@ -589,8 +554,8 @@ class LibrarySyncTest {
 
   @Test
   void anInterruptedRefreshKeepsTheOldSetAndTheOldMarker() throws Exception {
-    library = libraryWith(shortRefresh(), privateFiles::writeAtomically);
     downloaded(files("hymns/a.md", hymn("a", "Old A"), "hymns/b.md", hymn("b", "Old B")));
+    library = libraryWith(SHORT, privateFiles::writeAtomically);
     byte[] markerBefore = Files.readAllBytes(libraryFolder().resolve(LibrarySync.MARKER));
     String newA = hymn("a", "New A");
     String newB = hymn("b", "New B");
@@ -611,8 +576,8 @@ class LibrarySyncTest {
 
   @Test
   void aLaterRefreshCatchesUpFromTheFilesAlreadyStaged() throws Exception {
-    library = libraryWith(shortRefresh(), privateFiles::writeAtomically);
     downloaded(files("hymns/a.md", hymn("a", "Old A"), "hymns/b.md", hymn("b", "Old B")));
+    library = libraryWith(SHORT, privateFiles::writeAtomically);
     String newA = hymn("a", "New A");
     String newB = hymn("b", "New B");
     stubListing(files("hymns/a.md", newA, "hymns/b.md", newB));
@@ -622,7 +587,7 @@ class LibrarySyncTest {
     assertThat(libraryFolder().resolve(LibrarySync.STAGING).resolve("hymns/a.md")).exists();
     stubBlob(newB, 0);
     // The later refresh is not about the limit; the staged files are on disk.
-    library = libraryWith(LIMITS, privateFiles::writeAtomically);
+    library = libraryWith(LIMIT, privateFiles::writeAtomically);
 
     RefreshResult result = library.refresh();
 
@@ -630,134 +595,6 @@ class LibrarySyncTest {
     assertThat(titles()).containsExactly("New A", "New B");
     // The file that arrived before the limit is not fetched again.
     assertThat(blobRequests(newA)).isEqualTo(1);
-  }
-
-  /**
-   * Waits for the latch at most the time, without stopping on interrupt, as file I/O need not.
-   * Returns whether an interrupt arrived, so the caller can put it back.
-   */
-  private static boolean awaitIgnoringInterrupt(CountDownLatch latch, long millis) {
-    boolean interrupted = Thread.interrupted();
-    long end = System.nanoTime() + millis * 1_000_000;
-    while (true) {
-      long left = end - System.nanoTime();
-      if (left <= 0) {
-        return interrupted;
-      }
-      try {
-        if (latch.await(left, TimeUnit.NANOSECONDS)) {
-          return interrupted;
-        }
-      } catch (InterruptedException e) {
-        interrupted = true;
-      }
-    }
-  }
-
-  /** A staging write that is not stopped by an interrupt, as a real file write need not be. */
-  private void writeIgnoringInterrupt(Path target, byte[] content) throws IOException {
-    boolean interrupted = Thread.interrupted();
-    try {
-      privateFiles.writeAtomically(target, content);
-    } finally {
-      if (interrupted) {
-        Thread.currentThread().interrupt();
-      }
-    }
-  }
-
-  @Test
-  void aTimedOutRefreshIsQuietBeforeItReturnsSoARetryForANewerCommitIsNotOverwritten()
-      throws Exception {
-    downloaded(files("hymns/a.md", hymn("a", "Old A")));
-    String midA = hymn("a", "Mid A");
-    String newA = hymn("a", "New A");
-    long limit = SHORT.toMillis();
-    CountDownLatch newWritten = new CountDownLatch(1);
-    CountDownLatch midWritten = new CountDownLatch(1);
-    AtomicLong midWrittenAt = new AtomicLong();
-    LibrarySync.StagingWriter holding =
-        (target, content) -> {
-          String text = new String(content, StandardCharsets.UTF_8);
-          if (text.equals(midA)) {
-            // Held past the deadline; let go early only if a newer write comes first.
-            boolean interrupted = awaitIgnoringInterrupt(newWritten, limit * 2 + 500);
-            writeIgnoringInterrupt(target, content);
-            midWrittenAt.set(System.nanoTime());
-            midWritten.countDown();
-            if (interrupted) {
-              Thread.currentThread().interrupt();
-            }
-            return;
-          }
-          writeIgnoringInterrupt(target, content);
-          if (text.equals(newA)) {
-            newWritten.countDown();
-            // Gives a cancelled older write still running the chance to overwrite this one.
-            awaitIgnoringInterrupt(midWritten, 2_000);
-          }
-        };
-    LibrarySync held = libraryWith(shortRefresh(), holding);
-    stubListing(files("hymns/a.md", midA));
-    stubBlob(midA, 0);
-
-    PortFailure first = catchThrowableOfType(PortFailure.class, held::refresh);
-    long firstReturnedAt = System.nanoTime();
-    stubListing(files("hymns/a.md", newA));
-    stubBlob(newA, 0);
-    // The retry is not about the limit, so it has the generous one and the same staging writes.
-    RefreshResult retry = libraryWith(LIMITS, holding).refresh();
-
-    assertThat(first.kind()).isEqualTo(Kind.TimedOut);
-    assertThat(retry.changedPaths()).containsExactly("hymns/a.md");
-    // The newer content, and the SHA recorded for it, are what the cache holds.
-    assertThat(titles()).containsExactly("New A");
-    byte[] cached = Files.readAllBytes(libraryFolder().resolve("hymns/a.md"));
-    assertThat(LibraryPaths.blobSha(cached)).isEqualTo(sha(newA));
-    assertThat(library.cachedHymns().get(0).sha()).isEqualTo(sha(newA));
-    assertThat(midWrittenAt.get())
-        .as("the old write ended before the first refresh returned")
-        .isPositive()
-        .isLessThanOrEqualTo(firstReturnedAt);
-  }
-
-  @Test
-  void aTimedOutFullDownloadWritesNothingMoreOnceItHasReturned() throws Exception {
-    long limit = SHORT.toMillis();
-    List<Path> writes = new CopyOnWriteArrayList<>();
-    CountDownLatch never = new CountDownLatch(1);
-    warmUp();
-    LibrarySync held =
-        libraryWith(
-            shortFullDownload(),
-            (target, content) -> {
-              boolean interrupted = false;
-              if (writes.isEmpty()) {
-                interrupted = awaitIgnoringInterrupt(never, limit + 300);
-              }
-              writeIgnoringInterrupt(target, content);
-              writes.add(target);
-              if (interrupted) {
-                Thread.currentThread().interrupt();
-              }
-            });
-    stubArchive(
-        archiveOf(
-            files(
-                "config/app.yaml", APP_YAML,
-                "hymns/a.md", hymn("a", "A"),
-                "hymns/b.md", hymn("b", "B"))));
-
-    PortFailure failure =
-        catchThrowableOfType(PortFailure.class, () -> held.firstDownload(ProgressListener.none()));
-    List<Path> writesAtReturn = List.copyOf(writes);
-
-    assertThat(failure.kind()).isEqualTo(Kind.TimedOut);
-    assertThat(writesAtReturn)
-        .as("the held write ended before the call returned, and no write followed it")
-        .containsExactly(libraryFolder().resolve(LibrarySync.STAGING).resolve("config/app.yaml"));
-    assertThat(libraryFolder().resolve(LibrarySync.STAGING).resolve("hymns")).doesNotExist();
-    assertThat(held.cacheComplete()).isFalse();
   }
 
   @Test

@@ -7,8 +7,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
-import static com.github.tomakehurst.wiremock.client.WireMock.patch;
-import static com.github.tomakehurst.wiremock.client.WireMock.patchRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -24,9 +22,11 @@ import autoppt.core.model.SlidesFile;
 import autoppt.core.model.Style;
 import autoppt.core.model.StyledRange;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.TestTimeLimits;
 import autoppt.core.testing.U2;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.github.tomakehurst.wiremock.client.MappingBuilder;
+import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
+import com.google.api.client.http.javanet.NetHttpTransport;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,10 +56,7 @@ class SlideWriterTest {
 
   SlideWriterTest() throws Exception {
     auth.signIn();
-    writer =
-        new SlideWriter(
-            new GoogleClients(
-                new JdkHttpTransport(), auth, google.endpoints(), TestTimeLimits.generous()));
+    writer = new SlideWriter(new GoogleClients(new NetHttpTransport(), auth, google.endpoints()));
   }
 
   @AfterEach
@@ -267,33 +264,46 @@ class SlideWriterTest {
 
   private static final String TRASH = "/drive/v3/files/copy1";
 
+  /**
+   * A Drive {@code files.update}: the standard transport has no {@code PATCH}, so the Google
+   * library sends it as {@code POST} with {@code X-HTTP-Method-Override: PATCH} (Changed
+   * 2026-12-06, S6).
+   */
+  private static MappingBuilder patchByPost(String path) {
+    return post(urlPathEqualTo(path)).withHeader("X-HTTP-Method-Override", equalTo("PATCH"));
+  }
+
+  private static RequestPatternBuilder patchByPostRequested(String path) {
+    return postRequestedFor(urlPathEqualTo(path))
+        .withHeader("X-HTTP-Method-Override", equalTo("PATCH"));
+  }
+
   @Test
   void trashCopyMovesTheCopyToTheDriveTrashAndDoesNotDeleteIt() throws Exception {
-    google.wire.stubFor(patch(urlPathEqualTo(TRASH)).willReturn(okJson("{\"id\": \"copy1\"}")));
+    google.wire.stubFor(patchByPost(TRASH).willReturn(okJson("{\"id\": \"copy1\"}")));
 
     writer.trashCopy(copy);
 
-    JsonNode body = google.jsonBodies(patchRequestedFor(urlPathEqualTo(TRASH))).getFirst();
+    JsonNode body = google.jsonBodies(patchByPostRequested(TRASH)).getFirst();
     assertThat(body.get("trashed").asBoolean()).isTrue();
     google.wire.verify(
-        patchRequestedFor(urlPathEqualTo(TRASH))
-            .withQueryParam("supportsAllDrives", equalTo("true")));
+        patchByPostRequested(TRASH).withQueryParam("supportsAllDrives", equalTo("true")));
     google.wire.verify(0, deleteRequestedFor(urlPathEqualTo(TRASH)));
   }
 
   @Test
   void aFailedTrashIsSentOnceAndHasItsKind() {
-    google.wire.stubFor(patch(urlPathEqualTo(TRASH)).willReturn(aResponse().withStatus(503)));
+    google.wire.stubFor(patchByPost(TRASH).willReturn(aResponse().withStatus(503)));
 
     assertKind(() -> writer.trashCopy(copy), Kind.ServerBusy, "DRIVE_TRASH_503");
-    google.wire.verify(1, patchRequestedFor(urlPathEqualTo(TRASH)));
+    google.wire.verify(1, patchByPostRequested(TRASH));
   }
 
   @Test
   void finishMovesEachSlideByItselfInRowOrderThenDeletesTheTemplateSlidesAndMarkFinishedSetsSlides()
       throws Exception {
     readyCopy();
-    google.wire.stubFor(patch(urlPathEqualTo(UPDATE)).willReturn(okJson("{\"id\": \"copy1\"}")));
+    google.wire.stubFor(patchByPost(UPDATE).willReturn(okJson("{\"id\": \"copy1\"}")));
     List<SlideRef> ordered = List.of(new SlideRef("b"), new SlideRef("a"), new SlideRef("c"));
 
     writer.finish(copy, ordered);
@@ -311,7 +321,7 @@ class SlideWriterTest {
       deleted.add(requests.get(i).at("/deleteObject/objectId").asText());
     }
     assertThat(deleted).containsExactly("s1", "s2", "s3", "s4", "s5", "s6");
-    JsonNode mark = google.jsonBodies(patchRequestedFor(urlPathEqualTo(UPDATE))).getFirst();
+    JsonNode mark = google.jsonBodies(patchByPostRequested(UPDATE)).getFirst();
     assertThat(mark.at("/appProperties/autoppt").asText()).isEqualTo("slides");
   }
 

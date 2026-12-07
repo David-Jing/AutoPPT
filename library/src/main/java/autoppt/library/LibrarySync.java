@@ -5,7 +5,6 @@ import autoppt.core.config.SafeParsing;
 import autoppt.core.config.SchemaVersionReader;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PrivateFiles;
-import autoppt.core.http.LimitedBodyHandler;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.model.ProgressListener;
@@ -17,8 +16,6 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.SecretStore;
 import autoppt.core.secrets.Secrets;
 import autoppt.core.secrets.SetupKeys;
-import autoppt.core.time.CallDeadline;
-import autoppt.core.time.TimeLimits;
 import autoppt.library.FileService.Missing;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.inject.Inject;
@@ -61,32 +58,33 @@ import org.slf4j.LoggerFactory;
  * R9, performance-design D5 and D7). It only reads the shared library.
  *
  * <p><b>Listing:</b> the branch's latest commit, then the tree of that commit, so the listing and a
- * full download come from one snapshot. <b>Refresh</b> (5 s): the listing is compared with the
- * per-file SHA index in the marker; at most 20 changed files are fetched, up to 4 at a time on
- * virtual threads, into {@code library/.staging/}, reusing staged files that already have the
- * listed SHA; more than 20 changed files fetch nothing and return {@code fullDownloadNeeded}.
- * <b>Full download</b> (60 s): one archive request for the listed commit; the 302 is followed by
- * hand, without the {@code Authorization} header, only to the archive origin; the archive is read
- * up to 50 MB with progress by bytes, its single top-level folder stripped, and only regular files
- * under {@code hymns/} and {@code config/} are kept (no links, no {@code ..}). <b>Swap:</b> only
- * when every file has arrived, the marker is renamed to {@code complete.json.swapping}, the staged
- * files are moved in, the new marker is written by temporary file and rename, and the {@code
- * .swapping} file is deleted; a start that finds {@code .swapping} treats the cache as not
- * complete. Staged files are not forced to disk one by one, only the marker is; so the first cache
- * read checks every file the marker lists against its SHA, and a missing or changed file makes the
- * cache not complete, as a missing marker does (re-review N12-01). A too-new or unreadable file
- * never replaces a readable cached copy (R9); one bad hymn is skipped and reported (NFR11.5).
- * <b>Cancelling:</b> at the limit the deadline interrupts the download and waits for it to stop
- * before the call returns and the lock is released; the download checks for the interrupt before
- * each staging write, and a refresh waits for its file tasks.
+ * full download come from one snapshot. <b>Refresh</b>: the listing is compared with the per-file
+ * SHA index in the marker; at most 20 changed files are fetched, up to 4 at a time on virtual
+ * threads, into {@code library/.staging/}, reusing staged files that already have the listed SHA;
+ * more than 20 changed files fetch nothing and return {@code fullDownloadNeeded}. <b>Full
+ * download</b>: one archive request for the listed commit; the 302 is followed by hand, without the
+ * {@code Authorization} header, only to the archive origin; the archive is read with progress by
+ * bytes and no size cap, its single top-level folder stripped, and only regular files under {@code
+ * hymns/} and {@code config/} are kept (no links, no {@code ..}). <b>Swap:</b> only when every file
+ * has arrived, the marker is renamed to {@code complete.json.swapping}, the staged files are moved
+ * in, the new marker is written by temporary file and rename, and the {@code .swapping} file is
+ * deleted; a start that finds {@code .swapping} treats the cache as not complete. Staged files are
+ * not forced to disk one by one, only the marker is; so the first cache read checks every file the
+ * marker lists against its SHA, and a missing or changed file makes the cache not complete, as a
+ * missing marker does (re-review N12-01). A too-new or unreadable file never replaces a readable
+ * cached copy (R9); one bad hymn is skipped and reported (NFR11.5). <b>Time limits:</b> every
+ * request has a 10 s connect timeout and a whole-call limit, after which the request is cancelled:
+ * 5 minutes for downloads and listings, 60 s for the token check ({@link FileService}; overrides
+ * items 16 and 17). An interrupted thread stops before its next staging write, and a refresh waits
+ * for its file tasks.
  *
  * <p>Error mapping (C11): 401, a 404 on the listing, the archive or the token check, and a 403
  * saying the token cannot access the resource are {@code KeyRejected}; a 403 with rate-limit
  * headers and a 429 are {@code RateLimited} with the wait until {@code x-ratelimit-reset}; a 404
  * for one file while the listing works is {@code NotFound} and that file is skipped; 5xx is {@code
- * ServerBusy}; a redirect to any other host is {@code Unexpected} and is not followed; a reply over
- * its limit, an archive with more than one top-level folder, or a reply that cannot be read is
- * {@code Malformed}; the limit is {@code TimedOut}; a network failure is {@code ConnectionLost}.
+ * ServerBusy}; a redirect to any other host is {@code Unexpected} and is not followed; an archive
+ * with more than one top-level folder, or a reply that cannot be read, is {@code Malformed}; a
+ * timeout is {@code TimedOut}; a network failure is {@code ConnectionLost}.
  */
 public final class LibrarySync implements LibrarySyncPort {
 
@@ -100,9 +98,6 @@ public final class LibrarySync implements LibrarySyncPort {
 
   /** The most file downloads at once (performance-design D5). */
   static final int PARALLEL_DOWNLOADS = 4;
-
-  /** The archive's own cap (verification N-3), also applied to its decompressed size. */
-  static final long ARCHIVE_LIMIT_BYTES = 50L * 1024 * 1024;
 
   /** About the compressed size of a 500-hymn archive; scales the progress without a length. */
   static final long EXPECTED_ARCHIVE_BYTES = 1024L * 1024;
@@ -122,7 +117,6 @@ public final class LibrarySync implements LibrarySyncPort {
 
   private final SecretStore secrets;
   private final LibraryEndpoints endpoints;
-  private final TimeLimits limits;
   private final AppDataLocation location;
   private final PrivateFiles files;
   private final Clock clock;
@@ -141,45 +135,50 @@ public final class LibrarySync implements LibrarySyncPort {
   public LibrarySync(
       SecretStore secrets,
       LibraryEndpoints endpoints,
-      TimeLimits limits,
       AppDataLocation location,
       PrivateFiles files) {
-    this(secrets, endpoints, limits, location, files, Clock.systemUTC());
+    this(secrets, endpoints, location, files, Clock.systemUTC());
   }
 
   LibrarySync(
       SecretStore secrets,
       LibraryEndpoints endpoints,
-      TimeLimits limits,
       AppDataLocation location,
       PrivateFiles files,
       Clock clock) {
-    this(secrets, endpoints, limits, location, files, clock, files::writeAtomicallyUnforced);
+    this(
+        secrets,
+        endpoints,
+        location,
+        files,
+        clock,
+        files::writeAtomicallyUnforced,
+        FileService.LIMIT);
   }
 
+  /** For tests: a staging writer and a whole-call limit of their own. */
   LibrarySync(
       SecretStore secrets,
       LibraryEndpoints endpoints,
-      TimeLimits limits,
       AppDataLocation location,
       PrivateFiles files,
       Clock clock,
-      StagingWriter stagingWriter) {
+      StagingWriter stagingWriter,
+      Duration limit) {
     this.secrets = Objects.requireNonNull(secrets, "secret store");
     this.endpoints = Objects.requireNonNull(endpoints, "endpoints");
-    this.limits = Objects.requireNonNull(limits, "limits");
     this.location = Objects.requireNonNull(location, "location");
     this.files = Objects.requireNonNull(files, "files");
     this.clock = Objects.requireNonNull(clock, "clock");
     this.stagingWriter = Objects.requireNonNull(stagingWriter, "stagingWriter");
-    this.service = new FileService(limits.quickCheck(), clock);
+    this.service = new FileService(clock, limit);
   }
 
   /**
    * Writes one file into {@code .staging}. In the app it is {@link
    * PrivateFiles#writeAtomicallyUnforced}: staged files are disposable and checked by SHA, so they
-   * are not forced to disk one by one (re-review N12-01); a test puts in a write that is held past
-   * the deadline (review R7-04).
+   * are not forced to disk one by one (re-review N12-01); a test puts in a write that fails or is
+   * held (review R7-04).
    */
   @FunctionalInterface
   interface StagingWriter {
@@ -258,9 +257,7 @@ public final class LibrarySync implements LibrarySyncPort {
         return RefreshResult.needsFullDownload();
       }
       Access access = savedAccess();
-      Optional<Fetched> fetched =
-          CallDeadline.run(
-              limits.quickCheck(), "LIBRARY_REFRESH", () -> fetchChanges(access, marker.get()));
+      Optional<Fetched> fetched = fetchChanges(access, marker.get());
       if (fetched.isEmpty()) {
         LOG.info("library call=refresh result=full-download-needed ms={}", millisSince(start));
         return RefreshResult.needsFullDownload();
@@ -281,7 +278,7 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   private Optional<Fetched> fetchChanges(Access access, CacheMarker marker) throws PortFailure {
-    Listing listing = listing(access, limits.quickCheck());
+    Listing listing = listing(access);
     Set<String> changed = new TreeSet<>();
     listing
         .files()
@@ -368,11 +365,11 @@ public final class LibrarySync implements LibrarySyncPort {
       throws PortFailure, IOException {
     String code = "LIBRARY_FILE";
     HttpRequest request =
-        FileService.apiRequest(api(access, "git/blobs/" + sha), access.token(), limits.quickCheck())
+        service
+            .apiRequest(api(access, "git/blobs/" + sha), access.token())
             .setHeader("Accept", "application/vnd.github.raw+json")
             .build();
-    HttpResponse<byte[]> reply =
-        service.send(request, new LimitedBodyHandler(LimitedBodyHandler.REPLY_LIMIT_BYTES), code);
+    HttpResponse<byte[]> reply = service.send(request, code);
     if (reply.statusCode() == 404) {
       return false;
     }
@@ -456,9 +453,7 @@ public final class LibrarySync implements LibrarySyncPort {
       Access access = savedAccess();
       Optional<CacheMarker> existing = completeMarker();
       listener.progress(0.0);
-      Archive archive =
-          CallDeadline.run(
-              limits.fullDownload(), "LIBRARY_DOWNLOAD", () -> downloadArchive(access, listener));
+      Archive archive = downloadArchive(access, listener);
       Blocking blocking = applyFull(existing, archive);
       listener.progress(1.0);
       LOG.info("library call=download files={} ms={}", archive.files().size(), millisSince(start));
@@ -472,7 +467,7 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   private Archive downloadArchive(Access access, ProgressListener listener) throws PortFailure {
-    Commit commit = commit(access, "LIBRARY_DOWNLOAD", limits.fullDownload());
+    Commit commit = commit(access, "LIBRARY_DOWNLOAD");
     byte[] bytes = archiveBytes(access, commit, listener);
     Map<String, byte[]> kept = ArchiveExtractor.extract(bytes);
     Map<String, String> shas = new TreeMap<>();
@@ -494,14 +489,12 @@ public final class LibrarySync implements LibrarySyncPort {
 
   private byte[] archiveBytes(Access access, Commit commit, ProgressListener listener)
       throws PortFailure {
-    LimitedBodyHandler.Progress progress =
+    ProgressBody.Progress progress =
         (received, total) -> listener.progress(0.05 + 0.85 * downloadedPart(received, total));
     URI tarball = api(access, "tarball/" + commit.sha());
-    HttpRequest request =
-        FileService.apiRequest(tarball, access.token(), limits.fullDownload()).build();
+    HttpRequest request = service.apiRequest(tarball, access.token()).build();
     // No progress from this reply: it is normally the 302, and its body is not the archive.
-    HttpResponse<byte[]> reply =
-        service.send(request, new LimitedBodyHandler(ARCHIVE_LIMIT_BYTES), "LIBRARY_DOWNLOAD");
+    HttpResponse<byte[]> reply = service.send(request, "LIBRARY_DOWNLOAD");
     int status = reply.statusCode();
     if (status == 200) {
       return reply.body();
@@ -511,15 +504,9 @@ public final class LibrarySync implements LibrarySyncPort {
     }
     URI target = redirectTarget(tarball, reply);
     // Followed by hand and without the Authorization header: the link carries its own access.
-    HttpRequest follow =
-        HttpRequest.newBuilder(target)
-            .timeout(limits.fullDownload())
-            .header("User-Agent", "AutoPPT")
-            .GET()
-            .build();
+    HttpRequest follow = service.plainRequest(target).build();
     HttpResponse<byte[]> archive =
-        service.send(
-            follow, new LimitedBodyHandler(ARCHIVE_LIMIT_BYTES, progress), "LIBRARY_ARCHIVE");
+        service.send(follow, new ProgressBody(progress), "LIBRARY_ARCHIVE");
     service.requireOk("LIBRARY_ARCHIVE", archive, Missing.KEY_REJECTED);
     return archive.body();
   }
@@ -600,20 +587,15 @@ public final class LibrarySync implements LibrarySyncPort {
       }
       Access access =
           new Access(candidateLibraryToken, Repository.parse(candidateLibraryRepository));
-      CallDeadline.run(
-          limits.serviceCall(),
-          "LIBRARY_TOKEN_CHECK",
-          () -> {
-            HttpResponse<byte[]> reply =
-                service.send(
-                    FileService.apiRequest(
-                            api(access, "commits/" + BRANCH), access.token(), limits.serviceCall())
-                        .build(),
-                    new LimitedBodyHandler(LimitedBodyHandler.REPLY_LIMIT_BYTES),
-                    "LIBRARY_TOKEN_CHECK");
-            service.requireOk("LIBRARY_TOKEN_CHECK", reply, Missing.KEY_REJECTED);
-            return null;
-          });
+      HttpResponse<byte[]> reply =
+          service.send(
+              FileService.apiRequest(
+                      api(access, "commits/" + BRANCH),
+                      access.token(),
+                      FileService.TOKEN_CHECK_LIMIT)
+                  .build(),
+              "LIBRARY_TOKEN_CHECK");
+      service.requireOk("LIBRARY_TOKEN_CHECK", reply, Missing.KEY_REJECTED);
       LOG.info("library call=token-check ms={}", millisSince(start));
     } catch (PortFailure failure) {
       logFailure("token-check", failure, start);
@@ -621,13 +603,10 @@ public final class LibrarySync implements LibrarySyncPort {
     }
   }
 
-  private Commit commit(Access access, String code, Duration timeout) throws PortFailure {
+  private Commit commit(Access access, String code) throws PortFailure {
     HttpResponse<byte[]> reply =
         service.send(
-            FileService.apiRequest(api(access, "commits/" + BRANCH), access.token(), timeout)
-                .build(),
-            new LimitedBodyHandler(LimitedBodyHandler.REPLY_LIMIT_BYTES),
-            code);
+            service.apiRequest(api(access, "commits/" + BRANCH), access.token()).build(), code);
     JsonNode root = service.json(code, reply, Missing.KEY_REJECTED);
     reply
         .headers()
@@ -641,17 +620,15 @@ public final class LibrarySync implements LibrarySyncPort {
     return new Commit(sha, treeSha);
   }
 
-  private Listing listing(Access access, Duration timeout) throws PortFailure {
+  private Listing listing(Access access) throws PortFailure {
     String code = "LIBRARY_LIST";
-    Commit commit = commit(access, code, timeout);
+    Commit commit = commit(access, code);
     HttpResponse<byte[]> reply =
         service.send(
-            FileService.apiRequest(
-                    api(access, "git/trees/" + commit.treeSha() + "?recursive=1"),
-                    access.token(),
-                    timeout)
+            service
+                .apiRequest(
+                    api(access, "git/trees/" + commit.treeSha() + "?recursive=1"), access.token())
                 .build(),
-            new LimitedBodyHandler(LimitedBodyHandler.REPLY_LIMIT_BYTES),
             code);
     JsonNode root = service.json(code, reply, Missing.KEY_REJECTED);
     if (root.path("truncated").asBoolean(false)) {
@@ -972,9 +949,9 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   /**
-   * Stops a cancelled download before its next change to the disk (review R7-04). The deadline
-   * cancels the call by interrupting its thread, and a file write need not stop on interrupt, so
-   * the download checks before each step that writes. The interrupt flag is kept.
+   * Stops a cancelled download before its next change to the disk (review R7-04). An interrupt (for
+   * example the app closing) need not stop a file write, so the download checks before each step
+   * that writes. The interrupt flag is kept.
    */
   private static void stopIfCancelled() throws PortFailure {
     if (Thread.currentThread().isInterrupted()) {

@@ -1,8 +1,6 @@
 package autoppt.esv;
 
 import autoppt.core.config.SafeParsing;
-import autoppt.core.http.LimitedBodyHandler;
-import autoppt.core.http.ReplyTooLargeException;
 import autoppt.core.log.LogRef;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Verse;
@@ -12,8 +10,6 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.SecretStore;
 import autoppt.core.secrets.Secrets;
 import autoppt.core.secrets.SetupKeys;
-import autoppt.core.time.CallDeadline;
-import autoppt.core.time.TimeLimits;
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.inject.Inject;
@@ -36,6 +32,8 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -48,7 +46,9 @@ import org.slf4j.event.Level;
 /**
  * The ESV passage text service (contracts C1 and C11, security-design S5). The key goes in the
  * {@code Authorization: Token} header and never in the address; the reference is sent as an encoded
- * query parameter; every call has the 10 s whole-call limit and a 10 MB reply limit.
+ * query parameter; every call is one request with a 10 s connect timeout and a 10 s whole-call
+ * limit ({@code sendAsync(...).get(timeout)}, the request cancelled when the time is up), and no
+ * reply cap (Changed 2026-12-06, simplification).
  *
  * <p>Error mapping (C11): an empty {@code passages} list, a reply with no passage text, a 404, or a
  * 400 whose body says the reference was not understood is {@code NotFound}; a reply saying the
@@ -59,9 +59,9 @@ import org.slf4j.event.Level;
  * {@code parsed} and {@code passage_meta[].prev_verse} and {@code next_verse} ({@code
  * ESV_PASSAGE_PARTIAL}); 401 and 403 are {@code KeyRejected}; 429 is {@code RateLimited} with the
  * wait hint from {@code Retry-After} or the throttle message; 5xx is {@code ServerBusy}; a reply
- * over 10 MB or one that cannot be parsed is {@code Malformed}; the limit is {@code TimedOut}; a
- * network failure is {@code ConnectionLost}; any other status is {@code Unexpected}. Codes hold the
- * call name and the status only.
+ * that cannot be parsed is {@code Malformed}; a timeout is {@code TimedOut}; a network failure is
+ * {@code ConnectionLost}; any other status is {@code Unexpected}. Codes hold the call name and the
+ * status only.
  *
  * <p>In Psalm 119 the acrostic stanza headings, which the text keeps even with {@code
  * include-headings=false}, are removed when they stand on their own line (changed 2026-12-05).
@@ -112,33 +112,44 @@ public final class EsvClient implements BibleSource {
   /** The fixed options of C11; only {@code q} changes. */
   private static final Map<String, String> OPTIONS = options();
 
+  /** Connect timeout of every ESV request (NFR2.4). */
+  static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+
+  /** Request timeout and whole-call limit of a passage and of the key check (NFR2.6). */
+  static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+
   private final SecretStore secrets;
   private final EsvEndpoints endpoints;
-  private final TimeLimits limits;
   private final HttpClient client;
   private final BiConsumer<Level, String> log;
+  private final Duration timeout;
 
   /** A client that reads the key from {@code secrets} and calls the {@code endpoints} address. */
   @Inject
-  public EsvClient(SecretStore secrets, EsvEndpoints endpoints, TimeLimits limits) {
-    this(secrets, endpoints, limits, (level, line) -> LOG.atLevel(level).log("{}", line));
+  public EsvClient(SecretStore secrets, EsvEndpoints endpoints) {
+    this(secrets, endpoints, (level, line) -> LOG.atLevel(level).log("{}", line));
   }
 
   /** A client whose call lines go to {@code log}; for tests, which have no log provider. */
+  EsvClient(SecretStore secrets, EsvEndpoints endpoints, BiConsumer<Level, String> log) {
+    this(secrets, endpoints, log, REQUEST_TIMEOUT);
+  }
+
+  /** For tests: a shorter request timeout and whole-call limit. */
   EsvClient(
       SecretStore secrets,
       EsvEndpoints endpoints,
-      TimeLimits limits,
-      BiConsumer<Level, String> log) {
+      BiConsumer<Level, String> log,
+      Duration timeout) {
+    this.timeout = Objects.requireNonNull(timeout, "timeout");
     this.log = Objects.requireNonNull(log, "log");
     this.secrets = Objects.requireNonNull(secrets, "secret store");
     this.endpoints = Objects.requireNonNull(endpoints, "endpoints");
-    this.limits = Objects.requireNonNull(limits, "limits");
     this.client =
         HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(limits.serviceCall())
+            .connectTimeout(CONNECT_TIMEOUT)
             .build();
   }
 
@@ -214,24 +225,23 @@ public final class EsvClient implements BibleSource {
   }
 
   private JsonNode call(String code, String key, String query) throws PortFailure {
-    return CallDeadline.run(limits.serviceCall(), code, () -> send(code, key, query));
-  }
-
-  private JsonNode send(String code, String key, String query) throws PortFailure {
     HttpRequest request =
         HttpRequest.newBuilder(address(query))
-            .timeout(limits.serviceCall())
+            .timeout(timeout)
             .header("Authorization", "Token " + key)
             .header("Accept", "application/json")
             .GET()
             .build();
     CompletableFuture<HttpResponse<byte[]>> future =
-        client.sendAsync(request, new LimitedBodyHandler(LimitedBodyHandler.REPLY_LIMIT_BYTES));
+        client.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
     HttpResponse<byte[]> response;
     try {
-      response = future.get();
+      // The whole-call limit: the request timeout covers only the headers (overrides item 16).
+      response = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+    } catch (TimeoutException e) {
+      future.cancel(true);
+      throw new PortFailure(Kind.TimedOut, code + "_TIMED_OUT", e);
     } catch (InterruptedException e) {
-      // The deadline cancelled the call: cancelling the future aborts the exchange.
       future.cancel(true);
       Thread.currentThread().interrupt();
       throw new PortFailure(Kind.TimedOut, code + "_CANCELLED");
@@ -253,14 +263,13 @@ public final class EsvClient implements BibleSource {
     return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
   }
 
+  /**
+   * A timeout (connect or request) is {@code TimedOut}; any other I/O failure is a network one;
+   * anything else is {@code Unexpected}.
+   */
   private static PortFailure networkFailure(String code, Throwable cause) {
-    for (Throwable t = cause; t != null; t = t.getCause()) {
-      if (t instanceof ReplyTooLargeException) {
-        return new PortFailure(Kind.Malformed, code + "_TOO_LARGE", t);
-      }
-      if (t instanceof HttpTimeoutException) {
-        return new PortFailure(Kind.TimedOut, code + "_TIMED_OUT", t);
-      }
+    if (cause instanceof HttpTimeoutException) {
+      return new PortFailure(Kind.TimedOut, code + "_TIMED_OUT", cause);
     }
     if (cause instanceof IOException) {
       return new PortFailure(Kind.ConnectionLost, code + "_NETWORK", cause);

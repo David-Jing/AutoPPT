@@ -1,6 +1,5 @@
 package autoppt.google;
 
-import autoppt.core.http.ReplyTooLargeException;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import com.google.api.client.googleapis.json.GoogleJsonError;
@@ -8,7 +7,6 @@ import com.google.api.client.googleapis.json.GoogleJsonResponseException;
 import com.google.api.client.http.HttpResponseException;
 import java.io.IOException;
 import java.io.InterruptedIOException;
-import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.Locale;
@@ -40,10 +38,10 @@ final class GoogleFailures {
    * <ul>
    *   <li>a {@link PortFailureCarrier} gives back the failure it carries (for example a {@code
    *       KeyRejected} from the token refresh);
-   *   <li>a reply over the 10 MB limit is {@code Malformed}, code {@code <call>_TOO_LARGE};
-   *   <li>a corrupt or cut-off gzip body is {@code Malformed}, code {@code <call>_MALFORMED};
+   *   <li>a corrupt gzip body is {@code Malformed}, code {@code <call>_MALFORMED};
    *   <li>an HTTP error reply goes to {@link #fromResponse};
-   *   <li>a time-out or an interrupted read is {@code TimedOut}, code {@code <call>_TIMED_OUT};
+   *   <li>a connect or read time-out, or an interrupted read, is {@code TimedOut}, code {@code
+   *       <call>_TIMED_OUT};
    *   <li>a JSON parse error is {@code Malformed}, code {@code <call>_MALFORMED};
    *   <li>anything else is {@code ConnectionLost}, code {@code <call>_NETWORK}.
    * </ul>
@@ -52,18 +50,16 @@ final class GoogleFailures {
     if (e instanceof PortFailureCarrier carrier) {
       return carrier.failure();
     }
-    if (e instanceof ReplyTooLargeException) {
-      return new PortFailure(Kind.Malformed, call + "_TOO_LARGE", e);
-    }
     if (e instanceof ZipException) {
-      // A corrupt or cut-off gzip body (JdkLowLevelRequest); a closed connection stays a network
-      // failure, so EOFException in general is not mapped here (review R6-04).
+      // A corrupt gzip body; a closed connection stays a network failure, so EOFException in
+      // general is not mapped here (review R6-04).
       return new PortFailure(Kind.Malformed, call + "_MALFORMED", e);
     }
     if (e instanceof HttpResponseException response) {
       return fromResponse(call, response);
     }
-    if (e instanceof HttpTimeoutException || e instanceof InterruptedIOException) {
+    if (e instanceof InterruptedIOException) {
+      // SocketTimeoutException, the standard transport's connect or read timeout.
       return new PortFailure(Kind.TimedOut, call + "_TIMED_OUT", e);
     }
     if (isParseError(e)) {

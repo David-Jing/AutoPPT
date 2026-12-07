@@ -7,9 +7,7 @@ import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.secrets.SecretStore;
-import autoppt.core.testing.TestTimeLimits;
 import autoppt.core.testing.U2;
-import autoppt.core.time.TimeLimits;
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
@@ -40,7 +38,6 @@ class GoogleWiringTest {
               URI unused = URI.create("http://127.0.0.1:9/");
               bind(GoogleEndpoints.class)
                   .toInstance(new GoogleEndpoints(unused, unused, unused, unused, unused));
-              bind(TimeLimits.class).toInstance(TestTimeLimits.generous());
               bind(Clock.class).toInstance(Clock.systemUTC());
             }
           });

@@ -14,4 +14,4 @@ Every YAML file starts with `schemaVersion: 1`. Keep it at 1 when you add an opt
 
 ## Keep this repository small
 
-This repository holds only the `hymns/` and `config/` folders. Do not add images, archives, PDFs or other documents. The app's full download fetches the whole repository as one archive, with a 50 MB limit, and keeps only `hymns/` and `config/`. Anything else makes every first start slower and can push the download over the limit, which stops the app from starting.
+This repository holds only the `hymns/` and `config/` folders. Do not add images, archives, PDFs or other documents. The app's full download fetches the whole repository as one archive, with a 5-minute time limit and no size limit, and keeps only `hymns/` and `config/`. Anything else makes every first start slower and, on a weak connection, can push the download past the time limit, which stops the app from starting.

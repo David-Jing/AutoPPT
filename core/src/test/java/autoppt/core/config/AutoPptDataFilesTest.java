@@ -159,7 +159,8 @@ class AutoPptDataFilesTest {
     assertThat(config.normalPreset().rows()).extracting(PresetRow::type).allMatch(keys::contains);
 
     assertThat(resource("config/README.md"))
-        .contains("`hymns/`", "`config/`", "50 MB")
+        .contains("`hymns/`", "`config/`", "5-minute time limit", "no size limit")
+        .doesNotContain("50 MB")
         .contains("app.yaml", "slide-types.yaml", "presets/normal.yaml", "layout.yaml")
         .contains("fonts.yaml");
   }

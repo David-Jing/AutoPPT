@@ -47,7 +47,7 @@ Only the files that are shared or handed over carry a whole-number `schemaVersio
 
 ## C1. Ports owned by `core` (U2)
 
-All port calls block the calling thread and are never made on the Swing thread (Q6). They run on a virtual thread, and the result is delivered on the Swing thread while the UI shows status or progress. Every network request has ordinary connect and read (or request) timeouts, set as plain constants and gathered in the table after the code. They exist only so a dead connection does not wait forever; nothing promises a whole-call deadline. A request that times out is a `CONNECTION` failure (C2). (Changed 2026-12-06, simplification.) No cancel token exists, because nothing stops a call in flight: a run stops between calls. Every method may throw `PortFailure` (C2) and nothing else.
+All port calls block the calling thread and are never made on the Swing thread (Q6). They run on a virtual thread, and the result is delivered on the Swing thread while the UI shows status or progress. Every network request has ordinary connect and read (or request) timeouts, set as plain constants and gathered in the table after the code. They exist only so a dead connection does not wait forever. The `java.net.http` calls also end at a whole-call limit of the same value, cancelling the request. A request that times out is a `CONNECTION` failure (C2). (Changed 2026-12-06, standard HTTP transports) No cancel token exists, because nothing stops a call in flight: a run stops between calls. Every method may throw `PortFailure` (C2) and nothing else.
 
 ```java
 // package core.ports. Owned by U2. The implementing module is shown on each port.
@@ -92,20 +92,20 @@ public interface LibrarySyncPort {
    *  A too-new or unreadable file never replaces a readable cached copy; it is listed in the
    *  result (skipped, and tooNew for a too-new file). It throws INPUT with a _TOO_NEW code only
    *  when a too-new or unreadable app.yaml or slide-types.yaml leaves no readable cached copy.
-   *  Each request has an ordinary timeout (5 s, connect 10 s); there is no whole-refresh time
-   *  target. Uses the saved keys. (Changed 2026-12-06, per-file refresh kept.) */
+   *  Each request has a 5-minute limit (connect 10 s); there is no whole-refresh time
+   *  target. Uses the saved keys. (Changed 2026-12-06, standard HTTP transports.) */
   RefreshResult refresh() throws PortFailure;
   /** Full download: the first start (wizard step 4), a start that finds no complete cache,
    *  a refresh that returned fullDownloadNeeded (start-up S1d), and Try again on the
    *  library-not-available screen. One archive request for the listed commit SHA, extracted
    *  with Apache Commons Compress into library/.staging/ (its single top-level folder stripped;
    *  only regular files under config/ and hymns/ kept), then swapped in with the marker.
-   *  Reports progress 0..1 by bytes read. Timeouts: connect 10 s, archive request 5 minutes.
-   *  Uses the saved keys. (Changed 2026-12-06, per-file refresh kept.) */
+   *  Reports progress 0..1 by bytes read. Timeouts: connect 10 s, each request (commit and
+   *  archive) 5 minutes. Uses the saved keys. (Changed 2026-12-06, standard HTTP transports.) */
   void firstDownload(ProgressListener listener) throws PortFailure;
   /** Checks a CANDIDATE library token and repository with one inexpensive request,
    *  before anything is saved (FR2.4, FR2.9). CREDENTIALS if refused. Timeouts: connect 10 s,
-   *  request 10 s. (Changed 2026-12-06, simplification.) */
+   *  request 60 s. (Changed 2026-12-06, standard HTTP transports.) */
   void checkToken(String candidateLibraryToken, String candidateLibraryRepository) throws PortFailure;
   /** Reads from the cache. No network. Empty when there is no complete cache.
    *  (Changed 2026-12-06, per-file refresh kept.) */
@@ -143,7 +143,7 @@ public interface GoogleAuthPort {
    *  presentations or drive is missing it saves nothing and returns MISSING_ACCESS.
    *  Saves the refresh token through SecretStore only when it returns SIGNED_IN.
    *  CREDENTIALS when the token endpoint answers invalid_client, unauthorized_client or
-   *  deleted_client (FR2.7). (Changed 2026-12-05, reviews S-01 and S-02; Changed 2026-12-06,
+   *  deleted_client, or any 401 (FR2.7; the 401 added 2026-12-06, standard HTTP transports). (Changed 2026-12-05, reviews S-01 and S-02; Changed 2026-12-06,
    *  simplification: CREDENTIALS replaces KeyRejected.) */
   SignInResult signIn() throws PortFailure;
   /** Ends a waiting signIn() as CANCELLED and stops the loopback server. Local only; does
@@ -151,8 +151,9 @@ public interface GoogleAuthPort {
   void cancelSignIn();
   /** An access token that is valid now. CREDENTIALS with a sign-in-expired code when the
    *  refresh token no longer works (invalid_grant); CREDENTIALS with a client-rejected code
-   *  when the token endpoint answers invalid_client, unauthorized_client or deleted_client.
-   *  Timeouts: connect 10 s, read 30 s. (Changed 2026-12-06, simplification.) */
+   *  when the token endpoint answers invalid_client, unauthorized_client or deleted_client,
+   *  or any 401. Timeouts: connect 10 s, read 30 s. (Changed 2026-12-06, standard HTTP
+   *  transports.) */
   AccessToken accessToken() throws PortFailure;
   /** Removes the refresh token through SecretStore (FR14.2). Local only. */
   void signOut();
@@ -223,17 +224,17 @@ public interface TemplateReaderPort {
 }
 ```
 
-Timeouts, plain constants (Changed 2026-12-06, simplification). They exist only so a dead connection does not wait forever; nothing promises a whole-call deadline. Google clients use the Google library's standard `NetHttpTransport`, with connect and read timeouts set in the existing `HttpRequestInitializer`. ESV and the library use the JDK `HttpClient.send` with a connect timeout and `HttpRequest.timeout`. Automatic redirects are off.
+Timeouts, plain constants (Changed 2026-12-06, standard HTTP transports). They exist only so a dead connection does not wait forever. Google clients use the Google library's standard `NetHttpTransport`, with connect and read timeouts set in the existing `HttpRequestInitializer`; its read timeout also covers a reply body that stops arriving. ESV, the library and the probe use the JDK `HttpClient.sendAsync(...).get(limit)` with a connect timeout and the same value in `HttpRequest.timeout`: the request timeout covers only the headers, so the `get(limit)` is the whole-call limit, and the request is cancelled when it is reached. Automatic redirects are off; only the archive redirect is followed, by hand, without the token.
 
 | Port method | Timeouts | Note |
 |---|---|---|
 | Every network request | connect 10 s | |
-| `ConnectivityProbe.isConnected` | 5 s | FR1.2 |
+| `ConnectivityProbe.isConnected` | 5 s, whole call | FR1.2 |
 | `ReleaseCheckerPort.newerThan` | 5 s | FR16.3 |
-| `BibleSource.passage`, `BibleSource.checkKey` | 10 s | working value |
-| `LibrarySyncPort.checkToken` | 10 s | working value |
-| `LibrarySyncPort.refresh` | 5 s for each request (listing and blobs) | ordinary timeout; no whole-refresh time target (Changed 2026-12-06, per-file refresh kept) |
-| `LibrarySyncPort.firstDownload` | 5 minutes for the archive request | the first download shows a progress bar by bytes read (Changed 2026-12-06, per-file refresh kept) |
+| `BibleSource.passage`, `BibleSource.checkKey` | 10 s, whole call | working value |
+| `LibrarySyncPort.checkToken` | 60 s, whole call | the developer's value (Changed 2026-12-06, standard HTTP transports) |
+| `LibrarySyncPort.refresh` | 5 minutes for each request (commit, listing and blobs), whole call | a weak connection or a large repository can be slow; no whole-refresh time target (Changed 2026-12-06, standard HTTP transports) |
+| `LibrarySyncPort.firstDownload` | 5 minutes for each request (commit and archive), whole call | the first download shows a progress bar by bytes read (Changed 2026-12-06, standard HTTP transports) |
 | `GoogleAuthPort.accessToken` and every Google call (`copyTemplate`, `clearNotes`, `writeRow`, `finish`, `markFinished`, `checkAccess`, `read`) | read 30 s | working value. `RetryOnce` waits between the two attempts of `writeRow` and `clearNotes` (C2) |
 | `GoogleAuthPort.signIn` | 5 minutes | waits on the user in the browser; ends as `CANCELLED`. This is not a network timeout |
 | `cachedHymns`, `cachedFile`, `GoogleAuthPort.signOut`, `GoogleAuthPort.cancelSignIn`, `SlideWriterPort.link` | none | local, no network |
@@ -547,8 +548,8 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 
 | Call | We send | We read | Error mapping | Caller's action |
 |---|---|---|---|---|
-| Sign in | Opens the system browser; a loopback redirect on `127.0.0.1`; scopes `presentations` and `drive` | An authorization code, then from the token endpoint an access token, a refresh token and the granted `scope` | A deleted, disabled or invalid client, or a redirect mismatch, is shown by Google as an error page in the browser and never reaches the loopback (RFC 6749 §4.1.2.1), so the wait ends by the user's **Cancel**, by `access_denied`, or after 5 minutes, all as the result `CANCELLED`. At the token endpoint (the code exchange), `invalid_client`, `unauthorized_client` and `deleted_client` are `CREDENTIALS` (`GOOGLE_CLIENT_REJECTED`). When the granted `scope` lacks `presentations` or `drive`, nothing is saved and the result is `MISSING_ACCESS`. (Changed 2026-12-06, simplification.) | `CREDENTIALS`: "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (FR2.7). `CANCELLED`: stay on the sign-in step; after an opened browser, one line "If Google showed an error, ask the developer for a new setup file." `MISSING_ACCESS`: "Please allow all the requested access and sign in again." (Changed 2026-12-05, reviews S-01 and S-02.) |
-| Refresh the access token | The refresh token | A new access token | `invalid_grant` (revoked, expired or signed out) is `CREDENTIALS` (`SIGN_IN_EXPIRED`). `invalid_client`, `unauthorized_client` and `deleted_client` are `CREDENTIALS` (`GOOGLE_CLIENT_REJECTED`). A network failure is `CONNECTION`. (Changed 2026-12-06, simplification.) | `SIGN_IN_EXPIRED`: a run stops and asks the user to sign in again (FR15.5). `GOOGLE_CLIENT_REJECTED`: "Ask the developer for a new setup file." (S-01) |
+| Sign in | Opens the system browser; a loopback redirect on `127.0.0.1`; scopes `presentations` and `drive` | An authorization code, then from the token endpoint an access token, a refresh token and the granted `scope` | A deleted, disabled or invalid client, or a redirect mismatch, is shown by Google as an error page in the browser and never reaches the loopback (RFC 6749 §4.1.2.1), so the wait ends by the user's **Cancel**, by `access_denied`, or after 5 minutes, all as the result `CANCELLED`. At the token endpoint (the code exchange), `invalid_client`, `unauthorized_client` and `deleted_client` are `CREDENTIALS` (`GOOGLE_CLIENT_REJECTED`). Google sends these with a 401, and the standard transport does not pass a 401's body on, so any 401 from the token endpoint is `CREDENTIALS` (`GOOGLE_CLIENT_REJECTED`), logged with the code `…_401`; RFC 6749 §5.2 uses 401 there only for a client that fails to authenticate (Changed 2026-12-06, standard HTTP transports). When the granted `scope` lacks `presentations` or `drive`, nothing is saved and the result is `MISSING_ACCESS`. (Changed 2026-12-06, simplification.) | `CREDENTIALS`: "This setup file doesn't work with Google sign-in. Ask the developer for a new setup file." (FR2.7). `CANCELLED`: stay on the sign-in step; after an opened browser, one line "If Google showed an error, ask the developer for a new setup file." `MISSING_ACCESS`: "Please allow all the requested access and sign in again." (Changed 2026-12-05, reviews S-01 and S-02.) |
+| Refresh the access token | The refresh token | A new access token | `invalid_grant` (revoked, expired or signed out) is `CREDENTIALS` (`SIGN_IN_EXPIRED`). `invalid_client`, `unauthorized_client` and `deleted_client`, and any 401 (whose body the standard transport does not pass on), are `CREDENTIALS` (`GOOGLE_CLIENT_REJECTED`). A network failure is `CONNECTION`. (Changed 2026-12-06, standard HTTP transports) | `SIGN_IN_EXPIRED`: a run stops and asks the user to sign in again (FR15.5). `GOOGLE_CLIENT_REJECTED`: "Ask the developer for a new setup file." (S-01) |
 | Any Drive or Slides call | | | A 403 whose reason is insufficient scope (`ACCESS_TOKEN_SCOPE_INSUFFICIENT`, `insufficientPermissions`) is `CREDENTIALS` (`SIGN_IN_EXPIRED`), checked before the template-not-shared mapping below (added 2026-12-05, S-02; Changed 2026-12-06, simplification). 401 is `CREDENTIALS` (`SIGN_IN_EXPIRED`). | Sign in again and allow all access |
 
 ### Google Drive (`google`; source: Drive API documentation)
@@ -603,7 +604,7 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 
 ## Assumptions & Open Questions
 
-- [assumption] The timeouts are plain working values: connect 10 s; 5 s for the probe and the update check (FR1.2, FR16.3); 10 s for an ESV call and the key and token checks; a 30 s read timeout for Google calls; 5 s for each library refresh request; 5 minutes for the library archive request; and 5 minutes of waiting on the user for sign-in. They exist only so a dead connection does not wait forever, and Construction may change them. (Changed 2026-12-06, per-file refresh kept.)
+- [assumption] The timeouts are plain working values: connect 10 s; 5 s for the probe and the update check (FR1.2, FR16.3); 10 s for an ESV call and the key check; 60 s for the library token check; a 30 s read timeout for Google calls; 5 minutes for every other library request (commit, listing, each file, archive); and 5 minutes of waiting on the user for sign-in. They exist only so a dead connection does not wait forever, and Construction may change them. (Changed 2026-12-06, per-file refresh kept.)
 - [assumption] `copyTemplate` is never retried (developer's decision, R-13). FR12.8's one retry is about making a row, and a copy has no row (Changed 2026-12-06, simplification). So a rate limit or a 5xx on the copy stops the run, and the operator presses Make slides again. The orphan-copy cleanup at the end of every FINISHED run covers a copy that a lost reply left behind. A FINISHED run is one where every row was attempted and `markFinished` succeeded.
 - [assumption] Reload all hymns (U5) uses the same archive download and the same timeouts as `LibrarySyncPort.firstDownload`; U5 adds its port methods, and the hymn-write bookkeeping, when it builds them (Changed 2026-12-06, per-file refresh kept).
 - [assumption] The port method names and types are working names that Functional Design and Construction refine. A change to a signature is a U2 change (ownership rules).

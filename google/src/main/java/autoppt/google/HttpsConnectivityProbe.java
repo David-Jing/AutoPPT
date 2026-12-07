@@ -1,18 +1,17 @@
 package autoppt.google;
 
-import autoppt.core.http.LimitedBodyHandler;
 import autoppt.core.ports.ConnectivityProbe;
-import autoppt.core.ports.PortFailure;
-import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.time.CallDeadline;
-import autoppt.core.time.TimeLimits;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
@@ -21,50 +20,70 @@ import org.slf4j.event.Level;
  * The internet check (contract C1, functional-spec R5): one HTTPS request to a Google endpoint that
  * answers 204 with no body, within 5 s. Anything else is "not connected": no answer, a timeout, a
  * blocked network, and a captive portal, which answers the request itself with a page or a
- * redirect. Redirects are not followed. It never throws.
+ * redirect. Redirects are not followed. It never throws. The 5 s is the connect timeout, the
+ * request timeout and a whole-call limit ({@code sendAsync(...).get(timeout)}), so the answer
+ * always comes within 5 s (FR1.2; Changed 2026-12-06, simplification).
  */
 public final class HttpsConnectivityProbe implements ConnectivityProbe {
+
+  /** The probe's connect and request timeout (FR1.2, NFR2.5). */
+  static final Duration TIMEOUT = Duration.ofSeconds(5);
 
   private static final Logger LOG = LoggerFactory.getLogger(HttpsConnectivityProbe.class);
 
   private final GoogleEndpoints endpoints;
-  private final TimeLimits limits;
   private final HttpClient client;
 
   @Inject
-  public HttpsConnectivityProbe(GoogleEndpoints endpoints, TimeLimits limits) {
+  public HttpsConnectivityProbe(GoogleEndpoints endpoints) {
     this.endpoints = endpoints;
-    this.limits = limits;
     this.client =
         HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(limits.quickCheck())
+            .connectTimeout(TIMEOUT)
             .build();
   }
 
   /**
    * Each request's line is DEBUG, so the connection monitor's check every 5 s does not fill the
    * log; the callers log the results that matter. A request slower than this is logged at INFO.
-   * This is only a log threshold: it never limits or waits for anything (the limit is {@link
-   * TimeLimits#quickCheck()}).
+   * This is only a log threshold: it never limits or waits for anything.
    */
   static final long SLOW_LOG_MILLIS = 1_000;
 
   @Override
   public boolean isConnected() {
     long start = System.nanoTime();
+    HttpRequest request = HttpRequest.newBuilder(endpoints.connectivity()).timeout(TIMEOUT).build();
+    CompletableFuture<HttpResponse<Void>> future =
+        client.sendAsync(request, HttpResponse.BodyHandlers.discarding());
     try {
-      int status = CallDeadline.run(limits.quickCheck(), "PROBE", this::status);
+      int status;
+      try {
+        status = future.get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS).statusCode();
+      } catch (ExecutionException e) {
+        throw e.getCause() instanceof IOException io ? io : new IOException(e.getCause());
+      } catch (TimeoutException e) {
+        future.cancel(true);
+        throw new HttpTimeoutException("probe limit");
+      }
       boolean connected = status == 204;
       long ms = (System.nanoTime() - start) / 1_000_000;
       LOG.atLevel(probeLogLevel(ms))
           .log("probe connected={} status={} ms={}", connected, status, ms);
       return connected;
-    } catch (PortFailure failure) {
+    } catch (IOException | RuntimeException e) {
+      String kind = e instanceof IOException ? "ConnectionLost" : "Unexpected";
       long ms = (System.nanoTime() - start) / 1_000_000;
       LOG.atLevel(probeLogLevel(ms))
-          .log("probe connected=false kind={} code={} ms={}", failure.kind(), failure.code(), ms);
+          .log("probe connected=false kind={} code=PROBE_NETWORK ms={}", kind, ms);
+      return false;
+    } catch (InterruptedException e) {
+      future.cancel(true);
+      Thread.currentThread().interrupt();
+      LOG.atLevel(probeLogLevel((System.nanoTime() - start) / 1_000_000))
+          .log("probe connected=false kind=TimedOut code=PROBE_CANCELLED");
       return false;
     }
   }
@@ -72,23 +91,5 @@ public final class HttpsConnectivityProbe implements ConnectivityProbe {
   /** DEBUG, or INFO when the request took over {@link #SLOW_LOG_MILLIS}. */
   static Level probeLogLevel(long elapsedMillis) {
     return elapsedMillis > SLOW_LOG_MILLIS ? Level.INFO : Level.DEBUG;
-  }
-
-  private int status() throws PortFailure {
-    HttpRequest request =
-        HttpRequest.newBuilder(endpoints.connectivity()).timeout(limits.quickCheck()).GET().build();
-    CompletableFuture<HttpResponse<byte[]>> future =
-        client.sendAsync(request, new LimitedBodyHandler(JdkHttpTransport.REPLY_LIMIT_BYTES));
-    try {
-      return future.get().statusCode();
-    } catch (InterruptedException e) {
-      future.cancel(true);
-      Thread.currentThread().interrupt();
-      throw new PortFailure(Kind.TimedOut, "PROBE_CANCELLED");
-    } catch (ExecutionException e) {
-      Throwable cause = e.getCause();
-      Kind kind = cause instanceof IOException ? Kind.ConnectionLost : Kind.Unexpected;
-      throw new PortFailure(kind, "PROBE_NETWORK", cause);
-    }
   }
 }

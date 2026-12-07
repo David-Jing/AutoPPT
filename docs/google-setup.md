@@ -87,7 +87,7 @@ What to know about this token:
 - GitHub cannot limit a token to one folder, so it can change anything in `AutoPPTData`, `config/` included. The app itself only writes `hymns/`.
 - **It can also rewrite the repository's history**: force-push or delete branches. Branch protection that would stop this needs GitHub Pro on a private repository. **This is an accepted risk** (review A-04, 2026-12-05): the operators are trusted, there is no backup mirror and no GitHub Pro. Git history is therefore not a guaranteed undo. Back `AutoPPTData` up locally now and then (for example a fresh `git clone --mirror` into a dated folder).
 - Because it never expires, a lost setup file stays usable until you revoke the token. If a setup file is lost, revoke the token in the same GitHub page, create a new one, and hand every operator a new setup file. Until they load it, their app can't get hymn updates.
-- Keep `AutoPPTData` to `hymns/` and `config/` only. The app's first download fetches the whole repository and refuses anything over 50 MB.
+- Keep `AutoPPTData` to `hymns/` and `config/` only. The app's first download fetches the whole repository as one archive, with a 5-minute time limit and no size limit, so extra files only make it slower.
 
 ## 6. Handing out the setup file
 

@@ -30,7 +30,6 @@ import autoppt.core.time.JitterSource;
 import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryPolicy;
 import autoppt.core.time.Sleeper;
-import autoppt.core.time.TimeLimits;
 import autoppt.core.time.WritePacer;
 import autoppt.esv.EsvClient;
 import autoppt.esv.EsvEndpoints;
@@ -53,8 +52,9 @@ import java.util.Optional;
 /**
  * The one injector's bindings (constraint C-T1: constructor injection only). Main builds the
  * objects that must exist before anything logs or uses a key (the app-data folder, the private
- * files, the redactor and the loaded secret store) and hands them in. Production binds only {@link
- * TimeLimits#standard()} and the fixed production addresses (NFR2.10, security-design S5).
+ * files, the redactor and the loaded secret store) and hands them in. Production binds only the
+ * fixed production addresses (security-design S5); each adapter keeps its own timeouts as plain
+ * constants (NFR2.4; Changed 2026-12-06, simplification).
  */
 public final class AppModule extends AbstractModule {
 
@@ -62,7 +62,6 @@ public final class AppModule extends AbstractModule {
   private final PrivateFiles files;
   private final Redactor redactor;
   private final SecretStore secrets;
-  private final TimeLimits limits;
   private final UiThread ui;
   private final Optional<DevConfigFolder> devConfig;
 
@@ -72,9 +71,8 @@ public final class AppModule extends AbstractModule {
       PrivateFiles files,
       Redactor redactor,
       SecretStore secrets,
-      TimeLimits limits,
       UiThread ui) {
-    this(location, files, redactor, secrets, limits, ui, Optional.empty());
+    this(location, files, redactor, secrets, ui, Optional.empty());
   }
 
   /**
@@ -86,7 +84,6 @@ public final class AppModule extends AbstractModule {
       PrivateFiles files,
       Redactor redactor,
       SecretStore secrets,
-      TimeLimits limits,
       UiThread ui,
       Optional<DevConfigFolder> devConfig) {
     this.devConfig = Objects.requireNonNull(devConfig, "devConfig");
@@ -94,7 +91,6 @@ public final class AppModule extends AbstractModule {
     this.files = Objects.requireNonNull(files, "files");
     this.redactor = Objects.requireNonNull(redactor, "redactor");
     this.secrets = Objects.requireNonNull(secrets, "secret store");
-    this.limits = Objects.requireNonNull(limits, "limits");
     this.ui = Objects.requireNonNull(ui, "ui");
   }
 
@@ -104,7 +100,6 @@ public final class AppModule extends AbstractModule {
     bind(PrivateFiles.class).toInstance(files);
     bind(Redactor.class).toInstance(redactor);
     bind(SecretStore.class).toInstance(secrets);
-    bind(TimeLimits.class).toInstance(limits);
     bind(UiThread.class).toInstance(ui);
 
     bind(MonotonicClock.class).toInstance(MonotonicClock.system());

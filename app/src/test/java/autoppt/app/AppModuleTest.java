@@ -15,7 +15,6 @@ import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.secrets.FileSecretStore;
 import autoppt.core.testing.ConfigFiles;
-import autoppt.core.time.TimeLimits;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import java.nio.file.Files;
@@ -44,11 +43,9 @@ class AppModuleTest {
                 files,
                 redactor,
                 new FileSecretStore(location, files, redactor),
-                TimeLimits.standard(),
                 Runnable::run));
 
     assertThat(injector.getInstance(ScreenFlow.class)).isNotNull();
-    assertThat(injector.getInstance(TimeLimits.class)).isEqualTo(TimeLimits.standard());
     assertThat(injector.getInstance(TemplateCopyPort.class))
         .isSameAs(injector.getInstance(SlideWriterPort.class));
     assertThat(injector.getInstance(GoogleAuthPort.class))
@@ -81,7 +78,6 @@ class AppModuleTest {
                 files,
                 redactor,
                 new FileSecretStore(location, files, redactor),
-                TimeLimits.standard(),
                 Runnable::run,
                 dev));
 

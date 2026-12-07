@@ -1,7 +1,6 @@
 package autoppt.library;
 
 import autoppt.core.config.SafeParsing;
-import autoppt.core.http.ReplyTooLargeException;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import com.fasterxml.jackson.core.JacksonException;
@@ -20,6 +19,8 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,20 +41,45 @@ final class FileService {
     NOT_FOUND
   }
 
+  /** Connect timeout of every request to the shared library (NFR2.4). */
+  static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+
+  /**
+   * The request timeout and whole-call limit of every download and listing request to the shared
+   * library: the commit, the listing, each file and the archive (NFR2.5, NFR2.9; overrides item 16:
+   * a weak connection or a large repository can be slow).
+   */
+  static final Duration LIMIT = Duration.ofMinutes(5);
+
+  /** The limit of the wizard's token check, one small request (NFR2.6; overrides item 17). */
+  static final Duration TOKEN_CHECK_LIMIT = Duration.ofSeconds(60);
+
   private final HttpClient client;
   private final Clock clock;
+  private final Duration limit;
 
-  FileService(Duration connectTimeout, Clock clock) {
+  FileService(Clock clock) {
+    this(clock, LIMIT);
+  }
+
+  /** For tests: a shorter whole-call limit. */
+  FileService(Clock clock, Duration limit) {
     this.clock = clock;
+    this.limit = limit;
     this.client =
         HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(connectTimeout)
+            .connectTimeout(CONNECT_TIMEOUT)
             .build();
   }
 
-  /** A request to the file service's API with the token. */
+  /** A request to the file service's API with the token, with the download limit. */
+  HttpRequest.Builder apiRequest(URI address, String token) {
+    return apiRequest(address, token, limit);
+  }
+
+  /** A request to the file service's API with the token and its own request timeout. */
   static HttpRequest.Builder apiRequest(URI address, String token, Duration timeout) {
     return HttpRequest.newBuilder(address)
         .timeout(timeout)
@@ -64,21 +90,35 @@ final class FileService {
         .GET();
   }
 
+  /** A request with no token, for the archive link the redirect gives. */
+  HttpRequest.Builder plainRequest(URI address) {
+    return HttpRequest.newBuilder(address).timeout(limit).header("User-Agent", "AutoPPT").GET();
+  }
+
+  /** Sends one request and reads its whole reply into memory. */
+  HttpResponse<byte[]> send(HttpRequest request, String code) throws PortFailure {
+    return send(request, HttpResponse.BodyHandlers.ofByteArray(), code);
+  }
+
   /**
-   * Sends one request; network failures, the size limit and a cancel become failure kinds: a reply
-   * over the limit is {@code Malformed} ({@code _TOO_LARGE}), the request's time-out is {@code
-   * TimedOut} ({@code _TIMED_OUT}), a cancel by the whole-call deadline is {@code TimedOut} ({@code
-   * _CANCELLED}), another {@link IOException} is {@code ConnectionLost} ({@code _NETWORK}), and
-   * anything else is {@code Unexpected}.
+   * Sends one request within the whole-call limit ({@code sendAsync(...).get(limit)}; the request
+   * is cancelled when the time is up, overrides item 16). The limit or the request's time-out is
+   * {@code TimedOut} ({@code _TIMED_OUT}), an interrupt is {@code TimedOut} ({@code _CANCELLED}),
+   * another {@link IOException} is {@code ConnectionLost} ({@code _NETWORK}), and anything else is
+   * {@code Unexpected}.
    */
   HttpResponse<byte[]> send(
       HttpRequest request, HttpResponse.BodyHandler<byte[]> handler, String code)
       throws PortFailure {
+    // The request's own timeout is its whole-call limit too (60 s for the token check).
+    Duration callLimit = request.timeout().orElse(limit);
     CompletableFuture<HttpResponse<byte[]>> future = client.sendAsync(request, handler);
     try {
-      return future.get();
+      return future.get(callLimit.toMillis(), TimeUnit.MILLISECONDS);
+    } catch (TimeoutException e) {
+      future.cancel(true);
+      throw new PortFailure(Kind.TimedOut, code + "_TIMED_OUT", e);
     } catch (InterruptedException e) {
-      // The deadline cancelled the call: cancelling the future aborts the exchange.
       future.cancel(true);
       Thread.currentThread().interrupt();
       throw new PortFailure(Kind.TimedOut, code + "_CANCELLED");
@@ -88,13 +128,8 @@ final class FileService {
   }
 
   private static PortFailure networkFailure(String code, Throwable cause) {
-    for (Throwable t = cause; t != null; t = t.getCause()) {
-      if (t instanceof ReplyTooLargeException) {
-        return new PortFailure(Kind.Malformed, code + "_TOO_LARGE", t);
-      }
-      if (t instanceof HttpTimeoutException) {
-        return new PortFailure(Kind.TimedOut, code + "_TIMED_OUT", t);
-      }
+    if (cause instanceof HttpTimeoutException) {
+      return new PortFailure(Kind.TimedOut, code + "_TIMED_OUT", cause);
     }
     if (cause instanceof IOException) {
       return new PortFailure(Kind.ConnectionLost, code + "_NETWORK", cause);

@@ -14,7 +14,6 @@ import autoppt.core.log.RedactorHolder;
 import autoppt.core.log.SafeThrowableFormatter;
 import autoppt.core.secrets.FileSecretStore;
 import autoppt.core.secrets.SecretStore;
-import autoppt.core.time.TimeLimits;
 import com.formdev.flatlaf.FlatLightLaf;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
@@ -46,7 +45,7 @@ import org.slf4j.LoggerFactory;
  *   <li>when the developer's {@code autoppt.dev.configDir} names a folder, one WARN names it and
  *       its configuration files are checked; a problem shows its message and the app exits (added
  *       2026-12-05, docs/layout-calibration.md);
- *   <li>the one injector is built with {@link TimeLimits#standard()};
+ *   <li>the one injector is built;
  *   <li>the screens start on the Swing thread with FlatLaf's light theme.
  * </ol>
  *
@@ -118,14 +117,7 @@ public final class Main {
 
     Injector injector =
         Guice.createInjector(
-            new AppModule(
-                location,
-                files,
-                redactor,
-                secrets,
-                TimeLimits.standard(),
-                UiThread.swing(),
-                devConfig));
+            new AppModule(location, files, redactor, secrets, UiThread.swing(), devConfig));
     SwingUtilities.invokeLater(
         () -> {
           FlatLightLaf.setup();

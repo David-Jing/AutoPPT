@@ -13,9 +13,8 @@ import autoppt.core.log.Redactor;
 import autoppt.core.model.AccessToken;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SignInResult;
-import autoppt.core.testing.TestTimeLimits;
 import autoppt.core.testing.U2;
-import autoppt.core.time.TimeLimits;
+import com.google.api.client.http.javanet.NetHttpTransport;
 import com.sun.net.httpserver.HttpServer;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -70,13 +69,13 @@ class GoogleAuthTest {
     google.close();
   }
 
-  private GoogleAuth auth(BrowserOpener browser, TimeLimits limits) {
+  private GoogleAuth auth(BrowserOpener browser, Duration signInWait) {
     return new GoogleAuth(
-        new JdkHttpTransport(), secrets, redactor, browser, google.endpoints(), limits, clock);
+        new NetHttpTransport(), secrets, redactor, browser, google.endpoints(), clock, signInWait);
   }
 
   private GoogleAuth auth(BrowserOpener browser) {
-    return auth(browser, TestTimeLimits.generous());
+    return auth(browser, GoogleAuth.SIGN_IN_WAIT);
   }
 
   /** A browser where the user consents: Google redirects back with a code and the state. */
@@ -158,7 +157,7 @@ class GoogleAuthTest {
 
   @Test
   void cancelEndsAWaitThatGoogleNeverAnswersAtOnceAndStopsTheLoopbackServer() throws Exception {
-    GoogleAuth auth = auth(browserThatNeverReturns(), TimeLimits.standard());
+    GoogleAuth auth = auth(browserThatNeverReturns(), GoogleAuth.SIGN_IN_WAIT);
     CompletableFuture<SignInResult> waiting = new CompletableFuture<>();
     Thread.ofVirtual()
         .start(
@@ -185,8 +184,8 @@ class GoogleAuthTest {
 
   @Test
   void theWaitEndsAsCancelledWhenTheSignInTimePasses() throws Exception {
-    TimeLimits limits = TestTimeLimits.scaled(0.002); // 5 minutes becomes 600 ms
-    GoogleAuth auth = auth(browserThatNeverReturns(), limits);
+    Duration wait = Duration.ofMillis(600); // 5 minutes becomes 600 ms
+    GoogleAuth auth = auth(browserThatNeverReturns(), wait);
     CompletableFuture<SignInResult> waiting = new CompletableFuture<>();
     long start = System.nanoTime();
     // On its own thread, so a time limit that does not end the wait fails the test instead of
@@ -218,7 +217,7 @@ class GoogleAuthTest {
     assertThat(result).isEqualTo(SignInResult.CANCELLED);
     // The browser never comes back, so only the limit ends the wait; the upper bound is room for
     // a slow runner.
-    assertThat(elapsed).isBetween(limits.signIn().toMillis() - 20, 5_000L);
+    assertThat(elapsed).isBetween(wait.toMillis() - 20, 5_000L);
   }
 
   @Test
@@ -279,11 +278,17 @@ class GoogleAuthTest {
               + error
               + "\", \"error_description\": \"The OAuth client was deleted.\"}");
 
+      // A 401's body does not reach the token library: the code is the status (overrides item 17).
       assertKind(
           () -> auth(consentingBrowser("&code=c")).signIn(),
           Kind.KeyRejected,
-          "GOOGLE_TOKEN_EXCHANGE_" + error.toUpperCase());
+          "GOOGLE_TOKEN_EXCHANGE_401");
     }
+    stubToken(400, "{\"error\": \"invalid_client\"}");
+    assertKind(
+        () -> auth(consentingBrowser("&code=c")).signIn(),
+        Kind.KeyRejected,
+        "GOOGLE_TOKEN_EXCHANGE_INVALID_CLIENT");
     assertThat(secrets.refreshToken()).isEmpty();
   }
 
@@ -303,13 +308,20 @@ class GoogleAuthTest {
   @Test
   void aRejectedClientAtTheRefreshIsKeyRejectedAndNoSavedTokenIsSignInExpired() {
     secrets.withRefreshToken(REFRESH);
+    // Google answers these with a 401, whose body the standard transport does not pass on, so
+    // the code is the status (overrides item 17). A 400 with the same error is read by name.
     for (String error : List.of("invalid_client", "unauthorized_client", "deleted_client")) {
       stubToken(401, "{\"error\": \"" + error + "\"}");
       assertKind(
           () -> auth(browserThatNeverReturns()).accessToken(),
           Kind.KeyRejected,
-          "GOOGLE_TOKEN_REFRESH_" + error.toUpperCase());
+          "GOOGLE_TOKEN_REFRESH_401");
     }
+    stubToken(400, "{\"error\": \"unauthorized_client\"}");
+    assertKind(
+        () -> auth(browserThatNeverReturns()).accessToken(),
+        Kind.KeyRejected,
+        "GOOGLE_TOKEN_REFRESH_UNAUTHORIZED_CLIENT");
     stubToken(503, "{}");
     assertKind(
         () -> auth(browserThatNeverReturns()).accessToken(),
@@ -319,13 +331,13 @@ class GoogleAuthTest {
     MemorySecretStore signedOut = new MemorySecretStore();
     GoogleAuth noToken =
         new GoogleAuth(
-            new JdkHttpTransport(),
+            new NetHttpTransport(),
             signedOut,
             redactor,
             browserThatNeverReturns(),
             google.endpoints(),
-            TestTimeLimits.generous(),
-            clock);
+            clock,
+            GoogleAuth.SIGN_IN_WAIT);
     assertKind(noToken::accessToken, Kind.SignInExpired, "GOOGLE_NOT_SIGNED_IN");
   }
 
@@ -367,13 +379,13 @@ class GoogleAuthTest {
     MemorySecretStore newer =
         new MemorySecretStore().withRefreshToken(REFRESH).writtenByANewerApp();
     new GoogleAuth(
-            new JdkHttpTransport(),
+            new NetHttpTransport(),
             newer,
             redactor,
             browserThatNeverReturns(),
             google.endpoints(),
-            TestTimeLimits.generous(),
-            clock)
+            clock,
+            GoogleAuth.SIGN_IN_WAIT)
         .signOut();
     assertThat(newer.refreshToken()).contains(REFRESH);
   }
@@ -415,13 +427,13 @@ class GoogleAuthTest {
               fake.connectivity());
       GoogleAuth auth =
           new GoogleAuth(
-              new JdkHttpTransport(),
+              new NetHttpTransport(),
               secrets,
               redactor,
               browserThatNeverReturns(),
               endpoints,
-              TestTimeLimits.generous(),
-              clock);
+              clock,
+              GoogleAuth.SIGN_IN_WAIT);
       CompletableFuture<AccessToken> refreshing = CompletableFuture.supplyAsync(() -> token(auth));
       assertThat(refreshArrived.await(5, TimeUnit.SECONDS)).isTrue();
 

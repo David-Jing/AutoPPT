@@ -18,9 +18,7 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.SecretStore;
 import autoppt.core.secrets.Secrets;
 import autoppt.core.secrets.SetupKeys;
-import autoppt.core.testing.TestTimeLimits;
 import autoppt.core.testing.U2;
-import autoppt.core.time.TimeLimits;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import java.net.URI;
@@ -35,7 +33,7 @@ import org.junit.jupiter.api.Test;
 class EsvClientTest {
 
   /** Only for the test about the limit: 10 s becomes 2 s. */
-  private static final TimeLimits SHORT = TestTimeLimits.scaled(0.2);
+  private static final Duration SHORT = Duration.ofSeconds(2);
 
   /** How long a stalled reply waits: far past the short limit and the standard 10 s. */
   private static final int STALL_MILLIS = 30_000;
@@ -83,11 +81,14 @@ class EsvClientTest {
         public void removeRefreshToken() {}
       };
 
-  private final EsvClient client = clientWith(TestTimeLimits.generous());
+  private final EsvClient client = clientWith(EsvClient.REQUEST_TIMEOUT);
 
-  private EsvClient clientWith(TimeLimits limits) {
+  private EsvClient clientWith(Duration timeout) {
     return new EsvClient(
-        secrets, new EsvEndpoints(URI.create(("http://127.0.0.1:" + esv.port()) + PATH)), limits);
+        secrets,
+        new EsvEndpoints(URI.create(("http://127.0.0.1:" + esv.port()) + PATH)),
+        (level, line) -> {},
+        timeout);
   }
 
   @AfterEach
@@ -363,7 +364,7 @@ class EsvClientTest {
   @Test
   void aReplyPastTheTenSecondLimitTimesOutAtTheLimitAndOneJustUnderArrives() throws Exception {
     EsvClient timed = clientWith(SHORT);
-    long limit = SHORT.serviceCall().toMillis();
+    long limit = SHORT.toMillis();
     answer(200, JOHN_8_12);
     // A warm-up outside the short limit: a slow runner's first request can take over a second.
     assertThat(client.passage("John 8:12").verses()).hasSize(1);
@@ -394,7 +395,6 @@ class EsvClientTest {
     return new EsvClient(
         secrets,
         new EsvEndpoints(URI.create(("http://127.0.0.1:" + esv.port()) + PATH)),
-        TestTimeLimits.generous(),
         (level, line) -> lines.add(level + " " + line));
   }
 
@@ -512,17 +512,10 @@ class EsvClientTest {
   }
 
   @Test
-  void anElevenMegabyteReplyOrAnUnreadableReplyIsMalformed() {
-    esv.stubFor(
-        get(urlPathEqualTo(PATH))
-            .willReturn(aResponse().withStatus(200).withBody(new byte[11 * 1024 * 1024])));
-    PortFailure tooLarge = passageFailure("John 1:1");
-
+  void anUnreadableReplyIsMalformed() {
+    // The reply-size cap is removed (Changed 2026-12-06, simplification).
     answer(200, "{not json");
-    PortFailure unreadable = passageFailure("John 1:1");
 
-    assertThat(tooLarge.kind()).isEqualTo(Kind.Malformed);
-    assertThat(tooLarge.code()).isEqualTo("ESV_PASSAGE_TOO_LARGE");
-    assertThat(unreadable.kind()).isEqualTo(Kind.Malformed);
+    assertThat(passageFailure("John 1:1").kind()).isEqualTo(Kind.Malformed);
   }
 }
