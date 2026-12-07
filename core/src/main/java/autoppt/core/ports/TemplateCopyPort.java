@@ -21,4 +21,11 @@ public interface TemplateCopyPort {
    * reviews S-10 and A-03.)
    */
   void clearNotes(SlidesFile copy) throws PortFailure;
+
+  /**
+   * Moves a half-built copy to the Drive Trash (not a permanent delete), so a run that fails after
+   * the copy leaves no PPT behind (functional-spec SM4; changed 2026-12-06, the developer's
+   * all-or-nothing rule). Not retried; a failure leaves the copy marked in progress.
+   */
+  void trashCopy(SlidesFile copy) throws PortFailure;
 }

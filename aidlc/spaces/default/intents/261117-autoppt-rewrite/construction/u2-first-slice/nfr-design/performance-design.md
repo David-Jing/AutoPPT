@@ -52,7 +52,7 @@ interface BackgroundWork { <T> void run(Task<T> task, TaskListener<T> listener);
 | Wait | The service's wait hint capped at 5 s, or 2 s when there is no hint. The wait is a plain sleep on the background thread |
 | Second failure | Ends the row as Problem (`writeRow`), or ends the run (`clearNotes`) |
 | Pacing | Removed (Changed 2026-12-06, simplification): no `WritePacer`, no rolling-minute limit |
-| Safety | A retry is safe because `writeRow` is one atomic batch with object ids derived from the row id and position (contract C1). If the retried write fails because the ids already exist, the row is Problem; there is no duplicate-ID recovery |
+| Safety | A retry is safe because `writeRow` is one atomic batch with object ids derived from the row id and position (contract C1). If the retried write fails because the ids already exist, the run stops and the copy is moved to the Trash; there is no duplicate-ID recovery (Changed 2026-12-06, all or nothing) |
 
 ```
 // sketch (Changed 2026-12-06, simplification)

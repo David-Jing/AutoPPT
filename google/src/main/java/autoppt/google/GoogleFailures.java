@@ -88,9 +88,8 @@ final class GoogleFailures {
    *   <li>429 is {@code RateLimited}, with a {@code Retry-After} in seconds as the wait hint;
    *   <li>5xx is {@code ServerBusy};
    *   <li>a 400 saying an object id is not unique is {@code Unexpected} with code {@code
-   *       <call>_400_ID_NOT_UNIQUE}. {@code SlideWriter} checks {@link #saysIdNotUnique} on the raw
-   *       reply before this mapping: on a retried row write it accepts the row only when every
-   *       derived slide id is present. So this failure means that recovery did not apply;
+   *       <call>_400_ID_NOT_UNIQUE}, for example a retried row write whose ids already exist; the
+   *       run then moves the copy to the Trash;
    *   <li>anything else is {@code Unexpected}.
    * </ul>
    */

@@ -44,6 +44,11 @@ class MakeSlidesRunTest {
 
   private static final String TAG = "autoppt:title-text 2";
   private static final RowId ROW = new RowId("r1");
+
+  /** The all-or-nothing message for any failure after the copy (changed 2026-12-06). */
+  private static final String COULD_NOT_MAKE =
+      "Couldn't make the slides. Try again. If it keeps happening, contact the developer.";
+
   private static final String SHARE =
       "Ask the developer to share the slide template with your Google account and allow copying.";
 
@@ -155,17 +160,24 @@ class MakeSlidesRunTest {
   }
 
   @Test
-  void rowWriteIsRetriedThenTheRowIsAProblemAndTheCopyStaysInProgress() {
+  void aRowWriteThatKeepsFailingStopsTheRunAndMovesTheCopyToTheTrash() {
     slides.writeFailures().failAlways(Kind.ServerBusy);
 
     run("John 8:12");
 
     assertThat(slides.calls().stream().filter("writeRow"::equals)).hasSize(4);
     assertThat(slides.calls()).doesNotContain("finish", "markFinished");
-    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
-    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
-    assertThat(listener.outcome().link()).isEmpty();
-    assertThat(listener.outcome().notices().getFirst()).contains("incomplete").contains("copy1");
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertMadeNothing(listener, Kind.ServerBusy);
+  }
+
+  /** The run stopped after the copy: the generic message with Try again, no link, row skipped. */
+  private static void assertMadeNothing(RecordingRunListener events, Kind kind) {
+    assertThat(events.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(events.outcome().stopReason()).contains(kind);
+    assertThat(events.outcome().link()).isEmpty();
+    assertThat(events.outcome().notices()).containsExactly(COULD_NOT_MAKE);
+    assertThat(events.outcome().tryAgain()).isTrue();
   }
 
   @Test
@@ -203,18 +215,15 @@ class MakeSlidesRunTest {
   }
 
   @Test
-  void clearNotesThatKeepsFailingStopsTheRunWithTheCopyInProgress() {
+  void clearNotesThatKeepsFailingStopsTheRunAndMovesTheCopyToTheTrash() {
     slides.notesFailures().failAlways(Kind.ServerBusy);
 
     run("John 8:12");
 
     assertThat(slides.calls().stream().filter("clearNotes"::equals)).hasSize(4);
     assertThat(slides.calls()).doesNotContain("writeRow", "finish", "markFinished");
-    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
-    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
-    assertThat(listener.outcome().stopReason()).contains(Kind.ServerBusy);
-    assertThat(listener.outcome().link()).isEmpty();
-    assertThat(listener.outcome().notices().getLast()).contains("incomplete").contains("copy1");
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertMadeNothing(listener, Kind.ServerBusy);
   }
 
   @Test
@@ -255,7 +264,7 @@ class MakeSlidesRunTest {
   }
 
   @Test
-  void anUnexpectedErrorAfterTheCopyReportsTheIncompleteCopy() {
+  void anUnexpectedErrorAfterTheCopyStopsTheRunAndMovesTheCopyToTheTrash() {
     SlideWriterPort broken =
         new SlideWriterPort() {
           @Override
@@ -277,11 +286,8 @@ class MakeSlidesRunTest {
 
     runWith(bible, broken).run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
 
-    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
-    assertThat(listener.outcome().stopReason()).contains(Kind.Unexpected);
-    assertThat(listener.outcome().notices().getFirst()).isEqualTo(UNEXPECTED);
-    assertThat(listener.outcome().notices().get(1)).contains("incomplete").contains("copy1");
-    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertMadeNothing(listener, Kind.Unexpected);
   }
 
   /** The fake's writer, except that link throws on its first {@code failures} calls. */
@@ -318,11 +324,8 @@ class MakeSlidesRunTest {
   private void assertStoppedBeforeFinishing(int[] linkCalls) {
     assertThat(linkCalls[0]).isEqualTo(1);
     assertThat(slides.calls()).doesNotContain("finish", "markFinished");
-    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
-    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
-    assertThat(listener.outcome().stopReason()).contains(Kind.Unexpected);
-    assertThat(listener.outcome().notices())
-        .containsExactly(UNEXPECTED, "The PPT is incomplete and is still in your Google Drive.");
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertMadeNothing(listener, Kind.Unexpected);
   }
 
   @Test
@@ -366,23 +369,19 @@ class MakeSlidesRunTest {
   private static final String NEW_SETUP_FILE = "Ask the developer for a new setup file.";
 
   @Test
-  void aGoogleKeyRejectedFromTheRowWriteStopsTheRunInsteadOfMakingTheRowAProblem() {
+  void aGoogleKeyRejectedFromTheRowWriteStopsTheRunAndMovesTheCopyToTheTrash() {
     slides.writeFailures().failNext(Kind.KeyRejected);
 
     run("John 8:12");
 
     assertThat(slides.calls().stream().filter("writeRow"::equals)).hasSize(1);
     assertThat(slides.calls()).doesNotContain("finish", "markFinished");
-    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
-    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
-    assertThat(listener.outcome().stopReason()).contains(Kind.KeyRejected);
-    assertThat(listener.outcome().link()).isEmpty();
-    assertThat(listener.outcome().notices().getFirst()).isEqualTo(NEW_SETUP_FILE);
-    assertThat(listener.outcome().notices().getLast()).contains("incomplete").contains("copy1");
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertMadeNothing(listener, Kind.KeyRejected);
   }
 
   @Test
-  void aGoogleKeyRejectedFromEveryOtherGoogleCallStopsTheRunWithTheNewSetupFileNotice() {
+  void aGoogleKeyRejectedBeforeTheCopyGivesTheNewSetupFileNoticeAndAfterItTheGenericOne() {
     List<java.util.function.Function<FakeGoogleSlides, autoppt.core.fakes.FailureScript>> calls =
         List.of(
             FakeGoogleSlides::accessFailures,
@@ -405,14 +404,24 @@ class MakeSlidesRunTest {
               google, google, google, bible, new RetryPolicy(d -> {}, () -> 0), pacer, layout)
           .run(new RunRequest("t1", ROW, TAG, "John 8:12"), events);
 
-      String failedCall = google.calls().getLast();
+      List<String> made = google.calls();
+      String failedCall =
+          made.getLast().equals("trashCopy") ? made.get(made.size() - 2) : made.getLast();
       assertThat(events.events())
           .as(failedCall)
           .containsExactly("started r1", "skipped r1", "ended STOPPED");
       assertThat(events.outcome().stopReason()).as(failedCall).contains(Kind.KeyRejected);
-      assertThat(events.outcome().notices().getFirst()).as(failedCall).isEqualTo(NEW_SETUP_FILE);
       assertThat(google.calls().stream().filter(failedCall::equals)).as(failedCall).hasSize(1);
       assertThat(google.copyState()).as(failedCall).isNotEqualTo(SlidesFile.State.FINISHED);
+      assertThat(events.outcome().tryAgain()).as(failedCall).isTrue();
+      if (List.of("checkAccess", "read", "copyTemplate").contains(failedCall)) {
+        // Before the copy: the message as before, now with Try again (changed 2026-12-06).
+        assertThat(events.outcome().notices()).as(failedCall).containsExactly(NEW_SETUP_FILE);
+        assertThat(google.trashed()).as(failedCall).isEmpty();
+      } else {
+        assertThat(events.outcome().notices()).as(failedCall).containsExactly(COULD_NOT_MAKE);
+        assertThat(google.trashed()).as(failedCall).containsExactly("copy1");
+      }
     }
   }
 
@@ -426,6 +435,49 @@ class MakeSlidesRunTest {
     assertThat(listener.events())
         .containsExactly("started r1", "problem r1 " + NEW_SETUP_FILE, "ended FINISHED");
     assertThat(listener.outcome().stopReason()).isEmpty();
+    assertThat(listener.outcome().tryAgain()).isTrue();
+  }
+
+  // All or nothing after the copy (functional-spec SM4, changed 2026-12-06, the developer's
+  // decisions): the exceptions are a lost connection and an expired sign-in.
+
+  @Test
+  void aLostConnectionAfterTheCopyKeepsItsMessageAndLeavesTheCopyInProgress() {
+    slides.writeFailures().failNext(Kind.ConnectionLost);
+
+    run("John 8:12");
+
+    assertThat(slides.calls()).doesNotContain("trashCopy");
+    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
+    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(listener.outcome().stopReason()).contains(Kind.ConnectionLost);
+    assertThat(listener.outcome().notices()).containsExactly("The internet connection was lost");
+    assertThat(listener.outcome().tryAgain()).isFalse();
+  }
+
+  @Test
+  void anExpiredSignInAfterTheCopyKeepsItsMessageAndStillMovesTheCopyToTheTrash() {
+    slides.finishFailures().failNext(Kind.SignInExpired);
+
+    run("John 8:12");
+
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertThat(listener.outcome().stopReason()).contains(Kind.SignInExpired);
+    assertThat(listener.outcome().notices())
+        .containsExactly("\u26a0 Please sign in with Google again.");
+    assertThat(listener.outcome().tryAgain()).isFalse();
+  }
+
+  @Test
+  void aTrashThatFailsAddsNothingToTheMessage() {
+    slides.markFailures().failNext(Kind.ServerBusy);
+    slides.trashFailures().failNext(Kind.ServerBusy);
+
+    run("John 8:12");
+
+    assertThat(slides.calls()).endsWith("markFinished", "trashCopy");
+    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
+    assertMadeNothing(listener, Kind.ServerBusy);
   }
 
   @Test
@@ -646,7 +698,7 @@ class MakeSlidesRunTest {
   }
 
   @Test
-  void aFailedWriteLogsTheWriteAndTheProblemWithTheRowAndReference() {
+  void aFailedWriteLogsTheWriteTheTrashAndTheStop() {
     slides.writeFailures().failAlways(Kind.ServerBusy);
 
     loggedRun(uniqueVerses(), slides, "John 8:12");
@@ -654,8 +706,9 @@ class MakeSlidesRunTest {
     assertThat(lines)
         .contains(
             "WARN run write row=\"r1\" ref=\"John 8:12\" code=ServerBusy kind=ServerBusy",
-            "WARN run problem row=\"r1\" ref=\"John 8:12\" kind=ServerBusy code=ServerBusy"
-                + " reason=\"Something went wrong with this row. Try Make slides again.\"");
+            "INFO run copy trashed",
+            "INFO run row skipped row=\"r1\" ref=\"John 8:12\" kind=ServerBusy",
+            "INFO run end outcome=STOPPED how=stopped ServerBusy");
     assertNoPassageTextOrSecret();
   }
 

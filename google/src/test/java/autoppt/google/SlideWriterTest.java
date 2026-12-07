@@ -2,6 +2,7 @@ package autoppt.google;
 
 import static autoppt.google.TemplateReaderTest.assertKind;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
@@ -240,28 +241,9 @@ class SlideWriterTest {
   }
 
   @Test
-  void aRetryAfterALostReplyReadsTheCopyFindsTheIdsAndDoesNotWriteAgain() throws Exception {
+  void aRetriedWriteWhoseIdsAlreadyExistFailsAndReadsNothing() throws Exception {
+    // No duplicate-id recovery (changed 2026-12-06): the run stops and trashes the copy.
     readyCopy();
-    google.wire.stubFor(post(urlPathEqualTo(BATCH)).willReturn(aResponse().withStatus(503)));
-    assertKind(() -> writer.writeRow(copy, passageRow()), Kind.ServerBusy, "SLIDES_WRITE_503");
-    String newSlide = DerivedIds.derive("s1", ROW, 0);
-    google.wire.stubFor(
-        get(urlPathEqualTo(READ))
-            .willReturn(okJson(SlidesFixtures.slideIds("s1", newSlide, "s2"))));
-
-    List<SlideRef> refs = writer.writeRow(copy, passageRow());
-
-    assertThat(refs).containsExactly(new SlideRef(newSlide));
-    google.wire.verify(1, postRequestedFor(urlPathEqualTo(BATCH)));
-    google.wire.verify(
-        getRequestedFor(urlPathEqualTo(READ)).withQueryParam("fields", equalTo("slides.objectId")));
-  }
-
-  @Test
-  void onARetryA400SayingAnIdIsNotUniqueCountsAsWrittenButAnyOther400IsUnexpected()
-      throws Exception {
-    readyCopy();
-    String newSlide = DerivedIds.derive("s1", ROW, 0);
     google.wire.stubFor(post(urlPathEqualTo(BATCH)).willReturn(aResponse().withStatus(500)));
     assertKind(() -> writer.writeRow(copy, passageRow()), Kind.ServerBusy, "SLIDES_WRITE_500");
     google.wire.stubFor(
@@ -273,38 +255,38 @@ class SlideWriterTest {
                     .withBody(
                         "{\"error\": {\"code\": 400, \"status\": \"INVALID_ARGUMENT\", \"message\":"
                             + " \"Invalid requests[0].duplicateObject: The object ID ("
-                            + newSlide
+                            + DerivedIds.derive("s1", ROW, 0)
                             + ") should be unique among all pages and page elements.\"}}")));
-    // The read before the retry misses the slide; after the 400 the second read finds it.
-    google.wire.stubFor(
-        get(urlPathEqualTo(READ))
-            .inScenario("landed")
-            .whenScenarioStateIs("Started")
-            .willReturn(okJson(SlidesFixtures.slideIds("s1")))
-            .willSetStateTo("written"));
-    google.wire.stubFor(
-        get(urlPathEqualTo(READ))
-            .inScenario("landed")
-            .whenScenarioStateIs("written")
-            .willReturn(okJson(SlidesFixtures.slideIds("s1", newSlide))));
 
-    assertThat(writer.writeRow(copy, passageRow())).containsExactly(new SlideRef(newSlide));
-    google.wire.verify(2, postRequestedFor(urlPathEqualTo(BATCH)));
-
-    // On a first attempt the same 400 is not taken as written.
-    PlannedRow first = new PlannedRow(new RowId("r8"), passageRow().slides());
     assertKind(
-        () -> writer.writeRow(copy, first), Kind.Unexpected, "SLIDES_WRITE_400_ID_NOT_UNIQUE");
+        () -> writer.writeRow(copy, passageRow()),
+        Kind.Unexpected,
+        "SLIDES_WRITE_400_ID_NOT_UNIQUE");
+    google.wire.verify(0, getRequestedFor(urlPathEqualTo(READ)));
+  }
 
-    PlannedRow other = new PlannedRow(new RowId("r9"), passageRow().slides());
-    google.wire.stubFor(
-        post(urlPathEqualTo(BATCH))
-            .willReturn(
-                aResponse()
-                    .withStatus(400)
-                    .withHeader("Content-Type", "application/json")
-                    .withBody("{\"error\": {\"code\": 400, \"message\": \"Invalid range\"}}")));
-    assertKind(() -> writer.writeRow(copy, other), Kind.Unexpected, "SLIDES_WRITE_400");
+  private static final String TRASH = "/drive/v3/files/copy1";
+
+  @Test
+  void trashCopyMovesTheCopyToTheDriveTrashAndDoesNotDeleteIt() throws Exception {
+    google.wire.stubFor(patch(urlPathEqualTo(TRASH)).willReturn(okJson("{\"id\": \"copy1\"}")));
+
+    writer.trashCopy(copy);
+
+    JsonNode body = google.jsonBodies(patchRequestedFor(urlPathEqualTo(TRASH))).getFirst();
+    assertThat(body.get("trashed").asBoolean()).isTrue();
+    google.wire.verify(
+        patchRequestedFor(urlPathEqualTo(TRASH))
+            .withQueryParam("supportsAllDrives", equalTo("true")));
+    google.wire.verify(0, deleteRequestedFor(urlPathEqualTo(TRASH)));
+  }
+
+  @Test
+  void aFailedTrashIsSentOnceAndHasItsKind() {
+    google.wire.stubFor(patch(urlPathEqualTo(TRASH)).willReturn(aResponse().withStatus(503)));
+
+    assertKind(() -> writer.trashCopy(copy), Kind.ServerBusy, "DRIVE_TRASH_503");
+    google.wire.verify(1, patchRequestedFor(urlPathEqualTo(TRASH)));
   }
 
   @Test

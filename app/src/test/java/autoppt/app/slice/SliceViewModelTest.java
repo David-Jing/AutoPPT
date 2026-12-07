@@ -55,6 +55,8 @@ class SliceViewModelTest {
   private static final String TAG = "autoppt:title-text 2";
   private static final URI COPY_LINK =
       URI.create("https://docs.google.com/presentation/d/copy1/edit");
+  private static final String COULD_NOT_MAKE =
+      "Couldn't make the slides. Try again. If it keeps happening, contact the developer.";
 
   @TempDir Path dir;
 
@@ -219,18 +221,90 @@ class SliceViewModelTest {
   }
 
   @Test
-  void aRowThatFailsAfterTheCopyShowsTheIncompleteCopyAndOpensNothing() {
+  void aRowThatFailsAfterTheCopyMakesNothingAndOffersTryAgain() {
+    // All or nothing (changed 2026-12-06): the copy goes to the Trash and no link is shown.
     slides.writeFailures().failAlways(Kind.AccessDenied);
     SliceViewModel model = opened();
     model.passageChanged("John 8:12");
 
     model.makeSlides();
 
-    assertThat(last().rowLine())
-        .isEqualTo("\u26a0 Problem: Something went wrong with this row. Try Make slides again.");
-    assertThat(last().notices()).containsExactly("The PPT is incomplete: " + COPY_LINK);
+    assertThat(last().rowLine()).isEqualTo("\u2013 Skipped");
+    assertThat(last().notices()).containsExactly(COULD_NOT_MAKE);
     assertThat(last().link()).isEmpty();
-    assertThat(events).doesNotContain("open " + COPY_LINK);
+    assertThat(last().tryAgainShown()).isTrue();
+    assertThat(last().tryAgainEnabled()).isTrue();
+    assertThat(last().signInAgainShown()).isFalse();
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertThat(events).containsExactly("focus passage");
+  }
+
+  @Test
+  void tryAgainRunsMakeSlidesAgainWithTheSamePassage() {
+    slides.writeFailures().failAlways(Kind.AccessDenied);
+    SliceViewModel model = opened();
+    model.passageChanged("John 8:12");
+    model.makeSlides();
+    slides.writeFailures().clear();
+
+    model.tryAgain();
+
+    assertThat(work.started()).containsExactly(TaskKind.LOAD, TaskKind.RUN, TaskKind.RUN);
+    assertThat(last().rowLine()).isEqualTo("\u2714 Done");
+    assertThat(last().passage()).isEqualTo("John 8:12");
+    assertThat(last().notices()).isEmpty();
+    assertThat(last().tryAgainShown()).isFalse();
+    URI second = URI.create("https://docs.google.com/presentation/d/copy2/edit");
+    assertThat(last().link()).contains(second);
+    assertThat(events).containsExactly("focus passage", "open " + second, "focus passage");
+  }
+
+  @Test
+  void tryAgainRunsWhatIsInTheFieldNowLikeMakeSlides() {
+    // Item 15.3 (2026-12-06): Try again is the same as pressing Make slides.
+    slides.writeFailures().failAlways(Kind.AccessDenied);
+    SliceViewModel model = opened();
+    model.passageChanged("John 8:12");
+    model.makeSlides();
+    slides.writeFailures().clear();
+    model.passageChanged("Jhon 3:16");
+
+    model.tryAgain();
+
+    assertThat(last().passage()).isEqualTo("Jhon 3:16");
+    assertThat(last().rowLine()).isEqualTo("\u26a0 Problem: We couldn't find 'Jhon 3:16'");
+    assertThat(slides.calls().stream().filter("copyTemplate"::equals)).hasSize(1);
+  }
+
+  @Test
+  void theNewSetupFileMessageOffersTryAgainWithTheSamePassage() {
+    slides.accessFailures().failNext(Kind.KeyRejected);
+    SliceViewModel model = opened();
+    model.passageChanged("John 8:12");
+    model.makeSlides();
+    assertThat(last().notices()).anySatisfy(notice -> assertThat(notice).contains("setup file"));
+    assertThat(last().tryAgainShown()).isTrue();
+    assertThat(last().signInAgainShown()).isFalse();
+
+    model.tryAgain();
+
+    assertThat(work.started()).containsExactly(TaskKind.LOAD, TaskKind.RUN, TaskKind.RUN);
+    assertThat(last().rowLine()).isEqualTo("\u2714 Done");
+    assertThat(last().link()).contains(COPY_LINK);
+  }
+
+  @Test
+  void aLostConnectionOffersNoTryAgainAndTryAgainThenDoesNothing() {
+    bible.failing("John 8:12", Kind.ConnectionLost);
+    SliceViewModel model = opened();
+    model.passageChanged("John 8:12");
+    model.makeSlides();
+    assertThat(last().tryAgainShown()).isFalse();
+    assertThat(last().tryAgainEnabled()).isFalse();
+
+    model.tryAgain();
+
+    assertThat(work.started()).containsExactly(TaskKind.LOAD, TaskKind.RUN);
   }
 
   @Test
@@ -244,6 +318,7 @@ class SliceViewModelTest {
     assertThat(last().notices()).containsExactly("\u26a0 Please sign in with Google again.");
     assertThat(last().signInAgainShown()).isTrue();
     assertThat(last().signInAgainEnabled()).isTrue();
+    assertThat(last().tryAgainShown()).isFalse();
 
     model.signInAgain();
     assertThat(work.started()).containsExactly(TaskKind.LOAD, TaskKind.RUN, TaskKind.SIGN_OUT);
@@ -342,7 +417,8 @@ class SliceViewModelTest {
     // A work that delivers the end before it frees the kind: the click must still be refused.
     stepped.deliver(TaskKind.RUN);
     SliceViewModel.State ended = model.state();
-    assertThat(ended.notices()).containsExactly("The PPT is incomplete: " + COPY_LINK);
+    assertThat(ended.notices()).containsExactly(COULD_NOT_MAKE);
+    assertThat(ended.tryAgainEnabled()).isTrue();
     int changes = states.size();
 
     model.makeSlides();

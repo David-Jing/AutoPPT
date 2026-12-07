@@ -170,22 +170,28 @@ public interface TemplateCopyPort {
   /** Clears the speaker notes of every slide in the copy in one batchUpdate, right after
    *  copyTemplate and before the first writeRow, so every duplicate starts with empty notes and
    *  no tag reaches Presenter View. Retried once by RetryOnce on a rate limit or server error
-   *  (C2). A failure that remains stops the run with the copy left in progress. (Added
-   *  2026-12-05, reviews S-10 and A-03; Changed 2026-12-06, simplification.) */
+   *  (C2). A failure that remains stops the run, which moves the copy to the Trash. (Added
+   *  2026-12-05, reviews S-10 and A-03; Changed 2026-12-06, all or nothing.) */
   void clearNotes(SlidesFile copy) throws PortFailure;
+  /** Moves a half-built copy to the Drive Trash: Drive files.update with trashed = true, never a
+   *  permanent delete. Called by MakeSlidesRun when a run stops after the copy, except after a
+   *  lost connection. Not retried; a failure is logged only and the copy stays in progress for
+   *  the clean-up after a later finished run. (Added 2026-12-06, all or nothing.) */
+  void trashCopy(SlidesFile copy) throws PortFailure;
 }
 public interface SlideWriterPort {
   /** Writes ALL slides of one row in ONE atomic batchUpdate: all of them or none.
-   *  A failed call leaves nothing of the row in the copy, so a row that fails is simply left out.
+   *  A failed call leaves nothing of the row in the copy; the run then stops and moves the
+   *  copy to the Trash (all or nothing, Changed 2026-12-06).
    *  Every element of each new slide (the slide, each of its page elements, and the children
    *  of groups; group children added 2026-12-05, verification of S-10) gets an object id
    *  derived from the source element id, the row id and the slide's position, so later requests
    *  in the same batch can name the new shapes; replaceAllText is scoped to the row's new slides
    *  with pageObjectIds (C11). Retried once by RetryOnce on a rate limit or server error (C2).
    *  There is no duplicate-ID recovery and no re-read before the retry: if the retried write
-   *  fails because the ids already exist, the row is a Problem. Returns the object ids of the
+   *  fails because the ids already exist, the run stops. Returns the object ids of the
    *  slides it wrote, in order. (Changed 2026-12-05, reviews S-10 and A-03; Changed 2026-12-06,
-   *  simplification.) */
+   *  all or nothing.) */
   List<SlideRef> writeRow(SlidesFile target, PlannedRow row) throws PortFailure;
   /** Final step. Puts the written slides in list order with one updateSlidesPosition request per
    *  slide (insertionIndex i, in row order) and deletes every original template slide.
@@ -271,7 +277,7 @@ Rules for the kinds (Q5, Q6; Changed 2026-12-06, simplification):
 - A GitHub 409, or a 422 whose body says the file already exists or the SHA was not supplied, is `CONFLICT` (U5). Any other 422 is `SERVICE`.
 - Drive storage full is `SERVICE` and shows the general Google problem message. A local disk-full is handled inside `ServiceStore` and never crosses a port.
 - A Google 403 whose reason is insufficient scope (`ACCESS_TOKEN_SCOPE_INSUFFICIENT` or `insufficientPermissions`) is `CREDENTIALS` with the sign-in-expired code, so the user is asked to sign in again and allow all access. Drive's `insufficientFilePermissions` is a file-access error and stays `INPUT` (template not shared). The granted `scope` of a token reply is split on spaces and compared as list members against the full scope URLs, never as substrings. (Added 2026-12-05, review S-02.)
-- **Retry (FR12.8):** one small `RetryOnce`. `writeRow` and `clearNotes` are retried once, after a short wait, when the failure has a retry hint (Google answered 429 or 5xx). The wait is the hint capped at 5 s, or 2 s when the service sent none. A second failure ends the row (`writeRow`) or the run (`clearNotes`). `copyTemplate` is never retried (R-13): any failure of the copy stops the run. No other call is retried. There is no pacing of writes and no re-read of the copy before a retry; if the retried `writeRow` fails because the derived ids already exist, the row is a Problem.
+- **Retry (FR12.8):** one small `RetryOnce`. `writeRow` and `clearNotes` are retried once, after a short wait, when the failure has a retry hint (Google answered 429 or 5xx). The wait is the hint capped at 5 s, or 2 s when the service sent none. A second failure stops the run (FR12.3, all or nothing). `copyTemplate` is never retried (R-13): any failure of the copy stops the run. No other call is retried. There is no pacing of writes and no re-read of the copy before a retry; if the retried `writeRow` fails because the derived ids already exist, the run stops too (Changed 2026-12-06, all or nothing).
 
 How an operation turns a failure into what the user sees. The message comes from the operation and, where it says so, the code:
 
@@ -290,13 +296,13 @@ How an operation turns a failure into what the user sees. The message comes from
 | `signIn` | `CANCELLED` (a result) | Stay on the sign-in step. When the browser was opened, show one line: "If Google showed an error, ask the developer for a new setup file." (S-01) |
 | `signIn` | `MISSING_ACCESS` (a result) | Nothing is saved; stay on the sign-in step with "Please allow all the requested access and sign in again." (S-02) |
 | Make slides: `checkAccess`, `copyTemplate` | `INPUT` | The run STOPS with "Ask the developer to share the slide template with your Google account and allow copying." (FR12.3, FR12.6) |
-| Make slides: `copyTemplate`, `clearNotes`, `finish`, `markFinished` | any other failure | The run STOPS; the rows not yet done show Skipped (FR12.3). After `clearNotes` the copy stays in progress |
-| Make slides: `writeRow` | `SERVICE` (after `RetryOnce`) | That row is Problem with a plain reason and its slides are left out; the run goes on (FR12.8) |
-| Make slides: `BibleSource.passage` | `INPUT` | `PASSAGE_NOT_FOUND`: "We couldn't find '…'" (FR5.10). `PASSAGE_TOO_LONG`: "This passage is too long for one request …" (FR5.11). The row is left out; the run goes on |
-| Make slides: `BibleSource.passage` | `CREDENTIALS` | That row is Problem with "Ask the developer for a new setup file." (FR15.5); the run goes on |
-| Make slides: `BibleSource.passage` | `SERVICE` | That row is Problem with "Couldn't get the passage. Try Make slides again."; the run goes on (R-14) |
-| Make slides: any call | `CONNECTION` | The run STOPS; the rows not yet done show Skipped. Offline and a timeout share one message (FR1.6, FR12.3) |
-| Make slides: any Google call, including the access-token refresh | `CREDENTIALS` | The run STOPS. `SIGN_IN_EXPIRED` asks the user to sign in again; `GOOGLE_CLIENT_REJECTED` says "Ask the developer for a new setup file." (FR15.5) |
+| Make slides: `copyTemplate` | any other failure | The run STOPS with no PPT; the rows not yet done show Skipped (FR12.3) |
+| Make slides: `clearNotes`, `writeRow`, `finish`, `markFinished` | any failure (after `RetryOnce` where it applies), including a retried `writeRow` whose ids already exist, except `CONNECTION` and `SIGN_IN_EXPIRED` | The run STOPS at once; the rows not yet done show Skipped; `trashCopy` moves the copy to the Trash; "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again. A failed `trashCopy` adds nothing (FR12.3, FR12.5, FR12.8; Changed 2026-12-06, all or nothing) |
+| Make slides: `BibleSource.passage` | `INPUT` | `PASSAGE_NOT_FOUND`: "We couldn't find '…'" (FR5.10). `PASSAGE_TOO_LONG`: "This passage is too long for one request …" (FR5.11). The row is Problem; every row is still checked, then the run makes no PPT (Changed 2026-12-06, all or nothing) |
+| Make slides: `BibleSource.passage` | `CREDENTIALS` | That row is Problem with "Ask the developer for a new setup file." (FR15.5) and Try again; no PPT is made (Changed 2026-12-06, all or nothing) |
+| Make slides: `BibleSource.passage` | `SERVICE` | That row is Problem with "Couldn't get the passage. Try Make slides again."; no PPT is made (R-14; Changed 2026-12-06, all or nothing) |
+| Make slides: any call | `CONNECTION` | The run STOPS; the rows not yet done show Skipped. Offline and a timeout share one message (FR1.6, FR12.3). A copy that exists stays in progress; no `trashCopy` (Changed 2026-12-06, all or nothing) |
+| Make slides: any Google call, including the access-token refresh | `CREDENTIALS` | The run STOPS. `SIGN_IN_EXPIRED` asks the user to sign in again, and a copy that exists is moved to the Trash; `GOOGLE_CLIENT_REJECTED` says "Ask the developer for a new setup file." with Try again before the copy, and the generic message above after it (FR15.5; Changed 2026-12-06, all or nothing) |
 | End of every FINISHED run (U4) | (a step, not a failure) | `MakeSlidesRun` moves each leftover in progress to the Trash (R-13). A failure is a notice in the summary and changes nothing else |
 | Hymn save, add or delete (U5) | `CONFLICT` | The first-save-wins messages of FR7.4 and FR7.7; the typed text stays |
 | Hymn save, add or delete (U5) | any other | The action ends as Problem with a plain reason; the typed text stays; no retry. `CREDENTIALS` says "Ask the developer for a new setup file." (FR15.5) |
@@ -319,12 +325,13 @@ public record RunOutcome(
     Kind kind,
     Optional<URI> link,                        // empty for a STOPPED run
     Optional<PortFailure.Kind> stopReason,     // empty for a FINISHED run
-    List<String> notices) {                    // for example a Trash failure, or the half-built file's location (FR12.5)
+    List<String> notices,                      // the stop's message, or a start-up note
+    boolean tryAgain) {                        // offer Try again (added 2026-12-06, all or nothing)
   public enum Kind { FINISHED, STOPPED }
 }
 ```
 
-Rules: the count shown equals the rows no longer waiting or in progress over all rows. A run that is STOPPED reports `rowSkipped` for every row not yet done. A run that FINISHED may have Problem rows, and its slides are left out. A STOPPED run is never marked finished. Only a FINISHED run with no Problem rows moves last week's PPT to the Trash (FR12.4).
+Rules (Changed 2026-12-06, all or nothing): the count shown equals the rows no longer waiting or in progress over all rows. A run that is STOPPED reports `rowSkipped` for every row not yet done, and has no link. A run that FINISHED with a link has every row Done. A run where a row could not be made before the copy reports `rowProblem` for each such row and ends `FINISHED` with no link: no PPT was made. A STOPPED run is never marked finished. `tryAgain` is true for "Couldn't make the slides. Try again. If it keeps happening, contact the developer." and for "Ask the developer for a new setup file."; Try again is the same as pressing Make slides. Only a FINISHED run with a link moves last week's PPT to the Trash (FR12.4).
 
 ## C4. `SlidePlan` (U2 freezes the closed shape)
 

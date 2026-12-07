@@ -46,7 +46,8 @@ public final class SliceViewModel {
    * What the window shows. An empty line is not shown.
    *
    * @param link the PPT link, once a run finished with a slide
-   * @param notices the status area's notices, for example a start-up note or an incomplete copy
+   * @param notices the status area's notices, for example a start-up note or the run's stop
+   * @param tryAgainShown the run ended with a message that offers Try again (changed 2026-12-06)
    */
   public record State(
       String greeting,
@@ -58,7 +59,9 @@ public final class SliceViewModel {
       Optional<URI> link,
       List<String> notices,
       boolean signInAgainShown,
-      boolean signInAgainEnabled) {
+      boolean signInAgainEnabled,
+      boolean tryAgainShown,
+      boolean tryAgainEnabled) {
     public State {
       Objects.requireNonNull(link, "link");
       notices = List.copyOf(notices);
@@ -100,6 +103,7 @@ public final class SliceViewModel {
   private final List<String> notices = new ArrayList<>();
   private boolean signInAgainShown;
   private boolean signingOut;
+  private boolean tryAgainShown;
 
   @Inject
   public SliceViewModel(
@@ -152,7 +156,9 @@ public final class SliceViewModel {
         Optional.ofNullable(link),
         notices,
         signInAgainShown,
-        signInAgainShown && !signingOut && !running);
+        signInAgainShown && !signingOut && !running,
+        tryAgainShown,
+        tryAgainShown && !running);
   }
 
   public void passageChanged(String typed) {
@@ -183,6 +189,7 @@ public final class SliceViewModel {
     link = null;
     notices.clear();
     signInAgainShown = false;
+    tryAgainShown = false;
     changed();
     boolean started =
         work.run(
@@ -225,6 +232,17 @@ public final class SliceViewModel {
       return Optional.empty();
     }
     return Optional.of(new RunRequest(template.get(), ROW, tag.get(), passage));
+  }
+
+  /**
+   * Try again (changed 2026-12-06): the same as Make slides, with what is in the field now. Offered
+   * only when the run's end says so.
+   */
+  public void tryAgain() {
+    if (!state().tryAgainEnabled()) {
+      return;
+    }
+    makeSlides();
   }
 
   /** Copy link: the same checked link that was opened. */
@@ -314,6 +332,7 @@ public final class SliceViewModel {
     link = outcome.link().orElse(null);
     Optional<PortFailure.Kind> stop = outcome.stopReason();
     signInAgainShown = stop.filter(kind -> kind == PortFailure.Kind.SignInExpired).isPresent();
+    tryAgainShown = outcome.tryAgain();
     if (stop.filter(kind -> kind == PortFailure.Kind.ConnectionLost).isPresent()) {
       monitor.reportLost();
     }

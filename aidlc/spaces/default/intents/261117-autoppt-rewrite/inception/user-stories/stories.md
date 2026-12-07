@@ -120,12 +120,12 @@ As an Operator, I want raised verse numbers and a right-placed reference, so tha
 
 ### US5.5 Passages the app cannot find
 As an Operator, I want a plain message when a reference is wrong, so that I can fix a typo before making slides. Priority: Must Have. Requirements: FR5.10.
-- AC5.5.1 Given I enter "Jhon 3:16", When the app looks it up, Then the row shows "We couldn't find 'Jhon 3:16'" and is left out of the run.
+- AC5.5.1 Given I enter "Jhon 3:16", When the app looks it up, Then the row shows "We couldn't find 'Jhon 3:16'", the other rows are still checked, and no PPT is made. (Changed 2026-12-06, all or nothing.)
 - AC5.5.2 Given the passage field is empty, When I look at the row, Then it shows the same kind of warning.
 
 ### US5.6 Stay within the scripture service's limits
-As an Operator, I want the app to stay within the scripture service's limits, so that one busy day does not stop other rows. Priority: Must Have. Requirements: FR5.11.
-- AC5.6.1 Given I ask for more than 500 verses in one query, When I make slides, Then that row shows a plain reason and the run continues.
+As an Operator, I want the app to stay within the scripture service's limits, so that I know which row to change. Priority: Must Have. Requirements: FR5.11. (Changed 2026-12-06, all or nothing.)
+- AC5.6.1 Given I ask for more than 500 verses in one query, When I make slides, Then that row shows a plain reason, the other rows are still checked, and no PPT is made. (Changed 2026-12-06, all or nothing.)
 - AC5.6.2 Given passages were fetched, When I check the computer, Then no passage text is stored on disk.
 
 ### US5.7 Offering with a passage
@@ -267,19 +267,21 @@ As an Operator, I want one button to build the PPT from the church template, so 
 ### US12.2 See progress and results
 As an Operator, I want to see how each row went, so that I know what to fix. Priority: Must Have. Requirements: FR12.3.
 - AC12.2.1 Given a run, When it is going, Then each row shows Done, Problem with a plain reason, Skipped, To do in Google Slides, or In progress, and the count equals the finished rows over all rows.
-- AC12.2.2 Given one row fails, When every row was attempted, Then the run finishes with that row as Problem and its slides left out.
-- AC12.2.3 Given the connection is lost, sign-in fails, the template copy fails (a full Drive included) or the notes clear fails after its retry, When the run cannot go on, Then it stops and the rows not yet done show Skipped. (Changed 2026-12-06, simplification.)
+- AC12.2.2 Given one or more rows cannot be made (a passage not found or too long, a slide that cannot be measured), When I make slides, Then every row is checked first, each such row shows Problem with its plain reason, and the run stops with no PPT made in my Drive. (Changed 2026-12-06, all or nothing.)
+- AC12.2.3 Given the connection is lost, sign-in fails, the template cannot be read or the template copy fails (a full Drive included), When the run cannot go on before the copy, Then it stops with its message, no PPT is made, and the rows not yet done show Skipped. (Changed 2026-12-06, all or nothing.)
+- AC12.2.4 Given the copy was made, When any later step fails (a row write or the notes clear after its retry, a retried write whose slide ids already exist, or any other call), Then the run stops at once, the rows not yet done show Skipped, no link is shown, and I see "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again; a lost connection instead shows "The internet connection was lost" with the cover, and an expired sign-in shows "Please sign in with Google again." with Sign in again. (Added 2026-12-06, all or nothing.)
+- AC12.2.5 Given the run stopped with "Couldn't make the slides…" or "Ask the developer for a new setup file.", When I choose Try again, Then Make slides runs again with what is in the passage field now, the same as pressing Make slides. (Added 2026-12-06, all or nothing.)
 
 ### US12.3 Clear last week's PPT safely
 As an Operator, I want last week's PPT moved to the Trash only when the new one is complete, so that I am never left with nothing. Priority: Must Have. Requirements: FR12.4.
-- AC12.3.1 Given the option is on and a run finished with no Problem rows, When it ends, Then only my most recent earlier PPT made by the app, not the new one, moves to the Trash and the summary names it.
-- AC12.3.2 Given a run stopped, or finished with any Problem row, When it ends, Then nothing moves to the Trash.
+- AC12.3.1 Given the option is on and a run finished, so every row is Done, When it ends, Then only my most recent earlier PPT made by the app, not the new one, moves to the Trash and the summary names it. (Changed 2026-12-06, all or nothing.)
+- AC12.3.2 Given a run stopped, When it ends, Then my earlier PPTs are not moved to the Trash. (Changed 2026-12-06, all or nothing.)
 - AC12.3.3 Given the option is off, or a PPT is shared by someone else, When a run ends, Then that PPT is not touched.
 
 ### US12.4 Clean up a stopped run
 As an Operator, I want a half-built PPT tidied away, so that I do not mistake it for a finished one. Priority: Must Have. Requirements: FR12.5.
-- AC12.4.1 Given a run stopped partway, When the app can reach Drive, Then it moves the half-built PPT to the Trash.
-- AC12.4.2 Given it cannot, When the run ends, Then it leaves the file marked in progress, tells me it is incomplete and where it is, and my next successful run finds it in Drive and moves it to the Trash, even if the app's local files were lost in between. (Changed 2026-12-05, A-09.)
+- AC12.4.1 Given a run stopped after the copy for any reason except a lost connection, When it stops, Then the half-built PPT is moved to the Drive Trash, not deleted, and no link to it is shown. (Changed 2026-12-06, all or nothing.)
+- AC12.4.2 Given the connection was lost after the copy, or moving the copy to the Trash failed, When the run ends, Then the file stays in my Drive marked in progress, I see no extra message about it, and my next successful run finds it in Drive and moves it to the Trash, even if the app's local files were lost in between. (Changed 2026-12-06, all or nothing; earlier changed 2026-12-05, A-09.)
 - AC12.4.3 Given a half-built PPT is still in my Drive, When the next run finishes and last week's PPT is looked for, Then the half-built PPT is never taken to be last week's PPT, and only the most recent finished PPT made by the app can be moved to the Trash.
 
 ### US12.5 Template access
@@ -292,7 +294,7 @@ As the Developer, I want made PPTs to follow the intended layout and not the old
 
 ### US12.7 Handle Google limits
 As an Operator, I want the app to wait and try once more when Google is busy, so that one busy moment does not ruin a run. Priority: Must Have. Requirements: FR12.8. (Changed 2026-12-06, simplification.)
-- AC12.7.1 Given Google answers with a rate limit or server error, When a row is being written, Then the app waits briefly (the service's hint up to 5 seconds, or 2 seconds) and tries once more, and if that fails too the row is Problem. (Changed 2026-12-06, simplification.)
+- AC12.7.1 Given Google answers with a rate limit or server error, When a row is being written, Then the app waits briefly (the service's hint up to 5 seconds, or 2 seconds) and tries once more, and if that fails too the run stops as AC12.2.4 says. (Changed 2026-12-06, all or nothing.)
 - AC12.7.3 Removed (Changed 2026-12-06, simplification): writes are not paced; a run that reaches Google's limit gets one retry per write (AC12.7.1).
 - AC12.7.2 Given Google says my Drive is full, When I make slides, Then the run stops with the general Google problem message. (Changed 2026-12-06, simplification.)
 

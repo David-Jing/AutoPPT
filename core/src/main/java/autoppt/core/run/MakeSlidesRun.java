@@ -35,9 +35,14 @@ import org.slf4j.event.Level;
  * copy's speaker notes, write, finish and mark finished. Nothing is written in Drive before the row
  * has a plan. The copy is never retried; clearing the notes and the row write are retried by {@link
  * RetryPolicy}. Every Slides write (notes, row, finish, mark) goes through the {@link WritePacer},
- * once per attempt, with the retry waits outside it. A {@code KeyRejected} from any Google call
- * stops the run with "Ask the developer for a new setup file."; one from the passage service stays
- * a row Problem (contract C2). U4 completes the run.
+ * once per attempt, with the retry waits outside it.
+ *
+ * <p>All or nothing (changed 2026-12-06, the developer's decisions): a failure before the copy ends
+ * the run as before, with no PPT. Any failure after the copy stops the run, moves the copy to the
+ * Trash and says "Couldn't make the slides. Try again. ..." with Try again. Two keep their own
+ * message: a lost connection leaves the copy marked in progress, and an expired sign-in still
+ * trashes it. A failed Trash adds nothing to the message. "Ask the developer for a new setup file."
+ * also offers Try again. U4 completes the run.
  */
 public final class MakeSlidesRun {
 
@@ -105,36 +110,41 @@ public final class MakeSlidesRun {
     this.layout = layout;
   }
 
-  /** A stop: the kind and the plain notice for the status area. */
+  /** A stop: the kind, the plain notice for the status area, and whether to offer Try again. */
   private static final class Stop extends Exception {
     private static final long serialVersionUID = 1L;
     final Kind kind;
     final List<String> notices;
+    final boolean tryAgain;
 
     Stop(Kind kind, List<String> notices) {
+      this(kind, notices, notices.contains(Messages.get("run.newSetupFile")));
+    }
+
+    Stop(Kind kind, List<String> notices, boolean tryAgain) {
       super(kind.name(), null, false, false);
       this.kind = kind;
       this.notices = notices;
+      this.tryAgain = tryAgain;
     }
   }
 
-  /**
-   * What one run has done so far. The copy's link is resolved once, right after the copy and before
-   * anything irreversible, so no later step and no recovery path calls {@code writer.link} again.
-   */
+  /** What one run has done so far. */
   private static final class Attempt {
     SlidesFile copy;
     URI link;
     boolean finished;
     boolean rowEnded;
     boolean ended;
+    boolean tryAgain;
   }
 
   /**
    * Runs one row and reports every event to the listener. It never throws: an unexpected error from
-   * an adapter or the layout ends the run STOPPED with {@code Unexpected}, unless the copy was
-   * already marked finished, in which case the run ends FINISHED with its link. The row gets
-   * exactly one terminal event and {@code runEnded} is sent exactly once.
+   * an adapter or the layout ends the run STOPPED with {@code Unexpected} (after the copy, as any
+   * failure after the copy does), unless the copy was already marked finished, in which case the
+   * run ends FINISHED with its link. The row gets exactly one terminal event and {@code runEnded}
+   * is sent exactly once.
    */
   public void run(RunRequest request, RunListener listener) {
     RowId row = request.row();
@@ -146,18 +156,12 @@ public final class MakeSlidesRun {
       TemplateInfo template = readTemplate(request.templateId(), attempt);
       Optional<PlannedRow> plan = prepare(request, template, listener, attempt);
       if (plan.isEmpty()) {
-        end(listener, attempt, finished(Optional.empty(), List.of()), "nothing made");
+        end(listener, attempt, finished(attempt), "nothing made");
         return;
       }
       writeAndFinish(request, plan.get(), listener, attempt);
     } catch (Stop stop) {
-      rowSkipped(listener, request, stop.kind, attempt);
-      end(
-          listener,
-          attempt,
-          new RunOutcome(
-              RunOutcome.Kind.STOPPED, Optional.empty(), Optional.of(stop.kind), stop.notices),
-          "stopped " + stop.kind);
+      stopped(listener, request, attempt, stop);
     } catch (RuntimeException e) {
       log.accept(Level.ERROR, "run unexpected\n" + SAFE_TEXT.format(e));
       if (attempt.finished) {
@@ -166,19 +170,26 @@ public final class MakeSlidesRun {
         end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
         return;
       }
-      List<String> notices = new ArrayList<>();
-      notices.add(Messages.get("run.unexpected"));
-      if (attempt.copy != null) {
-        notices.add(incomplete(attempt));
-      }
-      rowSkipped(listener, request, Kind.Unexpected, attempt);
-      end(
-          listener,
-          attempt,
-          new RunOutcome(
-              RunOutcome.Kind.STOPPED, Optional.empty(), Optional.of(Kind.Unexpected), notices),
-          "stopped Unexpected");
+      Stop stop =
+          attempt.copy != null
+              ? afterCopy(Kind.Unexpected, attempt)
+              : new Stop(Kind.Unexpected, List.of(Messages.get("run.unexpected")));
+      stopped(listener, request, attempt, stop);
     }
+  }
+
+  private void stopped(RunListener listener, RunRequest request, Attempt attempt, Stop stop) {
+    rowSkipped(listener, request, stop.kind, attempt);
+    end(
+        listener,
+        attempt,
+        new RunOutcome(
+            RunOutcome.Kind.STOPPED,
+            Optional.empty(),
+            Optional.of(stop.kind),
+            stop.notices,
+            stop.tryAgain),
+        "stopped " + stop.kind);
   }
 
   private TemplateInfo readTemplate(String templateId, Attempt attempt) throws Stop {
@@ -208,6 +219,7 @@ public final class MakeSlidesRun {
           throw stop(failure.kind(), attempt);
         }
         String reason = passageReason(failure.kind(), piece);
+        attempt.tryAgain = reason.equals(Messages.get("run.newSetupFile"));
         problem(listener, request, failure.kind().name(), failure.code(), reason, attempt);
         return Optional.empty();
       }
@@ -251,34 +263,10 @@ public final class MakeSlidesRun {
           failure.kind(),
           List.of(share ? Messages.get("run.shareTemplate") : stopNotice(failure.kind())));
     }
-    // Resolved once, before the notes, write, finish and mark: a link that cannot be built stops
-    // the run while the copy is still marked in progress.
-    attempt.link = writer.link(copy);
-    clearNotes(copy, attempt);
-    List<SlideRef> written;
     try {
-      written = retry.run(() -> pacer.run(() -> writer.writeRow(copy, plan)));
-      log.accept(Level.INFO, "run write " + rowRef(request) + " slides=" + written.size());
-    } catch (PortFailure failure) {
-      log.accept(Level.WARN, "run write " + rowRef(request) + codeKind(failure));
-      if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
-        throw stop(failure.kind(), attempt);
-      }
-      problem(
-          listener,
-          request,
-          failure.kind().name(),
-          failure.code(),
-          Messages.get("run.plainProblem"),
-          attempt);
-      end(
-          listener,
-          attempt,
-          finished(Optional.empty(), List.of(incomplete(attempt))),
-          "row failed after copy");
-      return;
-    }
-    try {
+      attempt.link = writer.link(copy);
+      clearNotes(copy);
+      List<SlideRef> written = write(request, copy, plan);
       pacer.run(
           () -> {
             writer.finish(copy, written);
@@ -291,19 +279,14 @@ public final class MakeSlidesRun {
           });
       attempt.finished = true;
     } catch (PortFailure failure) {
-      log.accept(Level.WARN, "run finish" + codeKind(failure));
-      throw stop(failure.kind(), attempt);
+      throw afterCopy(failure.kind(), attempt);
     }
     rowEnd(attempt, "run row done " + rowRef(request), () -> listener.rowDone(request.row()));
     end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
   }
 
-  /**
-   * Clears the copy's speaker notes before the first row write (W6 step 5a, contract C10), retried
-   * and paced like a row write. Any failure after the retries stops the run with the copy left in
-   * progress and reported as incomplete.
-   */
-  private void clearNotes(SlidesFile copy, Attempt attempt) throws Stop {
+  /** Clears the copy's speaker notes before the row write (W6 step 5a), retried like a write. */
+  private void clearNotes(SlidesFile copy) throws PortFailure {
     try {
       retry.run(
           () ->
@@ -314,27 +297,48 @@ public final class MakeSlidesRun {
                   }));
     } catch (PortFailure failure) {
       log.accept(Level.WARN, "run notes" + codeKind(failure));
-      if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
-        throw stop(failure.kind(), attempt);
-      }
-      throw new Stop(failure.kind(), List.of(Messages.get("run.notesFailed"), incomplete(attempt)));
+      throw failure;
+    }
+  }
+
+  private List<SlideRef> write(RunRequest request, SlidesFile copy, PlannedRow plan)
+      throws PortFailure {
+    try {
+      List<SlideRef> written = retry.run(() -> pacer.run(() -> writer.writeRow(copy, plan)));
+      log.accept(Level.INFO, "run write " + rowRef(request) + " slides=" + written.size());
+      return written;
+    } catch (PortFailure failure) {
+      log.accept(Level.WARN, "run write " + rowRef(request) + codeKind(failure));
+      throw failure;
     }
   }
 
   private Stop stop(Kind kind, Attempt attempt) {
-    List<String> notices = new ArrayList<>();
-    notices.add(stopNotice(kind));
-    if (attempt.copy != null) {
-      notices.add(incomplete(attempt));
-    }
-    return new Stop(kind, notices);
+    return new Stop(kind, List.of(stopNotice(kind)));
   }
 
-  /** The incomplete-copy notice, from the link kept in the attempt; never calls the writer. */
-  private static String incomplete(Attempt attempt) {
-    return attempt.link == null
-        ? Messages.get("run.incompleteCopyNoLink")
-        : Messages.get("run.incompleteCopy", attempt.link);
+  /**
+   * The stop for any failure after the copy (all or nothing, changed 2026-12-06). A lost connection
+   * keeps its message and leaves the copy marked in progress; an expired sign-in keeps its message;
+   * every other failure gives the generic message with Try again. Except for a lost connection the
+   * copy is moved to the Trash, and a failed Trash adds nothing: the copy stays marked in progress.
+   */
+  private Stop afterCopy(Kind kind, Attempt attempt) {
+    if (kind == Kind.ConnectionLost) {
+      return stop(kind, attempt);
+    }
+    try {
+      copier.trashCopy(attempt.copy);
+      log.accept(Level.INFO, "run copy trashed");
+    } catch (PortFailure failure) {
+      log.accept(Level.WARN, "run copy trash failed" + codeKind(failure));
+    } catch (RuntimeException e) {
+      log.accept(Level.ERROR, "run copy trash failed\n" + SAFE_TEXT.format(e));
+    }
+    if (kind == Kind.SignInExpired) {
+      return stop(kind, attempt);
+    }
+    return new Stop(kind, List.of(Messages.get("run.couldNotMake")), true);
   }
 
   private void rowSkipped(RunListener listener, RunRequest request, Kind kind, Attempt attempt) {
@@ -456,6 +460,11 @@ public final class MakeSlidesRun {
 
   private static RunOutcome finished(Optional<URI> link, List<String> notices) {
     return new RunOutcome(RunOutcome.Kind.FINISHED, link, Optional.empty(), notices);
+  }
+
+  private static RunOutcome finished(Attempt attempt) {
+    return new RunOutcome(
+        RunOutcome.Kind.FINISHED, Optional.empty(), Optional.empty(), List.of(), attempt.tryAgain);
   }
 
   /** Sends runEnded once; an error inside the listener is logged, never thrown. */

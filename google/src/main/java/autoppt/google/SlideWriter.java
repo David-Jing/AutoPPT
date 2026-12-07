@@ -12,7 +12,6 @@ import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.google.PresentationReading.Shape;
 import autoppt.google.PresentationReading.SlideView;
-import com.google.api.client.http.HttpResponseException;
 import com.google.api.services.drive.model.File;
 import com.google.api.services.slides.v1.model.BatchUpdatePresentationRequest;
 import com.google.api.services.slides.v1.model.CreateParagraphBulletsRequest;
@@ -21,7 +20,6 @@ import com.google.api.services.slides.v1.model.DeleteTextRequest;
 import com.google.api.services.slides.v1.model.Dimension;
 import com.google.api.services.slides.v1.model.DuplicateObjectRequest;
 import com.google.api.services.slides.v1.model.Link;
-import com.google.api.services.slides.v1.model.Page;
 import com.google.api.services.slides.v1.model.ParagraphStyle;
 import com.google.api.services.slides.v1.model.Presentation;
 import com.google.api.services.slides.v1.model.Range;
@@ -40,7 +38,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
@@ -57,12 +54,13 @@ import java.util.regex.Pattern;
  *       duplicateObject} whose {@code objectIds} map the slide and every element on it, the
  *       children of groups included, to derived ids ({@link DerivedIds}); {@code replaceAllText}
  *       scoped with {@code pageObjectIds} to the new slide; text and paragraph styles on the
- *       derived shape ids. A retry of the same row first reads the copy, and slides already there
- *       under the derived ids count as written; a 400 saying an id is not unique on a retry does
- *       the same.
+ *       derived shape ids. A retried write whose ids already exist fails ({@code Unexpected}), and
+ *       the run moves the copy to the Trash.
  *   <li>{@link #finish}: one {@code batchUpdate}: one {@code updateSlidesPosition} per written
  *       slide in row order, then {@code deleteObject} for each original template slide.
  *   <li>{@link #markFinished}: Drive {@code files.update} with {@code autoppt = slides}.
+ *   <li>{@link #trashCopy}: Drive {@code files.update} with {@code trashed = true}; the copy goes
+ *       to the Trash and is never deleted.
  * </ul>
  *
  * <p>The tags live in the speaker notes, which {@link #clearNotes} empties, so the writer keeps the
@@ -83,7 +81,6 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
 
   private final GoogleClients clients;
   private final Map<String, List<SlideView>> copies = new ConcurrentHashMap<>();
-  private final Set<String> attemptedRows = ConcurrentHashMap.newKeySet();
 
   @Inject
   public SlideWriter(GoogleClients clients) {
@@ -137,6 +134,20 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
   }
 
   @Override
+  public void trashCopy(SlidesFile copy) throws PortFailure {
+    clients.run(
+        "DRIVE_TRASH",
+        () ->
+            clients
+                .drive()
+                .files()
+                .update(copy.slidesId(), new File().setTrashed(true))
+                .setFields("id")
+                .setSupportsAllDrives(true)
+                .execute());
+  }
+
+  @Override
   public List<SlideRef> writeRow(SlidesFile target, PlannedRow row) throws PortFailure {
     List<SlideView> slides = copies.get(target.slidesId());
     if (slides == null) {
@@ -147,21 +158,10 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
     for (int i = 0; i < row.slides().size(); i++) {
       refs.add(new SlideRef(addSlide(requests, slides, row, i)));
     }
-    boolean retry = !attemptedRows.add(target.slidesId() + "|" + row.row().value());
     return clients.run(
         "SLIDES_WRITE",
         () -> {
-          if (retry && allPresent(target.slidesId(), refs)) {
-            return refs;
-          }
-          try {
-            batchUpdate(target.slidesId(), requests);
-          } catch (HttpResponseException e) {
-            if (retry && GoogleFailures.saysIdNotUnique(e) && allPresent(target.slidesId(), refs)) {
-              return refs;
-            }
-            throw e;
-          }
+          batchUpdate(target.slidesId(), requests);
           return List.copyOf(refs);
         });
   }
@@ -352,19 +352,6 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
 
   private Presentation read(String presentationId) throws IOException {
     return clients.slides().presentations().get(presentationId).execute();
-  }
-
-  /** True when the copy already holds every one of the row's slides (an earlier attempt landed). */
-  private boolean allPresent(String presentationId, List<SlideRef> refs) throws IOException {
-    Presentation copy =
-        clients.slides().presentations().get(presentationId).setFields("slides.objectId").execute();
-    Set<String> present = ConcurrentHashMap.newKeySet();
-    if (copy.getSlides() != null) {
-      for (Page slide : copy.getSlides()) {
-        present.add(slide.getObjectId());
-      }
-    }
-    return refs.stream().allMatch(ref -> present.contains(ref.objectId()));
   }
 
   private void batchUpdate(String presentationId, List<Request> requests) throws IOException {

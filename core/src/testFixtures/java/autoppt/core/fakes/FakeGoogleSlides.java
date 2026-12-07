@@ -29,6 +29,8 @@ public final class FakeGoogleSlides
   private final FailureScript write = new FailureScript();
   private final FailureScript finish = new FailureScript();
   private final FailureScript mark = new FailureScript();
+  private final FailureScript trash = new FailureScript();
+  private final List<String> trashed = new ArrayList<>();
   private final TemplateInfo template;
   private List<SlideRef> finishedOrder = List.of();
   private SlidesFile.State state;
@@ -70,6 +72,15 @@ public final class FakeGoogleSlides
 
   public FailureScript markFailures() {
     return mark;
+  }
+
+  public FailureScript trashFailures() {
+    return trash;
+  }
+
+  /** The ids of the copies moved to the Trash, in order. */
+  public synchronized List<String> trashed() {
+    return List.copyOf(trashed);
   }
 
   public synchronized List<String> calls() {
@@ -117,6 +128,13 @@ public final class FakeGoogleSlides
     calls.add("clearNotes");
     notes.throwIfScripted();
     notesCleared = copy.slidesId();
+  }
+
+  @Override
+  public synchronized void trashCopy(SlidesFile copy) throws PortFailure {
+    calls.add("trashCopy");
+    trash.throwIfScripted();
+    trashed.add(copy.slidesId());
   }
 
   @Override

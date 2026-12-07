@@ -11,10 +11,16 @@ import java.util.Optional;
  *
  * @param link the PPT link; empty for a STOPPED run
  * @param stopReason empty for a FINISHED run
- * @param notices for example a Trash failure, or where an incomplete copy is
+ * @param notices the plain lines for the status area
+ * @param tryAgain the status area offers Try again, which runs Make slides again with the same
+ *     input (changed 2026-12-06, the developer's decision)
  */
 public record RunOutcome(
-    Kind kind, Optional<URI> link, Optional<PortFailure.Kind> stopReason, List<String> notices) {
+    Kind kind,
+    Optional<URI> link,
+    Optional<PortFailure.Kind> stopReason,
+    List<String> notices,
+    boolean tryAgain) {
 
   /** FINISHED or STOPPED. */
   public enum Kind {
@@ -29,5 +35,11 @@ public record RunOutcome(
     Objects.requireNonNull(link, "link");
     Objects.requireNonNull(stopReason, "stopReason");
     notices = List.copyOf(notices);
+  }
+
+  /** An outcome that offers no Try again. */
+  public RunOutcome(
+      Kind kind, Optional<URI> link, Optional<PortFailure.Kind> stopReason, List<String> notices) {
+    this(kind, link, stopReason, notices, false);
   }
 }

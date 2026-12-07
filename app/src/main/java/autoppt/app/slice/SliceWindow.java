@@ -36,10 +36,11 @@ import org.slf4j.LoggerFactory;
 /**
  * The temporary slice window (frontend-components SliceWindow, Q4): a greeting, the passage field
  * with its visible label and a {@code ?} help button, Make slides as the default button, and the
- * run status area. The tab order is the passage field, {@code ?}, Make slides, Copy link and Sign
- * in again; the passage field has the first focus and gets it back after each run. Escape does
- * nothing and closing the window quits the app. Built and used on the Swing thread only; the run
- * and the sign-out go through {@link SliceViewModel}, which runs them off this thread.
+ * run status area. The tab order is the passage field, {@code ?}, Make slides, Copy link, Sign in
+ * again and Try again; the passage field has the first focus and gets it back after each run.
+ * Escape does nothing and closing the window quits the app. Built and used on the Swing thread
+ * only; the run and the sign-out go through {@link SliceViewModel}, which runs them off this
+ * thread.
  */
 public final class SliceWindow implements SliceViewModel.Listener {
 
@@ -58,6 +59,7 @@ public final class SliceWindow implements SliceViewModel.Listener {
   private final JButton copyLink;
   private final JTextArea notices = Lines.line("slice.notices");
   private final JButton signInAgain;
+  private final JButton tryAgain;
   private Runnable openSignInAgain = () -> {};
   private boolean rendering;
 
@@ -99,6 +101,7 @@ public final class SliceWindow implements SliceViewModel.Listener {
     makeSlides = button("slice.makeSlides", text.get("slice.makeSlides"), model::makeSlides);
     copyLink = button("slice.copyLink", text.get("slice.copyLink"), model::copyLink);
     signInAgain = button("slice.signInAgain", text.get("slice.signInAgain"), model::signInAgain);
+    tryAgain = button("slice.tryAgain", text.get("slice.tryAgain"), model::tryAgain);
     link.setName("slice.link");
     link.setEditable(false);
     link.setFocusable(false);
@@ -128,11 +131,12 @@ public final class SliceWindow implements SliceViewModel.Listener {
     add(content, notices);
     JPanel again = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     again.add(signInAgain);
+    again.add(tryAgain);
     add(content, again);
 
     frame.getContentPane().add(Panels.top(content), BorderLayout.CENTER);
     frame.setFocusTraversalPolicy(
-        new OrderedFocus(List.of(passage, help, makeSlides, copyLink, signInAgain)));
+        new OrderedFocus(List.of(passage, help, makeSlides, copyLink, signInAgain, tryAgain)));
     frame.getRootPane().setDefaultButton(makeSlides);
     frame.setSize(new Dimension(640, 360));
     frame.setLocationRelativeTo(null);
@@ -200,6 +204,8 @@ public final class SliceWindow implements SliceViewModel.Listener {
       Lines.show(notices, String.join("\n", state.notices()));
       signInAgain.setVisible(state.signInAgainShown());
       signInAgain.setEnabled(state.signInAgainEnabled());
+      tryAgain.setVisible(state.tryAgainShown());
+      tryAgain.setEnabled(state.tryAgainEnabled());
     } finally {
       rendering = false;
     }
