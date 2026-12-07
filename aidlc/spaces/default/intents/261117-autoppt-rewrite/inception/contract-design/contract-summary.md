@@ -267,7 +267,7 @@ public final class PortFailure extends Exception {
     Conflict,         // first save wins (U5): stale SHA, or the new hymn id already exists
     DriveFull,        // Google Drive storage only; stops the run, no retry
     Malformed,        // a file or reply that cannot be parsed
-    NeedsAppUpdate,   // a library, setup or local file parses as too new; never raised by Google or ESV
+    NeedsAppUpdate,   // a library, configuration, hymn or setup file parses as too new (Changed 2026-12-06, S11: local files carry no version); never raised by Google or ESV
     TooLarge,         // the request is over a service limit (for example more than 500 verses)
     Unexpected        // anything else, with a code for the support details
   }

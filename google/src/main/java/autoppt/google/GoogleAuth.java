@@ -203,8 +203,6 @@ public final class GoogleAuth implements GoogleAuthPort {
       current = null;
       secrets.removeRefreshToken();
       LOG.info("google signOut done");
-    } catch (PortFailure failure) {
-      LOG.warn("google signOut kind={} code={}", failure.kind(), failure.code());
     } catch (IOException e) {
       LOG.warn("google signOut kind={} code={}", Kind.Unexpected, "GOOGLE_SIGN_OUT_IO");
     } finally {

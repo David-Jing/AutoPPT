@@ -41,7 +41,7 @@ class UserSettingsTest {
     settings.saveName("  Grace ");
 
     assertThat(settings.name()).contains("Grace");
-    assertThat(Files.readString(location.settingsFile())).contains("\"schemaVersion\" : 1");
+    assertThat(savedFile().has("schemaVersion")).isFalse();
   }
 
   @Test
@@ -84,24 +84,15 @@ class UserSettingsTest {
   }
 
   @Test
-  void aRewriteUsesThisAppsOwnVersionAndAnUnreadableFileKeepsNothing() throws IOException {
-    Files.writeString(location.settingsFile(), "{\"schemaVersion\":1,\"theme\":\"dark\"}");
+  void aVersionNumberAnOlderAppWroteIsKeptAndAnUnreadableFileKeepsNothing() throws IOException {
+    Files.writeString(location.settingsFile(), "{\"schemaVersion\":2,\"theme\":\"dark\"}");
     settings.saveName("Grace");
-    assertThat(savedFile().get("schemaVersion").asInt()).isEqualTo(1);
+    assertThat(savedFile().get("schemaVersion").asInt()).isEqualTo(2);
+    assertThat(savedFile().get("theme").asText()).isEqualTo("dark");
 
-    Files.writeString(location.settingsFile(), "{\"theme\":\"dark\"}");
+    Files.writeString(location.settingsFile(), "{\"theme\":\"dark\", not json");
     settings.saveName("Grace");
     assertThat(savedFile().has("theme")).isFalse();
-    assertThat(savedFile().get("schemaVersion").asInt()).isEqualTo(1);
     assertThat(settings.name()).contains("Grace");
-  }
-
-  @Test
-  void tooNewFileIsNeverOverwritten() throws IOException {
-    Files.writeString(location.settingsFile(), "{\"schemaVersion\":2,\"userName\":\"Old\"}");
-
-    assertThatThrownBy(() -> settings.saveName("Grace")).isInstanceOf(IOException.class);
-    assertThat(Files.readString(location.settingsFile())).contains("\"schemaVersion\":2");
-    assertThat(settings.name()).isEmpty();
   }
 }

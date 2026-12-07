@@ -20,6 +20,8 @@
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
+
+- 2026-12-06: S11. `FileSecretStore` and `UserSettings` read with `SafeParsing.json().readTree` and write no `schemaVersion`; an older file that has one keeps it on rewrite like any unknown key. Two small losses nobody reaches: a hand-edited secrets or settings file with a byte-order mark now reads as unreadable, and the 1 MB file-size pre-check is gone (Jackson's string-length limit stays). The `SecretStore` mutations no longer declare `PortFailure`.
 - 2026-12-06: item 21 message fixes (timeout reading the template, full Drive after the copy). `Kind.TimedOut` from `checkAccess` or `read` gives the generic could-not-make message with Try again; `DriveFull` after the copy keeps its own message and is trashed like any other failure. Contract C2, the functional-spec error table, R16, FR12.8 and AC12.7.2 say so.
 - 2026-12-06: S10. `PlatformPermissions` checks for the `posix` file attribute view instead of being chosen as two classes, so a Windows run takes the plain path the design already described (Windows CI covers it). Nothing the user sees changed: on Windows the failed-ACL WARN line was already only a fallback.
 - 2026-12-06: S8 dropped (overrides item 19). The design documents written in step 1 described the five kinds; they now describe the 14 kinds and the messages the code shows, read from the code at S7 (HEAD 5b7899f). Later decisions stay: all or nothing, the one retry (RateLimited and ServerBusy, not TimedOut), the whole-call limits, the 5 s token check and the per-file refresh.

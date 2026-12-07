@@ -364,7 +364,7 @@ class GoogleAuthTest {
   }
 
   @Test
-  void signOutRemovesTheSavedTokenButLeavesASecretsFileWrittenByANewerApp() throws Exception {
+  void signOutRemovesTheSavedToken() throws Exception {
     secrets.withRefreshToken(REFRESH);
     stubToken(200, "{\"access_token\": \"" + ACCESS + "\", \"expires_in\": 3599}");
     GoogleAuth auth = auth(browserThatNeverReturns());
@@ -375,19 +375,6 @@ class GoogleAuthTest {
     assertThat(secrets.refreshToken()).isEmpty();
     assertKind(auth::accessToken, Kind.SignInExpired, "GOOGLE_NOT_SIGNED_IN");
     google.wire.verify(1, postRequestedFor(urlPathEqualTo("/token")));
-
-    MemorySecretStore newer =
-        new MemorySecretStore().withRefreshToken(REFRESH).writtenByANewerApp();
-    new GoogleAuth(
-            new NetHttpTransport(),
-            newer,
-            redactor,
-            browserThatNeverReturns(),
-            google.endpoints(),
-            clock,
-            GoogleAuth.SIGN_IN_WAIT)
-        .signOut();
-    assertThat(newer.refreshToken()).contains(REFRESH);
   }
 
   @Test

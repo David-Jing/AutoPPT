@@ -1,14 +1,11 @@
 package autoppt.core.secrets;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.log.Redactor;
-import autoppt.core.ports.PortFailure;
-import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.testing.U2;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,7 +14,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,8 +24,6 @@ class FileSecretStoreTest {
   static final SetupKeys KEYS =
       new SetupKeys(
           "client-id-1", "client-secret-1", "esv-key-1", "library-token-1", "owner/AutoPPTData");
-
-  private static final String TOO_NEW = "{\"schemaVersion\":2,\"futureField\":\"keep-me\"}";
 
   @TempDir Path temp;
   private AppDataLocation location;
@@ -54,7 +48,7 @@ class FileSecretStoreTest {
     store.saveKeys(KEYS);
 
     assertThat(store.load()).contains(new Secrets(KEYS, Optional.empty()));
-    assertThat(Files.readString(location.secretsFile())).contains("\"schemaVersion\" : 1");
+    assertThat(savedFile().has("schemaVersion")).isFalse();
   }
 
   @Test
@@ -93,22 +87,9 @@ class FileSecretStoreTest {
   }
 
   @Test
-  void tooNewOrBrokenFileCountsAsNothingSaved() throws IOException {
-    Files.writeString(location.secretsFile(), "{\"schemaVersion\":2}");
-    assertThat(store.load()).isEmpty();
-
+  void aBrokenFileCountsAsNothingSaved() throws IOException {
     Files.writeString(location.secretsFile(), "not json");
     assertThat(store.load()).isEmpty();
-  }
-
-  @Test
-  void aTooNewFileIsNeverOverwritten() throws IOException {
-    Files.writeString(location.secretsFile(), TOO_NEW);
-
-    assertNeedsAppUpdate(() -> store.saveKeys(KEYS));
-    assertNeedsAppUpdate(() -> store.saveRefreshToken("refresh-token-1"));
-    assertNeedsAppUpdate(() -> store.removeRefreshToken());
-    assertThat(Files.readString(location.secretsFile())).isEqualTo(TOO_NEW);
   }
 
   private static final String WITH_UNKNOWN_KEYS =
@@ -186,15 +167,16 @@ class FileSecretStoreTest {
   }
 
   @Test
-  void aRewriteUsesThisAppsOwnVersionAndABrokenFileKeepsNothing() throws Exception {
-    Files.writeString(location.secretsFile(), WITH_UNKNOWN_KEYS);
+  void aVersionNumberAnOlderAppWroteIsKeptAndABrokenFileKeepsNothing() throws Exception {
+    Files.writeString(location.secretsFile(), WITH_UNKNOWN_KEYS.replace(":1,", ":7,"));
+    assertThat(store.load()).isPresent();
     store.saveKeys(KEYS);
-    assertThat(savedFile().get("schemaVersion").asInt()).isEqualTo(1);
+    assertThat(savedFile().get("schemaVersion").asInt()).isEqualTo(7);
 
     Files.writeString(location.secretsFile(), "{\"futureFlag\":true, not json");
     store.saveKeys(KEYS);
     assertThat(savedFile().has("futureFlag")).isFalse();
-    assertThat(savedFile().get("schemaVersion").asInt()).isEqualTo(1);
+    assertThat(savedFile().has("schemaVersion")).isFalse();
   }
 
   @Test
@@ -204,11 +186,5 @@ class FileSecretStoreTest {
     store.saveKeys(KEYS);
 
     assertThat(store.load()).contains(new Secrets(KEYS, Optional.empty()));
-  }
-
-  private static void assertNeedsAppUpdate(ThrowingCallable call) {
-    assertThatThrownBy(call)
-        .isInstanceOfSatisfying(
-            PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.NeedsAppUpdate));
   }
 }
