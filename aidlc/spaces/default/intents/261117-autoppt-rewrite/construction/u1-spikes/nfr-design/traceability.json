@@ -1,0 +1,12 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-spikes" ,
+  "upstream_ids": ["NFR9.1", "NFR10.1", "NFR15.1", "NFR16.1", "NFR18.1"],
+  "coverage": [
+    { "id": "NFR9.1", "status": "OK", "target": "Evidence by reference only, and a prefix search of the record for the saved secret values before the checkpoint (security-design.md)" },
+    { "id": "NFR10.1", "status": "OK", "target": "No spike tool of its own: the spikes ran in the U2 app unchanged, bounded by U2's NFR10.1; the update check is a fake in U2 (security-design.md)" },
+    { "id": "NFR15.1", "status": "OK", "target": "fonts.yaml keeps only the two Century Gothic mappings to TeX Gyre Adventor; no font file added (security-design.md)" },
+    { "id": "NFR16.1", "status": "OK", "target": "Only services already free for this app, checked against C-T8 (security-design.md)" },
+    { "id": "NFR18.1", "status": "OK", "target": "Text search of the spike results for deck, ignoring lines that quote the rule (security-design.md)" }
+  ]
+}

@@ -36,6 +36,7 @@ Standing rules David set for the assistant (orchestrator), the AI-DLC CLI sessio
 
 ## Commits and checks
 
+- Commit at each milestone: each completed AI-DLC stage of a unit, and each finished code step. Don't let finished stages pile up until the unit checkpoint.
 - One commit per code-generation step or smaller. Each commit gets a review of the staged diff, the warranted fixes, and a green build first.
 - Chain the commit after the build with `&&`, so a failed build (including Spotless) blocks it.
 - Start a verifier only after the agent it checks has finished, and confirm each fix in the code before reporting it.
