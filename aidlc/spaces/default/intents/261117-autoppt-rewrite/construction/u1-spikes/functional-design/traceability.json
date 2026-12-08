@@ -1,0 +1,27 @@
+{
+  "stage": "functional-design",
+  "unit": "u1-spikes",
+  "upstream_ids": [
+    "AC17.1.1",
+    "AC17.1.2"
+  ],
+  "coverage": [
+    {
+      "id": "AC17.1.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.3, BR1.5"
+    },
+    {
+      "id": "AC17.1.2",
+      "status": "OK",
+      "target": "BR1.2"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR1.4",
+      "status": "N/A",
+      "target": "where spike values are kept; serves FR17.1 and FR5.7, no acceptance criterion of its own"
+    }
+  ]
+}
