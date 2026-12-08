@@ -1,11 +1,23 @@
-# Layout values for the slides (contract C7, rule R20). Values are in points.
-# Provisional: spike S1 has not set these values yet.
-# sideInset is left out, which means the provisional 7.2 pt (0.1 inch) on each side.
-# Read-only in the app. The developer edits this file.
+# Layout values for passage slides, in points (1 pt = 1/72 inch).
+# The app reads this file; only the developer edits it.
+# To try changes before committing, see docs/layout-calibration.md in the AutoPPT project.
 schemaVersion: 1
-verseGap: 6
-safetyMargin: 12
-sourceIndent: 0
+
+# Space between two verses, and before the reference line.
+verseGap: 12
+
+# Taken off the text box height before the app decides how much fits on a slide.
+# The template's text boxes have 3.6 pt padding top and bottom (7.2 pt left and right).
+# 0 works because the font line height in fonts.yaml already measures lines a little tall.
+safetyMargin: 0
+
+# Indent of a quote's source line (used by later slide types).
+sourceIndent: 6
+
+# Gap between the reference line (for example "—Psalm 23") and the right edge of the box.
+referenceRightIndent: 36
+
+# Text shown for an empty role on the schedule slide.
 emptyRoleText: "N/A"
-# The reference line's distance from the right edge of the box, in points (added 2026-12-05).
-referenceRightIndent: 18
+
+# Not set: sideInset, taken off each side of the box width (7.2 pt when left out).
