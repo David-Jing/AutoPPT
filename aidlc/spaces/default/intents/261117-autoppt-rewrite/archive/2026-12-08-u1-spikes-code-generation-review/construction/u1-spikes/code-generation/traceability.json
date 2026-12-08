@@ -1,0 +1,24 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-spikes",
+  "upstream_ids": [
+    "AC17.1.1", "AC17.1.2",
+    "NFR9.1", "NFR10.1", "NFR15.1", "NFR16.1", "NFR18.1",
+    "BR1.1", "BR1.2", "BR1.3", "BR1.4", "BR1.5"
+  ],
+  "coverage": [
+    { "id": "AC17.1.1", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" },
+    { "id": "AC17.1.2", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" },
+    { "id": "NFR9.1", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" },
+    { "id": "NFR10.1", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-design/security-design.md" },
+    { "id": "NFR15.1", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" },
+    { "id": "NFR16.1", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-requirements/security-requirements.md" },
+    { "id": "NFR18.1", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" },
+    { "id": "BR1.1", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" },
+    { "id": "BR1.2", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" },
+    { "id": "BR1.3", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/units-generation/unit-of-work.md" },
+    { "id": "BR1.4", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" },
+    { "id": "BR1.5", "status": "OK", "target": "aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md" }
+  ],
+  "reverse": []
+}

@@ -12,6 +12,8 @@ Unit U1 (kind `spec`) records whether the three spikes passed and the values the
 
 (The "Recorded on" column was added 2026-12-07, u1-spikes functional-design.)
 
+**These results are final as of 2026-12-08** (Changed 2026-12-08, u1-spikes code-generation): S1 passes for passage slides, and U3 and U4 recheck its values with their own longest samples; S2 is deferred to U3; S3 passes.
+
 ### S1: text measurement
 
 Pass for Bible passage slides, the only slide type U2 builds. The values it set are committed in AutoPPTData `config/` (commit `26a0e19`, BR1.4):
@@ -42,10 +44,24 @@ Not run. Only U3 uses the hanging indent (rule V5: continuation lines line up wi
 Pass on both parts of the design's condition (high-level-design.md §12):
 
 - The consent screen was published In production with no homepage or privacy-policy links (Q1).
-- Sign-in shows "Google hasn't verified this app", which can be clicked through with Advanced and continue; Google names the app "AutoPPT" (Q1). This result corrects high-level-design.md §10, which expected the warning to show Google's project or domain label rather than the name "AutoPPT"; that document is to be updated to match (Changed 2026-12-07, u1-spikes functional-design).
+- Sign-in shows "Google hasn't verified this app", which can be clicked through with Advanced and continue; Google names the app "AutoPPT" (Q1). This result corrects high-level-design.md §10, which expected the warning to show Google's project or domain label rather than the name "AutoPPT"; that document is to be updated to match (Changed 2026-12-07, u1-spikes functional-design). It was updated on 2026-12-08 (Changed 2026-12-08, u1-spikes code-generation).
 - The app still worked without signing in again 8 or more days after the first sign-in (Q3). The earlier Python app never had its sign-in expire either.
 
 The fallback, the `drive.file` scope with the Google Picker, is not used. An expired sign-in keeps the handling already built in U2: `invalid_grant` at a refresh is `SignInExpired`, which shows "Please sign in with Google again." with the Sign in again button (FR15.5, mockup M8b). A user who needs new credentials uses Sign out of Google or Replace setup file in Settings (FR14.1, FR14.2), which U4 builds.
+
+## Record checks
+
+(Added 2026-12-08, u1-spikes code-generation; moved after the S3 section 2026-12-08, so S1 to S3 stay under "Spike results" (Changed 2026-12-08, u1-spikes code-generation).)
+
+| Check | Requirement | Result | Date |
+|---|---|---|---|
+| Search of `construction/u1-spikes/` and `docs/manual-test-checklist.md` for the four saved values in `secrets.json`, by a 12-character prefix, run by the developer in his own terminal from the project folder; for each field it printed the field name and "not found", or "FOUND at" with file names and line numbers, and never a value (Changed 2026-12-08, u1-spikes code-generation) | NFR9.1 | Pass: `googleClientSecret` not found, `googleRefreshToken` not found, `esvKey` not found, `libraryToken` not found | 2026-12-08 |
+| Search of `functional-spec.md`, `rules.md` and `entities.md`, in any case, for the word NFR18 forbids for the output | NFR18.1 | Pass: no match (this row names the rule instead of quoting the word, so it does not match itself) | 2026-12-08 |
+| Read of AutoPPTData `config/fonts.yaml` | NFR15.1 | Pass: `fonts` maps only "Century Gothic" to "TeX Gyre Adventor" and "Century Gothic Bold" to "TeX Gyre Adventor Bold", and `metrics` has the same two entries | 2026-12-08 |
+
+The secret search ran at plan Step 2, before Steps 3 to 9 added text to `construction/u1-spikes/` (the edits to `security-design.md` and `security-requirements.md`, this section, and the code-generation summary, traceability and manifest). That later text quotes no secret value: it names the four fields and describes the search, and holds none of the saved values (Changed 2026-12-08, u1-spikes code-generation).
+
+Access tokens are not saved, so no search can find one; they are covered by the by-reference rule only (security-design NFR9.1).
 
 ## Workflow: recording a spike
 

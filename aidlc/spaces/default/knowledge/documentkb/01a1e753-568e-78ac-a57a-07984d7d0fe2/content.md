@@ -594,7 +594,7 @@ Love incarnate, Love divine
 - Scopes: `presentations` and `drive`. `drive` is a *restricted* scope. `drive.file` cannot copy a template the app did not create, even one shared by link.
 - The OAuth client is a *Desktop* client using a loopback redirect on `127.0.0.1`.
 - With personal Gmail accounts (D10), the OAuth app must be *External*. In *Testing* status, refresh tokens expire after 7 days. So the app is set to *In production* without verification:
-  - users see a "Google hasn't verified this app" warning when they grant access, showing Google's project or domain label rather than the name "AutoPPT", and again whenever access must be granted again (changed 2026-12-05, review R10-02);
+  - users see a "Google hasn't verified this app" warning when they grant access, showing the app as "AutoPPT" (spike S3, `docs/manual-test-checklist.md` §4; Changed 2026-12-08, u1-spikes code-generation), and again whenever access must be granted again (changed 2026-12-05, review R10-02);
   - homepage and privacy-policy links: Google's help calls them required for External production apps but ties that to verification, which is not pursued, so spike S3 first publishes without them; only if the console refuses are they added on a free GitHub Pages site of the project owner, verified in Search Console and added as an authorized domain; a paid domain is the last resort and would be the app's only running cost (NFR16.1). Open question for S3 (changed 2026-12-05, review R10-01; source: [Manage OAuth App Branding](https://support.google.com/cloud/answer/15549049));
   - unverified apps, including those asking for restricted scopes, are capped at 100 users for the life of the project, well above fewer than 10;
   - tokens then last.
