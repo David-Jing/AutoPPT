@@ -11,12 +11,14 @@ Inputs: `components.md` (the 33 components since `ShareHymn` was added on 2026-1
 | B1 | U2 `u2-first-slice` | XL | **Yes** | none |
 | B2 | U1 `u1-spikes` | S | no | U2 (the ordering edge added at the start of Construction; fixed here 2026-12-05, A-10) |
 | B3 | U3 `u3-layout` | L | no | U1, U2 |
-| B4 | U6 `u6-template-check` | S | no | U2 |
+| B4 | U6 `u6-template-check` | S | no | U2; U3 (ordering only; Changed 2026-12-08, u3-layout reorder) |
 | B5 | U4 `u4-service-builder` | XL | no | U2, U3 |
 | B6 | U5 `u5-hymns-and-sharing` | L | no | U2, U4 |
-| B7 | U7 `u7-packaging` | M | no | U2 |
+| B7 | U7 `u7-packaging` | M | no | U2; U3 (ordering only; Changed 2026-12-08, u3-layout reorder) |
 
 The order follows the graph: every Bolt comes after the Bolts of the Units it depends on. U2 is the only root: the ordering edge `u1-spikes` depends on `u2-first-slice` makes B2 follow B1, and B2 before B3 is the other constraint on U1 (changed 2026-12-05, A-10). There is no departure from topological order, so nothing needs a justification beyond the reasons in `risk-and-sequencing-rationale.md`.
+
+After B2 the engine chose U6 next, because U6 and U7 depended only on U2. At the developer's request two ordering edges were added: `u6-template-check` and `u7-packaging` each depend on `u3-layout`, so the engine builds B3 next and keeps this order. They carry no code dependency (Changed 2026-12-08, u3-layout reorder).
 
 ## Before Construction: the spikes, run by hand
 
