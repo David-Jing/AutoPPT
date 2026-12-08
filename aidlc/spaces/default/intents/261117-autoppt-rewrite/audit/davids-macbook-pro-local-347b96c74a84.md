@@ -53835,3 +53835,278 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Details**: R=aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes; grep -n "never a value" $R/functional-design/functional-spec.md $R/code-generation
 
 ---
+
+## Change Accepted
+**Timestamp**: 2026-12-08T05:02:15Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u2-first-slice
+**Checkpoint**: review-receipt
+**Changed**: core/src/test/java/autoppt/core/config/AutoPptDataFilesTest.java, core/src/test/resources/autopptdata/config/README.md, core/src/test/resources/autopptdata/config/fonts.yaml, core/src/test/resources/autopptdata/config/layout.yaml, docs/google-setup.md, docs/layout-calibration.md, gradle.properties
+**Recorded**: sha256:bc01df6c1cff94dbf687126803d021921295628776975f78310af2e5b9c9a90a
+**Current**: sha256:aba800619de4e2212f76d0a1ebb441d2969aa976d9c5b824c745144708f2ae5b
+**Details**: core/src/test/java/autoppt/core/config/AutoPptDataFilesTest.java, core/src/test/resources/autopptdata/config/README.md, core/src/test/resources/autopptdata/config/fonts.yaml, core/src/test/resources/autopptdata/config/layout.yaml, docs/google-setup.md, docs/layout-calibration.md, gradle.properties changed after the first slice Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-08T05:02:15Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u1-spikes
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md
+**Recorded**: sha256:f6105452a7c902b6beb7d6bad63ec40f61260a1b183048e545acd37f6f9c33ff
+**Current**: sha256:5f20036594d5ec039e4358fdeecdcdd798f7dc785744a362c28ee853ea5be571
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md changed after the spikes Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-08T05:02:15Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-requirements
+**Unit**: u1-spikes
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-requirements/security-requirements.md
+**Recorded**: sha256:3b007d60e883d5094d25e9b76c632c9db74ffd8b9a7f0ac6ab660354adfebcd3
+**Current**: sha256:dd09765dfdf29c28b74483bc033ba5a9f72e9b407e25758b6073a4a7122839e2
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-requirements/security-requirements.md changed after the spikes Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-08T05:02:15Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u1-spikes
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-design/security-design.md
+**Recorded**: sha256:0a4209e7f97e4fe7c43ebb1d59f8e63b7f8c0be9bcc86f55a2dbcc580916a116
+**Current**: sha256:44fa1d3e29481392fa21cb5a6114c9bbf6ae9a9e1a9c7a45be4050e74e788a95
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-design/security-design.md changed after the spikes Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-08T05:02:15Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u1-spikes
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/unit-test-instructions.md
+**Recorded**: sha256:4279fa42dc3512ee4414a1980b4e1ad8cc17e8676024d3bf709b74f15af50e86
+**Current**: sha256:4a0aa26311554df5fa293711d07d3e52adbd03ba5491e86070721f40e6b95c48
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/unit-test-instructions.md changed after the spikes Unit was reviewed; carrying on.
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-08T05:02:15Z
+**Event**: SENSOR_FIRED
+**Fire id**: 5b82af98
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Unit**: u1-spikes
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/entities.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-08T05:02:15Z
+**Event**: SENSOR_PASSED
+**Fire id**: 5b82af98
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Unit**: u1-spikes
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/entities.md
+**Duration ms**: 61
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-08T05:02:16Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u1-spikes
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: 7eed69ab-5b0d-4902-b4f8-a0c5f8fa32cd
+**Fingerprint**: sha256:16f9c0dbfa2b370ce9e210143fc12c76b5269af744487c08d9f2d923ae5ec4c1
+**Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Exit Code**: 1
+**Verified**: false
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-08T05:03:10Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u1-spikes
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: 882be035-8714-49f7-8142-f07f9f4d5f54
+**Fingerprint**: sha256:16f9c0dbfa2b370ce9e210143fc12c76b5269af744487c08d9f2d923ae5ec4c1
+**Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Exit Code**: 0
+**Verified**: true
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-08T05:03:36Z
+**Event**: HUMAN_TURN
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Origin**: person
+**Source**: typed
+**Message Id**: 1803156e
+**Open Questions**: b88fd922, 24c7a139, 4386ea8a, 4f37ff9b, 17f9cd5d
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/code-generation-questions.md","entries":{"Plan Approval":"67a7ea29a0b68b6f"}}
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-08T05:04:08Z
+**Event**: DECISION_RECORDED
+**Stage**: code-generation
+**Decision**: You asked me to never read secrets.json, the setup file or any file holding secret values myself; instead give the developer one command to run in his own terminal that prints only file names and line numbers, never the values. Keep that for next time?
+**Options**: |Yes, for this project|Yes, for the team|No
+**Question Kind**: learnings-note
+**Unit**: u1-spikes
+**Question Id**: 0be78b5f
+**Question Type**: learnings-note
+**Question Chat**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Question Shows**: sha256:b5effe8c95f7a1d0e55f2c0fdd5bab4fc75d7e1c922089c96997cb358c6e28d9
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-08T05:04:09Z
+**Event**: DECISION_RECORDED
+**Stage**: code-generation
+**Decision**: You asked me to fix a stage review's findings before the checkpoint verify, so the verify proof covers the final files. Keep that for next time?
+**Options**: |Yes, for this project|Yes, for the team|No
+**Question Kind**: learnings-note
+**Unit**: u1-spikes
+**Question Id**: 0ff7a851
+**Question Type**: learnings-note
+**Question Chat**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Question Shows**: sha256:023a7670e2dee3ed7aed2e87e6fc037c3511ed6b54bcf8bfea0a6075bf39a98a
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-08T05:07:26Z
+**Event**: HUMAN_TURN
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Origin**: person
+**Source**: typed
+**Message Id**: 61d43b36
+**Open Questions**: b88fd922, 24c7a139, 4386ea8a, 4f37ff9b, 17f9cd5d, 0be78b5f, 0ff7a851
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/code-generation-questions.md","entries":{"Plan Approval":"67a7ea29a0b68b6f"}}
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-08T05:07:40Z
+**Event**: QUESTION_ANSWERED
+**Stage**: code-generation
+**Details**: Yes, for this project
+**Unit**: u1-spikes
+**Person Reply**: David ran the Step 2 command from <project-dir> on 2026-12-08. Result, all four lines: googleClientSecret not found; googleRefreshToken not found; esvKey not found; libraryToken not found. Record this under Record checks and carry out Steps 3 to 9 of the plan, then the code-generation review. Stop at U1's checkpoint or any approval and quote the question word for word; do not approve anything yourself. Same rules for any other question or assumption. End with a short plain-text summary of where you stopped.\nBefore David runs the checkpoint verify, fix all five code-generation review findings now, so the verify proof covers the final files: (Major) docs/google-setup.md line 35 - say Google shows the app as 'AutoPPT' on the unverified-app warning, as S3 found, and tell operators to choose Advanced then continue to AutoPPT; (Minor) note that the Step 2 secret search ran before Steps 3 to 9 and that the text they added holds no secret values (it quotes none); make the three descriptions of what the search printed say the same thing; move the 'Record checks' heading so S1 to S3 do not fall under it; add the FR17.1 row to code-generation traceability.json. Archive edited design documents first and mark changes '(Changed 2026-12-08, u1-spikes code-generation)'. Do not touch app code. Do not run the verify yourself and do not approve anything. End with a short plain-text summary listing each fix with file and line.\nDavid ran the verify step in his terminal: aidlc engine bolt checkpoint --action verify --unit u1-spikes --kind unit returned verified: true, exit_code 0, errors [], fingerprint sha256:16f9c0dbfa2b370ce9e210143fc12c76b5269af744487c08d9f2d923ae5ec4c1, proof at .aidlc-construction-checkpoints/u1-spikes/unit.json. Check the proof, then bring up the next question (any learnings question, then U1's checkpoint approval). Stop and quote each question word for word, with its options. Do not answer or approve anything yourself. End with a short plain-text summary of where you stopped.\nQ1: 1, Q2: 1. Record both learnings for this project. Then open U1's checkpoint approval: David's answer to 'Approve this completed u1-spikes?' is 1 (Approve). If AI-DLC shows a different question or extra text before the approval, stop and quote it word for word instead of approving. After approval, stop before starting the next unit and report what AI-DLC says comes next, quoting any question word for word. End with a short plain-text summary.
+**Message Id**: 61d43b36
+**Message Ids**: 475f1fbf,041fcec2,1803156e,61d43b36
+
+---
+
+## Rule Learned
+**Timestamp**: 2026-12-08T05:07:47Z
+**Event**: RULE_LEARNED
+**Stage**: code-generation
+**Candidate-ID**: c1
+**Content-Hash**: 46c083d12b918af351ade9719be864d5e13f6329a045951862a0f743fc52ba4b
+**Destination**: <project-dir>/aidlc/spaces/default/memory/project.md
+**Heading**: ## Forbidden
+**Source**: user_addition
+
+---
+
+## Rule Learned
+**Timestamp**: 2026-12-08T05:07:47Z
+**Event**: RULE_LEARNED
+**Stage**: code-generation
+**Candidate-ID**: c2
+**Content-Hash**: 2f870ccda904e02f81e33abbeba681a7dc77860040ba4827d4c1a561f7bc1d32
+**Destination**: <project-dir>/aidlc/spaces/default/memory/project.md
+**Heading**: ## Corrections
+**Source**: user_addition
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-08T05:07:47Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc-engine/learnings/code-generation-selections.json
+**Context**: .aidlc-engine > learnings > code-generation-selections.json
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-08T05:07:48Z
+**Event**: DECISION_RECORDED
+**Checkpoint**: Construction Unit Approval
+**Unit**: u1-spikes
+**Kind**: unit
+**Stage**: code-generation
+**Fingerprint**: sha256:16f9c0dbfa2b370ce9e210143fc12c76b5269af744487c08d9f2d923ae5ec4c1
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Options**: Approve,Request Changes
+**Asked Evidence**: {"functional-design":["sha256:f6105452a7c902b6beb7d6bad63ec40f61260a1b183048e545acd37f6f9c33ff",null],"nfr-requirements":["sha256:3b007d60e883d5094d25e9b76c632c9db74ffd8b9a7f0ac6ab660354adfebcd3",null],"nfr-design":["sha256:0a4209e7f97e4fe7c43ebb1d59f8e63b7f8c0be9bcc86f55a2dbcc580916a116",null],"code-generation":["sha256:4279fa42dc3512ee4414a1980b4e1ad8cc17e8676024d3bf709b74f15af50e86","sha256:7bb1c38bba5846f1672a84b9b1f77e0c2fd321bbac7c1a8b71be2d6e3f717f6e",{}]}
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","code-generation":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1"}
+**Question Id**: e8966f61
+**Question Type**: unit-checkpoint
+**Question Chat**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Question Shows**: sha256:ec1e900f3ce131d795eaf28ea9a7c65f89b5b271185be561c2e56e748f3cda61
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-08T05:12:34Z
+**Event**: HUMAN_TURN
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Origin**: person
+**Source**: typed
+**Message Id**: d36c68d2
+**Open Questions**: b88fd922, 24c7a139, 4386ea8a, 4f37ff9b, 17f9cd5d, 0be78b5f, 0ff7a851, e8966f61
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/code-generation-questions.md","entries":{"Plan Approval":"67a7ea29a0b68b6f"}}
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-08T05:12:50Z
+**Event**: GATE_APPROVED
+**Unit**: u1-spikes
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Scope**: unit-end
+**Checkpoint**: construction-unit
+**Fingerprint**: sha256:16f9c0dbfa2b370ce9e210143fc12c76b5269af744487c08d9f2d923ae5ec4c1
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","code-generation":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1"}
+**Verification Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Verification Id**: 882be035-8714-49f7-8142-f07f9f4d5f54
+**Approved Evidence**: {"functional-design":["sha256:f6105452a7c902b6beb7d6bad63ec40f61260a1b183048e545acd37f6f9c33ff",null],"nfr-requirements":["sha256:3b007d60e883d5094d25e9b76c632c9db74ffd8b9a7f0ac6ab660354adfebcd3",null],"nfr-design":["sha256:0a4209e7f97e4fe7c43ebb1d59f8e63b7f8c0be9bcc86f55a2dbcc580916a116",null],"code-generation":["sha256:4279fa42dc3512ee4414a1980b4e1ad8cc17e8676024d3bf709b74f15af50e86","sha256:7bb1c38bba5846f1672a84b9b1f77e0c2fd321bbac7c1a8b71be2d6e3f717f6e",{}]}
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**User Input**: Approve
+**Person Reply**: Before David runs the checkpoint verify, fix all five code-generation review findings now, so the verify proof covers the final files: (Major) docs/google-setup.md line 35 - say Google shows the app as 'AutoPPT' on the unverified-app warning, as S3 found, and tell operators to choose Advanced then continue to AutoPPT; (Minor) note that the Step 2 secret search ran before Steps 3 to 9 and that the text they added holds no secret values (it quotes none); make the three descriptions of what the search printed say the same thing; move the 'Record checks' heading so S1 to S3 do not fall under it; add the FR17.1 row to code-generation traceability.json. Archive edited design documents first and mark changes '(Changed 2026-12-08, u1-spikes code-generation)'. Do not touch app code. Do not run the verify yourself and do not approve anything. End with a short plain-text summary listing each fix with file and line.\nDavid ran the verify step in his terminal: aidlc engine bolt checkpoint --action verify --unit u1-spikes --kind unit returned verified: true, exit_code 0, errors [], fingerprint sha256:16f9c0dbfa2b370ce9e210143fc12c76b5269af744487c08d9f2d923ae5ec4c1, proof at .aidlc-construction-checkpoints/u1-spikes/unit.json. Check the proof, then bring up the next question (any learnings question, then U1's checkpoint approval). Stop and quote each question word for word, with its options. Do not answer or approve anything yourself. End with a short plain-text summary of where you stopped.\nDavid: no extra review. Checkpoint answer: 1 (Approve) - approve the completed u1-spikes. Record the approval. Then stop before starting the next unit and report what AI-DLC says comes next, quoting any question word for word. End with a short plain-text summary.
+**Message Id**: d36c68d2
+**Message Ids**: 041fcec2,1803156e,d36c68d2
+**Review Finding Dispositions**: {"version":1,"dispositions":[{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/code-generation-plan.md","id":"R-01","fingerprint":"sha256:259a6db2e34feebe70372f011c39a12d051010cbcdcf7b489ce483fd4da7b416","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:23323e3259243fa929a7e9b736e8f19192da3c6e03f7c2e92a543a5df1344ec5"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/code-generation-plan.md","id":"R-02","fingerprint":"sha256:cae65cc2333a96ffd60770f9e1bf5f7da9a1bc8a9064188cc6e294790fef99d2","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:23323e3259243fa929a7e9b736e8f19192da3c6e03f7c2e92a543a5df1344ec5"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/code-generation-plan.md","id":"R-03","fingerprint":"sha256:2c86a5f54923e6118eff72bf5cc8cceebba59c04c814b077da59ddc20e38f97f","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:23323e3259243fa929a7e9b736e8f19192da3c6e03f7c2e92a543a5df1344ec5"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/code-generation-plan.md","id":"R-04","fingerprint":"sha256:d3e8dc830f4243767217fc6c9aa98d86a24b04186e306f88a4267c8d0e842334","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:23323e3259243fa929a7e9b736e8f19192da3c6e03f7c2e92a543a5df1344ec5"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/code-generation/code-generation-plan.md","id":"R-05","fingerprint":"sha256:e4ac754bfffb68619be4f8fba5453b1c7bb66d694c9404a7960adb2e63bf9cae","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:23323e3259243fa929a7e9b736e8f19192da3c6e03f7c2e92a543a5df1344ec5"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md","id":"R-01","fingerprint":"sha256:094fd3b0dfaf34d7a7605d2a45457fffec2d8482b2a14f643cba4502a6262c18","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:4f248f3c8332c5258a7c92f4db764b137a7f2fe628927425c82726460e786b55"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md","id":"R-02","fingerprint":"sha256:f0a18a82c30814012eaac2116780db553166731b7f21812a4e3d793149d4e862","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:4f248f3c8332c5258a7c92f4db764b137a7f2fe628927425c82726460e786b55"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md","id":"R-03","fingerprint":"sha256:b90d3c9a3f8e032f44fce04a87120a5650610fa255daf77015475ab337527f1c","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:4f248f3c8332c5258a7c92f4db764b137a7f2fe628927425c82726460e786b55"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/functional-design/functional-spec.md","id":"R-04","fingerprint":"sha256:3888bdb3625f878f5dedb99b10e8485378bd4b726a46cae160a1e0f0a5c6bbf0","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:4f248f3c8332c5258a7c92f4db764b137a7f2fe628927425c82726460e786b55"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-design/security-design.md","id":"R-01","fingerprint":"sha256:001ff6fd133a40e856c9f00c2ccde4a995abce6e99681474ab97af2d71042bd9","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:a4f22e03e96be2eb950d82bbac4abffd4fddb761fb2f69bc00f2439a6212940d"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-design/security-design.md","id":"R-02","fingerprint":"sha256:255a4372f5c7b4c4e2561785bd86b7cc46dd9b75202094948bc3670d7efa457d","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:a4f22e03e96be2eb950d82bbac4abffd4fddb761fb2f69bc00f2439a6212940d"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-design/security-design.md","id":"R-03","fingerprint":"sha256:547e997224f2457bbcdb016a973faec1b74b73ac2b0c913f25c4f935da62a085","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u1-spikes/9278a64acb49c14c/1.json","digest":"sha256:a4f22e03e96be2eb950d82bbac4abffd4fddb761fb2f69bc00f2439a6212940d"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u1-spikes/nfr-requirements/security-requirements.md","id":"R-06","fingerprint":"sha256:82628e915ecf49e677361dc48de0c4bdaf15e9c278a797bff7fb0721ac84e1b0","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u1-spikes/9278a64acb49c14c/2.json","digest":"sha256:b3005aa1221f616ea590335c1706d8a56b91bb8db8a4da105cb4730958c75ad0"}}]}
+**Git Name**: David Jing
+
+---

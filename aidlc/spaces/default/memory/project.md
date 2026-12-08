@@ -62,6 +62,8 @@
 
 - NEVER show technical terms (GitHub, repo, commit, API, token) in the UI. (affirmed 2026-11-18)
 
+- NEVER read secrets.json, the setup file or any other file holding secret values; give the developer one command to run in his own terminal that searches for them and prints only file names and line numbers, never the values. (learned 2026-12-08) <!-- cid:261117-autoppt-rewrite:code-generation:46c083d12b918af351ade9719be864d5e13f6329a045951862a0f743fc52ba4b -->
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
@@ -75,3 +77,4 @@
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
 - ALWAYS copy each design document into the intent's archive folder before changing it, and mark each change in the text with (Changed <date>, <step>). (learned 2026-12-07) <!-- cid:261117-autoppt-rewrite:code-generation:232d384230b3242d9685f2d45a42c19c908ff95a586be6de8e7d2c304a345d6f -->
+- ALWAYS fix a stage review's findings before a Unit checkpoint's verify, so the verify proof covers the final files. (learned 2026-12-08) <!-- cid:261117-autoppt-rewrite:code-generation:2f870ccda904e02f81e33abbeba681a7dc77860040ba4827d4c1a561f7bc1d32 -->
