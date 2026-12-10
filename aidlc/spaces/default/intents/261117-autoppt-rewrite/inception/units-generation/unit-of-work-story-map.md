@@ -20,7 +20,7 @@ One row for each user story. A Unit is named on a row only when it implements pa
 | US4.1 | U4 | u4-service-builder |
 | US4.2 | U3; U4 | u3-layout; u4-service-builder |
 | US5.1 | U3; U4 | u3-layout; u4-service-builder |
-| US5.2 | U4 | u4-service-builder |
+| US5.2 | U3; U4 | u3-layout; u4-service-builder |
 | US5.3 | U3 | u3-layout |
 | US5.4 | U3 | u3-layout |
 | US5.5 | U2; U4 | u2-first-slice; u4-service-builder |
@@ -85,6 +85,7 @@ One row for each user story. A Unit is named on a row only when it implements pa
 - US3.5: U2 holds the single-copy lock. U4 holds the one-run-at-a-time rule.
 - US4.2, US9.3, US9.4, US10.1 and US11.1: U3 does the layout, and U4 does the editor.
 - US5.1, US5.5 and US5.7: U3 does the layout and U4 does the editor. U2 reports the missing-passage error (US5.5).
+- US5.2: U4 does the editor and the `?` help button; U3 does the layout of AC5.2.3 (static titles across chapters, and reference titles with no reference line) (Changed 2026-12-09, u3-layout functional-design, review-01 R-06).
 - US7.6: U2 refreshes the library and checks the schema, U4 holds the Check for updates button, and U5 holds the newer-version badge on local edits.
 - US12.1 and US12.5: U2 makes the first PPT and checks the template can be read. U4 completes the run.
 - US15.3: U2 covers the setup-file and sign-in messages, and U4 covers the messages during a run.

@@ -343,15 +343,15 @@ The tags are added to the template's speaker notes by the developer, and `slide-
 | Slide type (key) | Tag or tags | Layout kind | Editor |
 |---|---|---|---|
 | `opening-passage` | `autoppt:opening-passage` | passage | passage |
-| `bible-passage` (Call to Worship, Monthly Scripture, Bible Verse Memorization this and next week, Prayer of Confession, Sermon Passage; the default title differs for each preset row) | `autoppt:title-text 2` | passage | passage |
-| `offering` | `autoppt:offering` | passage | passage |
+| `bible-passage` (Monthly Scripture, Bible Verse Memorization this and next week, Prayer of Confession; the default title differs for each preset row) | `autoppt:title-text 2` | passage | passage |
+| `reference-titled-passage` (Call to Worship, Sermon Passage; the preset row's title is the row label only) (Added 2026-12-08, u3-layout functional-design) | `autoppt:title-text 2` | reference-passage | reference-passage |
+| `offering` (default title "Offering", Changed 2026-12-08, u3-layout functional-design) | `autoppt:offering` | passage | passage |
 | `sunday-service-header`, `worship-header` | `autoppt:title-text 1` | header | header |
-| `sermon-header` | `autoppt:title-text 1` | header | header (with speaker) |
+| `sermon-header` (no date, Changed 2026-12-08, u3-layout functional-design) | `autoppt:title-text 13` | header | header (with speaker) |
 | `announcements`, `supplications` | `autoppt:title-text 3` | text-blocks | text-blocks |
 | `catechism` (this week and next week) | `autoppt:title-text 4` | text-blocks | text-blocks |
 | `spiritual-wisdom` | `autoppt:title-text 5` | quote | quote |
-| `chinese-monthly-scripture` | `autoppt:title-text 13` | title-only | title-only |
-| `title-only` | `autoppt:title-text 13` | title-only | title-only |
+| `chinese-monthly-scripture` (Changed 2026-12-08, u3-layout functional-design: was `autoppt:title-text 13`; the `title-only` type is removed) | `autoppt:title-text 2` | title-only | title-only |
 | `hymn` | `autoppt:hymn-background` (the pool) | hymn | hymn |
 | `next-week-schedule` | `autoppt:schedule` | schedule | schedule |
 | `lords-prayer` | `autoppt:static lords-prayer 1`, `autoppt:static lords-prayer 2` | static | none |
@@ -360,7 +360,7 @@ The tags are added to the template's speaker notes by the developer, and `slide-
 | `doxology` | `autoppt:static doxology` | static | none |
 | `benediction` | `autoppt:static benediction` | static | none |
 
-A preset row names a slide-type key and, for `bible-passage` and `catechism`, a default title. A preset row whose key is not in `slide-types.yaml` is skipped and reported, and the rest of the preset loads.
+A preset row names a slide-type key and, for `bible-passage` and `catechism`, a default title; for `reference-titled-passage` the same `title` field holds the row label shown in the slide list only (Changed 2026-12-09, u3-layout functional-design). A preset row whose key is not in `slide-types.yaml` is skipped and reported, and the rest of the preset loads.
 
 ### The default slide list (Q7, provisional)
 
@@ -375,20 +375,20 @@ There is one preset, `presets/normal.yaml`: the default slide list every new ser
 | 3 | Monthly Scripture | `bible-passage` |
 | 4 | Chinese Monthly Scripture | `chinese-monthly-scripture` |
 | 5 | Announcements | `announcements` |
-| 6 | Bible Verse Memorization (this week) | `bible-passage` |
+| 6 | BIBLE VERSE MEMORIZATION (was "Bible Verse Memorization (this week)", Changed 2026-12-08, u3-layout functional-design) | `bible-passage` |
 | 7 | Catechism (this week) | `catechism` |
-| 8 | Bible Verse Memorization (next week) | `bible-passage` |
+| 8 | BIBLE VERSE MEMORIZATION (NEXT WEEK) (was "Bible Verse Memorization (next week)", Changed 2026-12-08) | `bible-passage` |
 | 9 | Catechism (next week) | `catechism` |
 | 10 | Spiritual Wisdom | `spiritual-wisdom` |
 | 11 | Worship Header | `worship-header` |
-| 12 | Call to Worship | `bible-passage` |
+| 12 | Call to Worship | `reference-titled-passage` (Changed 2026-12-08, u3-layout functional-design) |
 | 13 | Lord's Prayer | `lords-prayer` |
 | 14 | Hymn | `hymn` |
 | 15 | Hymn | `hymn` |
 | 16 | Prayer of Confession | `bible-passage` |
 | 17 | Apostles' Creed | `apostles-creed` |
 | 18 | Sermon Header | `sermon-header` |
-| 19 | Sermon Passage | `bible-passage` |
+| 19 | Sermon Passage | `reference-titled-passage` (Changed 2026-12-08, u3-layout functional-design) |
 | 20 | Hymn | `hymn` |
 | 21 | Offering | `offering` |
 | 22 | Hymn | `hymn` |
@@ -413,7 +413,7 @@ The file is marked provisional in a comment, and the developer corrects it later
 ## Assumptions & Open Questions
 
 - [assumption] The static-slide tag names in Q6 may not match the real slide titles in the template. The first real run reads the titles and the names are corrected then.
-- [assumption] The mapping of slide types to the numbered title-text layouts (1 headers, 2 Bible passages, 3 announcements and supplications, 4 catechism, 5 Spiritual Wisdom, 13 Chinese Monthly Scripture and Title-only) is provisional. The first real run reads the template's slide titles, and the developer corrects the mapping in `AutoPPTData`.
+- [assumption] The mapping of slide types to the numbered title-text layouts (1 headers, 2 Bible passages, 3 announcements and supplications, 4 catechism, 5 Spiritual Wisdom, 13 Chinese Monthly Scripture and Title-only) is provisional. (Changed 2026-12-08, u3-layout functional-design: the developer corrected it: 2 also carries Chinese Monthly Scripture and the reference-titled passages, 13 carries the Sermon Header only, and Title-only is removed.) The first real run reads the template's slide titles, and the developer corrects the mapping in `AutoPPTData`.
 - [decided] The slide-type key is the identity of a type (review R-13, the developer's decision). Presets and the service file store the key, the tag is a property of the type, and static types spanning several slides use an ordered `tags` list. Contracts C7 and C9 were updated to match.
 - [assumption] `TemplateInfo`'s placeholder entries carry the box width, height and font size (an additive field to contract C5, which U2 owns), because the thin layout rule needs them.
 - [assumption] An interrupted first start is recovered at start-up (state S1d) and not by reopening the wizard, which matches FR1.4's "after an interrupted first start" message. Inside the wizard, step 4 runs the full download whenever the cache is not complete (Q2; Changed 2026-12-06, per-file refresh kept).

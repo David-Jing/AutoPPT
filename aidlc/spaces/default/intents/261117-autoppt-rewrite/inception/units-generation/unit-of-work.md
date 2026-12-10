@@ -54,8 +54,8 @@ The full paginator and the passage, hymn, text-block and simple slide layouts, w
 - **Depends on:** u1-spikes, u2-first-slice.
 - **Responsibilities:**
   - The full `Paginator` with the bundled measuring font and balanced splitting (FR5.7), using the values set by U1.
-  - Spike S2 (the hanging indent with a superscript verse number and the source-line alignment), run before the full `PassageLayout` is built, with its result and the indent method recorded; if it fails, its documented fallback is used, the other of tab or spaces after the number (FR17.1, FR5.8) (Changed 2026-12-07, u1-spikes functional-design).
-  - `PassageLayout` (V1 to V7, the Opening Passage and Offering), `HymnLayout` (H1 to H6, backgrounds), `TextBlockLayout` (T1 to T3, CommonMark) and `SimpleSlideLayout` (headers, schedule, static, title-only, Chinese Monthly Scripture).
+  - Spike S2 (the hanging indent with a superscript verse number and the source-line alignment): U3 builds the real hanging indent with a tab after the number, and the first real Make slides run with a long passage is the test, judged by the developer; its result and the indent method are recorded; if it fails, the documented fallback (measured normal and superscript spaces after the number) replaces the tab and the PPT is made and checked again (FR17.1, FR5.8) (Changed 2026-12-08, u3-layout functional-design; was "run before the full `PassageLayout` is built", Changed 2026-12-07).
+  - `PassageLayout` (V1 to V7, the Opening Passage, Offering, Bible Passage and reference-titled passage rows), `HymnLayout` (H1 to H3, H5, H6, backgrounds; H4 removed), `TextBlockLayout` (T1 to T3, CommonMark, plain-text numbering) and `SimpleSlideLayout` (headers, Sermon Header, schedule, static, Chinese Monthly Scripture), with every title in capitals (Changed 2026-12-08, u3-layout functional-design: Title-only removed).
   - `ServiceDates`: the coming Sunday, raised ordinals and next week's date.
 - **Boundaries:** Pure layout logic in `core`. Does not call Google or the screens.
 - **Deployment model:** embedded in the one app image for each platform.
@@ -70,7 +70,7 @@ The service, its rows and editors for passage and text slide types, Settings, th
 - **Responsibilities:**
   - The service: a new service and New service start from the one default slide list (no order or preset choice, and no preset in the service file; changed 2026-12-04), rows, reorder, autosave and the row warnings (`ServiceBuilder`, `ServiceStore`).
   - The main window, the progress dialog, the error dialog and Settings (name, theme, clean-up, replace setup file, sign out, version), added to `ScreenViews`.
-  - The editors for passage, text blocks, quote, schedule, header and title-only slide types (`SlideEditors`).
+  - The editors for passage (with a title field, or passage only for reference-titled passage rows, and no reference toggle), text blocks, quote, schedule, header and title-only (Chinese Monthly Scripture) slide types (`SlideEditors`) (Changed 2026-12-08, u3-layout functional-design).
   - **A read-only hymn picker** for hymn rows: the searchable dropdown and the chosen hymn's lyrics shown, with no editing or saving (US7.1 search part). The developer's decision, 2026-12-05, review A-05.
   - **A test subset of about 5 hymns**, hand-picked by the developer from the archive of past services and committed to `AutoPPTData` before B5, so a full service with hymn rows can be made in the U4 demo (2026-12-05, A-05). U5's migration later replaces them with the reviewed full set.
   - The full Make slides run: stop and finish rules, retries and write pacing, the template access check, last week's PPT and half-built PPT clean-up through `leftoversInProgress` (`MakeSlidesRun`, `SlidesCleaner`).

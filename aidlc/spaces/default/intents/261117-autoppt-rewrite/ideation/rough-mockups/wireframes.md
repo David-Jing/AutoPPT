@@ -17,7 +17,7 @@ These are low-fidelity sketches. Layout, colour and spacing are decided later; t
 | Start-up screen on every launch (status lines), the no-connection stop screen and the "new version available" state | S0a, S0b, S0c | Q7, Q8 |
 | First start (step-by-step wizard, one screen per step) | S1a to S1d | Q1, Q4, Q6 |
 | Main window (service builder), with the "Hi [name]" greeting, and its connection-lost cover | S2, with its states in S2a to S2d | Q1, Q3, Q6, Q7 |
-| Editor for each slide type | S3a to S3h, including S3d2 (Title-only); Supplications uses the S3d editor | Q4, Q5 |
+| Editor for each slide type | S3a to S3h (S3d2 Title-only removed 2026-12-08, u3-layout functional-design); Supplications uses the S3d editor | Q4, Q5 |
 | Make-slides progress view | S4 | Q3, Q4 |
 | Error dialog | S5 | Q3, Q4 |
 | Settings | S6 | Q4 |
@@ -253,19 +253,23 @@ Each editor fills the right-hand panel when its row is selected (design document
 
 ```
 │ Offering                                                   │
+│ Title             [Offering                            ]   │
 │ Passage           [Psalm 96:8-9                        ?]  │
-│ The text goes under the OFFERING heading, with the         │
-│ reference after it.                                        │
 ```
 
 ```
 │ Bible Passage                                              │
-│ Title (optional)  [                                    ]   │
+│ Title             [Monthly Scripture                   ]   │
 │ Passage           [Romans 8:13-14                      ?]  │
-│ ☐ Show the reference after the passage                     │
 ```
 
-- The Opening Passage has no title field, and the Offering has no title field either, because the template's heading is fixed. The reference for the Opening Passage and Offering is always shown, as the last paragraph of the same text box and placed toward the right, on the last slide only (user-stories-questions.md Q6; design document F1, V6). A Bible Passage keeps its optional title and its toggle.
+```
+│ Call to Worship                                            │
+│ Passage           [Psalm 25:1-10                       ?]  │
+│ The slide title is the passage reference.                  │
+```
+
+- The Opening Passage has no title field. The Offering has a title field (default "Offering"), because the template's heading is now a `{Title}` placeholder. The reference for the Opening Passage, Offering and Bible Passage is always shown, as the last paragraph of the same text box and aligned to the right, on the last slide of each chapter (user-stories-questions.md Q6; design document F1, V6). There is no reference toggle. Call to Worship and Sermon Passage rows have the passage field only, and their slides are titled with the reference (Changed 2026-12-08, u3-layout functional-design).
 - The Offering is a passage slide, not a static slide. Its passage field, semicolon rule and `?` help button are the Bible Passage's (user-stories-questions.md Q6).
 
 - The `?` help button (a pop-up, not a hover tooltip, so the keyboard can reach it; refined-mockups-questions.md Q6) lists what works ("Genesis 1:1-10", "John 3:16, 18", "Psalm 23; Romans 8:28") and what does not (Chinese book names, other translations). Separate passages are split with a semicolon only.
@@ -306,16 +310,9 @@ Each editor fills the right-hand panel when its row is selected (design document
 
 Supplications uses the same editor as Announcements (Q5): the same ordered list of text blocks with the same formatting buttons. Only the default title differs.
 
-### S3d2. Title-only
+### S3d2. Title-only (removed)
 
-```
-│ Title-only slide                                           │
-│ Title   [                                              ]   │
-│ This slide is made with a title and an empty body.         │
-│ Finish it in Google Slides after making the slides.        │
-```
-
-- A Title-only row reuses the title field of the Chinese Monthly Scripture editor (S3b) and has no other settings (design document F6 and F12; Q5).
+- Removed (Changed 2026-12-08, u3-layout functional-design): there is no Title-only slide type.
 
 ### S3e. Catechism
 
@@ -340,10 +337,11 @@ Supplications uses the same editor as Announcements (Q5): the same ordered list 
 ```
 │ Sermon Header                                              │
 │ Title    [          ]    Speaker  [          ]             │
-│ The date fills in automatically.                           │
 ```
 
-### S3h. Next Week's Schedule, Static and Title-only rows
+- The Sermon Header has no date; the Header's date fills in automatically (Changed 2026-12-08, u3-layout functional-design).
+
+### S3h. Next Week's Schedule and Static rows
 
 ```
 │ Next Week's Schedule                                       │
@@ -357,7 +355,7 @@ Supplications uses the same editor as Announcements (Q5): the same ordered list 
 │ "This slide is copied as-is."                              │
 ```
 
-- Accessibility (proposed) for S3a to S3h, including S3d2: the panel title is the h2; each field has a visible label; keyboard entry point is the first field; the formatting buttons and the reorder and remove buttons on a text block are reachable by Tab.
+- Accessibility (proposed) for S3a to S3h: the panel title is the h2; each field has a visible label; keyboard entry point is the first field; the formatting buttons and the reorder and remove buttons on a text block are reachable by Tab.
 
 ## S4. Make-slides progress view
 

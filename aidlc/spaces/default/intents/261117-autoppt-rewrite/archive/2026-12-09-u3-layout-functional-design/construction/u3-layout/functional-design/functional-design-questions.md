@@ -1,0 +1,434 @@
+# Functional Design Questions: u3-layout
+
+Unit U3 (kind `library`) builds the full paginator and the passage, hymn, text-block and simple slide layouts, with the service dates (unit-of-work.md U3). It also runs spike S2 first (moved from U1, 2026-12-07), and it adds the layout setting `verseTextStart` that the developer asked for on 2026-12-08. The questions below confirm what the documents settle and ask what they do not. Q2 to Q8 cover S2 and `verseTextStart`; Q9 to Q16 cover the other layouts.
+
+## Q1. What your documents already answer
+
+1. **Passage rules V1 to V7.** Each verse is one flattened paragraph with a gap between verses; a verse that does not fit starts the next slide and is split only if it alone is taller than a slide, at a line boundary; verse numbers are superscript; each piece of the passage field, and each new chapter within a piece, starts a new slide and ends with its own reference line on its last slide, aligned to the right and kept `referenceRightIndent` from the right edge; the title repeats on each slide. Source: high-level-design.md §7.3 V1 to V7; requirements.md FR5.5 to FR5.9; U2's `PassageLayout` already does all of this except balancing and the hanging indent.
+2. **Balanced slides.** Among the valid break points (whole verses, whole hymn blocks, sentence boundaries), the paginator picks the split with the smallest line-count difference, aiming for at most 2 lines; "14 lines with room for 10 gives 7 + 7", so the number of slides stays the smallest that fits. Each chapter of a passage, each hymn and each text item is balanced on its own. Source: requirements.md FR5.7; high-level-design.md §7.2.
+3. **Hymn rules H1 to H6.** A gap between blocks; a block that does not fit moves to the next slide and one taller than a slide is split evenly; lines split at a comma, semicolon, exclamation mark or full stop between 40% and 80% of the line, otherwise at the space nearest the middle, and nothing is left to soft-wrap; repeats collapse to "(x2)" and adjacent short blocks merge when they fit; titles read "TITLE (n/N)" on a hymn of two or more slides and the bare title on a one-slide hymn; each hymn gets one random background shared by its slides, with no repeat in a service until the pool is used up; the arrangement sets the block order, otherwise file order; no CCLI, copyright or credits. Source: high-level-design.md §7.3 H1 to H6; FR6.1 to FR6.7.
+4. **Text blocks T1 to T3.** A gap between paragraphs; overflow continues on the next slide at a sentence boundary, otherwise at a word, with the title repeated; lists use Google's own bullets and numbering; the Spiritual Wisdom source line comes last on the last slide, starts with "— " and sits toward the right; text is CommonMark (bold, italic, bullet and numbered lists, line breaks, links), and anything else shows as plain text with a warning. Source: §7.3 T1 to T3; F5, F5a; FR9.3 to FR9.6.
+5. **Dates.** The service date is today if today is a Sunday, otherwise the next Sunday, in the computer's local time zone; headers read "September 27th, 2026" with the ending raised ("th" for 11 to 13 and any number ending 0 or 4 to 9, otherwise "st", "nd", "rd"); next week's schedule date is the Sunday after the service date. Source: FR3.2, FR4.3, FR10.2.
+6. **Simple slides.** The schedule writes each role into its placeholder and "N/A" for an empty one, keeping the cell formatting; Chinese Monthly Scripture has only a title (default 本月金句) and a reminder in its speaker notes; static slides are copied as they are. Source: F7, F12; FR10.1, FR11.
+7. **Odd text.** A very long unbroken word, emoji, combining marks and right-to-left text never overflow the box; a word too long for a line is broken inside, at a character boundary, as U2 already does. Source: FR9.7; U2 review C-07.
+8. **No network.** U3 is pure layout in `core`; it calls neither Google nor the screens. Source: unit-of-work.md U3, Boundaries.
+
+A. All correct
+B. Some need changing (say which and how)
+X. Other (please specify)
+
+[Answer]: B. Changes: (1.1) The title is repeated only across slides of the same chapter: a passage field of Genesis 1-2 gives slides titled Genesis 1:1-31 and slides titled Genesis 2:1-25. (1.2) The at-most-2-lines balance is a heuristic, not a strict requirement. (1.3) Remove the repeat collapse to "(x2)" altogether; the user writes repeats into the hymn themselves. (1.4) The Spiritual Wisdom source line is aligned to the right and padded from the right edge like the passage reference line, using a configurable value (the same layout.yaml value, referenceRightIndent, is fine). Items 4 to 8 otherwise as stated.
+
+## Q2. [Developer] How spike S2 is run
+
+S2 tests whether Google Slides lines up a verse's continuation lines with the text after its superscript number when the paragraph has a hanging indent (`indentStart` and `indentFirstLine`) and a tab follows the number. The design says "one API-built slide" (high-level-design.md §12) but not who builds it or how. How should S2 be run?
+
+A. The AI developer agent writes a small developer-only test in this project that, from your terminal with your own sign-in, writes one test slide (1-, 2- and 3-digit verse numbers, a long verse that wraps, both a tab and spaces after the number) into a copy of the v3 template; you open it and judge the result
+B. You build the test slide by hand in a copy of the v3 template in Google Slides, using the paragraph indent and a tab, and tell me what you see
+C. U3 builds the real hanging indent first, and S2 is the first real Make slides run with a long passage; you judge that PPT
+X. Other (please specify)
+
+[Answer]: C
+
+## Q3. [Developer] What counts as an S2 pass
+
+The design says S2 checks that the indent "renders evenly" (feasibility-assessment.md) but gives no measurable pass condition. Which should U3 record as a pass?
+
+A. On the rendered slide, the first word of every verse (1-, 2- and 3-digit numbers, for example verses 9, 10 and 100) starts at the same place, and every continuation line starts at that place too, judged by your eye in Google Slides
+B. As A, and also in the PDF export Google makes of the slide, measured to within 1 pt
+X. Other (please specify)
+
+[Answer]: A
+
+## Q4. [Developer] Where `verseTextStart` is measured from
+
+You asked for `verseTextStart` in `layout.yaml`: the distance in points from the left edge of the text box to the first word of each verse. Google Slides measures a paragraph's `indentStart` from the inside of the box's padding (the 7.2 pt `sideInset`), not from the box's outer edge, and the documents do not say which edge you mean. Which should the value mean?
+
+A. From the inside of the padding, the same place Google measures `indentStart` from, so the value is written as the paragraph's indent unchanged
+B. From the outer edge of the text box; the app takes the 7.2 pt `sideInset` off before writing the indent
+X. Other (please specify)
+
+[Answer]: A
+
+## Q5. [Developer] One `verseTextStart` for every passage slide, or one per slide type
+
+The passage slides do not share one font size: the Opening Passage `{Text}` is 28 pt and the Bible Passage `{Text}` is 30 pt bold (high-level-design.md §2.3 and the U2 manual test), and the Offering box has its own size. A raised 3-digit number at 30 pt bold is wider than at 28 pt. Should `layout.yaml` hold:
+
+A. One `verseTextStart` for every passage slide type, set wide enough for a raised 3-digit number at the largest size
+B. One value for each passage slide type (Opening Passage, Bible Passage, Offering), keyed by the slide-type key
+C. A value in multiples of the font size (for example 1.6 times the size), so one setting suits every box
+X. Other (please specify)
+
+[Answer]: A
+
+## Q6. [Developer] What `verseTextStart` is when layout.yaml leaves it out, and when a number does not fit
+
+Every other optional layout value has a default when it is left out (for example `referenceRightIndent` 18). The documents give none for `verseTextStart`, and do not say what happens when a raised number (such as Psalm 119:176) is wider than `verseTextStart`. What should happen?
+
+A. When left out, no hanging indent is written and verses start at the box edge as in U2 today; when a number is wider than the value, the slide stops with "Couldn't measure the slide. Ask the developer." (the existing layout message) and the log names the verse number and the value
+B. When left out, the app uses the width of the widest raised number in the passage plus one space; a number wider than a set value pushes only that verse's first word along
+C. When left out, a fixed default that S2 sets (you give it after S2); a number wider than the value stops the slide as in A
+X. Other (please specify)
+
+[Answer]: B
+
+## Q7. [Developer] A verse split across two slides
+
+A verse taller than a slide is split at a line boundary (V2), so its second part starts a slide with no verse number. With the hanging indent, should that second part:
+
+A. Keep the same indent, so its lines start at `verseTextStart` like the verse's other continuation lines
+B. Start at the box edge, as a new paragraph with no number
+X. Other (please specify)
+
+[Answer]: A
+
+## Q8. [Developer] The fallback if S2 fails
+
+If S2 shows Google Slides does not treat the hanging indent as a tab stop, the fallback is measured spacing: the app works out, with the measurement font, how many spaces after the raised number (normal and superscript spaces, as the old Python app counted them) bring the first word to `verseTextStart`. Spaces come in fixed widths, so the first word can land up to about half a space short of or past the continuation lines. Is that acceptable?
+
+A. Yes: get as close as the space widths allow; continuation lines still use the paragraph indent
+B. No: if S2 fails, stop and decide again before building the hanging indent
+X. Other (please specify)
+
+[Answer]: A, with normal and superscript spaces counted, as the old Python app did.
+
+## Q9. [Developer] When a hymn line is split
+
+H3 says lines are split "so their lengths on a slide stay similar" and "text is never left to soft-wrap". The documents do not say whether a line that fits the box is ever split. Which lines should the line splitter split?
+
+A. Only a line too wide for the box; a line that fits stays whole, even if it is much longer than its neighbours
+B. Also a line that fits but is much longer than the other lines on its slide (say, more than 1.5 times the median line), so the lines look even
+X. Other (please specify)
+
+[Answer]: A
+
+## Q10. [Developer] Repeats and short blocks in hymns
+
+H4 says repeats collapse to "(x2)" and adjacent short blocks merge when they fit, based on the legacy `HymnMaker`, which D26 allows to be improved. The documents do not define a repeat or a short block. Which rules should U3 use?
+
+A. A repeat is a block whose text is identical (ignoring case, spacing and punctuation) to the block just before it in the sung order; it is dropped and "(x2)" (or "(x3)" and so on) is added to the end of the kept block's last line. A short block is one of at most 2 lines; two adjacent short blocks join into one block when the result fits on the slide
+B. Copy the legacy `HymnMaker` rules exactly (I'll read the legacy code and write them into the rules for you to confirm)
+X. Other (please specify)
+
+[Answer]: X. Remove the feature: no repeat collapse and no merging of short blocks. Users can now edit the hymn directly.
+
+## Q11. [Developer] Long hymn titles
+
+H5 and §7.2 say a long hymn title "uses a second size, or the body moves down" (the legacy rule), but give neither the second size nor how far the body moves. What should U3 do when the title with its "(n/N)" does not fit on one line of the `{Title}` box?
+
+A. Use a second, smaller size set in `layout.yaml` (a new optional value, for example `hymnTitleSmallSize`); if it still does not fit, let the title wrap to two lines and move the `{Text}` box down by one title line
+B. Never shrink: let the title wrap to two lines and move the `{Text}` box down by the extra line
+C. Copy the legacy rule (I'll read the legacy code and write it into the rules for you to confirm)
+X. Other (please specify)
+
+[Answer]: A
+
+## Q12. [Developer] Numbered supplications that continue onto another slide
+
+Supplications are numbered items on as few slides as possible, using Google's own numbering (T2). Google's numbered list (`createParagraphBullets`) always starts at 1 on each slide's box, and the API has no way to set a start number, so items 4 and 5 on a second slide would show as 1 and 2. What should U3 do?
+
+A. Write the numbers as plain text ("4. ") instead of Google's numbering, with a hanging indent so wrapped lines line up, on every slide
+B. Use Google's numbering on the first slide and plain-text numbers on continuation slides
+C. Keep Google's numbering and accept that each slide restarts at 1
+X. Other (please specify)
+
+[Answer]: A
+
+## Q13. [Developer] What a sentence boundary is
+
+Announcements, catechism and quotes continue onto another slide at a sentence boundary, otherwise at a word (T1). The documents do not define a sentence boundary. Which rule should U3 use?
+
+A. After a full stop, question mark or exclamation mark (optionally followed by a closing quote or bracket) that is followed by a space and then a capital letter or digit, or at the end of a paragraph; common abbreviations ("Mr.", "Dr.", "St.", "e.g.", "i.e.", "vs.") are not boundaries. Chinese full stops (。！？) also count, for the later Chinese template
+B. Java's built-in sentence breaker for the English locale (`BreakIterator`), as it is
+X. Other (please specify)
+
+[Answer]: B
+
+## Q14. [Developer] How the Spiritual Wisdom source line sits toward the right
+
+T3 says the source line ("— Imitation of Christ by Thomas Kempis") sits toward the right. §7.1 offers two ways: aligned to the right with an end indent (as the reference line does), or a large `indentStart` from `layout.yaml` "for the current look", which the legacy app made with five tabs. `layout.yaml` has `sourceIndent` (6 pt today) for it. Which should U3 use?
+
+A. Aligned to the right, kept `referenceRightIndent` from the right edge, like the passage reference line; `sourceIndent` is not used
+B. Left-aligned with a large start indent of `sourceIndent` points, for the current look; you set `sourceIndent` to the value you want (6 pt is far too small for that look)
+X. Other (please specify)
+
+[Answer]: A
+
+## Q15. [Developer] Where the header date goes
+
+Headers (Sunday Service, Worship and Sermon) use the `autoppt:title-text 1` slide, which has `{Title}` and `{Text}` (high-level-design.md §2.3). FR4.3 fills in the date, and the Sermon Header adds a speaker, but the documents do not say which placeholder holds the date or the speaker. Where should they go?
+
+A. `{Title}` holds the header title; `{Text}` holds the date, and for the Sermon Header the speaker on the line after the date
+B. `{Title}` holds the title and the date on two lines; `{Text}` holds the speaker (empty for the other headers)
+X. Other (please specify)
+
+[Answer]: A. {Title} holds the header title (for the Sermon Header, the sermon title); {Text} holds the date, and for the Sermon Header the speaker.
+
+## Q16. [Developer] Hymn backgrounds on Try again
+
+H6 picks each hymn's background at random with no repeat in a service. When the same service is made again (Try again, or Make slides a second time), should the hymns keep the backgrounds they got the first time?
+
+A. No: each run picks again at random
+B. Yes: the picks are fixed for a service (a seed stored with the service), so the same service always gives the same backgrounds until its hymns change
+X. Other (please specify)
+
+[Answer]: A
+
+## Follow-up questions (2026-12-08)
+
+Some answers above leave a point open, or differ from an approved document. These questions settle them before the summary.
+
+## FQ1. [Developer] Which title a passage slide gets (Q1.1)
+
+Your change 1.1 says a passage field of Genesis 1-2 gives slides titled "Genesis 1:1-31" and slides titled "Genesis 2:1-25". The documents say the title is optional and typed on a Bible Passage row (FR5.2), and that it "repeats on each slide" (V3, FR5.7). The Opening Passage has no title and the Offering has its fixed "OFFERING" heading (FR5.1, FR5.12). Which title should a Bible Passage slide get?
+
+A. When the row's title is empty, each chapter's slides are titled with that chapter's reference; a typed title is used as it is on every slide of every chapter. The Opening Passage and Offering still have no title
+B. Every Bible Passage slide is titled with its chapter's reference, in place of a typed title, and the title field is removed from the row
+C. A typed title is kept and the chapter's reference is added after it, for example "Call to Worship: Genesis 1:1-31"; with no typed title, only the reference
+X. Other (please specify)
+
+[Answer]: A, clarified: static titles are kept as they are. A {Title} field where the Bible reference is expected is filled with that chapter's reference, for example Genesis 1:1-31.
+
+## FQ2. [Developer] How the chapter reference in a title is written (Q1.1)
+
+Your example writes a whole chapter as "Genesis 1:1-31". The reference line (V7, FR5.9) writes a whole chapter as "Genesis 1" and a part of one as "Genesis 1:30–31" with an en dash. Which form should a title use?
+
+A. The same form as that chapter's reference line, without the "—": "Genesis 1", "Genesis 1:30–31", "John 3:16"
+B. Always chapter:first-last verse, as in your example: "Genesis 1:1-31", "Genesis 1:30-31", and chapter:verse for one verse
+X. Other (please specify)
+
+[Answer]: B
+
+## FQ3. [Developer] What "heuristic" means for balancing (Q1.2)
+
+FR5.7 already calls balancing a soft requirement, but it keeps one testable rule: among the valid break points, with the fewest slides, the paginator picks the split with the smallest line-count difference, and a split within 2 lines is chosen when one exists. Your change 1.2 says the 2-line balance is a heuristic. Which should U3 build and test?
+
+A. Keep FR5.7 as written: the 2 lines is only a target, and tests check that the smallest difference among the valid break points is chosen
+B. A simpler rule: fill the slides in order, then move whole verses, blocks or sentences from the fuller slide to the emptier one while that narrows the difference; tests check only the fewest slides, no overflow, and that no single move would narrow the difference further. FR5.7's testable rule is changed to match
+X. Other (please specify)
+
+[Answer]: B
+
+## FQ4. [Developer] Removing hymn repeats and short-block merging from the documents (Q1.3, Q10)
+
+Your answers remove both the "(x2)" repeat collapse and the merging of short blocks. Approved documents still require them: requirements.md FR6.3, high-level-design.md H4 and its §7.2 rows (`LyricsCleaner`), and components.md `HymnLayout`. What should happen to those documents?
+
+A. Archive each one first, then remove FR6.3 and H4 and the §7.2 rows, and change the `HymnLayout` behaviour, each marked "(Changed 2026-12-08, u3-layout functional-design)". U3 shows each block as written, in arrangement order (a chorus named three times is shown three times)
+B. Leave the inception documents as they are and record the removal only in U3's functional design
+X. Other (please specify)
+
+[Answer]: A
+
+## FQ5. [Developer] What happens to `sourceIndent` (Q1.4, Q14)
+
+Q1.4 and Q14 both right-align the Spiritual Wisdom source line, kept from the right edge like the reference line. `sourceIndent` (6 pt) is still in `layout.yaml`, `LayoutSettings` and components.md. Which should U3 do?
+
+A. Use `referenceRightIndent` for both lines, and remove `sourceIndent` from `layout.yaml`, `LayoutSettings` and components.md
+B. Add a separate `sourceRightIndent` that uses `referenceRightIndent` when it is left out, and remove `sourceIndent`
+C. Use `referenceRightIndent` for both lines, and leave `sourceIndent` where it is, unused
+X. Other (please specify)
+
+[Answer]: A
+
+## FQ6. [Developer] When S2 runs (Q2)
+
+Your Q2 answer (C) makes S2 the first real Make slides run with a long passage, after U3 builds the real hanging indent. unit-of-work.md U3 (Changed 2026-12-07) says S2 runs "before the full `PassageLayout` is built", and high-level-design.md §12 calls S2 "one API-built slide". Which order should U3 follow?
+
+A. Change unit-of-work.md and §12 (archive first, mark the change): U3 builds the hanging indent with the tab, then S2 is the first real Make slides run with a long passage; if it fails, the measured-spacing fallback (Q8) replaces the tab and the PPT is made and checked again
+B. Keep the order in unit-of-work.md: build only the hanging indent first, and run S2 as a Make slides run with one long passage row before balancing, chapters and the other passage rules are built
+X. Other (please specify)
+
+[Answer]: A
+
+## FQ7. [Developer] The `verseTextStart` default and a number that does not fit (Q6)
+
+Your Q6 answer (B) leaves three points open. First, it does not say over how much text the widest raised number is found. Second, it does not say which kind of space is added. Third, with the tab method, a number wider than the indent makes Google Slides move the text to its next tab stop, not to one space after the number. Which rules should U3 use?
+
+A. The widest raised number is found over the whole passage field of the row (all its pieces and chapters), so the first words line up on every slide of that row; the space is one normal space at the body font size. When a set value is too narrow for a verse's number, that verse gets one normal space after the number in place of the tab, and its continuation lines still start at `verseTextStart`
+B. As A, but the widest number is found per slide, so slides of one row can start their first words at different places
+X. Other (please specify)
+
+[Answer]: X. Scan the whole set of verses in the row first. If verseTextStart is too narrow for the widest raised verse number, use the widest number plus one normal space instead, for every verse in that set. In effect the start is max(minimum required space, verseTextStart), so everything within that set of verses is uniform.
+
+## FQ8. [Developer] The smaller hymn title size and moving the body down (Q11)
+
+Your Q11 answer (A) adds an optional `hymnTitleSmallSize` to `layout.yaml`. It does not say what happens when the value is left out, or whether moving `{Text}` down also makes the box shorter. Which should U3 do?
+
+A. When left out, there is no second size and a long title goes straight to two lines. Moving down means the top of `{Text}` moves down by one title line and its height shrinks by the same amount, so its bottom stays where it is; the paginator measures against the shorter box
+B. When left out, the second size is 80% of the title's template size, rounded down to a whole point; moving down works as in A
+X. Other (please specify)
+
+[Answer]: A
+
+## FQ9. [Developer] Which numbered lists use plain-text numbers (Q12)
+
+Your Q12 answer (A) writes supplication numbers as plain text with a hanging indent. T2 and the §7.1 numbering row say lists use Google's bullets and numbering. A numbered list written in an announcement, catechism body or quote can also continue onto another slide and restart at 1. Which lists should use plain-text numbers?
+
+A. Supplications only; numbered lists inside announcements, catechism and quotes keep Google's numbering. T2 and §7.1 are archived and changed to say so
+B. Every numbered list (supplications, and CommonMark numbered lists in announcements, catechism and quotes); bullets keep Google's bullets. T2 and §7.1 are archived and changed to say so
+X. Other (please specify)
+
+[Answer]: B, still respecting the Markdown the user wrote.
+
+## FQ10. [Developer] The Sermon Header's lines (Q15)
+
+Your Q15 answer puts the sermon title in `{Title}`, which matches FR4.3 ("Header and Sermon Header take a title"). It does not say the order of the date and the speaker in `{Text}`. Which order should U3 use?
+
+A. The date on the first line, the speaker on the next line
+B. The speaker on the first line, the date on the next line
+X. Other (please specify)
+
+[Answer]: X. Sermon Header slides (autoppt:title-text 13) contain no date: {Title} is the sermon title and {Text} is the speaker. Only autoppt:title-text 1 contains a date: {Title} is the title and {Text} is the date.
+
+## Further follow-up questions (2026-12-08)
+
+Three answers above still leave a point open or differ from an approved document.
+
+## FQ11. [Developer] Which Bible Passage titles are replaced by the chapter reference (FQ1)
+
+Your FQ1 answer keeps static titles as they are and fills a `{Title}` "where the Bible reference is expected" with the chapter's reference. Every Bible Passage row in the default list has a default title from its preset (Call to Worship, Monthly Scripture, Bible Verse Memorization, Prayer of Confession, Sermon Passage; U2 functional-spec.md, slide types table), and the user can type over it or clear it. The documents do not say how the app knows a title "expects the reference". Which rule should U3 use?
+
+A. The row's title is used as it is (preset default or typed) on every slide; only when the user leaves the title empty is each chapter's slides titled with that chapter's reference, for example "Genesis 1:1-31"
+B. Some presets always take the chapter reference in place of their default title. You name them, and they are set in `slide-types.yaml` (for example a `titleFromReference: true` setting on that row type); every other row keeps its title as in A
+X. Other (please specify)
+
+[Answer]: X. Static or default titles are never replaced by the Bible reference. On those slides the passage ends with its reference line, for example "— Ephesians 2:8-9". Only Call to Worship and Sermon Verse (sermon passage) slides put the reference in {Title}, for example "Genesis 1:1-31" (one title per chapter), and they have no reference line at the end. The rule, from the legacy app's SlideInputs.ini (https://github.com/David-Jing/AutoPPTMaker/blob/main/AutoPPTMaker/SlideInputs.ini): a slide type with a verse source but no configurable title (Call to Worship, Sermon Verse) takes the reference as its title; a slide type with a configurable title and a verse (Monthly Scripture, Bible Verse Memorization, Prayer of Confession, Offering) keeps its title and gets the reference line. Unlike the legacy app, the Offering verse is now configurable. Template correction: the Offering slide (autoppt:offering) had a static "Offering" title; it now has a {Title} placeholder, which the app fills with "Offering" through the Slides API. The updated template, exported from Google Slides, is at /Users/david/.kiro/crew/scratch/ddbb4b91/template/v3_Source_Worship_Slide_-_Regular.pptx (slide 15 is autoppt:offering, with {Title} and {Text}).
+
+## FQ12. [Developer] The Sermon Header uses `autoppt:title-text 13` and has no date (FQ10)
+
+Your FQ10 answer puts the Sermon Header on `autoppt:title-text 13`, with `{Title}` the sermon title, `{Text}` the speaker and no date. Approved documents say otherwise. FR4.3 says the date fills in on the Sermon Header too. U2's functional-spec.md maps `sermon-header` to `autoppt:title-text 1`. components.md `SimpleSlideLayout` lists "title, speaker and the automatic date". `autoppt:title-text 13` is also the slide that Title-only and Chinese Monthly Scripture use with an empty body. What should change?
+
+A. Archive first, then change FR4.3, U2's slide types table (and `slide-types.yaml`) and components.md, each marked "(Changed 2026-12-08, u3-layout functional-design)": `sermon-header` uses `autoppt:title-text 13` with the sermon title in `{Title}` and the speaker in `{Text}`, and no date. Header slides (Sunday Service, Worship) keep `autoppt:title-text 1` with the title and the date. Title-only and Chinese Monthly Scripture keep `autoppt:title-text 13` with an empty `{Text}`
+B. As A, but the Sermon Header gets its own template slide and tag (you add it to the template), so `autoppt:title-text 13` stays for Title-only and Chinese Monthly Scripture only
+X. Other (please specify)
+
+[Answer]: A, with corrections: Chinese Monthly Scripture uses autoppt:title-text 2, not autoppt:title-text 13. There is no Title-only slide type; remove it (slide-types.yaml in AutoPPTData still lists a title-only type on autoppt:title-text 13). After this change only sermon-header uses autoppt:title-text 13.
+
+## FQ13. [Developer] What "respecting the Markdown" means for plain-text numbers (FQ9)
+
+Your FQ9 answer writes every numbered list as plain-text numbers, "still respecting the Markdown the user wrote". CommonMark lets a numbered list start at any number ("3." begins at 3) and lets lists sit inside other lists. Which rules should U3 use?
+
+A. The first number is the one the user wrote (CommonMark's start number), and the items count up from it, carrying on across slides. Bold, italic and links inside an item are kept. A list inside another list is indented one more level and numbered on its own from its own start number. Bullets keep Google's bullets at every level
+B. As A, but a list inside another list is shown as plain text with a warning, like other Markdown the app cannot render (FR9.2)
+X. Other (please specify)
+
+[Answer]: A, but keep the numbers the user wrote where possible: a list written 3, 5, 7 shows as 3, 5, 7, not 3, 4, 5.
+
+## Third follow-up questions (2026-12-08)
+
+The updated template was read: slide 15 is `autoppt:offering` with `{Title}` and `{Text}`, slide 14 is `autoppt:title-text 13` with `{Title}` and `{Text}`, and slide 3 is `autoppt:title-text 2`. The legacy `SlideInputs.ini` could not be read: GitHub answers "Not Found" for that address (the repository may be private), so the rule below is taken from your FQ11 answer as written. Four points are still open.
+
+## FQ14. [Developer] How the app tells Call to Worship and Sermon Passage rows apart (FQ11)
+
+Your FQ11 answer gives Call to Worship and Sermon Passage (the legacy Sermon Verse) the chapter reference as their title, with no reference line. Today both are ordinary `bible-passage` rows that differ from Monthly Scripture or Prayer of Confession only by the title text in `presets/normal.yaml`. FR5.2 gives every Bible Passage row an optional title and a "show the reference after the passage" toggle. Which should U3 do?
+
+A. Add a new slide type, `reference-titled-passage` (on `autoppt:title-text 2`), with no title field and no reference toggle; its slides are titled with each chapter's reference and have no reference line. `normal.yaml` uses it for the Call to Worship and Sermon Passage rows, with a row label ("Call to Worship", "Sermon Passage") shown only in the app's slide list. `bible-passage` keeps its title field and always ends with the reference line, and the toggle is removed
+B. As A, but `bible-passage` keeps its "show the reference after the passage" toggle (on by default)
+X. Other (please specify)
+
+[Answer]: A
+
+## FQ15. [Developer] The Offering title (FQ11)
+
+Your FQ11 answer says the Offering keeps its title and the app fills `{Title}` with "Offering". FR5.12 and high-level-design.md §2.3 describe a fixed "OFFERING" heading, and the template used to show it in capitals. Which should U3 do?
+
+A. The Offering row gets a title field with the default "Offering", which the user can change; the text is written as typed, and the template's style decides whether it shows in capitals. FR5.12, §2.3 and the slide types table are archived and changed to say so
+B. The app always writes "Offering", with no title field on the row; the documents are changed to say the heading is written by the app, not fixed in the template
+X. Other (please specify)
+
+[Answer]: A
+
+## FQ16. [Developer] Removing Title-only and moving Chinese Monthly Scripture (FQ12)
+
+Your FQ12 answer removes the Title-only slide type and moves Chinese Monthly Scripture to `autoppt:title-text 2`. Title-only is still in FR4.1, FR4.2, US4.1 (AC4.1.1), components.md, the mockups, U2's slide types table, `slide-types.yaml` in AutoPPTData and its copy in the test files. `slide-types.yaml` in AutoPPTData is outside this project. What should be done?
+
+A. Archive first, then remove Title-only from the documents in this project and the test copy of `slide-types.yaml`, each marked "(Changed 2026-12-08, u3-layout functional-design)". Chinese Monthly Scripture keeps its title (default 本月金句), an empty `{Text}` and its speaker-notes reminder (FR11). I write the changed `slide-types.yaml` lines for AutoPPTData into the functional design, and you change and commit that file yourself
+B. As A, but I also edit `slide-types.yaml` in AutoPPTData (`/Users/david/Documents/AutoPPTData/config/slide-types.yaml`), and you commit it
+X. Other (please specify)
+
+[Answer]: A
+
+## FQ17. [Developer] Numbers the user wrote that do not count up (FQ13)
+
+Your FQ13 answer keeps the numbers the user wrote, so 3, 5, 7 shows as 3, 5, 7. Many people type every item as "1." and expect Markdown to count it for them (1, 2, 3). The documents also do not say what the editor's numbered-list button writes. Which should U3 do?
+
+A. Each item shows the number written before it, as written, except that a list whose items are all the same number (for example 1, 1, 1) counts up from that number (1, 2, 3). The numbered-list button writes counting numbers (1., 2., 3.) and renumbers when items are added or moved
+B. Each item always shows the number written before it, even 1, 1, 1. The numbered-list button writes counting numbers as in A
+X. Other (please specify)
+
+[Answer]: A
+
+## Fourth follow-up question (2026-12-08)
+
+## FQ18. [Developer] "Monthly Scripture (English)" (second summary correction)
+
+Your list of static titles names "Monthly Scripture (English)". The row's title in `presets/normal.yaml` is "Monthly Scripture" today, and the legacy `SlideInputs.ini` has `MonthlyScriptureTitle = MONTHLY SCRIPTURE`. Your other renames (BIBLE VERSE MEMORIZATION, BIBLE VERSE MEMORIZATION (NEXT WEEK), Sermon Verse) are listed as changes, and this one is not. Which should U3 use?
+
+A. "(English)" only tells it apart from Chinese Monthly Scripture; the title stays "Monthly Scripture" and shows as MONTHLY SCRIPTURE
+B. The title becomes "Monthly Scripture (English)" in `presets/normal.yaml` and shows as MONTHLY SCRIPTURE (ENGLISH)
+X. Other (please specify)
+
+[Answer]: A
+
+## Consolidated Summary Confirmation
+
+**Correction to Q1.1 (2026-12-08, summary confirmation, Request changes):** For slide types with a static or typed title (`bible-passage`: Monthly Scripture, Bible Verse Memorization, Prayer of Confession; and the Offering), the title never changes, even when the verse source spans several chapters; it is shown on every slide of the row. The reference line is appended after the verses at the end of each chapter. Only `reference-titled-passage` slides (Call to Worship, Sermon Passage) change their title per chapter ("Genesis 1:1-31", then "Genesis 2:1-25"). This replaces Q1.1's "the title is repeated only across slides of the same chapter" for the titled types.
+
+**Second correction (2026-12-08, summary confirmation, Request changes):** (1) Titles are always all caps on every slide type: whatever goes into `{Title}` (typed or default titles, reference titles such as GENESIS 1:1-31, hymn titles, header and sermon titles, the Offering) is written in capitals by the app. Text without upper case, such as 本月金句, is unchanged. Body text, dates and speakers are not changed. The Slides API has no all-caps text style, so the app converts the text. (2) In `presets/normal.yaml`, "Bible Verse Memorization (this week)" becomes "BIBLE VERSE MEMORIZATION", "Bible Verse Memorization (next week)" becomes "BIBLE VERSE MEMORIZATION (NEXT WEEK)", and the "Sermon Passage" row label becomes "Sermon Verse"; these go into the AutoPPTData changes for you. Reference titles (changing per chapter) are only on Call to Worship and Sermon Verse; static titles, whatever the verse source, are on Monthly Scripture (English), Bible Verse Memorization, Bible Verse Memorization (Next Week), Prayer of Confession and Offering.
+
+**Third correction (2026-12-08, after FQ18):** The row label stays "Sermon Passage"; the rename to "Sermon Verse" in the second correction is withdrawn, and the document changes that were only for the rename (FR4.1, U2's slide types and presets tables, the mockups, the wireframes) are dropped. FQ18 A: the Monthly Scripture title stays "Monthly Scripture" and shows as MONTHLY SCRIPTURE.
+
+The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/main/AutoPPTMaker/SlideInputs.ini, a private repository; read from a copy David provided) was read and agrees with FQ11: Monthly Scripture, Bible Verse Memorization and Prayer of Confession have a title and a source; Call to Worship and Sermon Verse (the legacy name for the Sermon Passage row) have only a source.
+
+**Spike S2 and the hanging indent**
+- U3 builds the real hanging indent first, with a tab after the superscript verse number; S2 is then the first real Make slides run with a long passage, and you judge that PPT (Q2, FQ6 A). unit-of-work.md U3 and high-level-design.md §12 are archived and changed to say so.
+- S2 passes when the first word of every verse (1-, 2- and 3-digit numbers) and every continuation line start at the same place, judged by eye in Google Slides (Q3 A).
+- If S2 fails, measured spacing replaces the tab: normal and superscript spaces after the number, counted as the old Python app did, as close as their widths allow; continuation lines keep the paragraph indent; the PPT is made and checked again (Q8 A, FQ6 A).
+
+**`verseTextStart`**
+- A new optional `layout.yaml` value, measured from the inside of the box padding, written as the paragraph indent unchanged (Q4 A), one value for every passage slide type (Q5 A).
+- The app first scans all the verses of the row; the text start for every verse of that row is max(widest raised verse number plus one normal space, `verseTextStart`). When `verseTextStart` is left out, the first part alone is used (Q6 B, FQ7 X).
+- The second part of a verse split across slides keeps the same indent (Q7 A).
+
+**Passages**
+- V1, V2, V4 to V7 as written; each piece of the passage field and each new chapter starts a new slide (Q1 B).
+- Slide types with a static or typed title (`bible-passage` and the Offering) show the same title on every slide of the row, even when the verse source spans several chapters; it is never replaced by the reference. The reference line is appended after the verses at the end of each chapter (Q1.1 as corrected at this summary).
+- Only `reference-titled-passage` slides (Call to Worship, Sermon Passage) change their title per chapter ("GENESIS 1:1-31", then "GENESIS 2:1-25") (Q1.1 as corrected, FQ11).
+- New slide type `reference-titled-passage` on `autoppt:title-text 2`, used by `normal.yaml` for Call to Worship and Sermon Passage, with a row label shown only in the app's slide list, no title field and no reference toggle. Each chapter's slides are titled with that chapter's reference, always chapter:first-last verse with a hyphen ("GENESIS 1:1-31", "GENESIS 1:30-31", chapter:verse for one verse), and have no reference line (FQ1, FQ2 B, FQ11 X, FQ14 A).
+- The row label stays "Sermon Passage" (third correction).
+- The Monthly Scripture title stays "Monthly Scripture" and shows as MONTHLY SCRIPTURE (FQ18 A).
+- `bible-passage` (Monthly Scripture, Bible Verse Memorization, Prayer of Confession) keeps its title field, and each chapter always ends with its reference line ("—Genesis 1:30–31"); the "show the reference after the passage" toggle is removed (FQ14 A).
+- The Offering row gets a title field with the default "Offering", written as typed into the template's new `{Title}` placeholder on slide 15 (`autoppt:offering`) on every slide of the row, in capitals as every title is (see Titles); each chapter ends with its reference line (FQ11, FQ15 A, second correction).
+
+**Titles**
+- Every title on every slide type is written in capitals by the app: typed and default titles, reference titles, hymn titles with their "(n/N)", header titles, sermon titles and the Offering. The Slides API has no all-caps style, so the app converts the text itself (locale-independent upper case), and the paginator and the long hymn title check measure the converted text. Text without upper case, such as 本月金句, is unchanged. Body text, dates and speakers are not changed. The editor keeps the title as typed (second correction).
+
+**Balancing**
+- The 2-line target is a heuristic (Q1.2). Rule: fill the slides in order with the fewest slides, then move whole verses, blocks or sentences from the fuller slide to the emptier one while that narrows the difference. Tests check the fewest slides, no overflow, and that no single move would narrow the difference further. FR5.7's testable rule is changed to match (FQ3 B).
+
+**Hymns**
+- H1 to H3, H5, H6 as written; a line is split only when it is too wide for the box (Q9 A).
+- No repeat collapse and no merging of short blocks; each block is shown as written, in arrangement order (Q1.3, Q10 X). FR6.3, H4, the §7.2 rows (`LyricsCleaner`) and components.md `HymnLayout` are archived and changed (FQ4 A).
+- A long title with its "(n/N)" uses the optional `hymnTitleSmallSize`; if it still does not fit, or the value is left out, the title wraps to two lines, and the top of `{Text}` moves down by one title line while its bottom stays put; the paginator measures the shorter box (Q11 A, FQ8 A).
+- Each run picks backgrounds again at random (Q16 A).
+
+**Text blocks**
+- Overflow continues at a sentence boundary from Java's English `BreakIterator`, otherwise at a word (Q13 B).
+- Every numbered list (supplications, and CommonMark numbered lists in announcements, catechism and quotes) is written as plain-text numbers with a hanging indent, carrying on across slides; bold, italic and links are kept; a nested list is indented one more level and numbered from its own start; bullets keep Google's bullets. T2 and §7.1 are archived and changed (Q12 A, FQ9 B, FQ13 A).
+- Each item shows the number written before it (3, 5, 7 stays 3, 5, 7), except a list whose items are all the same number counts up from it (1, 1, 1 gives 1, 2, 3). The editor's numbered-list button writes counting numbers and renumbers when items are added or moved (FQ17 A).
+- The Spiritual Wisdom source line is aligned to the right, kept `referenceRightIndent` from the right edge (Q1.4, Q14 A). `sourceIndent` is removed from `layout.yaml`, `LayoutSettings` and components.md (FQ5 A).
+
+**Simple slides and dates**
+- Sunday Service and Worship headers use `autoppt:title-text 1`: `{Title}` the title, `{Text}` the date (Q15, FQ10 X).
+- The Sermon Header uses `autoppt:title-text 13`: `{Title}` the sermon title, `{Text}` the speaker, no date. FR4.3, U2's slide types table, `slide-types.yaml` and components.md are archived and changed; it is the only type on `autoppt:title-text 13` (FQ10 X, FQ12 A).
+- Chinese Monthly Scripture moves to `autoppt:title-text 2`, keeping its title (default 本月金句), an empty `{Text}` and its speaker-notes reminder (FQ12, FQ16 A).
+- Title-only is removed from the documents in this project and the test copy of `slide-types.yaml`, archived first; the changed `slide-types.yaml` lines for AutoPPTData are written into the functional design for you to apply and commit (FQ16 A).
+- The AutoPPTData changes written into the functional design for you to apply and commit also cover `presets/normal.yaml`: the titles BIBLE VERSE MEMORIZATION and BIBLE VERSE MEMORIZATION (NEXT WEEK), and the Call to Worship and Sermon Passage rows moved to `reference-titled-passage` with those labels. The test copy of `normal.yaml` in this project is changed to match, archived first (second correction).
+- Dates, the schedule, static slides, odd text and no network as in Q1 items 5 to 8.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct

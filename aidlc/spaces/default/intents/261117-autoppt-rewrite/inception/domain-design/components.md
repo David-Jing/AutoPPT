@@ -333,7 +333,7 @@ components:
             relationship: "each default row names one slide type"
       - name: LayoutSettings
         identifier: layoutKey
-        attributes: [verseGap, safetyMargin, emptyRoleText, sourceIndent]
+        attributes: [verseGap, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, hymnTitleSmallSize] # Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent
       - name: FontMap
         identifier: templateFont
         attributes: [templateFont, measurementFont]
@@ -498,7 +498,7 @@ components:
     entities: []
   - name: Paginator
     summary: "Measures text and chooses where slides break."
-    behaviour: "Measures text with the bundled font (TeX Gyre Adventor) through a TextMeasurer and breaks lines (NFR15). Among the valid break points it picks the split with the smallest line-count difference and aims for at most 2 lines; a larger difference is allowed only when keep-together rules make 2 impossible (FR5.7). Valid break points come from the caller: whole verses, whole hymn blocks, sentence boundaries. A part taller than a slide is split at a line boundary (FR5.6). Pure logic with the 80% coverage floor (NFR13)."
+    behaviour: "Measures text with the bundled font (TeX Gyre Adventor) through a TextMeasurer and breaks lines (NFR15). It fills slides in order with the fewest slides, then moves whole units from the fuller slide to the emptier neighbour while that narrows the difference, aiming for at most 2 lines as a heuristic (FR5.7, Changed 2026-12-08, u3-layout functional-design). Valid break points come from the caller: whole verses, whole hymn blocks, sentence boundaries. A part taller than a slide is split at a line boundary (FR5.6). Pure logic with the 80% coverage floor (NFR13)."
     responsibilities:
       - "Text measuring and line breaking"
       - "Balanced splitting"
@@ -516,7 +516,7 @@ components:
     entities: []
   - name: PassageLayout
     summary: "Lays out Bible passages, the Opening Passage and the Offering."
-    behaviour: "Each verse is one flattened paragraph with a gap between verses (FR5.5). Verse numbers are superscript and continuation lines line up with the first line (FR5.8). A verse that does not fit starts on the next slide (FR5.6). The reference is the last paragraph of the same box, toward the right, on the last slide only, optional for a Bible Passage and always shown for the Opening Passage and Offering (FR5.1, FR5.9, FR5.12). Several passages in one field each start a new slide (FR5.9). Splits on a semicolon only (FR5.3)."
+    behaviour: "Each verse is one flattened paragraph with a gap between verses (FR5.5). Verse numbers are superscript and continuation lines line up with the first line (FR5.8). A verse that does not fit starts on the next slide (FR5.6). The reference is the last paragraph of the same box, toward the right, on the last slide of each chapter, always shown for a Bible Passage, the Opening Passage and the Offering, and never for a reference-titled passage, whose chapters are titled with their reference instead; titled rows keep one title on every slide (FR5.1, FR5.2, FR5.9, FR5.12). Every verse of a row starts its text at max(verseTextStart, widest raised number plus one space) (FR5.8). Several passages in one field, and each new chapter, start a new slide (FR5.9). (Changed 2026-12-08, u3-layout functional-design.) Every reference gives the full chapter and verses, and a piece within one chapter that is not continuous keeps ESV's own reference (FR5.9; Changed 2026-12-09, u3-layout functional-design). Splits on a semicolon only (FR5.3)."
     responsibilities:
       - "Passage slide layout"
       - "Reference placement"
@@ -536,7 +536,7 @@ components:
     entities: []
   - name: HymnLayout
     summary: "Lays out hymn slides."
-    behaviour: "Blocks share a slide with a gap; a block that does not fit moves on; a taller block is split evenly (FR6.1). Lines split at punctuation between 40% and 80% of their length, otherwise at the space nearest the middle (FR6.2). Repeats collapse to (x2) and adjacent short blocks merge (FR6.3). Titles read TITLE (n/N) on every slide of a hymn of two or more slides; a one-slide hymn shows the title only, with no counter (FR6.4, H5). One background per hymn chosen at random, with no repeat within a service until the pool is used (FR6.5). Uses the arrangement when present (FR6.6). No CCLI or credits (FR6.7)."
+    behaviour: "Blocks share a slide with a gap; a block that does not fit moves on; a taller block is split evenly (FR6.1). A line too wide for the box splits at punctuation between 40% and 80% of its length, otherwise at the space nearest the middle (FR6.2). Each block is shown as written, in arrangement order, with no repeat collapse or block merging (FR6.3 removed, Changed 2026-12-08, u3-layout functional-design). Titles read TITLE (n/N) in capitals on every slide of a hymn of two or more slides; a one-slide hymn shows the title only, with no counter; a long title uses hymnTitleSmallSize or wraps and moves the body down (FR6.4, H5, FR4.5). One background per hymn chosen at random, with no repeat within a service until the pool is used (FR6.5). Uses the arrangement when present (FR6.6). No CCLI or credits (FR6.7)."
     responsibilities:
       - "Hymn slide layout"
       - "Background choice"
@@ -556,7 +556,7 @@ components:
     entities: []
   - name: TextBlockLayout
     summary: "Lays out announcements, supplications, catechism and Spiritual Wisdom."
-    behaviour: "Stores formatting as CommonMark; anything it cannot render shows as plain text with a warning (FR9.2). An announcement takes one slide and continues at a sentence boundary, otherwise at a word (FR9.3). Supplications are numbered items on as few slides as possible (FR9.3). Spiritual Wisdom puts the source line last on the last slide, prefixed with an em dash and placed toward the right (FR9.5). Lists use the slides' own bullets and numbering (FR9.6). Very long words, emoji, combining marks and right-to-left text do not break the layout (FR9.7)."
+    behaviour: "Stores formatting as CommonMark; anything it cannot render shows as plain text with a warning (FR9.2). An announcement takes one slide and continues at a sentence boundary, otherwise at a word (FR9.3). Supplications are numbered items on as few slides as possible (FR9.3). Spiritual Wisdom puts the source line last on the last slide, prefixed with an em dash and aligned to the right with referenceRightIndent (FR9.5). Bullets use the slides' own bullets; numbered lists are plain-text numbers with a hanging indent that carry on across slides (FR9.6). (Changed 2026-12-08, u3-layout functional-design.) Very long words, emoji, combining marks and right-to-left text do not break the layout (FR9.7)."
     responsibilities:
       - "Text block slide layout"
       - "CommonMark handling"
@@ -570,7 +570,7 @@ components:
     entities: []
   - name: SimpleSlideLayout
     summary: "Fills the slide types that do not paginate."
-    behaviour: "Header, Sermon Header (title, speaker and the automatic date), Next Week's Schedule (a field per role, empty prints N/A), Static, Title-only and Chinese Monthly Scripture (title only, empty body and a speaker-notes reminder) (FR4.2, FR4.3, FR10.1, FR10.3, FR11.1, FR11.2)."
+    behaviour: "Header (title and the automatic date), Sermon Header (sermon title and speaker, no date, on autoppt:title-text 13), Next Week's Schedule (a field per role, empty prints N/A), Static and Chinese Monthly Scripture (title only, empty body and a speaker-notes reminder, on autoppt:title-text 2); every title in capitals (FR4.2, FR4.3, FR4.5, FR10.1, FR10.3, FR11.1, FR11.2). (Changed 2026-12-08, u3-layout functional-design: Title-only removed, Sermon Header has no date.)"
     responsibilities:
       - "Layout of non-paginating slide types"
     depends_on:
@@ -731,8 +731,8 @@ components:
         purpose: "Windows, dialogs and themes"
     entities: []
   - name: SlideEditors
-    summary: "The seven editor kinds for a slide row."
-    behaviour: "Passage, Hymn, Text blocks, Quote, Schedule, Header and Title-only, chosen by the editor named in the slide type's configuration (Q8). The Hymn editor is built in two parts (the developer's decision, 2026-12-05, review A-05): U4 builds a read-only hymn picker (the searchable dropdown, and the chosen hymn's lyrics shown, with no editing or saving; FR7.1 search); U5 adds editing, Save for everyone, Discard my changes, Delete for everyone and New hymn, each confirmation with Cancel as the default, calling ShareHymn (FR7.1, FR7.2, FR7.6). The Passage editor has the ? help button (FR5.2). The Text blocks editor has bold, italic, bullet, numbered list and link buttons (FR9.1)."
+    summary: "The eight editor kinds for a slide row."
+    behaviour: "Passage (passage and title), Reference passage (passage only, for Call to Worship and Sermon Passage; no reference toggle on either), Hymn, Text blocks, Quote, Schedule, Header and Title-only (Chinese Monthly Scripture), chosen by the editor named in the slide type's configuration (Q8). The Hymn editor is built in two parts (the developer's decision, 2026-12-05, review A-05): U4 builds a read-only hymn picker (the searchable dropdown, and the chosen hymn's lyrics shown, with no editing or saving; FR7.1 search); U5 adds editing, Save for everyone, Discard my changes, Delete for everyone and New hymn, each confirmation with Cancel as the default, calling ShareHymn (FR7.1, FR7.2, FR7.6). The Passage editor has the ? help button (FR5.2). The Text blocks editor has bold, italic, bullet, numbered list and link buttons (FR9.1); the numbered-list button writes counting numbers and renumbers when items are added or moved (FR9.6). (Changed 2026-12-08, u3-layout functional-design: the Reference passage editor added, the reference toggle removed.)"
     responsibilities:
       - "Editors for each slide kind"
     depends_on:
@@ -976,7 +976,7 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | LibraryFile | LibrarySync | path | path, sha, schemaVersion | none |
 | SlideType | Configuration | tag | tag, layoutKind, editor, defaultTitle | none |
 | Preset | Configuration | presetName | presetName, defaultRows | SlideType (Configuration) |
-| LayoutSettings | Configuration | layoutKey | verseGap, safetyMargin, emptyRoleText, sourceIndent | none |
+| LayoutSettings | Configuration | layoutKey | verseGap, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, hymnTitleSmallSize (Changed 2026-12-08, u3-layout functional-design) | none |
 | FontMap | Configuration | templateFont | templateFont, measurementFont | none |
 | TemplateInfo | TemplateReader | presentationId | presentationId, slideTags, placeholders, fontsInUse, scheduleRoles | none |
 | Service | ServiceBuilder | serviceId | serviceDate, rows (no presetName since 2026-12-04; table fixed 2026-12-05, A-10) | none |

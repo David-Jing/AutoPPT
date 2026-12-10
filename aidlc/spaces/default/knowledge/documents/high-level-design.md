@@ -110,7 +110,7 @@ Template: [Source Worship Slide – Regular (v3)](https://docs.google.com/presen
 | 0 | Opening Passage | `autoppt:opening-passage` | `{Text}` (28 pt, left). No title; the reference is the last paragraph of `{Text}` (F1). |
 | 1–5, 13 | Title + text layouts used by headers, scripture, announcements, catechism, Spiritual Wisdom, Chinese Monthly Scripture and others | `autoppt:title-text …` (one tag per layout) | `{Title}`, `{Text}` |
 | 6–7, 8–10, 11–12, 15, 16 | Static: Lord's Prayer, Holy Communion (8 heading, 9–10 1 Corinthians 11:23-29), Apostles' Creed, Doxology, Benediction | `autoppt:static <name>` | none |
-| 14 | Offering: fixed "OFFERING" heading plus a passage box | `autoppt:offering` | `{Text}` (one font size) |
+| 14 | Offering: a title the app fills (default "Offering") plus a passage box (Changed 2026-12-08, u3-layout functional-design: the fixed heading became a placeholder). Slide numbers in this table count from 0, so this is the 15th slide (Changed 2026-12-09, u3-layout functional-design) | `autoppt:offering` | `{Title}`, `{Text}` (one font size) |
 | 17 | Next Week's Schedule table | `autoppt:schedule` | `{Date}` and the role placeholders (F7) |
 | 18–33 | Hymn backgrounds | `autoppt:hymn-background` | `{Title}`, `{Text}`, styled like the title + text layouts |
 
@@ -224,15 +224,17 @@ The main window is a master–detail view. The left side lists the service's sli
 | Slide type | Settings |
 |---|---|
 | Opening Passage | Passage field (one or more verses). No title. The passage and then its reference ("—John 8:12") go in the single `{Text}` box; the reference is the last paragraph, placed toward the right (V6). Long passages continue onto more copies of slide 0, with the reference on the last one only. |
-| Offering | Passage field (any verses, same rules and tooltip as Bible Passage). The text goes under the fixed "OFFERING" heading, with the reference line after it (V6). Long passages continue onto more copies of slide 14. |
-| Bible Passage (Call to Worship, Monthly Scripture, Memorization this/next week, Prayer of Confession, Sermon Passage) | Passage field, optional title, and a "show the reference after the passage" toggle. Shows the passage text from the ESV API, or a plain error. Separate passages are split with `;` only (F4). A help tooltip on the field shows what works ("Genesis 1:1-10", "John 3:16, 18", "Psalm 23; Romans 8:28") and what doesn't (Chinese book names, other translations). |
+| Offering | Title field (default "Offering") and a passage field (any verses, same rules and tooltip as Bible Passage). The title goes in the slide's `{Title}` on every slide, and the text in `{Text}` with each chapter's reference line after it (V6). Long passages continue onto more copies of slide 14 (counting from 0, §2.3) (Changed 2026-12-08 and 2026-12-09, u3-layout functional-design). |
+| Reference-titled passage (Call to Worship, Sermon Passage) | Passage field only; the row label shows in the slide list. Each chapter's slides are titled with that chapter's reference ("GENESIS 1:1-31"), with no reference line (V3; Added 2026-12-08, u3-layout functional-design). |
+| Bible Passage (Monthly Scripture, Memorization this/next week, Prayer of Confession) | Passage field and title (Changed 2026-12-08, u3-layout functional-design: the "show the reference after the passage" toggle is removed; the reference line is always shown). Shows the passage text from the ESV API, or a plain error. Separate passages are split with `;` only (F4). A help tooltip on the field shows what works ("Genesis 1:1-10", "John 3:16, 18", "Psalm 23; Romans 8:28") and what doesn't (Chinese book names, other translations). |
 | Chinese Monthly Scripture | Title only (default 本月金句). Note in the panel: "This slide is made with an empty body. Add the Chinese verse picture in Google Slides after making the slides." (F12) |
 | Hymn | Searchable dropdown of shared hymns (title, alternate titles, first line). Selecting one fills the lyrics editor (F3). |
 | Announcements / Supplications | An ordered list of text blocks, one per item, with add, remove and reorder; a title; formatting buttons for bold, italic, list and link (F5). |
 | Next Week rows (Memorization next week, Catechism next week) | Entered each week like any other row. |
 | Catechism | Title and body, written by the user (F4a). |
 | Spiritual Wisdom | Title, quote text (several paragraphs) and source line (F5a). |
-| Header / Sermon Header | Title (plus speaker). The date fills in automatically. |
+| Header | Title. The date fills in automatically, in `{Text}`. |
+| Sermon Header | Sermon title and speaker, on `autoppt:title-text 13` (`{Title}` and `{Text}`). No date (Changed 2026-12-08, u3-layout functional-design). |
 | Next Week's Schedule | The date, plus one name field per role in the template (F7). |
 | Static (Lord's Prayer, Creed, Holy Communion, Doxology, Benediction) | No settings: "This slide is copied as-is." |
 
@@ -309,9 +311,9 @@ The main window is a master–detail view. The left side lists the service's sli
 ### F6. Template and configuration (M; developer-maintained)
 - `config/app.yaml` names the template presentation ID. It holds a `templates` list so a Chinese template can be added later (§11).
 - Template slides are found by a **tag** in their speaker notes (§2.3). The app clears notes in the generated PPT (F2), so tags never reach Presenter View. The placeholders `{Title}`, `{Text}` and the schedule roles stay as they are.
-- `slide-types.yaml` defines each slide type: its template tag, layout kind, default title and editor. Layout kinds: passage, hymn, text-blocks, quote, header, static, schedule, title-only. "+ Add slide" is built from this file.
+- `slide-types.yaml` defines each slide type: its template tag, layout kind, default title and editor. Layout kinds: passage, reference-passage, hymn, text-blocks, quote, header, static, schedule, title-only (reference-passage added 2026-12-09, u3-layout functional-design). "+ Add slide" is built from this file.
 - `presets/normal.yaml` is the default slide list for a new service, in today's order. It includes Opening Passage, Chinese Monthly Scripture, the catechism rows, Spiritual Wisdom and Offering, and not the Holy Communion slides. It is the only preset; the folder stays so a Chinese template can have its own list later (§11).
-- `layout.yaml` holds values the template cannot express: the gap between verses, the measurement safety margin, the "N/A" text and the source-line indent.
+- `layout.yaml` holds values the template cannot express: the gap between verses, the measurement safety margin, the "N/A" text, the reference and source-line right indent (`referenceRightIndent`), the optional verse text start (`verseTextStart`) and the optional smaller hymn title size (`hymnTitleSmallSize`) (Changed 2026-12-08, u3-layout functional-design: `sourceIndent` removed).
 - `fonts.yaml` maps each template font to its measurement font (§7.4).
 - A developer-only "Check template" command confirms that:
   - every tag in `slide-types.yaml` exists, and is unique except the hymn-background pool;
@@ -382,7 +384,7 @@ The setup screens appear only on first start, or when the saved keys are missing
 ### F12. Chinese Monthly Scripture (M)
 - The app creates the slide from a title + text layout. The title is set (default 本月金句) and the body is left empty (D21).
 - The progress view and the end-of-run summary list it as "To do in Google Slides: add the Chinese verse picture to slide N", and a reminder is placed in the slide's speaker notes.
-- The layout kind is **title-only**, so the developer can reuse it for any other slide that is finished by hand.
+- The layout kind is **title-only**. It uses `autoppt:title-text 2`. There is no separate Title-only slide type (Changed 2026-12-08, u3-layout functional-design).
 
 ---
 
@@ -395,9 +397,10 @@ The setup screens appear only on first start, or when the saved keys are missing
 | Fonts, sizes, bold, colour, alignment and line spacing | Template formatting. `replaceAllText` keeps the placeholder's style, and new paragraphs inherit it. | Every `*TextSize`, `*Bolded` and `*Alignment` `.ini` key, plus the style calls |
 | Gaps between verses, hymn blocks, items and quote paragraphs | `updateParagraphStyle` `spaceAbove` / `spaceBelow` | Blank-line spacing |
 | Superscript verse numbers and date ordinals | `updateTextStyle` `baselineOffset: SUPERSCRIPT` on plain characters. Unicode superscript letters such as `ᵗʰ` are not used: the template font may not have them, and a fallback font would break measurement. The suffix is "th" for 11–13 and any number ending 0 or 4–9, otherwise "st" (1), "nd" (2) or "rd" (3): 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd, 23rd. | Kept, simplified |
-| Hanging indent so the verse number stands out | `updateParagraphStyle` `indentStart` + `indentFirstLine` | Superscripted-space padding |
-| Reference and source lines toward the right ("—Hebrews 11:6", "— Imitation of Christ…") | `updateParagraphStyle` `alignment: END`, or a large `indentStart` from `layout.yaml` for the current look | Computed padding spaces; tab characters |
-| Numbered supplications, bullets in announcements | `createParagraphBullets` (`NUMBERED_DIGIT_PERIOD`, `BULLET_DISC_CIRCLE_SQUARE`) | `ListMaker` numbering and indent |
+| Hanging indent so the verse number stands out, and so wrapped numbered-list lines line up | `updateParagraphStyle` `indentStart` + `indentFirstLine`, with a tab after the number (S2) | Superscripted-space padding (kept only as the S2 fallback) |
+| Reference and source lines toward the right ("—Hebrews 11:6", "— Imitation of Christ…") | `updateParagraphStyle` `alignment: END` with `indentEnd` = `layout.yaml` `referenceRightIndent` for both lines (Changed 2026-12-08, u3-layout functional-design) | Computed padding spaces; tab characters |
+| Bullets in announcements | `createParagraphBullets` (`BULLET_DISC_CIRCLE_SQUARE`). Numbered lists are not built in: Google's numbering restarts at 1 in each text box and has no start number, so numbers are written as plain text (T2; Changed 2026-12-08, u3-layout functional-design) | `ListMaker` numbering and indent |
+| Capital-letter titles | none: the API has no all-caps text style, so the app writes the title text in capitals (A1; Added 2026-12-08, u3-layout functional-design) | n/a |
 | Bold, italic and links | `updateTextStyle` | n/a |
 | Copying, duplicating, reordering and deleting slides | Drive `files.copy`; Slides `duplicateObject`, `updateSlidesPosition`, `deleteObject` | Kept |
 | Schedule table | `replaceAllText` limited to the schedule slide | `setTextInTable` and its style calls |
@@ -410,10 +413,9 @@ The setup screens appear only on first start, or when the saved keys are missing
 | Need | Why no built-in fits | Custom piece |
 |---|---|---|
 | **Overflow to the next slide** (passages, hymns, announcements, catechism, quotes) | "Shrink on overflow" is reset to off by any API text change ([Apps Script Autofit](https://developers.google.com/apps-script/reference/slides/autofit)). The API never reports line counts or overflow. | **Paginator**: measures text locally with the measurement font (§7.4), with kerning on (`TextAttribute.KERNING`). It reads `lineSpacing`, `spaceAbove` and `spaceBelow` from the template, and measures against the text-box size minus Slides' fixed inner padding, which the API does not expose (S1 measures it). It then picks the slide breaks. |
-| **Balanced slides** (14 lines with room for 10 → 7 + 7) | none | Part of the paginator (starting from the legacy heuristic; may be improved, D26) |
-| **Uniform hymn line length** | Slides only soft-wraps | Line splitter: split at `,` `;` `!` `.` in the 40–80% range, otherwise at the space nearest the middle |
-| **Hymn repeats** ("(x2)") and merging short blocks | none | `LyricsCleaner`, based on the legacy `HymnMaker` (D26) |
-| **Long hymn titles** | none | Measure the title; use a second size, or move the body down (legacy rule; may be improved, D26) |
+| **Balanced slides** (14 lines with room for 10 → 7 + 7) | none | Part of the paginator: fill in order with the fewest slides, then move whole units from the fuller slide to the emptier one while that narrows the difference (a heuristic, FR5.7; Changed 2026-12-08, u3-layout functional-design) |
+| **Uniform hymn line length** | Slides only soft-wraps | Line splitter, for a line too wide for the box only: split at `,` `;` `!` `.` in the 40–80% range, otherwise at the space nearest the middle |
+| **Long hymn titles** | none | Measure the title once, before layout, in capitals with the counter "(9/9)"; use `layout.yaml` `hymnTitleSmallSize` if set, otherwise or if still too wide wrap to as many lines as needed, and move the top of the body down by one title line per extra line; never stop the PPT (Changed 2026-12-08 and 2026-12-09, u3-layout functional-design) |
 | **Markdown → styled text** | Slides has no Markdown import | commonmark-java parses it; the result maps onto §7.1 requests |
 
 ### 7.3 Rules
@@ -421,24 +423,27 @@ The setup screens appear only on first start, or when the saved keys are missing
 **Passages** (Opening Passage, all Bible Passage types)
 - V1. Each verse is one paragraph, flattened (D3). A gap separates verses.
 - V2. A verse that does not fit starts on the next slide. A verse is only split if it alone is taller than a slide, and then at a line boundary.
-- V3. Slides are balanced. The title repeats on each slide.
+- V3. Slides are balanced (a heuristic, FR5.7). A Bible Passage or Offering row shows its title on every slide, even across chapters. A reference-titled passage row (Call to Worship, Sermon Passage) titles each chapter's slides with that chapter's reference ("GENESIS 1:1-31", then "GENESIS 2:1-25") and has no reference line (Changed 2026-12-08, u3-layout functional-design).
 - V4. Verse numbers are superscript.
-- V5. Hanging indent: continuation lines line up with the start of the first line's text. Spike S2 decides between a tab and spacing after the number.
-- V6. The reference line ("—Romans 8:13-14") follows the last verse as its own paragraph in the same text box, aligned to the right and kept a small distance from the right edge (layout.yaml `referenceRightIndent`, 18 pt by default, written as the paragraph's end indent). It is optional for Bible Passage rows and always shown for Opening Passage and Offering. It appears on the last slide of each passage, and of each chapter (V7) (Changed 2026-12-05).
-- V7. Several passages in one field each start a new slide. Within one passage, the first verse of a new chapter also starts a new slide, for example Genesis 1:30-2:3 or Psalm 23-24. Each chapter then ends with its own reference line on its last slide, so "Psalms 1-2" reads like "Psalm 1; Psalm 2" ("—Psalm 1", then "—Psalm 2"). A chapter the passage covers whole is named by its chapter; a part of a chapter gets its verse range ("—Genesis 1:30–31", then "—Genesis 2:1–3"), and one verse is chapter:verse (Changed 2026-12-05, the developer's rules after the manual test).
+- V5. Hanging indent: continuation lines line up with the start of the first line's text. Spike S2 decides between a tab and spacing after the number. Every verse of a row starts its text at the larger of `layout.yaml` `verseTextStart` and the widest raised number in the row plus one normal space (Changed 2026-12-08, u3-layout functional-design).
+- V6. The reference line ("—Romans 8:13-14") follows the last verse as its own paragraph in the same text box, aligned to the right and kept a small distance from the right edge (layout.yaml `referenceRightIndent`, 18 pt by default, written as the paragraph's end indent). It is always shown for Bible Passage rows, Opening Passage and Offering, and never for reference-titled passage rows (Changed 2026-12-08, u3-layout functional-design). It appears on the last slide of each passage, and of each chapter (V7) (Changed 2026-12-05).
+- V7. Several passages in one field each start a new slide. Within one passage, the first verse of a new chapter also starts a new slide, for example Genesis 1:30-2:3 or Psalm 23-24. Each chapter then ends with its own reference line on its last slide, so "Psalms 1-2" reads like "Psalm 1; Psalm 2" ("—Psalm 1:1–6", then "—Psalm 2:1–12"). Every reference gives the full chapter and verses: a chapter's verse range, also for a whole chapter ("—Genesis 1:30–31", then "—Genesis 2:1–3"), and one verse is chapter:verse. A piece within one chapter that is not one continuous range keeps ESV's own reference ("—John 3:16, 18"), and a chapter with a gap in a piece that crosses chapters uses the list form ("—Genesis 2:1–3, 5"). Reference lines use an en dash between verse numbers, titles a hyphen (Changed 2026-12-05, the developer's rules after the manual test; Changed 2026-12-09, u3-layout functional-design: a whole chapter was named by its chapter alone).
 
 **Hymns**
 - H1. A gap separates blocks that share a slide.
 - H2. A block that does not fit moves to the next slide. A block taller than a slide is split evenly.
 - H3. Lines are split so their lengths on a slide stay similar. Text is never left to soft-wrap.
-- H4. Repeats collapse to "(x2)". Adjacent short blocks merge when they fit.
+- H4. Removed (Changed 2026-12-08, u3-layout functional-design): repeats are not collapsed and short blocks are not merged. Each block is shown as written, in arrangement order; the user writes repeats into the hymn. H3 splits only a line too wide for the box.
 - H5. Slide titles read "TITLE (n/N)", where N is the total number of slides for that hymn: (1/5), (2/5) … (5/5). A hymn that fits on one slide shows the title only, with no counter. Long titles are handled as in §7.2.
 - H6. Each hymn gets one background, chosen at random and shared by all its slides. No background repeats within a service until every one in the pool has been used; after that, picks start again from the full pool.
 
 **Text blocks** (announcements, supplications, catechism, Spiritual Wisdom)
 - T1. A gap separates paragraphs. Overflow continues on the next slide at a sentence boundary, otherwise at a word, and the title repeats.
-- T2. Lists use Google's bullets and numbering.
-- T3. The Spiritual Wisdom source line comes last, placed toward the right (F5a).
+- T2. Bullets use Google's bullets. Every numbered list is written as plain-text numbers with a hanging indent, so numbering carries on across slides; each item keeps the number written before it, except that a list of all-equal numbers counts up (Changed 2026-12-08, u3-layout functional-design).
+- T3. The Spiritual Wisdom source line comes last, aligned to the right and kept `referenceRightIndent` from the right edge, like the reference line (F5a; Changed 2026-12-08, u3-layout functional-design).
+
+**All slide types**
+- A1. Every title is written in capitals by the app; text with no upper case (本月金句) is unchanged; body text, dates and speakers keep their case (Added 2026-12-08, u3-layout functional-design).
 
 ### 7.4 Fonts: what can be measured
 
@@ -473,7 +478,7 @@ AutoPPTData/                          (private)
     app.yaml                          # schemaVersion, templates[{id, language, presentationId}]
     slide-types.yaml                  # tag, layout kind, editor, default titles
     presets/normal.yaml               # the default slide list (the only preset)
-    layout.yaml                       # verse gap, safety margin, "N/A", source-line indent
+    layout.yaml                       # verse gap, safety margin, "N/A", right indent, verse text start, hymn title size
     fonts.yaml                        # template font → bundled measurement font (§7.4)
   README.md                           # for the developer
 ```
@@ -655,7 +660,7 @@ Expected scope (D14): Traditional-Chinese UI text, plus a separate Chinese templ
 | # | Risk | Spike (do first) |
 |---|---|---|
 | S1 | Measurement drifts from what Slides renders, so slides overflow or are under-filled. Sources: Century Gothic vs. TeX Gyre Adventor widths (regular and bold) and kerning; line spacing; the text box's inner padding. | Write sample verses, hymns, titles and announcements through the API into a test copy of the template. Compare Slides' line breaks and text heights (via the exported PDF) with the paginator's predictions. Derive the inner padding, check the line-spacing model, and only then set the safety margin in `layout.yaml`. If Adventor drifts too far, use the §7.4 fallback. |
-| S2 | The hanging indent with a superscript number renders unevenly. | One API-built slide testing `indentStart` / `indentFirstLine` with a tab vs. spaces after the number, plus `alignment: END` for the source line. |
+| S2 | The hanging indent with a superscript number renders unevenly. | U3 builds the real hanging indent (`indentStart` / `indentFirstLine` at the verse text start, a tab after the number), then the first real Make slides run with a long passage is the test, judged by the developer in Google Slides: the first word of every verse (1-, 2- and 3-digit numbers) and every continuation line start at the same place. On failure, measured spacing (normal and superscript spaces, as the legacy app counted them) replaces the tab and the PPT is made and checked again. The right-aligned source line and one numbered list (items 9 and 10, one that wraps) are checked in the same run, and the fallback covers numbered lists too (Changed 2026-12-08 and 2026-12-09, u3-layout functional-design). |
 | S3 | Restricted `drive` scope in an unverified production app behaves differently than expected. | Sign in with a Gmail account that is not listed as a test user. Pass if the "unverified app" warning can be clicked through (fail if access is blocked) and the app still works on day 8. On failure, use the §10 fallback. |
 | S4 | Users are confused by the unsigned-app warnings on first run. | First-run guide with screenshots. |
 

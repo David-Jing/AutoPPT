@@ -274,28 +274,38 @@ Each editor fills the right panel. Every field has a visible label above it, and
 
 ```
 │ Offering                                                              │
+│ Title                                                                 │
+│ [ Offering                                                         ]  │
 │ Passage                                                               │
 │ [ Psalm 96:8-9                                                    ?]  │
-│ The text goes under the OFFERING heading, with the reference after it.│
 ```
 
-- No title field, because the template's heading is fixed (FR5.12).
+- A title field with the default "Offering", written in capitals on every slide of the row, with each chapter's reference after the text (FR5.12, FR4.5; Changed 2026-12-08, u3-layout functional-design: the template heading is now a `{Title}` placeholder).
 
 ### M3c. Bible Passage
 
 ```
 │ Monthly Scripture                                                     │
-│ Title (optional)                                                      │
-│ [                                                                  ]  │
+│ Title                                                                 │
+│ [ Monthly Scripture                                                ]  │
 │ Passage                                                               │
 │ [ Romans 8:13-14                                                  ?]  │
-│ ☐ Show the reference after the passage                                │
+```
+
+- Bible Passage rows (Monthly Scripture, Bible Verse Memorization, Prayer of Confession) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
+- Call to Worship and Sermon Passage rows (reference-titled passage) show the passage field only, under their row label; each chapter's slides are titled with its reference, with no reference line (FR5.2; Added 2026-12-08, u3-layout functional-design):
+
+```
+│ Call to Worship                                                       │
+│ Passage                                                               │
+│ [ Psalm 25:1-10                                                   ?]  │
+│ The slide title is the passage reference.                             │
 ```
 
 - The `?` help button next to a passage field opens a small pop-up: "What works: Genesis 1:1-10, John 3:16, 18, Psalm 23; Romans 8:28. What doesn't: Chinese book names, other translations. Separate passages with a semicolon." (FR5.2). This replaces the hover tooltip that the requirement first described, because a tooltip cannot be reached by keyboard (decided, Q6). Keyboard users press the `?` button with Enter or Space, and Escape closes the pop-up.
 - An error shows under the field: "⚠ We couldn't find 'Jhon 3:16'" (FR5.10).
 
-### M3d. Chinese Monthly Scripture and Title-only
+### M3d. Chinese Monthly Scripture
 
 ```
 │ Chinese Monthly Scripture                                             │
@@ -305,7 +315,7 @@ Each editor fills the right panel. Every field has a visible label above it, and
 │ in Google Slides after making the slides.                             │
 ```
 
-- Title-only has the same single title field and the note "This slide is made with a title and an empty body. Finish it in Google Slides after making the slides." (FR4.2, FR11.1).
+- There is no Title-only slide type (FR4.1, FR4.2; Changed 2026-12-08, u3-layout functional-design).
 
 ### M3e. Hymn
 
@@ -385,10 +395,10 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 ```
 │ Sermon Header                                                         │
 │ Title    [                    ]     Speaker  [                    ]   │
-│ The date fills in automatically.                                      │
 ```
 
-- The Header has the title only.
+- The Sermon Header has no date: the slide shows the sermon title and the speaker (FR4.3; Changed 2026-12-08, u3-layout functional-design).
+- The Header has the title only, and its date fills in automatically.
 
 ### M3j. Next Week's Schedule
 

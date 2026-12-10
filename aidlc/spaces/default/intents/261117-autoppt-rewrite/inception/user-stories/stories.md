@@ -82,7 +82,7 @@ As an Operator, I want the app to stop me making two PPTs at once or opening two
 
 ### US4.1 Choose from the available slide types
 As an Operator, I want every kind of slide the church uses available to add, so that I can build the whole service. Priority: Must Have. Requirements: FR4.1, FR4.2, FR4.4.
-- AC4.1.1 Given I choose "+ Add slide", When I open the list, Then I can add Opening Passage, Offering, Bible Passage, Chinese Monthly Scripture, Hymn, Announcements, Supplications, Catechism, Spiritual Wisdom, Header, Sermon Header, Next Week's Schedule, Static and Title-only slides.
+- AC4.1.1 Given I choose "+ Add slide", When I open the list, Then I can add Opening Passage, Offering, Bible Passage, Chinese Monthly Scripture, Hymn, Announcements, Supplications, Catechism, Spiritual Wisdom, Header, Sermon Header, Next Week's Schedule and Static slides, and the reference-titled passage rows Call to Worship and Sermon Passage; there is no Title-only slide (Changed 2026-12-08, u3-layout functional-design).
 - AC4.1.2 Given I add a Static slide (Lord's Prayer, Creed, Holy Communion, Doxology or Benediction), When I select it, Then it says the slide is copied as it is and has no settings, and the Offering is not among the static slides.
 - AC4.1.3 Given I start a new service, When I look at the next-week rows, Then they are empty and I enter them like any other row.
 
@@ -90,7 +90,7 @@ As an Operator, I want every kind of slide the church uses available to add, so 
 As an Operator, I want header slides with the date filled in correctly, so that I do not type the date or its ending. Priority: Must Have. Requirements: FR4.3.
 - AC4.2.1 Given a service on September 27, When the PPT is made, Then the header reads "September 27th, 2026" with "th" raised.
 - AC4.2.2 Given service days 1, 2, 3, 4, 11, 12, 13, 21, 22, 23 and 31, When headers are made, Then the endings are st, nd, rd, th, th, th, th, st, nd, rd and st.
-- AC4.2.3 Given a Sermon Header, When I enter a title and a speaker, Then both appear on the slide.
+- AC4.2.3 Given a Sermon Header, When I enter a title and a speaker, Then the title appears in capitals as the slide title, the speaker appears below it, and the slide has no date (Changed 2026-12-08, u3-layout functional-design).
 
 ## Group 5: Bible passages (FR5)
 
@@ -104,19 +104,19 @@ As an Operator, I want an opening passage with its reference placed after the te
 As an Operator, I want to type a reference and get the passage text, so that I never copy scripture by hand. Priority: Must Have. Requirements: FR5.2, FR5.3, FR5.4.
 - AC5.2.1 Given I enter "Psalm 23; Romans 8:28", When the PPT is made, Then two passages are fetched, each with its canonical reference, and each starts on a new slide.
 - AC5.2.2 Given I press the `?` help button next to the passage field with the mouse or the keyboard, When the pop-up opens, Then it shows what works ("Genesis 1:1-10", "John 3:16, 18", "Psalm 23; Romans 8:28") and what does not (Chinese book names, other translations).
-- AC5.2.3 Given I switch on "show the reference after the passage", When the PPT is made, Then the reference follows the passage, and verse numbers are on and headings and footnotes are off.
+- AC5.2.3 Given a Monthly Scripture row with "Genesis 1-2" and a Call to Worship row with "Genesis 1-2", When the PPT is made, Then the Monthly Scripture slides all read MONTHLY SCRIPTURE and each chapter ends with its reference line, the Call to Worship slides read GENESIS 1:1-31 and then GENESIS 2:1-25 with no reference line, and verse numbers are on and headings and footnotes are off (Changed 2026-12-08, u3-layout functional-design: the reference toggle is removed).
 
 ### US5.3 Passages that fit the slides
 As an Operator, I want long passages to flow across slides without cutting a verse, so that I do not touch up slides. Priority: Must Have. Requirements: FR5.5, FR5.6, FR5.7.
 - AC5.3.1 Given a passage with poetry line breaks such as Psalm 23, When the PPT is made, Then each verse is one paragraph with a gap between verses.
 - AC5.3.2 Given a verse that does not fit on the slide, When the PPT is made, Then it starts on the next slide, and it is split only if it alone is taller than a slide, and then at a line boundary.
-- AC5.3.3 Given I enter "Genesis 1:30-2:3" or "Psalm 23-24", When the PPT is made, Then the first verse of each new chapter starts a new slide, and each chapter's last slide ends with its own reference: "—Genesis 1:30–31" and "—Genesis 2:1–3", or "—Psalm 23" and "—Psalm 24" (Changed 2026-12-05).
-- AC5.3.3 Given a passage over several slides, When the break points are valid, Then the app aims for slides that differ by at most 2 lines, a larger difference is allowed when the keep-together rules (whole verses) make 2 impossible, and the split with the smallest line-count difference among the valid break points is chosen; the title repeats on each slide.
+- AC5.3.3 Given I enter "Genesis 1:30-2:3" or "Psalm 23-24", When the PPT is made, Then the first verse of each new chapter starts a new slide, and each chapter's last slide ends with its own reference: "—Genesis 1:30–31" and "—Genesis 2:1–3", or "—Psalm 23:1–6" and "—Psalm 24:1–10" (Changed 2026-12-05; Changed 2026-12-09, u3-layout functional-design: a whole chapter gives its full verses).
+- AC5.3.4 (renumbered from a second AC5.3.3, Changed 2026-12-09, u3-layout functional-design) Given a passage over several slides, When the PPT is made, Then it uses the fewest slides, nothing overflows, the app aims for slides that differ by at most 2 lines, and no single move of a whole verse to the neighbouring slide would narrow the difference; the title repeats on each slide as FR5.2 says (Changed 2026-12-08, u3-layout functional-design: a heuristic).
 
 ### US5.4 Verse numbers and references
 As an Operator, I want raised verse numbers and a right-placed reference, so that the passage looks like the church's slides. Priority: Must Have. Requirements: FR5.8, FR5.9.
 - AC5.4.1 Given a passage with verse numbers, When the PPT is made, Then the numbers are raised and continuation lines line up with the start of the first line's text.
-- AC5.4.2 Given the reference is shown after the passage, When the PPT is made, Then it follows the last verse and is placed toward the right, and a Bible Passage over several slides shows its reference on the last slide only (FR5.9).
+- AC5.4.2 Given a Bible Passage, Opening Passage or Offering row (the reference line is always shown; Changed 2026-12-08, u3-layout functional-design), When the PPT is made, Then it follows the last verse and is placed toward the right, and a Bible Passage over several slides shows its reference on the last slide only (FR5.9).
 
 ### US5.5 Passages the app cannot find
 As an Operator, I want a plain message when a reference is wrong, so that I can fix a typo before making slides. Priority: Must Have. Requirements: FR5.10.
@@ -129,9 +129,9 @@ As an Operator, I want the app to stay within the scripture service's limits, so
 - AC5.6.2 Given passages were fetched, When I check the computer, Then no passage text is stored on disk.
 
 ### US5.7 Offering with a passage
-As an Operator, I want the Offering slide to carry a passage under its fixed heading, so that the offering has its reading. Priority: Must Have. Requirements: FR5.12, FR5.9, FR5.3, FR3.3.
+As an Operator, I want the Offering slide to carry a passage under its title, so that the offering has its reading (Changed 2026-12-08, u3-layout functional-design: the heading is a title the app writes). Priority: Must Have. Requirements: FR5.12, FR5.9, FR5.3, FR3.3.
 - AC5.7.1 Given I add an Offering row, When I look at its settings, Then I get the same passage field, the same semicolon rule and the same `?` help button as a Bible Passage.
-- AC5.7.2 Given I enter a passage, When the PPT is made, Then the text is in the text box under the fixed "OFFERING" heading, in one font size, with the reference line after it.
+- AC5.7.2 Given I enter a passage and leave the title at its default "Offering", When the PPT is made, Then every slide of the row is titled OFFERING and the text is in the text box in one font size, with the reference line after it (Changed 2026-12-08, u3-layout functional-design).
 - AC5.7.3 Given a long passage, When the PPT is made, Then it continues onto more copies of the Offering slide and the reference is on the last one only.
 - AC5.7.4 Given I choose the Normal order, When the slide list fills, Then it includes an Offering row.
 
@@ -140,13 +140,13 @@ As an Operator, I want the Offering slide to carry a passage under its fixed hea
 ### US6.1 Hymn blocks and lines
 As an Operator, I want hymn lyrics laid out in whole blocks with even lines, so that hymn slides need no touch-up. Priority: Must Have. Requirements: FR6.1, FR6.2, FR6.3, FR5.7.
 - AC6.1.1 Given blocks that share a slide, When the PPT is made, Then a gap separates them, a block that does not fit moves to the next slide, and a block taller than a slide is split evenly.
-- AC6.1.2 Given a long lyric line, When the PPT is made, Then it splits at a comma, semicolon, exclamation mark or full stop between 40% and 80% of its length, otherwise at the space nearest the middle, and no text is left to soft-wrap.
-- AC6.1.3 Given a repeated block, When the PPT is made, Then it collapses to "(x2)" and adjacent short blocks merge when they fit.
-- AC6.1.4 Given a hymn that needs several slides, When the break points between whole blocks are valid, Then the app aims for slides that differ by at most 2 lines, a larger difference is allowed when keeping whole hymn blocks together makes 2 impossible, and the split with the smallest line-count difference among the valid break points is chosen.
+- AC6.1.2 Given a long lyric line, When the PPT is made, Then, only when it is too wide for the box (Changed 2026-12-08, u3-layout functional-design), it splits at a comma, semicolon, exclamation mark or full stop between 40% and 80% of its length, otherwise at the space nearest the middle, and no text is left to soft-wrap.
+- AC6.1.3 Given a hymn whose arrangement names the chorus three times, When the PPT is made, Then the chorus is shown three times, as written, and no blocks are collapsed to "(x2)" or merged (Changed 2026-12-08, u3-layout functional-design: H4 removed).
+- AC6.1.4 Given a hymn that needs several slides, When the PPT is made, Then it uses the fewest slides, keeps whole hymn blocks together where they fit, aims for slides that differ by at most 2 lines, and no single move of a whole block to the neighbouring slide would narrow the difference (Changed 2026-12-08, u3-layout functional-design: a heuristic).
 
 ### US6.2 Hymn titles and backgrounds
 As an Operator, I want correct slide counts in hymn titles and varied backgrounds, so that the hymn section looks right. Priority: Must Have. Requirements: FR6.4, FR6.5, FR6.7.
-- AC6.2.1 Given a five-slide hymn, When the PPT is made, Then the slide titles read "TITLE (1/5)" to "TITLE (5/5)", and a long title uses a second size or the body moves down.
+- AC6.2.1 Given a five-slide hymn, When the PPT is made, Then the slide titles read "TITLE (1/5)" to "TITLE (5/5)" in capitals, and a title too long for one line uses `hymnTitleSmallSize` when set, otherwise wraps to two lines with the body's top moved down by one title line (Changed 2026-12-08, u3-layout functional-design).
 - AC6.2.2 Given a service with more hymns than backgrounds, When the PPT is made, Then each hymn has one background shared by its slides, and none repeats until every one has been used.
 - AC6.2.3 Given any hymn, When the PPT is made, Then no CCLI number, copyright line, song credit or credits slide appears.
 - AC6.2.4 Given a hymn that fits on one slide, When the PPT is made, Then its slide title is the title only, with no counter, and a hymn on two or more slides shows "TITLE (n/N)" on every slide. (Added 2026-12-04, H5.)
@@ -218,9 +218,9 @@ As an Operator, I want to write each announcement or supplication as its own blo
 
 ### US9.2 Text that continues across slides
 As an Operator, I want long announcements to continue on another slide sensibly, so that no sentence is cut. Priority: Must Have. Requirements: FR9.3, FR9.6, FR5.7.
-- AC9.2.1 Given a long announcement, When the PPT is made, Then it continues on another slide with the same title, split at a sentence boundary and otherwise at a word, choosing the split with the smallest line-count difference among valid break points.
-- AC9.2.2 Given supplications, When the PPT is made, Then they are numbered items on as few slides as possible, and lists use the slides' own bullets and numbering.
-- AC9.2.3 Given text that needs several slides, When the sentence boundaries give valid break points, Then the app aims for slides that differ by at most 2 lines, a larger difference is allowed when keeping sentences together makes 2 impossible, and the split with the smallest line-count difference among the valid break points is chosen.
+- AC9.2.1 Given a long announcement, When the PPT is made, Then it continues on another slide with the same title, split at a sentence boundary and otherwise at a word, balanced with the FR5.7 heuristic (Changed 2026-12-08, u3-layout functional-design).
+- AC9.2.2 Given supplications, When the PPT is made, Then they are numbered items on as few slides as possible, the numbers are plain text that carry on across slides (items 4 and 5 on a second slide show 4 and 5), and bullets use the slides' own bullets (Changed 2026-12-08, u3-layout functional-design).
+- AC9.2.3 Given text that needs several slides, When the PPT is made, Then it uses the fewest slides, keeps whole sentences together where they fit, aims for slides that differ by at most 2 lines, and no single move of a whole sentence to the neighbouring slide would narrow the difference (Changed 2026-12-08, u3-layout functional-design: a heuristic).
 
 ### US9.3 Catechism
 As an Operator, I want to write the catechism title and answer myself, so that any catechism can be used. Priority: Must Have. Requirements: FR9.4.
@@ -230,7 +230,7 @@ As an Operator, I want to write the catechism title and answer myself, so that a
 ### US9.4 Spiritual Wisdom
 As an Operator, I want a quote slide with its source on the right, so that it matches past slides. Priority: Must Have. Requirements: FR9.5.
 - AC9.4.1 Given a quote of several paragraphs, When the PPT is made, Then paragraphs are separated by a gap and continue onto more slides when needed.
-- AC9.4.2 Given a source line, When the PPT is made, Then it follows the last paragraph on the last slide, starts with "— " and sits toward the right.
+- AC9.4.2 Given a source line, When the PPT is made, Then it follows the last paragraph on the last slide, starts with "— " and is aligned to the right, kept `referenceRightIndent` from the right edge (Changed 2026-12-08, u3-layout functional-design).
 
 ### US9.5 Robust text and nothing stored centrally
 As an Operator, I want odd text handled, so that a long word or an emoji never breaks a slide. Priority: Must Have. Requirements: FR9.7, FR9.8.
@@ -290,7 +290,7 @@ As an Operator, I want a clear message when the template is not shared with me, 
 
 ### US12.6 Layout matches the intended slides
 As the Developer, I want made PPTs to follow the intended layout and not the old manual mistakes, so that operators trust the output. Priority: Must Have. Requirements: FR12.7.
-- AC12.6.1 Given the two reference PPTs, When I compare a made PPT, Then it includes the Spiritual Wisdom slide and shows hymn counts such as (1/5) to (5/5), the balanced rule of FR5.7 holds on its passages, hymns and text items (the split with the smallest line-count difference among the valid break points), and the line-splitting rule of FR6.2 holds on its hymn lines. As a stated extra, the developer's own visual judgement of the layout also applies.
+- AC12.6.1 Given the two reference PPTs, When I compare a made PPT, Then it includes the Spiritual Wisdom slide and shows hymn counts such as (1/5) to (5/5), the balanced rule of FR5.7 holds on its passages, hymns and text items (the fewest slides, and no single move of a whole unit would narrow the difference; Changed 2026-12-08, u3-layout functional-design), and the line-splitting rule of FR6.2 holds on its hymn lines. As a stated extra, the developer's own visual judgement of the layout also applies.
 
 ### US12.7 Handle Google limits
 As an Operator, I want the app to wait and try once more when Google is busy, so that one busy moment does not ruin a run. Priority: Must Have. Requirements: FR12.8. (Changed 2026-12-06, simplification.)
