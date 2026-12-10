@@ -2,7 +2,10 @@
 # Provisional: today's order, taken from the 27 September and 4 October 2026 PPTs.
 # The developer corrects it here as a data change. This is the only preset the app reads.
 # Each row names a slide-type key from slide-types.yaml; a row whose key is not there is
-# skipped and reported. Bible passage and catechism rows give their own title.
+# skipped and reported. Bible passage and catechism rows give their own title; a
+# reference-titled passage row's title is its label in the slide list only (its slides
+# are titled with the passage reference). Every slide title is shown in capitals.
+# Changed 2026-12-08 (u3-layout functional-design).
 schemaVersion: 1
 rows:
   - type: opening-passage
@@ -12,16 +15,16 @@ rows:
   - type: chinese-monthly-scripture
   - type: announcements
   - type: bible-passage
-    title: "Bible Verse Memorization (this week)"
+    title: "BIBLE VERSE MEMORIZATION"
   - type: catechism
     title: "Catechism (this week)"
   - type: bible-passage
-    title: "Bible Verse Memorization (next week)"
+    title: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
   - type: catechism
     title: "Catechism (next week)"
   - type: spiritual-wisdom
   - type: worship-header
-  - type: bible-passage
+  - type: reference-titled-passage
     title: "Call to Worship"
   - type: lords-prayer
   - type: hymn
@@ -30,7 +33,7 @@ rows:
     title: "Prayer of Confession"
   - type: apostles-creed
   - type: sermon-header
-  - type: bible-passage
+  - type: reference-titled-passage
     title: "Sermon Passage"
   - type: hymn
   - type: offering

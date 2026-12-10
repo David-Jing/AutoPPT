@@ -17,11 +17,19 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: null # each preset row gives its own title
+  # Changed 2026-12-08 (u3-layout functional-design): Call to Worship and Sermon Passage.
+  # Each chapter's slides are titled with its reference and have no reference line;
+  # the preset row's title is the row label in the slide list only.
+  - key: reference-titled-passage
+    tag: "autoppt:title-text 2"
+    layoutKind: reference-passage
+    editor: reference-passage
+    defaultTitle: null
   - key: offering
     tag: "autoppt:offering"
     layoutKind: passage
     editor: passage
-    defaultTitle: null
+    defaultTitle: "Offering" # Changed 2026-12-08: the template's Offering slide has a {Title} placeholder
   - key: sunday-service-header
     tag: "autoppt:title-text 1"
     layoutKind: header
@@ -33,7 +41,7 @@ types:
     editor: header
     defaultTitle: null
   - key: sermon-header
-    tag: "autoppt:title-text 1"
+    tag: "autoppt:title-text 13" # Changed 2026-12-08: sermon title in {Title}, speaker in {Text}, no date
     layoutKind: header
     editor: header # with speaker
     defaultTitle: null
@@ -58,15 +66,10 @@ types:
     editor: quote
     defaultTitle: "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
   - key: chinese-monthly-scripture
-    tag: "autoppt:title-text 13"
+    tag: "autoppt:title-text 2" # Changed 2026-12-08: was title-text 13; the title-only type is removed
     layoutKind: title-only
     editor: title-only
     defaultTitle: "本月金句"
-  - key: title-only
-    tag: "autoppt:title-text 13"
-    layoutKind: title-only
-    editor: title-only
-    defaultTitle: null
   - key: hymn
     tag: "autoppt:hymn-background" # the pool, the one tag that may repeat in the template
     layoutKind: hymn

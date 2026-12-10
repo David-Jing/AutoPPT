@@ -78,6 +78,7 @@ class AutoPptDataFilesTest {
         .containsExactly(
             "opening-passage",
             "bible-passage",
+            "reference-titled-passage",
             "offering",
             "sunday-service-header",
             "worship-header",
@@ -87,7 +88,6 @@ class AutoPptDataFilesTest {
             "catechism",
             "spiritual-wisdom",
             "chinese-monthly-scripture",
-            "title-only",
             "hymn",
             "next-week-schedule",
             "lords-prayer",
@@ -112,7 +112,7 @@ class AutoPptDataFilesTest {
     assertThat(config.normalPreset().rows()).hasSize(25);
     assertThat(config.normalPreset().rows().getFirst().type()).isEqualTo("opening-passage");
     assertThat(config.normalPreset().rows().get(11))
-        .isEqualTo(new PresetRow("bible-passage", Optional.of("Call to Worship")));
+        .isEqualTo(new PresetRow("reference-titled-passage", Optional.of("Call to Worship")));
     assertThat(config.normalPreset().rows().getLast().type()).isEqualTo("next-week-schedule");
     assertThat(config.normalPreset().rows())
         .extracting(PresetRow::type)
