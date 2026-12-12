@@ -52,7 +52,9 @@
     "AC5.2.1",
     "AC5.2.2",
     "AC5.2.3",
-    "AC5.3.4"
+    "AC5.3.4",
+    "AC13.2.1",
+    "AC13.2.3"
   ],
   "coverage": [
     {
@@ -309,6 +311,16 @@
       "id": "AC18.3.2",
       "status": "N/A",
       "target": "an outcome measured over 4 Sundays after launch, not a layout rule"
+    },
+    {
+      "id": "AC13.2.1",
+      "status": "N/A",
+      "target": "delivered by u2-first-slice (the configuration is read-only in the app)"
+    },
+    {
+      "id": "AC13.2.3",
+      "status": "OK",
+      "target": "BR8.4, BR8.1"
     }
   ],
   "reverse": [
@@ -331,11 +343,6 @@
       "id": "BR5.4",
       "status": "N/A",
       "target": "unsupported Markdown (FR9.2); its criterion AC9.1.2 belongs to US9.1, which u4-service-builder delivers, and U3 renders the plain text"
-    },
-    {
-      "id": "BR8.4",
-      "status": "N/A",
-      "target": "configuration validation for the required titleMaxLength (FR4.5, FR13.3); no U3 story criterion names it"
     }
   ]
 }

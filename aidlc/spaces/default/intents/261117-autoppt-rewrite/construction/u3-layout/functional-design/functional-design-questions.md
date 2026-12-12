@@ -383,11 +383,13 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 **Spike S2 and the hanging indent**
 - U3 builds the real hanging indent first, with a tab after the superscript verse number; S2 is then the first real Make slides run with a long passage, and you judge that PPT (Q2, FQ6 A). unit-of-work.md U3 and high-level-design.md §12 are archived and changed to say so.
 - S2 passes when the first word of every verse (1-, 2- and 3-digit numbers) and every continuation line start at the same place, judged by eye in Google Slides (Q3 A). S2 also checks one numbered list (Q18).
-- If S2 fails, measured spacing replaces the tab, for verses and for numbered lists: normal and superscript spaces after the number, counted as the old Python app did, as close as their widths allow; continuation lines keep the paragraph indent; the PPT is made and checked again (Q8 A, FQ6 A, Q18). If it is still uneven, S2 is recorded as fail and U3's Code Generation waits for your decision.
+- U3 uses only Google's hanging indent (the paragraph's indentStart and indentFirstLine, with the tab after the number) for verses, numbered lists and bullets; nothing inserts line breaks or padding for continuation lines. The app still measures word widths to estimate where each line wraps, so the paginator knows how many lines each paragraph takes and fills each slide. There is no spacing fallback: if S2 fails, it is recorded as a fail and U3's Code Generation waits for your decision. This replaces Q8 (Q50).
 
 **Settings**
 - No layout or font setting has a hidden fallback or default. Each is required only for the slide types it applies to: `verseTextStart` for passage slides; `titleMaxLength` and `titleSmallSize` for types with a `{Title}` (the sermon title never uses the small size); `referenceRightIndent` for types with a reference or source line; `verseGap` for passage types; `blockGap`, `hymnSplitFrom` and `hymnSplitTo` for the hymn type; `paragraphGap` for text-block and quote types; `safetyMargin` and `sideInset` for every type whose text is measured; `emptyRoleText` for the schedule; `lineHeight` and `widthScale` in `fonts.yaml` for every font a measured box uses. U2's fallbacks (`sideInset` 7.2, `referenceRightIndent` 18, `widthScale` 1.0, the measurement font's own line height) are removed too; the U2 code change happens in U3's Code Generation (Q38 C).
-- When Make slides is pressed, before anything is made in Drive, the app checks the settings the slide types in this service need. If any is missing, it makes no slides and shows "A setting is missing from the shared library. Ask the developer." No new failure kind is added. The log names the file, the slide type and the missing key (Q38 C, Q39).
+\1
+- `MakeSlidesRun` calls U3's settings check before the template copy. A missing layout or font value no longer fails the load, and `sourceIndent` is no longer read; U2's spec and contract C2 say so (Q47).
+- FR13.3a gets an acceptance criterion, AC13.2.3 under US13.2, owned by U3 and mapped in the story map; the BR8.4 traceability row cites FR13.3a (Q48).
 - The hymn split range becomes two settings, `hymnSplitFrom: 0.4` and `hymnSplitTo: 0.8`, required for the hymn type (Q40 A).
 - Hymn blocks and text paragraphs get their own gaps: `blockGap` (required for the hymn type) and `paragraphGap` (required for the text-block and quote types, including the gap above the Spiritual Wisdom source line), each added with today's `verseGap` value, 12; `verseGap` stays for passages only (Q41 A).
 - The space after a verse number, list number or bullet stays "one normal space" in the rule; it follows each box's font and size, so it is not a hidden number (Q42 A).
@@ -419,7 +421,9 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - `titleMaxLength` is required on every slide type that has a `{Title}` (Q37).
 - The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past the limit. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is cut at the last whole word that fits, with "…", and the row is still made (Q33 A).
 - A title that does not fit on one line is written on 2 lines at `titleSmallSize`, one value in points in `layout.yaml` for every `{Title}` box (renamed from `hymnTitleSmallSize`); it is required, with no fallback (Q38 C). Its first value is 80% of the template's `{Title}` font size, rounded down to a whole point, which U3's Code Generation reads from the template and writes into the AutoPPTData notes for you to add (Q43 C). The small size never shows on a 1-line title (Q30, Q34 A).
-- Only hymns move `{Text}` for a 2-line title; other slide types never do (Q30).
+\1
+- When a hymn title is cut with "…", the cut is made in the title text and the counter always follows it ("LONG TITLE… (2/5)"); the measuring includes " (9/9)" (Q45).
+- The hymn slide's `{Title}` box must be top-anchored, so a second line grows downward; Check template (U6) confirms it. The developer checked the template: it is anchored top left (Q46).
 - The Sermon Header's sermon title has a limit of 120 characters and is written at the template size on as many lines as it needs, never at the small size; nothing else on the slide moves (Q35 A).
 - Every title on every slide type is written in capitals by the app: typed and default titles, reference titles, hymn titles with their "(n/N)", header titles, sermon titles and the Offering. The Slides API has no all-caps style, so the app converts the text itself (locale-independent upper case), and the paginator and the long hymn title check measure the converted text. Text without upper case, such as 本月金句, is unchanged. Body text, dates and speakers are not changed. The editor keeps the title as typed (second correction).
 
@@ -446,14 +450,15 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - The AutoPPTData changes written into the functional design for you to apply and commit also cover `presets/normal.yaml`: the titles BIBLE VERSE MEMORIZATION and BIBLE VERSE MEMORIZATION (NEXT WEEK), and the Call to Worship and Sermon Passage rows moved to `reference-titled-passage` with those labels. The test copy of `normal.yaml` in this project is changed to match, archived first (second correction).
 - The AutoPPTData notes list every setting now required, with the value to add, to be added before the first U3 build: `sideInset: 7.2` and `verseTextStart: 0` (missing today), `titleSmallSize` (80% of the template's `{Title}` size, rounded down, filled in by U3's Code Generation), `blockGap: 12`, `paragraphGap: 12`, `hymnSplitFrom: 0.4`, `hymnSplitTo: 0.8`, and `titleMaxLength` on every type with a `{Title}` (120 for sermon-header). `verseGap`, `safetyMargin`, `referenceRightIndent` (36), `emptyRoleText` ("N/A") and both fonts' `lineHeight` and `widthScale` are already present (Q38 C).
 - Dates, the schedule, static slides, odd text and no network as in Q1 items 5 to 8.
-- The other review-02 findings are fixed as the reviewer asked: FR5.3 and AC5.2.1 say the reference line is built from the canonical reference; the story map counts U3 19 and its US5.2 note names AC5.2.1; the spec's change list names the §7.2 row and F6; the design document's F6 line keeps `sourceIndent`, V6 and FR5.9 use the en dash, and the proposed comment says "—Psalm 23:1–6"; the Sources line says the 15th slide, slide 14 counting from 0 (Q31).
+\1
+- The other review-03 findings are fixed as the reviewer asked: the stale wording in the spec's assumptions and in VerseStart, the PassagePiece `continuous` wording, the spec's rules summary rows, the new settings listed evenly upstream (components.md, AC6.1.2, the design document's F6 line), the spec's change list, and the duplicate Genesis line (Q49).
 
 Does this all look correct before I generate the artifact?
 
 - Looks correct
 - Request changes
 
-[Answer]: Looks correct
+[Answer]:
 
 ## Q17. [Developer] A hymn title too long even for two lines (review-01 R-02)
 
@@ -719,3 +724,49 @@ Two things still behave like fallbacks: a hymn with no `arrangement` shows its b
 X. Other (please specify)
 
 [Answer]: X. Agreed, neither is a setting: the file order is the hymn's own data (FR6.6), and the line spacing is Google's rule read from the template.
+
+## Q45. [Developer] The hymn counter when a title is cut (review-03)
+
+When a hymn title is cut with "…", where does the counter " (n/N)" go?
+
+X. Other (please specify)
+
+[Answer]: X. The cut is made in the title text, and the hymn counter always follows the "…" ("LONG TITLE… (2/5)"); measuring includes " (9/9)".
+
+## Q46. [Developer] How the hymn slide's title box is anchored (review-03)
+
+The 2-line hymn title moves the top of {Text} down by one line, which assumes the {Title} box grows downward. How is it anchored?
+
+X. Other (please specify)
+
+[Answer]: X. The developer checked the template: the hymn slide's {Title} box is anchored top left. The hymn slide's {Title} must be top-anchored, and Check template (U6) confirms it.
+
+## Q47. [Developer] Who runs the settings check, and U2's loading (review-03)
+
+Contract C2 has no row for the missing-setting message, U2's loading still fails on a missing value, and no component is named for the check. What should be done?
+
+X. Other (please specify)
+
+[Answer]: X. MakeSlidesRun calls U3's settings check before the template copy; add the C2 row; in U2's spec (archive and mark first) say a missing layout or font value no longer fails the load, sourceIndent is no longer read, and MakeSlidesRun runs the check.
+
+## Q48. [Developer] A story for FR13.3a (review-03)
+
+FR13.3a has no acceptance criterion, and the BR8.4 traceability row is out of date. What should be done?
+
+X. Other (please specify)
+
+[Answer]: X. Add an acceptance criterion for FR13.3a under US13, owned by U3, map it in the story map, and fix the BR8.4 traceability row (FR13.3a, not FR13.4a).
+
+## Q49. [Developer] The other review-03 findings
+
+X. Other (please specify)
+
+[Answer]: X. Fix findings 1, 2, 3, 6 and 7 and the duplicate Genesis line as the reviewer asked.
+
+## Q50. [Developer] Google's hanging indent only (changes the Q8 answer)
+
+The developer tested Google Slides' own hanging indent (Format > Indentation > Special > Hanging), and it works. How is the indent made, and what if S2 fails?
+
+X. Other (please specify)
+
+[Answer]: X. U3 uses only Google's hanging indent (paragraph indentStart and indentFirstLine, with the tab after the number as already designed) for verses, numbered lists and bullets. Remove the measured-spacing fallback (normal and superscript spaces) everywhere it appears. If S2 fails, it is recorded as a fail and U3's Code Generation waits for the developer's decision. Nothing inserts manual line breaks or padding for continuation lines. The app still measures word widths to estimate where each line wraps, so the paginator knows how many lines each paragraph takes and fills each slide with the right number of lines (this stays as designed).

@@ -37,7 +37,7 @@ The design asks S1 to compare verses, hymns, titles and announcements (high-leve
 
 ### S2: the hanging indent with a superscript verse number
 
-Not run. Only U3 uses the hanging indent (rule V5: continuation lines line up with the text after the verse number), so the spike moves into U3's design and is run there before U3 builds the full passage layout (Q2, BR1.3). Until then U2's passage slides write the superscript number and a space with no hanging indent, so continuation lines start at the left edge. The test is the one in high-level-design.md §12: one slide built through the Slides API with `indentStart` and `indentFirstLine`, trying a tab and spaces after the number, plus the source line aligned to the end. Its fallback is the other of tab or spaces.
+Not run. Only U3 uses the hanging indent (rule V5: continuation lines line up with the text after the verse number), so the spike moves into U3's design and is run there before U3 builds the full passage layout (Q2, BR1.3). Until then U2's passage slides write the superscript number and a space with no hanging indent, so continuation lines start at the left edge. The test is the one in high-level-design.md §12: one slide built through the Slides API with `indentStart` and `indentFirstLine`, trying a tab and spaces after the number, plus the source line aligned to the end. Its fallback was the other of tab or spaces; it is removed (Changed 2026-12-12, u3-layout functional-design: Google's hanging indent only, and a fail is recorded for the developer to decide).
 
 ### S3: Google sign-in as an unverified app
 

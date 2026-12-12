@@ -333,7 +333,7 @@ components:
             relationship: "each default row names one slide type"
       - name: LayoutSettings
         identifier: layoutKey
-        attributes: [verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, titleSmallSize] # Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent
+        attributes: [verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, sideInset, emptyRoleText, referenceRightIndent, verseTextStart, titleSmallSize] # Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent. Changed 2026-12-12, u3-layout functional-design: blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo and sideInset listed; every value required, no fallback
       - name: FontMap
         identifier: templateFont
         attributes: [templateFont, measurementFont]
@@ -536,7 +536,7 @@ components:
     entities: []
   - name: HymnLayout
     summary: "Lays out hymn slides."
-    behaviour: "Blocks share a slide with a gap; a block that does not fit moves on; a taller block is split evenly (FR6.1). A line too wide for the box splits at punctuation between 40% and 80% of its length, otherwise at the space nearest the middle (FR6.2). Each block is shown as written, in arrangement order, with no repeat collapse or block merging (FR6.3 removed, Changed 2026-12-08, u3-layout functional-design). Titles read TITLE (n/N) in capitals on every slide of a hymn of two or more slides; a one-slide hymn shows the title only, with no counter; a title that does not fit on one line is written on 2 lines at the small title size and moves the top of the body down by one title line (FR6.4, H5, FR4.5; Changed 2026-12-12, u3-layout functional-design). One background per hymn chosen at random, with no repeat within a service until the pool is used (FR6.5). Uses the arrangement when present (FR6.6). No CCLI or credits (FR6.7)."
+    behaviour: "Blocks share a slide with a gap; a block that does not fit moves on; a taller block is split evenly (FR6.1). A line too wide for the box splits at punctuation between hymnSplitFrom and hymnSplitTo (0.4 and 0.8 today) of its length (Changed 2026-12-12, u3-layout functional-design), otherwise at the space nearest the middle (FR6.2). Each block is shown as written, in arrangement order, with no repeat collapse or block merging (FR6.3 removed, Changed 2026-12-08, u3-layout functional-design). Titles read TITLE (n/N) in capitals on every slide of a hymn of two or more slides; a one-slide hymn shows the title only, with no counter; a title that does not fit on one line is written on 2 lines at the small title size and moves the top of the body down by one title line (FR6.4, H5, FR4.5; Changed 2026-12-12, u3-layout functional-design). One background per hymn chosen at random, with no repeat within a service until the pool is used (FR6.5). Uses the arrangement when present (FR6.6). No CCLI or credits (FR6.7)."
     responsibilities:
       - "Hymn slide layout"
       - "Background choice"
@@ -976,7 +976,7 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | LibraryFile | LibrarySync | path | path, sha, schemaVersion | none |
 | SlideType | Configuration | tag | tag, layoutKind, editor, defaultTitle | none |
 | Preset | Configuration | presetName | presetName, defaultRows | SlideType (Configuration) |
-| LayoutSettings | Configuration | layoutKey | verseGap, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, titleSmallSize (Changed 2026-12-08, u3-layout functional-design) | none |
+| LayoutSettings | Configuration | layoutKey | verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, sideInset, emptyRoleText, referenceRightIndent, verseTextStart, titleSmallSize (Changed 2026-12-08 and 2026-12-12, u3-layout functional-design) | none |
 | FontMap | Configuration | templateFont | templateFont, measurementFont | none |
 | TemplateInfo | TemplateReader | presentationId | presentationId, slideTags, placeholders, fontsInUse, scheduleRoles | none |
 | Service | ServiceBuilder | serviceId | serviceDate, rows (no presetName since 2026-12-04; table fixed 2026-12-05, A-10) | none |

@@ -4,7 +4,7 @@ Unit U3 (kind `library`) is the layout logic in `core`: the full `Paginator` wit
 
 The data shapes are in `entities.md` and the decision logic in `rules.md`; both are the source of truth. This file is the source of truth for the workflows and the state machines, and carries two derived views at the end.
 
-Stories this Unit implements (from `inception/user-stories/stories.md`, per `unit-of-work-story-map.md`): US3.1, US4.2, US5.1, US5.2 (the layout part, added 2026-12-09), US5.3, US5.4, US5.7, US6.1, US6.2, US6.3, US9.2, US9.3, US9.4, US9.5, US10.1, US10.2, US11.1, US12.6 and US18.3. The traceability is in `traceability.json`.
+Stories this Unit implements (from `inception/user-stories/stories.md`, per `unit-of-work-story-map.md`): US3.1, US4.2, US5.1, US5.2 (the layout part, added 2026-12-09), US5.3, US5.4, US5.7, US6.1, US6.2, US6.3, US9.2, US9.3, US9.4, US9.5, US10.1, US10.2, US11.1, US12.6, US13.2 (AC13.2.3, added 2026-12-12) and US18.3. The traceability is in `traceability.json`.
 
 ## What changed from the approved documents
 
@@ -32,13 +32,26 @@ The answers to review-01 (recorded in the questions file, 2026-12-09) changed mo
 
 The answers to review-02 (Q28 to Q31, 2026-12-12) changed more, each archived first in `archive/2026-12-12-u3-layout-functional-design/` and marked "(Changed 2026-12-12, u3-layout functional-design)":
 
-- `requirements.md`: FR4.5 and FR6.4 (titles at most 2 lines, the small size only on 2 lines, only hymns move `{Text}`), FR5.3 (the reference line is built from the canonical reference), FR5.9 (en dash in the first example), FR9.6 (bullet indents).
+- `requirements.md`: FR4.5 and FR6.4 (titles at most 2 lines, the small size only on 2 lines, only hymns move `{Text}`), FR5.8, FR5.10, FR6.2, FR12.7 and the new FR13.3a, FR5.3 (the reference line is built from the canonical reference), FR5.9 (en dash in the first example), FR9.6 (bullet indents).
 - `stories.md`: AC5.2.1 and AC6.2.1.
 - `unit-of-work-story-map.md`: the U3 count (19) and the US5.2 note (AC5.2.1).
-- `contract-summary.md`: the `Passage` entry (verses carry their chapter, and the parsed ranges) and `titleSmallSize` comment.
-- `components.md`: HymnLayout and TextBlockLayout.
-- `high-level-design.md`: F6 `layout.yaml` line (`sourceIndent` kept), V6 (en dash), A1 and the §7.2 "Long hymn titles" row.
+- `contract-summary.md`: the `Passage` entry (verses carry their chapter, and the parsed ranges) and `titleSmallSize` comment, `blockGap`, `paragraphGap`, `hymnSplitFrom` and `hymnSplitTo`, every setting marked required, and the `titleMaxLength` note.
+- `components.md`: HymnLayout, TextBlockLayout and LayoutSettings.
+- `high-level-design.md`: F6 `layout.yaml` line (`sourceIndent` kept), V6 (en dash), A2, the no-fallback bullet under F6, the §7.2 "Long hymn titles" and "Uniform hymn line length" rows.
 - U2 `functional-spec.md`: the U2-owned `Passage` and `Verse` model (Q28), and the removal of the `sideInset`, `referenceRightIndent`, `lineHeight` and `widthScale` fallbacks (Q38 C).
+
+The answers to review-03 (Q45 to Q50, 2026-12-12) changed more, archived first in the same folder and marked the same way:
+
+- `requirements.md`: FR5.8 and FR9.6 (Google's hanging indent only, no spacing fallback), FR13.4 (Check template confirms the hymn `{Title}` is top-anchored).
+- `stories.md`: AC6.1.2 (`hymnSplitFrom` and `hymnSplitTo`), US13.2 and the new AC13.2.3 (the settings check).
+- `unit-of-work-story-map.md`: US13.2 shared by U2 and U3, the U3 count (20) and a note.
+- `unit-of-work.md`: U1's and U3's S2 lines (no spacing fallback).
+- `feasibility-assessment.md`: the S2 rows.
+- `contract-summary.md`: a C2 row for the settings check, and a C7 note that a missing value no longer fails the load.
+- `components.md`: LayoutSettings marker, the shape table row and HymnLayout's split range.
+- `high-level-design.md`: §7.1 hanging indent row, V5, the F6 `layout.yaml` line, Check template (title anchoring) and §12 S2.
+- U1 `functional-spec.md` and `rules.md`: S2's fallback removed.
+- U2 `functional-spec.md`: R16 (the settings check before the copy) and the configuration loading.
 
 The same changes for the real files in AutoPPTData are under [The AutoPPTData changes](#the-autopptdata-changes) for the developer to apply.
 
@@ -52,15 +65,11 @@ stateDiagram-v2
     Pending --> TabBuilt: U3 builds the hanging indent with a tab (BR1.4)
     TabBuilt --> Pass: first real Make slides run judged even (BR1.1)
     TabBuilt --> Fail: first words or continuation lines uneven
-    Fail --> SpacingBuilt: measured spacing replaces the tab (BR1.2)
-    SpacingBuilt --> FallbackPass: the PPT is made and judged again
-    SpacingBuilt --> Decide: still uneven
     Pass --> [*]
-    FallbackPass --> [*]
-    Decide --> [*]: recorded as fail; Code Generation waits for the developer's decision
+    Fail --> [*]: recorded as fail; Code Generation waits for the developer's decision
 ```
 
-Text version: Pending, then TabBuilt. From TabBuilt the developer's judgement gives Pass (done, method tab) or Fail. Fail leads to SpacingBuilt, then FallbackPass (done, method measured-spacing) or, if still uneven, Decide. On the Decide path the record says status fail, the method still in use (measured-spacing) and the PPT used, and U3's Code Generation does not complete until the developer decides what to do (BR1.2; Changed 2026-12-09, u3-layout functional-design, review-01 R-09). Each check covers the verses and one numbered list (BR1.1). The result, the method and the PPT used are recorded with U3, as U1's record says for a deferred spike (U1 BR1.3).
+Text version: Pending, then TabBuilt. From TabBuilt the developer's judgement gives Pass (done) or Fail. On Fail the record says status fail and the PPT used, and U3's Code Generation does not complete until the developer decides what to do. There is no spacing fallback: only Google's hanging indent is used (BR1.2; Changed 2026-12-12, u3-layout functional-design, Q50). Each check covers the verses and one numbered list (BR1.1). The result and the PPT used are recorded with U3, as U1's record says for a deferred spike (U1 BR1.3).
 
 ### SM2. The background pool in one run
 
@@ -82,7 +91,7 @@ Text version: every run starts with no background used (Q16 A). Each hymn picks 
 1. Split the field at semicolons into pieces; each piece has been fetched as one ESV query (FR5.3).
 2. Split each piece into `ChapterRun`s at each change of chapter (BR2.3). The chapter is each verse's own, from the ESV verse id (Q28; Changed 2026-12-12).
 3. Measure every verse number of the whole row as raised text at the body size; compute `VerseStart.start` (BR1.3).
-4. Build each verse paragraph: number, tab, flattened text; superscript on the number; `indentStart = start`, `indentFirstLine = 0`; `spaceAbove = verseGap` except the first on a slide (BR1.4, BR2.1). With the S2 fallback, measured spaces replace the tab (BR1.2).
+4. Build each verse paragraph: number, tab, flattened text; superscript on the number; `indentStart = start`, `indentFirstLine = 0`; `spaceAbove = verseGap` except the first on a slide (BR1.4, BR2.1). Only Google's hanging indent lines up the continuation lines; no spaces, line breaks or padding are inserted (BR1.2; Changed 2026-12-12, u3-layout functional-design, Q50).
 5. Work out each `ChapterRun`'s `referenceText` (BR2.7): ESV's own reference for a piece within one chapter that is not continuous, otherwise the full chapter and verses. Continuity and the list form come from ESV's parsed ranges, never from gaps in the returned verse numbers (Q28; Changed 2026-12-12).
 6. For a row of layout kind `passage` (Bible Passage, Opening Passage, Offering), add the chapter's reference paragraph at the end of each `ChapterRun`, right-aligned with `indentEnd = referenceRightIndent` (BR2.4).
 7. Paginate each `ChapterRun` on its own with W3, units = whole verses, with the reference line counted on and kept to the last slide (BR2.2, BR3.1, BR3.2).
@@ -136,11 +145,10 @@ until not changed
 
 ### W6. Spike S2 (SM1)
 
-1. U3 Code Generation builds W1 with the tab method.
+1. U3 Code Generation builds W1 with Google's hanging indent and a tab after the number (Q50).
 2. The developer makes a real PPT from their own terminal with a long passage that has verses 9, 10 and 100 (for example the field "Psalm 119:9-10; Psalm 119:97-104") and a verse that wraps, on a Bible Passage row; an Announcements row with one numbered list that has items 9 and 10 and an item that wraps; and a Spiritual Wisdom row with a source (Changed 2026-12-09, u3-layout functional-design, review-01 R-03).
 3. The developer judges the PPT in Google Slides (BR1.1): verse starts and continuation lines, list item starts and wrapped lines, and the right-aligned source line.
-4. On a failure, Code Generation switches verses and numbered lists to measured spacing (BR1.2) and the developer judges again.
-5. The result is recorded with U3's Code Generation. If the fallback is still uneven, the record says fail with the method still in use, and Code Generation waits for the developer's decision (SM1).
+4. The result is recorded with U3's Code Generation. On a failure the record says fail, and Code Generation waits for the developer's decision; there is no spacing fallback (BR1.2, SM1; Changed 2026-12-12, u3-layout functional-design, Q50).
 
 ## Error handling at the Unit's boundaries
 
@@ -170,11 +178,10 @@ until not changed
 - A 2-line title on any other slide type: written at the small size, and `{Text}` does not move (BR6.2).
 - "Matthew 18", where the ESV omits verse 11 (verified by the developer): ESV parses one range, so the piece is continuous; the reference line is "—Matthew 18:1–35" and a reference title MATTHEW 18:1-35 (BR2.7, Q28). The same holds for every verse the ESV omits.
 - "Matthew 18:11" alone: ESV returns 18:10 and 18:12, and the parsed range holds no returned verse; the row is Problem "The ESV leaves out 'Matthew 18:11'. Choose another verse." and no PPT is made (BR2.8, Q36 A).
-- A library hymn title longer than its type's `titleMaxLength`: on 2 lines at `titleSmallSize`, cut at the last whole word with "…" (BR6.2, Q33 A).
+- A library hymn title that does not fit on 2 lines at `titleSmallSize`: cut in the title text at the last whole word that fits, and the counter follows the "…" ("LONG TITLE… (2/5)") (BR6.2, BR4.5, Q33 A, Q45).
 - A sermon title of 120 characters: at the template size on as many lines as it needs; nothing moves (BR6.2, Q35 A).
 - "Genesis 1:30-2:3, 5": ESV parses two ranges; chapter 1 ends "—Genesis 1:30–31" and chapter 2 ends "—Genesis 2:1–3, 5"; as reference titles, GENESIS 1:30-31 then GENESIS 2:1-3, 5 (BR2.7, Q26, Q28).
 - A wrapped bullet item: its lines are measured at its indentStart, the glyph width plus one normal space (BR5.3).
-- A piece across chapters with a gap, "Genesis 1:30-2:3, 5": slides for chapter 1 ending "—Genesis 1:30–31", then slides for chapter 2 ending "—Genesis 2:1–3, 5" (BR2.7, Q26).
 - A continuous range "John 3:16-18": the reference line is "—John 3:16–18" with an en dash, the title JOHN 3:16-18 with a hyphen (BR2.7, Q27).
 - A chapter of 176 verses (Psalm 119): the start is the width of "176" plus a space for the whole row.
 - A Bible Passage spanning chapters with a typed title: the title is the same on every slide.
@@ -337,13 +344,13 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 | Group | Rules |
 |---|---|
 | S2 and the verse start | BR1.1 to BR1.4 |
-| Passages | BR2.1 to BR2.7 |
+| Passages | BR2.1 to BR2.8 |
 | Balancing | BR3.1, BR3.2 |
 | Hymns | BR4.1 to BR4.7 |
 | Text blocks | BR5.1 to BR5.6 |
-| Titles | BR6.1 |
+| Titles | BR6.1, BR6.2 |
 | Simple slides and dates | BR7.1 to BR7.7 |
-| Configuration and failures | BR8.1 to BR8.3 |
+| Configuration and failures | BR8.1 to BR8.4 |
 
 ## Sources
 
@@ -361,17 +368,21 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] Every title is at most 2 lines, kept so by a length limit; the small size is used only on a 2-line title; only hymns move `{Text}`; the Sermon Header's sermon title has a generous limit and its wrapping does not matter (Q30, replacing the Q17 and Q25 answers; BR6.2, BR4.5; Changed 2026-12-12).
 - [decided] The hymn title is measured once with the counter "(9/9)" before layout; a hymn of 10 or more slides may run slightly wider (review-01 Assumption 3; BR4.5).
 - [decided] The ESV "Psalm 119" stanza headings are already removed by U2's `EsvClient`; U3 does not handle headings.
-- Open: S2's result, which W6 records during U3's Code Generation.
+- [decided] Only Google's hanging indent lines up verses, numbered items and bullets; there is no spacing fallback, and nothing inserts line breaks or padding; a failed S2 is recorded and waits for the developer (Q50, replacing Q8; BR1.2, BR1.4).
+- [decided] A cut hymn title keeps its counter after the "…" ("LONG TITLE… (2/5)"), and the measuring includes " (9/9)" (Q45; BR6.2, BR4.5).
+- [decided] The hymn slide's `{Title}` box must be top-anchored; Check template (U6) confirms it; the template's is anchored top left (Q46; BR4.5).
+- [decided] `MakeSlidesRun` calls U3's settings check before the template copy; a missing layout or font value no longer fails the load, and `sourceIndent` is no longer read (Q47; BR8.4).
+\1
 - [decided] A numbered item's hanging indent is the width of the widest number in its list plus one normal space, and the tab stop sits at that point - the same rule as verses (Q24; BR5.2).
 - [decided] Each verse carries its chapter, from the ESV verse id, and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range (Q28; a change to the U2-owned model; BR2.7).
 - [decided] U3 writes each bullet paragraph's indents itself: the bullet glyph's width plus one normal space per level (Q29; BR5.3).
-- [decided] The title limit is `titleMaxLength`, optional per slide type in `slide-types.yaml`, the hymn counter not counted (Q32 A).
+- [decided] The title limit is `titleMaxLength`, required on every slide type with a `{Title}` in `slide-types.yaml`, the hymn counter not counted (Q32 A, Q37).
 - [decided] The editors stop typing past it; at layout a title over 2 lines is cut at the last whole word with "…" and the row is still made (Q33 A).
-- [decided] `titleSmallSize` in `layout.yaml`, one value for every `{Title}` box, renamed from `hymnTitleSmallSize`; left out, a 2-line title keeps the template size (Q34 A).
+- [decided] `titleSmallSize` in `layout.yaml`, one value for every `{Title}` box, renamed from `hymnTitleSmallSize`; required, with no fallback (Q34 A, Q38 C).
 - [decided] The sermon title's limit is 120 characters; it is written at the template size on as many lines as it needs, never at the small size, and nothing else moves (Q35 A).
 - [decided] The ESV omits some verses (Matthew 18:11, Acts 8:37 and others); the developer verified that a request for "Matthew 18:11" returns 18:10 and 18:12. Continuity comes from ESV's parsed ranges for every omitted verse, never from gaps in returned verse numbers (Q28; BR2.7).
 - [decided] A request whose verses the ESV all omits stops its row: "The ESV leaves out '<reference>'. Choose another verse." (Q36 A; BR2.8).
-- [decided] `titleMaxLength` is required on every slide type with a `{Title}`; when one is missing, Make slides makes no slides and shows U2's existing message for a shared-library configuration file that cannot be read; the log names the file, type and key (Q37; BR8.4).
+- [decided] `titleMaxLength` is required on every slide type with a `{Title}`; when one is missing, Make slides makes no slides and shows "A setting is missing from the shared library. Ask the developer." (Q39); the log names the file, type and key (Q37; BR8.4).
 - [decided] No layout or font setting has a fallback or default. Each is required for the slide types it applies to, and Make slides checks them before anything is made in Drive (Q38 C; BR8.1, BR8.4).
 - [decided] A missing setting shows "A setting is missing from the shared library. Ask the developer."; no new failure kind; the log names the file, the type and the key (Q39; BR8.4).
 - [decided] The hymn split range is two settings, `hymnSplitFrom` 0.4 and `hymnSplitTo` 0.8, required for the hymn type (Q40 A; BR4.2).
@@ -381,5 +392,5 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] A hymn with no arrangement in file order (FR6.6) and line spacing from the template (Google's rule) are not settings (Q44).
 - [decided] A piece that crosses chapters with a gap in one of them gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26; BR2.7).
 - [decided] Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31") (Q27; BR2.7).
-- Open: the values of `verseTextStart`, `titleSmallSize` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns (both are optional).
+- Open: the values of `verseTextStart` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns; every one is required, with no fallback, and `titleSmallSize` starts at 80% of the template's `{Title}` size (Q38 C, Q43 C).
 - Open: the U3 slide samples for the U1 recheck of the S1 values (U1 BR1.5) are the W6 PPT and the first real hymns and announcements.

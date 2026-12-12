@@ -52,7 +52,7 @@ One row for each user story. A Unit is named on a row only when it implements pa
 | US12.6 | U3 | u3-layout |
 | US12.7 | U4 | u4-service-builder |
 | US13.1 | U2 | u2-first-slice |
-| US13.2 | U2 | u2-first-slice |
+| US13.2 | U2; U3 | u2-first-slice; u3-layout |
 | US13.3 | U6 | u6-template-check |
 | US14.1 | U4 | u4-service-builder |
 | US14.3 | U5 | u5-hymns-and-sharing |
@@ -85,7 +85,8 @@ One row for each user story. A Unit is named on a row only when it implements pa
 - US3.5: U2 holds the single-copy lock. U4 holds the one-run-at-a-time rule.
 - US4.2, US9.3, US9.4, US10.1 and US11.1: U3 does the layout, and U4 does the editor.
 - US5.1, US5.5 and US5.7: U3 does the layout and U4 does the editor. U2 reports the missing-passage error (US5.5).
-- US5.2: U4 does the editor and the `?` help button; U3 does the layout of AC5.2.1 (each piece on a new slide with its reference line) and AC5.2.3 (static titles across chapters, and reference titles with no reference line) (Changed 2026-12-12, u3-layout functional-design) (Changed 2026-12-09, u3-layout functional-design, review-01 R-06).
+\1
+- US13.2: U2 keeps the configuration read-only (AC13.2.1, AC13.2.2); U3 owns AC13.2.3, the settings check at Make slides (Changed 2026-12-12, u3-layout functional-design).
 - US7.6: U2 refreshes the library and checks the schema, U4 holds the Check for updates button, and U5 holds the newer-version badge on local edits.
 - US12.1 and US12.5: U2 makes the first PPT and checks the template can be read. U4 completes the run.
 - US15.3: U2 covers the setup-file and sign-in messages, and U4 covers the messages during a run.
@@ -97,7 +98,7 @@ One row for each user story. A Unit is named on a row only when it implements pa
 ## Coverage Verification
 
 - Every one of the 69 stories has a row and at least one Unit.
-- Every Unit has rows: U1 1, U2 24, U3 19 (Changed 2026-12-12, u3-layout functional-design), U4 34, U5 11, U6 1, U7 9.
+- Every Unit has rows: U1 1, U2 24, U3 20 (Changed 2026-12-12, u3-layout functional-design), U4 34, U5 11, U6 1, U7 9.
 - The eight stories left as GAP in Domain Design now have a Unit: US17.1 U1; US17.2 and US18.7 U2; US16.1, US18.2, US18.8 and US18.9 U7; US18.3 U3 and U4.
 
 ## Sources

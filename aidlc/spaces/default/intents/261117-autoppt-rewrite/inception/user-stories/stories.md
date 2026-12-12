@@ -140,7 +140,7 @@ As an Operator, I want the Offering slide to carry a passage under its title, so
 ### US6.1 Hymn blocks and lines
 As an Operator, I want hymn lyrics laid out in whole blocks with even lines, so that hymn slides need no touch-up. Priority: Must Have. Requirements: FR6.1, FR6.2, FR6.3, FR5.7.
 - AC6.1.1 Given blocks that share a slide, When the PPT is made, Then a gap separates them, a block that does not fit moves to the next slide, and a block taller than a slide is split evenly.
-- AC6.1.2 Given a long lyric line, When the PPT is made, Then, only when it is too wide for the box (Changed 2026-12-08, u3-layout functional-design), it splits at a comma, semicolon, exclamation mark or full stop between 40% and 80% of its length, otherwise at the space nearest the middle, and no text is left to soft-wrap.
+- AC6.1.2 Given a long lyric line, When the PPT is made, Then, only when it is too wide for the box (Changed 2026-12-08, u3-layout functional-design), it splits at a comma, semicolon, exclamation mark or full stop between `hymnSplitFrom` and `hymnSplitTo` (0.4 and 0.8 today) of its length (Changed 2026-12-12, u3-layout functional-design), otherwise at the space nearest the middle, and no text is left to soft-wrap.
 - AC6.1.3 Given a hymn whose arrangement names the chorus three times, When the PPT is made, Then the chorus is shown three times, as written, and no blocks are collapsed to "(x2)" or merged (Changed 2026-12-08, u3-layout functional-design: H4 removed).
 - AC6.1.4 Given a hymn that needs several slides, When the PPT is made, Then it uses the fewest slides, keeps whole hymn blocks together where they fit, aims for slides that differ by at most 2 lines, and no single move of a whole block to the neighbouring slide would narrow the difference (Changed 2026-12-08, u3-layout functional-design: a heuristic).
 
@@ -307,9 +307,10 @@ As a Developer, I want slides found by tags in the speaker notes, so that I can 
 - AC13.1.3 Given the developer's template v3 whose speaker notes do not hold the `autoppt:` tags yet, When I check it, Then every missing tag is reported until I add it.
 
 ### US13.2 Configuration kept by the developer
-As a Developer, I want the configuration to live in the shared library and be read-only in the app, so that operators cannot break the slide types. Priority: Must Have. Requirements: FR13.3, FR13.6.
+As a Developer, I want the configuration to live in the shared library and be read-only in the app, so that operators cannot break the slide types. Priority: Must Have. Requirements: FR13.3, FR13.3a, FR13.6 (FR13.3a 2026-12-12, u3-layout functional-design).
 - AC13.2.1 Given the app, When an operator looks for a way to create a slide type or edit the template, Then none exists.
-- AC13.2.2 Given the app, When I look at its text, Then all UI text is in resource files and no language selector shows.
+\1
+- AC13.2.3 Given a service whose slide types need a setting the shared library does not have (for example `verseTextStart` for a passage row), When I press Make slides, Then no slides are made, I see "A setting is missing from the shared library. Ask the developer.", and the log names the file, the slide type and the missing key; a setting that no slide type in the service uses is not needed (Added 2026-12-12, u3-layout functional-design).
 
 ### US13.3 Check the template
 As a Developer, I want a "Check template" command, so that I find template mistakes before an operator does. Priority: Must Have. Requirements: FR13.4, FR13.5.

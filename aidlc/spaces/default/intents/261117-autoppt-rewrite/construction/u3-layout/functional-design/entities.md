@@ -136,7 +136,7 @@ entities:
       - name: continuous
         type: boolean
         required: true
-        description: True when ESV parsed the piece as one range, so a verse the ESV omits (Matthew 18:11 and every other omitted verse) makes it look gapped (Changed 2026-12-12, u3-layout functional-design, Q28; was the returned verses forming one unbroken run).
+        description: True when ESV parsed the piece as one range, so a verse the ESV omits (Matthew 18:11 and every other omitted verse) never makes it look gapped (Changed 2026-12-12, u3-layout functional-design, Q28; was the returned verses forming one unbroken run).
       - name: parsedRanges
         type: list of verse-id range (BBCCCVVV first and last)
         required: true
@@ -208,13 +208,7 @@ entities:
       - name: start
         type: number (points)
         required: true
-        description: max(widestNumberWidth, verseTextStart), or widestNumberWidth alone when verseTextStart is absent.
-      - name: method
-        type: enum
-        required: true
-        allowed_values: [tab, measured-spacing]
-        default: tab
-        description: tab until S2 fails; measured-spacing is the S2 fallback (Q8 A). The same method is used for numbered lists (BR5.2, review-01 R-03).
+        description: max(widestNumberWidth, verseTextStart); a verseTextStart of 0 gives the measured width alone (Changed 2026-12-12, u3-layout functional-design, Q38 C).
 
   - name: HymnRow
     description: One hymn row - the hymn's title and its blocks in arrangement order (FR6.6).
@@ -313,7 +307,7 @@ entities:
         type: number (points)
         required: false
         default: 0
-        description: Hymn slides only. One title line height, at the size the title is written in, when the hymn title is on 2 lines; otherwise 0. Its bottom stays put. Other slide types never move {Text} (FQ8 A; Changed 2026-12-12, u3-layout functional-design, Q30).
+        description: Hymn slides only. One title line height, at the size the title is written in, when the hymn title is on 2 lines; otherwise 0. Its bottom stays put. Other slide types never move {Text}. The hymn slide's {Title} box must be top-anchored, which Check template (U6) confirms (FQ8 A, Q46; Changed 2026-12-12, u3-layout functional-design, Q30).
       - name: paragraphs
         type: list of PlannedParagraph
         required: true

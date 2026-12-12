@@ -23,7 +23,7 @@ Runs the three experiments and records pass or fail and the values they set. No 
 - **Depends on:** u2-first-slice (an ordering edge only, so that the engine builds the runnable slice first; U1 needs no code from U2).
 - **Responsibilities:**
   - Run S1 (text measurement against what Slides renders) and S3 (Google sign-in as an unverified app). S2 (the hanging indent with a superscript number and the source-line alignment) moved to U3, the only Unit that uses the hanging indent (Changed 2026-12-07, u1-spikes functional-design).
-  - Record a pass or fail for each, and the values they set: the safety margin, the inner padding, and whether the fallback sign-in is used (FR17.1; US17.1). The indent method is recorded by U3 with S2 (Changed 2026-12-07, u1-spikes functional-design).
+  - Record a pass or fail for each, and the values they set: the safety margin, the inner padding, and whether the fallback sign-in is used (FR17.1; US17.1). The S2 result is recorded by U3 (Changed 2026-12-07, u1-spikes functional-design).
   - If a spike fails, record which documented fallback is used.
 - **Boundaries:** Owns no component. Produces results and settings that U2 and U3 read.
 - **Deployment model:** none (not shipped).
@@ -54,7 +54,7 @@ The full paginator and the passage, hymn, text-block and simple slide layouts, w
 - **Depends on:** u1-spikes, u2-first-slice.
 - **Responsibilities:**
   - The full `Paginator` with the bundled measuring font and balanced splitting (FR5.7), using the values set by U1.
-  - Spike S2 (the hanging indent with a superscript verse number and the source-line alignment): U3 builds the real hanging indent with a tab after the number, and the first real Make slides run with a long passage is the test, judged by the developer; its result and the indent method are recorded; if it fails, the documented fallback (measured normal and superscript spaces after the number) replaces the tab and the PPT is made and checked again (FR17.1, FR5.8) (Changed 2026-12-08, u3-layout functional-design; was "run before the full `PassageLayout` is built", Changed 2026-12-07).
+  - Spike S2 (the hanging indent with a superscript verse number and the source-line alignment): U3 builds the real hanging indent with a tab after the number, and the first real Make slides run with a long passage is the test, judged by the developer; its result is recorded; if it fails, it is recorded as a fail and U3's Code Generation waits for the developer's decision, with no spacing fallback (Changed 2026-12-12, u3-layout functional-design) (FR17.1, FR5.8) (Changed 2026-12-08, u3-layout functional-design; was "run before the full `PassageLayout` is built", Changed 2026-12-07).
   - `PassageLayout` (V1 to V7, the Opening Passage, Offering, Bible Passage and reference-titled passage rows), `HymnLayout` (H1 to H3, H5, H6, backgrounds; H4 removed), `TextBlockLayout` (T1 to T3, CommonMark, plain-text numbering) and `SimpleSlideLayout` (headers, Sermon Header, schedule, static, Chinese Monthly Scripture), with every title in capitals (Changed 2026-12-08, u3-layout functional-design: Title-only removed).
   - `ServiceDates`: the coming Sunday, raised ordinals and next week's date.
 - **Boundaries:** Pure layout logic in `core`. Does not call Google or the screens.

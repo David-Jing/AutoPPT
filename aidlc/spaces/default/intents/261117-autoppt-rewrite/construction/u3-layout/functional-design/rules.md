@@ -14,13 +14,13 @@ rules:
     source: FR17.1, FR5.8, FR9.6 (Q2 C, Q3 A, FQ6 A, review-01 R-03)
 
   - id: BR1.2
-    statement: If S2 fails, measured spacing replaces the tab, for verses and for numbered lists, and the PPT is made and judged again.
+    statement: There is no spacing fallback; if S2 fails, it is recorded as a fail and U3's Code Generation waits for the developer's decision.
     category: policy
     applies_to: VerseStart, TextParagraph
     trigger: S2 fails.
-    logic: IF S2 fails THEN method becomes measured-spacing - after a raised verse number, and after a list number, the app writes the mix of normal and superscript spaces, measured with the measurement font, that brings the first word closest to the paragraph's indentStart, as the legacy app counted them; wrapped lines keep indentStart. The first word may land up to about half a space from the wrapped lines. IF the fallback is still uneven THEN S2 is recorded as fail with the method still in use and the PPT used, and U3's Code Generation does not complete until the developer decides what to do. (Changed 2026-12-09, u3-layout functional-design, review-01 R-03 and R-09.)
-    violation: Verses or list items do not line up and V5 is not met.
-    source: FR17.1, FR5.8, FR9.6 (Q8 A, review-01 R-03)
+    logic: IF S2 fails THEN the record says status fail and the PPT used, and U3's Code Generation does not complete until the developer decides what to do. No normal or superscript spaces, manual line breaks or padding are ever written in place of Google's hanging indent (Q50; Changed 2026-12-12, u3-layout functional-design: the measured-spacing fallback of Q8 A is removed).
+    violation: Spaces or line breaks are inserted to line up text, or Code Generation completes after a failed S2.
+    source: FR17.1, FR5.8, FR9.6 (Q8, review-01 R-09, Q50)
 
   - id: BR1.3
     statement: Every verse of a row starts its text at the same point, the larger of verseTextStart and the widest raised number plus one normal space.
@@ -36,7 +36,7 @@ rules:
     category: constraint
     applies_to: PlannedParagraph
     trigger: A verse paragraph is planned.
-    logic: indentStart = start, indentFirstLine = 0, the paragraph text is the number, a tab, then the verse text; the number range is superscript. The continuation of a verse split across slides keeps indentStart = start with no number. Lines are measured against the box width minus 2 x sideInset minus start.
+    logic: indentStart = start, indentFirstLine = 0, the paragraph text is the number, a tab, then the verse text; the number range is superscript. The continuation of a verse split across slides keeps indentStart = start with no number. Lines are measured against the box width minus 2 x sideInset minus start. Only Google's hanging indent lines up the continuation lines: nothing inserts manual line breaks or padding; the app measures word widths only to estimate where each line wraps, so the paginator knows how many lines each paragraph takes (Q50; Changed 2026-12-12, u3-layout functional-design).
     violation: Continuation lines start at the box edge or text overflows the box.
     source: FR5.8, FR5.6 (Q7 A)
 
@@ -171,7 +171,7 @@ rules:
     category: calculation
     applies_to: HymnRow, PlannedSlide
     trigger: A hymn row is laid out, before pagination.
-    logic: The app measures the title in capitals followed by " (9/9)" against the {Title} box, whatever the hymn's slide count turns out to be, and applies BR6.2 - IF it fits on one line at the template size THEN titleLines = 1 at the template size; ELSE titleLines = 2 at titleSmallSize. IF titleLines = 2 THEN textBoxTopShift = one title line height at the size the title is written in; the {Text} box's bottom stays where it is. The slides are then laid out once against that box, with no second measuring. Every slide of one hymn uses the same treatment. A hymn of 10 or more slides has a wider counter than measured and may run slightly wider; this is accepted (Q22). Hymns are the only slide type whose {Text} moves (Q30).
+    logic: The app measures the title in capitals followed by " (9/9)" against the {Title} box, whatever the hymn's slide count turns out to be, and applies BR6.2 - IF it fits on one line at the template size THEN titleLines = 1 at the template size; ELSE titleLines = 2 at titleSmallSize. IF titleLines = 2 THEN textBoxTopShift = one title line height at the size the title is written in; the {Text} box's bottom stays where it is. The slides are then laid out once against that box, with no second measuring. Every slide of one hymn uses the same treatment. A hymn of 10 or more slides has a wider counter than measured and may run slightly wider; this is accepted (Q22). Hymns are the only slide type whose {Text} moves (Q30). The hymn slide's {Title} box must be top-anchored, so a second title line grows downward; Check template (U6) confirms it (Q46). A cut title keeps its counter after the "…" (BR6.2, Q45).
     violation: The title overlaps the lyrics, is cut off, or another slide type's {Text} moves.
     source: FR6.4 (Q11 A, FQ8 A, Q22, Q30; Changed 2026-12-12, u3-layout functional-design: titles are at most 2 lines, replacing Q25)
 
@@ -207,7 +207,7 @@ rules:
     category: calculation
     applies_to: TextParagraph
     trigger: A CommonMark ordered list is laid out (supplications, announcements, catechism, quotes).
-    logic: Items of one list share a listId. IF every item of one list has the same writtenNumber n THEN the items show n, n+1, n+2 and so on; ELSE each item shows its writtenNumber (3, 5, 7 stays 3, 5, 7). The paragraph text is the number, ".", a tab and the item text. The list's start is 0 for a top-level list, and for a nested numbered or bulleted list it is its parent item's text start (its indentStart). A numbered item has indentFirstLine = the list's start and indentStart = the list's start plus the width of the widest "n." in that list plus one normal space, measured at the body size, the same rule as verses (BR1.3); the tab after the number stops at indentStart, so the first word and wrapped lines line up (review-01 R-03, the nesting rule accepted; Changed 2026-12-09, u3-layout functional-design, Q24). With the S2 fallback, measured spacing replaces the tab (BR1.2). Numbers carry on across slides. A numbered item split across slides at a sentence shows no number on the next slide and keeps the item's indentStart, as a split verse does (Q7 A). Bold, italic and links inside an item are kept. (Changed 2026-12-09, u3-layout functional-design, review-01 R-03, R-05 and R-10.)
+    logic: Items of one list share a listId. IF every item of one list has the same writtenNumber n THEN the items show n, n+1, n+2 and so on; ELSE each item shows its writtenNumber (3, 5, 7 stays 3, 5, 7). The paragraph text is the number, ".", a tab and the item text. The list's start is 0 for a top-level list, and for a nested numbered or bulleted list it is its parent item's text start (its indentStart). A numbered item has indentFirstLine = the list's start and indentStart = the list's start plus the width of the widest "n." in that list plus one normal space, measured at the body size, the same rule as verses (BR1.3); the tab after the number stops at indentStart, so the first word and wrapped lines line up (review-01 R-03, the nesting rule accepted; Changed 2026-12-09, u3-layout functional-design, Q24). Only Google's hanging indent is used, with no spacing fallback (BR1.2, Q50). Numbers carry on across slides. A numbered item split across slides at a sentence shows no number on the next slide and keeps the item's indentStart, as a split verse does (Q7 A). Bold, italic and links inside an item are kept. (Changed 2026-12-09, u3-layout functional-design, review-01 R-03, R-05 and R-10.)
     violation: A continued list restarts at 1, a written number is changed, or wrapped lines do not line up.
     source: FR9.6, FR9.3 (Q12 A, FQ9 B, FQ13 A, FQ17 A, review-01 R-03)
 
@@ -261,7 +261,7 @@ rules:
     category: constraint
     applies_to: PlannedSlide, SlideType
     trigger: A title is planned on any slide type, or typed in an editor.
-    logic: Each slide type may set titleMaxLength in slide-types.yaml, chosen by the developer so the widest capitals fit on 2 lines at the small size in that type's {Title} box; the hymn counter " (n/N)" is not counted (Q32 A). The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past it (Q33 A). At layout the title in capitals is measured against the {Title} box - IF it fits on one line at the template size THEN it is written on one line at the template size; ELSE it is written on 2 lines at titleSmallSize. A title that still does not fit on 2 lines (a library hymn, a reference title) is written on 2 lines and cut at the last whole word that fits, with "…" at the end, and the row is still made (Q33 A). titleSmallSize is one value in points in layout.yaml for every {Title} box, required with no fallback (Q34 A, Q38 C). Only a hymn moves its {Text} for a 2-line title (BR4.5); every other slide type keeps {Text} where the template puts it. EXCEPT the Sermon Header's sermon title - its limit is 120 characters, and it is written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves (Q35 A). titleMaxLength is required on every slide type that has a {Title} (BR8.4).
+    logic: Each slide type may set titleMaxLength in slide-types.yaml, chosen by the developer so the widest capitals fit on 2 lines at the small size in that type's {Title} box; the hymn counter " (n/N)" is not counted (Q32 A). The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past it (Q33 A). At layout the title in capitals is measured against the {Title} box - IF it fits on one line at the template size THEN it is written on one line at the template size; ELSE it is written on 2 lines at titleSmallSize. A title that still does not fit on 2 lines (a library hymn, a reference title) is written on 2 lines and cut at the last whole word that fits, with "…" at the end, and the row is still made (Q33 A). For a hymn the cut is made in the title text and the counter " (n/N)" always follows the "…" ("LONG TITLE… (2/5)"); the measuring includes " (9/9)" (Q45). titleSmallSize is one value in points in layout.yaml for every {Title} box, required with no fallback (Q34 A, Q38 C). Only a hymn moves its {Text} for a 2-line title (BR4.5); every other slide type keeps {Text} where the template puts it. EXCEPT the Sermon Header's sermon title - its limit is 120 characters, and it is written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves (Q35 A). titleMaxLength is required on every slide type that has a {Title} (BR8.4).
     violation: A title takes 3 lines (other than the sermon title), the small size shows on a 1-line title, or a non-hymn slide moves {Text}.
     source: FR4.5, FR6.4 (Q30, Q32 A, Q33 A, Q34 A, Q35 A, Q37; Added and Changed 2026-12-12, u3-layout functional-design)
 
@@ -359,10 +359,10 @@ rules:
     statement: Every setting a slide type in the service needs must be present; when one is missing, Make slides makes no slides and shows "A setting is missing from the shared library. Ask the developer."
     category: validation
     applies_to: SlideType, LayoutSettings, FontMetrics
-    trigger: Make slides is pressed, before anything is made in Drive.
+    trigger: Make slides is pressed; MakeSlidesRun calls this check before the template copy (Q47).
     logic: For each slide type used by a row of the service, the app checks the settings that type needs - titleMaxLength (slide-types.yaml) for every type with a {Title}; titleSmallSize for every type with a {Title} but sermon-header; verseTextStart for passage and reference-passage types; referenceRightIndent for passage types and the quote type; verseGap for passage and reference-passage types; blockGap, hymnSplitFrom and hymnSplitTo for the hymn type; paragraphGap for text-blocks and quote types; safetyMargin and sideInset for every type whose text U3 measures; emptyRoleText for the schedule type; and lineHeight and widthScale (fonts.yaml) for every font those boxes use. A setting a type does not use is not required for it (Q38 C). IF any is missing THEN the run stops before the copy and no slides are made; the person sees "A setting is missing from the shared library. Ask the developer." (Q39; a new message, contract C2 kind Malformed, no new failure kind); the log names the file, the slide type key and the missing key, one line per missing setting.
     violation: Slides are made with a value the developer did not set, or the screen shows a file or key name.
-    source: FR4.5, FR13.3 (Q37 X, Q38 C, Q39; Added and Changed 2026-12-12, u3-layout functional-design)
+    source: FR4.5, FR13.3, FR13.3a (Q37 X, Q38 C, Q39, Q47; Added and Changed 2026-12-12, u3-layout functional-design)
 ```
 
 ## Rules summary
@@ -370,7 +370,7 @@ rules:
 | Rule | What it says |
 |---|---|
 | BR1.1 | S2 is the first real Make slides run after the hanging indent with a tab is built; it checks verses and one numbered list; the developer judges it. |
-| BR1.2 | If S2 fails, measured normal and superscript spaces replace the tab for verses and numbered lists; a still-uneven result waits for the developer. |
+| BR1.2 | No spacing fallback: a failed S2 is recorded and waits for the developer. |
 | BR1.3 | Verse text starts at max(`verseTextStart`, widest raised number in the row plus one space). |
 | BR1.4 | Hanging indent at that start, also for a split verse's continuation. |
 | BR2.1 | One flattened paragraph per verse, `verseGap` between verses. |

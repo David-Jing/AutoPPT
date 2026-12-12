@@ -15,7 +15,7 @@ Feasible. The developer is comfortable with the whole stack (Q3), has no fixed l
 | Bible text | Viable with an accepted risk. English text comes from the ESV API; ESV conditions forbid sharing one key, so Crossway could revoke it. | Q1, Q6; design D6, D7 |
 | Shared hymns and config | Viable. One file per hymn in the private GitHub repo `AutoPPTData`, read and written through GitHub's API with one shared token. | Q1; design D8, section 8 |
 | Text fitting (overflow to the next slide) | Uncertain until spike S1. The paginator measures text with a bundled font, and Century Gothic is measured with TeX Gyre Adventor, whose matching widths are a hypothesis. | Q1, Q7; design D20, section 7.4 |
-| Hanging indent with superscript verse numbers | Uncertain until spike S2 (tab or spaces after the number). | Q1; design section 12 |
+| Hanging indent with superscript verse numbers | Uncertain until spike S2 (Google's hanging indent with a tab after the number; Changed 2026-12-12, u3-layout functional-design). | Q1; design section 12 |
 | Google sign-in with personal accounts | Uncertain until spike S3. The app needs the restricted `drive` scope and runs as an unverified app capped at 100 users, against fewer than 10 users. | Q1, Q6; design section 10 |
 | Distribution | Viable and simpler than the design document. The intent statement governs: a zipped `jpackage --type app-image` build per platform (Windows x64, macOS Apple Silicon, macOS Intel), double-clicked after unzipping. Java is bundled and nothing is installed. No `.msi` or `.dmg`, so the WiX Toolset is not needed. | Q2; intent-statement.md Constraints |
 
@@ -28,7 +28,7 @@ The design document's feature F11 first planned `.msi` and `.dmg` installers. Yo
 | Spike | Question it answers | Fallback if it fails |
 |-------|---------------------|----------------------|
 | S1 | Does the paginator's measured text match what Slides renders? | Switch the template text boxes to a Google Fonts family such as Questrial or Didact Gothic, measured with their exact files |
-| S2 | Does the hanging indent with a superscript verse number render evenly? | Use the other of tab or spaces after the number |
+| S2 | Does the hanging indent with a superscript verse number render evenly? | None: a fail is recorded and the developer decides (Changed 2026-12-12, u3-layout functional-design: the spacing fallback is removed) |
 | S3 | Does Google show a warning (not a block) for the unverified app, and do refresh tokens last? | Use the `drive.file` scope with the Google Picker, so each user picks the template once |
 
 Per Q7, S1 to S3 run before the rest of the build, and the documented fallback is used if one fails.

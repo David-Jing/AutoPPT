@@ -18,7 +18,7 @@ rules:
     category: policy
     applies_to: SpikeResult
     trigger: A spike fails.
-    logic: IF status is fail THEN fallbackUsed is true and the fallback from feasibility-assessment.md (S1 a Google Fonts family measured with its own files; S2 the other of tab or spaces after the number; S3 the drive.file scope with the Google Picker) is recorded, and the Unit it changes (U2 or U3) is named.
+    logic: IF status is fail THEN fallbackUsed is true and the fallback from feasibility-assessment.md (S1 a Google Fonts family measured with its own files; S2 none since 2026-12-12, a fail is recorded and the developer decides (Changed 2026-12-12, u3-layout functional-design); S3 the drive.file scope with the Google Picker) is recorded, and the Unit it changes (U2 or U3) is named.
     violation: The result is incomplete and the Unit it changes cannot plan its work.
     source: FR17.1, AC17.1.2
 
