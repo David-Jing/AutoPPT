@@ -99,7 +99,7 @@ rules:
     category: calculation
     applies_to: ChapterRun
     trigger: The reference line or reference title of a ChapterRun is written.
-    logic: Each ChapterRun is referenced on its own. Its chapter comes from each verse's chapter, taken from the ESV verse id (BBCCCVVV), and continuity from ESV's parsed ranges, never from gaps in the returned verse numbers, so a verse the ESV omits (Matthew 18:11) does not make a piece look gapped (Q28; Changed 2026-12-12, u3-layout functional-design). IF the piece lies within one chapter AND ESV parsed it as more than one range THEN referenceText = the canonical reference ESV returned, unchanged ("John 3:16, 18"; verses 16 and 18 may share a slide); ELSE IF the parsed ranges that fall in this chapter are more than one (a piece that crosses chapters with a gap in this chapter) THEN referenceText = book chapter: followed by the list form of those ranges clipped to the chapter, each range first-last (or one verse) and ranges joined by ", " ("Genesis 1:30-2:3, 5" gives "Genesis 1:30-31" and "Genesis 2:1-3, 5"); "Matthew 18" is one parsed range and gives "Matthew 18:1-35"; ELSE IF its one range clipped to the chapter covers more than one verse THEN book chapter:first-last of that range, also for a whole chapter ("Psalm 1:1-6" for "Psalm 1"); ELSE book chapter:verse ("John 3:16"). The book name is the one U2 already writes. Every dash between two verse numbers is an en dash in the reference line ("—Genesis 1:30–31", "—John 3:16–18", "—Genesis 2:1–3, 5") and a hyphen in a reference title ("GENESIS 1:1-31") (FQ2 B; Changed 2026-12-09, u3-layout functional-design, Q26 and Q27).
+    logic: Each ChapterRun is referenced on its own. Its chapter comes from each verse's chapter, taken from the ESV verse id (BBCCCVVV), and continuity from ESV's parsed ranges, never from gaps in the returned verse numbers, so no verse the ESV omits (Matthew 18:11, Acts 8:37 and every other one; verified by the developer, who found that a request for "Matthew 18:11" returns 18:10 and 18:12) makes a piece look gapped. A request whose parsed range holds no returned verse is Q36 (Q28; Changed 2026-12-12, u3-layout functional-design). IF the piece lies within one chapter AND ESV parsed it as more than one range THEN referenceText = the canonical reference ESV returned, unchanged ("John 3:16, 18"; verses 16 and 18 may share a slide); ELSE IF the parsed ranges that fall in this chapter are more than one (a piece that crosses chapters with a gap in this chapter) THEN referenceText = book chapter: followed by the list form of those ranges clipped to the chapter, each range first-last (or one verse) and ranges joined by ", " ("Genesis 1:30-2:3, 5" gives "Genesis 1:30-31" and "Genesis 2:1-3, 5"); "Matthew 18" is one parsed range and gives "Matthew 18:1-35"; ELSE IF its one range clipped to the chapter covers more than one verse THEN book chapter:first-last of that range, also for a whole chapter ("Psalm 1:1-6" for "Psalm 1"); ELSE book chapter:verse ("John 3:16"). The book name is the one U2 already writes. Every dash between two verse numbers is an en dash in the reference line ("—Genesis 1:30–31", "—John 3:16–18", "—Genesis 2:1–3, 5") and a hyphen in a reference title ("GENESIS 1:1-31") (FQ2 B; Changed 2026-12-09, u3-layout functional-design, Q26 and Q27).
     violation: "John 3:16, 18" is shown as "John 3:16-18", or a whole chapter is shown as "Psalm 1".
     source: FR5.2, FR5.9 (Added 2026-12-09, u3-layout functional-design, review-01 R-04 and Assumption 2, Q26, Q27)
 
@@ -162,7 +162,7 @@ rules:
     category: calculation
     applies_to: HymnRow, PlannedSlide
     trigger: A hymn row is laid out, before pagination.
-    logic: The app measures the title in capitals followed by " (9/9)" against the {Title} box, whatever the hymn's slide count turns out to be, and applies BR6.2 - IF it fits on one line at the template size THEN titleLines = 1 at the template size; ELSE titleLines = 2 at the small title size. IF titleLines = 2 THEN textBoxTopShift = one title line height at the size the title is written in; the {Text} box's bottom stays where it is. The slides are then laid out once against that box, with no second measuring. Every slide of one hymn uses the same treatment. A hymn of 10 or more slides has a wider counter than measured and may run slightly wider; this is accepted (Q22). Hymns are the only slide type whose {Text} moves (Q30).
+    logic: The app measures the title in capitals followed by " (9/9)" against the {Title} box, whatever the hymn's slide count turns out to be, and applies BR6.2 - IF it fits on one line at the template size THEN titleLines = 1 at the template size; ELSE titleLines = 2 at titleSmallSize. IF titleLines = 2 THEN textBoxTopShift = one title line height at the size the title is written in; the {Text} box's bottom stays where it is. The slides are then laid out once against that box, with no second measuring. Every slide of one hymn uses the same treatment. A hymn of 10 or more slides has a wider counter than measured and may run slightly wider; this is accepted (Q22). Hymns are the only slide type whose {Text} moves (Q30).
     violation: The title overlaps the lyrics, is cut off, or another slide type's {Text} moves.
     source: FR6.4 (Q11 A, FQ8 A, Q22, Q30; Changed 2026-12-12, u3-layout functional-design: titles are at most 2 lines, replacing Q25)
 
@@ -248,13 +248,13 @@ rules:
     source: FR4.5 (summary correction 2)
 
   - id: BR6.2
-    statement: Every title is at most 2 lines; the small title size is used only on a 2-line title; only hymn slides move {Text}; the Sermon Header's sermon title is the exception.
+    statement: Every title is at most 2 lines; titleSmallSize is used only on a 2-line title; only hymn slides move {Text}; the Sermon Header's sermon title is the exception.
     category: constraint
-    applies_to: PlannedSlide
-    trigger: A title is planned on any slide type.
-    logic: The title in capitals is measured against the {Title} box. IF it fits on one line at the template size THEN it is written on one line at the template size; ELSE it is written on 2 lines at the small title size, so the small size never appears on a 1-line title. Titles are kept to 2 lines by a length limit (its value, where it is set and enforced, and what happens to a title over it are Q32 and Q33). The small title size setting is Q34. Only a hymn moves its {Text} for a 2-line title (BR4.5); every other slide type keeps {Text} where the template puts it. EXCEPT the Sermon Header's sermon title, which has a generous limit and whose wrapping does not matter (its limit and size are Q35).
-    violation: A title takes 3 lines, the small size shows on a 1-line title, or a non-hymn slide moves {Text}.
-    source: FR4.5, FR6.4 (Q30; Added 2026-12-12, u3-layout functional-design)
+    applies_to: PlannedSlide, SlideType
+    trigger: A title is planned on any slide type, or typed in an editor.
+    logic: Each slide type may set titleMaxLength in slide-types.yaml, chosen by the developer so the widest capitals fit on 2 lines at the small size in that type's {Title} box; the hymn counter " (n/N)" is not counted (Q32 A). The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past it (Q33 A). At layout the title in capitals is measured against the {Title} box - IF it fits on one line at the template size THEN it is written on one line at the template size; ELSE it is written on 2 lines at titleSmallSize. A title that still does not fit on 2 lines (a library hymn, a reference title) is written on 2 lines and cut at the last whole word that fits, with "…" at the end, and the row is still made (Q33 A). titleSmallSize is one value in points in layout.yaml for every {Title} box; when it is left out, a 2-line title keeps the template size (Q34 A). Only a hymn moves its {Text} for a 2-line title (BR4.5); every other slide type keeps {Text} where the template puts it. EXCEPT the Sermon Header's sermon title - its limit is 120 characters, and it is written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves (Q35 A). What happens when a slide type has no titleMaxLength is Q37.
+    violation: A title takes 3 lines (other than the sermon title), the small size shows on a 1-line title, or a non-hymn slide moves {Text}.
+    source: FR4.5, FR6.4 (Q30, Q32 A, Q33 A, Q34 A, Q35 A; Added and Changed 2026-12-12, u3-layout functional-design)
 
   - id: BR7.1
     statement: A Header (Sunday Service, Worship) writes its title in {Title} and the service date in {Text} on autoppt:title-text 1.
@@ -324,7 +324,7 @@ rules:
     category: validation
     applies_to: LayoutSettings
     trigger: The configuration is loaded.
-    logic: verseTextStart and the small title size (today hymnTitleSmallSize; its name and scope are Q34) are optional and have no default; referenceRightIndent defaults to 18 and sideInset to 7.2; sourceIndent is ignored when present or absent (AutoPPTData keeps it until every user runs a U3 build). IF a value is not a number or is below its minimum THEN the file is malformed and handled as the existing configuration rule says (contract C7).
+    logic: verseTextStart and titleSmallSize (Q34 A; Changed 2026-12-12, u3-layout functional-design) are optional and have no default; referenceRightIndent defaults to 18 and sideInset to 7.2; sourceIndent is ignored when present or absent (AutoPPTData keeps it until every user runs a U3 build). IF a value is not a number or is below its minimum THEN the file is malformed and handled as the existing configuration rule says (contract C7).
     violation: A wrong value is used silently.
     source: FR5.8, FR6.4, FR9.5
 
@@ -378,7 +378,7 @@ rules:
 | BR5.5 | Source line last, "— ", right-aligned with `referenceRightIndent`. |
 | BR5.6 | Odd text never overflows. |
 | BR6.1 | Every title in capitals; 本月金句 unchanged; body text, dates and speakers unchanged. |
-| BR6.2 | Titles at most 2 lines with a length limit; small size only on 2 lines; only hymns move {Text}; the sermon title is the exception. |
+| BR6.2 | Titles at most 2 lines: `titleMaxLength` per type in the editors, cut with "…" at layout; `titleSmallSize` only on 2 lines; only hymns move {Text}; the sermon title (120 characters, template size) is the exception. |
 | BR7.1 | Header: title and date on `autoppt:title-text 1`. |
 | BR7.2 | Sermon Header: title and speaker on `autoppt:title-text 13`, no date. |
 | BR7.3 | "September 27th, 2026" with the raised ending. |

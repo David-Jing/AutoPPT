@@ -333,7 +333,7 @@ components:
             relationship: "each default row names one slide type"
       - name: LayoutSettings
         identifier: layoutKey
-        attributes: [verseGap, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, hymnTitleSmallSize] # Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent
+        attributes: [verseGap, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, titleSmallSize] # Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent
       - name: FontMap
         identifier: templateFont
         attributes: [templateFont, measurementFont]
@@ -976,7 +976,7 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | LibraryFile | LibrarySync | path | path, sha, schemaVersion | none |
 | SlideType | Configuration | tag | tag, layoutKind, editor, defaultTitle | none |
 | Preset | Configuration | presetName | presetName, defaultRows | SlideType (Configuration) |
-| LayoutSettings | Configuration | layoutKey | verseGap, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, hymnTitleSmallSize (Changed 2026-12-08, u3-layout functional-design) | none |
+| LayoutSettings | Configuration | layoutKey | verseGap, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, titleSmallSize (Changed 2026-12-08, u3-layout functional-design) | none |
 | FontMap | Configuration | templateFont | templateFont, measurementFont | none |
 | TemplateInfo | TemplateReader | presentationId | presentationId, slideTags, placeholders, fontsInUse, scheduleRoles | none |
 | Service | ServiceBuilder | serviceId | serviceDate, rows (no presetName since 2026-12-04; table fixed 2026-12-05, A-10) | none |

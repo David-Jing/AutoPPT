@@ -398,14 +398,19 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - Every title and reference line gives the full chapter and verses: "Psalm 1" gives "Psalm 1:1-6", with the book name U2 already uses. A piece that is not one continuous range keeps ESV's own reference ("John 3:16, 18"), and its verses can share a slide (Q19, Q21).
 - A piece that crosses chapters with a gap in one of them ("Genesis 1:30-2:3, 5") gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26).
 - Reference lines use an en dash between verse numbers ("—Genesis 1:30–31", "—John 3:16–18"); titles use a hyphen ("GENESIS 1:1-31") (Q27).
-- Each verse carries its chapter, taken from the ESV verse id (BBCCCVVV), and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range, so a verse the ESV omits does not make it look gapped. This is a change to the U2-owned model, archived and marked. "Matthew 18" gives "—Matthew 18:1–35"; "Genesis 1:30-2:3, 5" gives "—Genesis 1:30–31" and "—Genesis 2:1–3, 5" (Q28).
+- Each verse carries its chapter, taken from the ESV verse id (BBCCCVVV), and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range, so no verse the ESV omits makes it look gapped; this holds for every omitted verse, not only Matthew 18:11. The developer verified that the ESV omits Matthew 18:11 and that a request for "Matthew 18:11" returns 18:10 and 18:12. This is a change to the U2-owned model, archived and marked. What the app does for a request whose verses the ESV all omits is asked in Q36. "Matthew 18" gives "—Matthew 18:1–35"; "Genesis 1:30-2:3, 5" gives "—Genesis 1:30–31" and "—Genesis 2:1–3, 5" (Q28).
 - The row label stays "Sermon Passage" (third correction).
 - The Monthly Scripture title stays "Monthly Scripture" and shows as MONTHLY SCRIPTURE (FQ18 A).
 - `bible-passage` (Monthly Scripture, Bible Verse Memorization, Prayer of Confession) keeps its title field, and each chapter always ends with its reference line ("—Genesis 1:30–31"); the "show the reference after the passage" toggle is removed (FQ14 A).
 - The Offering row gets a title field with the default "Offering", written as typed into the template's new `{Title}` placeholder on the 15th slide, slide 14 counting from 0 (`autoppt:offering`), on every slide of the row, in capitals as every title is (see Titles); each chapter ends with its reference line (FQ11, FQ15 A, second correction).
 
 **Titles**
-- Every title is at most 2 lines, kept so by a length limit. A title that does not fit on one line is written on 2 lines at the small title size, so the small size never shows on a 1-line title; this applies to all titles. Only hymns move `{Text}` for a 2-line title; other slide types never do. The Sermon Header's sermon title has a generous limit and its wrapping does not matter. This replaces Q17 and Q25. The limit's value and where it is set (Q32), where it is enforced and what happens to a title over it (Q33), the small size setting (Q34) and the sermon title's limit (Q35) are asked below (Q30).
+- Every title is at most 2 lines. This replaces Q17 and Q25 (Q30).
+- The limit is `titleMaxLength`, an optional value per slide type in `slide-types.yaml`, set by the developer so the widest capitals fit on 2 lines at the small size in that type's `{Title}` box; the hymn counter is not counted (Q32 A). What a type with no `titleMaxLength` does is asked in Q37.
+- The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past the limit. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is cut at the last whole word that fits, with "…", and the row is still made (Q33 A).
+- A title that does not fit on one line is written on 2 lines at `titleSmallSize`, one value in points in `layout.yaml` for every `{Title}` box (renamed from `hymnTitleSmallSize`); left out, a 2-line title keeps the template size. The small size never shows on a 1-line title (Q30, Q34 A).
+- Only hymns move `{Text}` for a 2-line title; other slide types never do (Q30).
+- The Sermon Header's sermon title has a limit of 120 characters and is written at the template size on as many lines as it needs, never at the small size; nothing else on the slide moves (Q35 A).
 - Every title on every slide type is written in capitals by the app: typed and default titles, reference titles, hymn titles with their "(n/N)", header titles, sermon titles and the Offering. The Slides API has no all-caps style, so the app converts the text itself (locale-independent upper case), and the paginator and the long hymn title check measure the converted text. Text without upper case, such as 本月金句, is unchanged. Body text, dates and speakers are not changed. The editor keeps the title as typed (second correction).
 
 **Balancing**
@@ -414,7 +419,7 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 **Hymns**
 - H1 to H3, H5, H6 as written; a line is split only when it is too wide for the box (Q9 A).
 - No repeat collapse and no merging of short blocks; each block is shown as written, in arrangement order (Q1.3, Q10 X). FR6.3, H4, the §7.2 rows (`LyricsCleaner`) and components.md `HymnLayout` are archived and changed (FQ4 A).
-- The title's size and lines are decided once, before layout, by measuring it with the counter "(9/9)"; the slides are then laid out once. A title that does not fit on one line is written on 2 lines at the small title size, and the top of `{Text}` moves down by one title line, at the size the title is written in, while its bottom stays put. A hymn of 10 or more slides may run slightly wider than measured (Q11 A, FQ8 A, Q22, Q30).
+- The title's size and lines are decided once, before layout, by measuring it with the counter "(9/9)"; the slides are then laid out once. A title that does not fit on one line is written on 2 lines at `titleSmallSize`, and the top of `{Text}` moves down by one title line, at the size the title is written in, while its bottom stays put. A hymn of 10 or more slides may run slightly wider than measured (Q11 A, FQ8 A, Q22, Q30).
 - Each run picks backgrounds again at random (Q16 A).
 
 **Text blocks**
@@ -568,7 +573,7 @@ B. One character limit for every title in `layout.yaml` (for example `titleMaxLe
 C. No character count: the limit is "fits on 2 lines at the small size", measured with the measurement font, and the editor measures as the user types
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q33. [Developer] Where the title limit is enforced, and what happens to a title that is over it anyway
 
@@ -579,7 +584,7 @@ B. The editors stop the user typing past the limit. At layout, a title that stil
 C. The editors only warn ("This title is longer than N characters") and never stop typing; at layout, as A
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q34. [Developer] The small title size setting
 
@@ -590,7 +595,7 @@ B. One value per slide type in `slide-types.yaml` (`titleSmallSize`), so boxes o
 C. A fraction of the template size in `layout.yaml` (for example `titleSmallScale: 0.8`), applied to every `{Title}` box; left out means 1.0
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q35. [Developer] The Sermon Header's sermon title
 
@@ -599,6 +604,28 @@ Q30 gives the sermon title a generous limit and says its wrapping does not matte
 A. 120 characters; written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves. (Recommended: the slide has only the title and the speaker, so a long title has room.)
 B. 120 characters; written at the small size when it wraps to 2 or more lines, as other titles are
 C. 200 characters; as A
+X. Other (please specify)
+
+[Answer]: A
+
+## Q36. [Developer] A request whose only verse the ESV omits
+
+The developer tested ESV: it omits Matthew 18:11, and a request for "Matthew 18:11" returns Matthew 18:10 and 18:12. Other parts of the Bible have omitted verses too (for example Acts 8:37). The documents cover a reference ESV cannot find (FR5.10), but not a request whose verses are all omitted, where ESV returns the neighbours instead. What should the app do?
+
+A. The row shows a Problem with a plain reason, as FR5.10 does for a reference not found: "The ESV leaves out 'Matthew 18:11'. Choose another verse." No PPT is made until it is fixed (the all-or-nothing rule). The app knows by comparing the verse ids ESV returns with the range it parsed: no returned verse lies inside the parsed range. (Recommended: the operator asked for a verse that is not there, and showing its neighbours would put the wrong text on the slide without saying so.)
+B. The app shows the neighbours ESV returned, with their own reference ("—Matthew 18:10, 12"), and the row shows a warning but is still made
+C. The app shows the neighbours ESV returned with no warning
+X. Other (please specify)
+
+[Answer]:
+
+## Q37. [Developer] A slide type with no `titleMaxLength`
+
+Q32 A makes `titleMaxLength` an optional value on each slide type in `slide-types.yaml`, but does not say what happens when a type leaves it out. Which should U3 use?
+
+A. No limit in the editor; at layout the title is still kept to 2 lines by the Q33 A rule (cut at the last whole word that fits, with "…"). (Recommended: a new type works before the developer sets a value, and no title can ever take 3 lines.)
+B. A default of 40 characters for every type that leaves it out
+C. Check template reports a title-bearing slide type with no `titleMaxLength`, and the editor has no limit until it is set
 X. Other (please specify)
 
 [Answer]:

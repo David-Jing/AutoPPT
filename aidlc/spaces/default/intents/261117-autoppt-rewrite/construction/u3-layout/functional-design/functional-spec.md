@@ -14,7 +14,7 @@ The answers in `functional-design-questions.md` changed several approved documen
 - `stories.md`: AC4.1.1, AC4.2.3, AC5.2.3, AC5.3.3 (the balancing one), AC5.4.2, US5.7 and AC5.7.2, AC6.1.2, AC6.1.3, AC6.1.4, AC6.2.1, AC9.2.1 to AC9.2.3, AC9.4.2, AC12.6.1.
 - `high-level-design.md` (knowledge document): §2.3 Offering row, the F1 settings table, §7.1, §7.2, §7.3 (V3, V5, V6, H4, T2, T3, new A1), §8.1 layout.yaml, the repository tree, the Chinese Monthly Scripture note and §12 S2.
 - `components.md`: LayoutSettings, Paginator, PassageLayout, HymnLayout, TextBlockLayout, SimpleSlideLayout and SlideEditors.
-- `contract-summary.md` (C7): the layout kinds and editors, the preset example, `verseTextStart`, `hymnTitleSmallSize`, and `sourceIndent` removed.
+- `contract-summary.md` (C7): the layout kinds and editors, the preset example, `verseTextStart`, `titleSmallSize`, and `sourceIndent` removed.
 - `unit-of-work.md`: U3 (S2 order, layouts) and U4 (editors).
 - `mockups.md` M3b, M3c, M3d, M3i and `wireframes.md` S3a, S3d2, S3g, S3h.
 - U2 `functional-spec.md`: the slide types table, the default slide list and its assumption on layouts.
@@ -27,7 +27,7 @@ The answers to review-01 (recorded in the questions file, 2026-12-09) changed mo
 - `unit-of-work-story-map.md`: US5.2 now shared by U3 (layout) and U4 (editor).
 - `high-level-design.md`: §2.3 and F1 (Offering slide numbering), V7, F6 layout kinds, the §7.2 "Long hymn titles" row, §12 S2 (Changed 2026-12-12, u3-layout functional-design: review-02 corrected this entry).
 - `components.md`: PassageLayout references.
-- `contract-summary.md` (C7): the `hymnTitleSmallSize` example and the `sourceIndent` note.
+- `contract-summary.md` (C7): the `titleSmallSize` example and the `sourceIndent` note.
 - U2 `functional-spec.md`: which preset rows carry a title.
 
 The answers to review-02 (Q28 to Q31, 2026-12-12) changed more, each archived first in `archive/2026-12-12-u3-layout-functional-design/` and marked "(Changed 2026-12-12, u3-layout functional-design)":
@@ -35,7 +35,7 @@ The answers to review-02 (Q28 to Q31, 2026-12-12) changed more, each archived fi
 - `requirements.md`: FR4.5 and FR6.4 (titles at most 2 lines, the small size only on 2 lines, only hymns move `{Text}`), FR5.3 (the reference line is built from the canonical reference), FR5.9 (en dash in the first example), FR9.6 (bullet indents).
 - `stories.md`: AC5.2.1 and AC6.2.1.
 - `unit-of-work-story-map.md`: the U3 count (19) and the US5.2 note (AC5.2.1).
-- `contract-summary.md`: the `Passage` entry (verses carry their chapter, and the parsed ranges) and the small title size comment.
+- `contract-summary.md`: the `Passage` entry (verses carry their chapter, and the parsed ranges) and `titleSmallSize` comment.
 - `components.md`: HymnLayout and TextBlockLayout.
 - `high-level-design.md`: F6 `layout.yaml` line (`sourceIndent` kept), V6 (en dash), A1 and the §7.2 "Long hymn titles" row.
 - U2 `functional-spec.md`: the U2-owned `Passage` and `Verse` model (Q28).
@@ -94,10 +94,10 @@ Example: "Genesis 1-2" on a Monthly Scripture row gives slides titled MONTHLY SC
 
 1. Take the blocks in arrangement order, as written (BR4.3).
 2. Split every lyric line too wide for the box (BR4.2).
-3. Decide the title's size and lines once (BR4.5, BR6.2): measure the title in capitals followed by " (9/9)". It either fits on one line at the template size, or it is written on 2 lines at the small title size. On 2 lines, the top of `{Text}` moves down by one title line, at the size the title is written in, for every slide of the hymn; its bottom stays where it is. There is no second measuring (Changed 2026-12-12, u3-layout functional-design, Q30: at most 2 lines, replacing Q25).
+3. Decide the title's size and lines once (BR4.5, BR6.2): measure the title in capitals followed by " (9/9)". It either fits on one line at the template size, or it is written on 2 lines at `titleSmallSize`. On 2 lines, the top of `{Text}` moves down by one title line, at the size the title is written in, for every slide of the hymn; its bottom stays where it is. There is no second measuring (Changed 2026-12-12, u3-layout functional-design, Q30: at most 2 lines, replacing Q25).
 4. Paginate once with W3 against that box, units = whole blocks, with a block taller than a slide split evenly first (BR4.1).
 
-Worked case: a `{Title}` box that holds 30 capital characters on one line at the template size, and the title "O LOVE THAT WILL NOT LET ME GO" (30 characters). Measured with " (9/9)" it is 36 characters, so it is written on 2 lines at the small title size; `{Text}` loses one title line (at the small size) from its top on every slide, and the hymn is laid out once against that box. If it turns out to need 10 slides, "(10/10)" is one character wider than measured; this is accepted.
+Worked case: a `{Title}` box that holds 30 capital characters on one line at the template size, and the title "O LOVE THAT WILL NOT LET ME GO" (30 characters). Measured with " (9/9)" it is 36 characters, so it is written on 2 lines at `titleSmallSize`; `{Text}` loses one title line (at the small size) from its top on every slide, and the hymn is laid out once against that box. If it turns out to need 10 slides, "(10/10)" is one character wider than measured; this is accepted.
 5. Write "TITLE (n/N)" or the bare title (BR4.4), and pick one background for all the hymn's slides (BR4.6).
 
 ### W3. Paginating and balancing (Paginator)
@@ -149,7 +149,8 @@ until not changed
 | A layout value is not a number or is negative | `layout.yaml` is malformed, handled by the existing configuration rule (BR8.1) |
 | A placeholder, its size or its font metrics is missing | The row shows Problem "Couldn't measure the slide. Ask the developer."; the log names the tag and what is missing (BR8.2) |
 | A raised verse number is wider than `verseTextStart` | Not an error: the measured width wins for the whole row (BR1.3) |
-| A title over its length limit, or that does not fit on 2 lines | Titles are kept to 2 lines by a length limit; where it is enforced and what happens to a title over it are open (Q32, Q33) (BR6.2; Changed 2026-12-12, Q30) |
+| A title over its length limit, or that does not fit on 2 lines | The editors stop typing past `titleMaxLength`. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is cut at the last whole word that fits, with "…", and the row is still made (BR6.2; Changed 2026-12-12, u3-layout functional-design, Q32 A, Q33 A) |
+| A request whose verses the ESV all omits ("Matthew 18:11") | ESV returns the neighbours (18:10 and 18:12); what the app does is open (Q36) |
 | The template has no hymn background slide | The hymn row cannot be made, as BR8.2 says; Check template reports it (FR13.4) |
 | Unsupported Markdown | Plain text with a warning, and the row is still made (BR5.4) |
 | A word wider than a line | Broken at a character boundary (BR5.6) |
@@ -164,9 +165,12 @@ until not changed
 - A reference line or source line on a balanced chapter: it counts in the last slide's lines and stays there (BR3.2).
 - A numbered item split across slides: no number on the second slide, the same indent (BR5.2).
 - A template with no hymn background slide: the hymn row cannot be made (BR4.6, BR8.2).
-- A hymn title on 2 lines: written at the small title size, and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
+- A hymn title on 2 lines: written at `titleSmallSize`, and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
 - A 2-line title on any other slide type: written at the small size, and `{Text}` does not move (BR6.2).
-- "Matthew 18", where the ESV omits verse 11: ESV parses one range, so the piece is continuous; the reference line is "—Matthew 18:1–35" and a reference title MATTHEW 18:1-35 (BR2.7, Q28).
+- "Matthew 18", where the ESV omits verse 11 (verified by the developer): ESV parses one range, so the piece is continuous; the reference line is "—Matthew 18:1–35" and a reference title MATTHEW 18:1-35 (BR2.7, Q28). The same holds for every verse the ESV omits.
+- "Matthew 18:11" alone: ESV returns 18:10 and 18:12, and the parsed range holds no returned verse; what the app does is open (Q36).
+- A library hymn title longer than its type's `titleMaxLength`: on 2 lines at `titleSmallSize`, cut at the last whole word with "…" (BR6.2, Q33 A).
+- A sermon title of 120 characters: at the template size on as many lines as it needs; nothing moves (BR6.2, Q35 A).
 - "Genesis 1:30-2:3, 5": ESV parses two ranges; chapter 1 ends "—Genesis 1:30–31" and chapter 2 ends "—Genesis 2:1–3, 5"; as reference titles, GENESIS 1:30-31 then GENESIS 2:1-3, 5 (BR2.7, Q26, Q28).
 - A wrapped bullet item: its lines are measured at its indentStart, the glyph width plus one normal space (BR5.3).
 - A piece across chapters with a gap, "Genesis 1:30-2:3, 5": slides for chapter 1 ending "—Genesis 1:30–31", then slides for chapter 2 ending "—Genesis 2:1–3, 5" (BR2.7, Q26).
@@ -233,6 +237,8 @@ Change the `chinese-monthly-scripture` tag, and delete the whole `title-only` en
     defaultTitle: "本月金句"
 ```
 
+Each slide type that writes a `{Title}` may also get `titleMaxLength` (optional, Q32 A), set by the developer so the widest capitals fit on 2 lines at `titleSmallSize` in its box; the `sermon-header` type gets `titleMaxLength: 120` (Q35 A). The U2 build ignores keys it does not know (Changed 2026-12-12, u3-layout functional-design).
+
 ### `config/presets/normal.yaml`
 
 Replace the comment line "skipped and reported. Bible passage and catechism rows give their own title." with:
@@ -268,8 +274,9 @@ referenceRightIndent: 36
 # The app uses this or the widest raised verse number plus one space, whichever is larger.
 # verseTextStart: 30
 
-# Optional. The smaller size for a title written on 2 lines (its name is open, Q34).
-# hymnTitleSmallSize: 32
+# Optional. The smaller size for any title written on 2 lines. Left out, a 2-line title
+# keeps the template size.
+# titleSmallSize: 32
 ```
 
 The commented values are examples only; S2 and the first real hymns show what suits the template.
@@ -326,11 +333,14 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] A numbered item's hanging indent is the width of the widest number in its list plus one normal space, and the tab stop sits at that point - the same rule as verses (Q24; BR5.2).
 - [decided] Each verse carries its chapter, from the ESV verse id, and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range (Q28; a change to the U2-owned model; BR2.7).
 - [decided] U3 writes each bullet paragraph's indents itself: the bullet glyph's width plus one normal space per level (Q29; BR5.3).
-- Open: the title length limit's value and where it is set (Q32).
-- Open: where the limit is enforced, and what happens to a title over it at layout (Q33).
-- Open: the small title size setting's name, scope and meaning when left out (Q34).
-- Open: the Sermon Header's sermon-title limit and whether it uses the small size (Q35).
+- [decided] The title limit is `titleMaxLength`, optional per slide type in `slide-types.yaml`, the hymn counter not counted (Q32 A).
+- [decided] The editors stop typing past it; at layout a title over 2 lines is cut at the last whole word with "…" and the row is still made (Q33 A).
+- [decided] `titleSmallSize` in `layout.yaml`, one value for every `{Title}` box, renamed from `hymnTitleSmallSize`; left out, a 2-line title keeps the template size (Q34 A).
+- [decided] The sermon title's limit is 120 characters; it is written at the template size on as many lines as it needs, never at the small size, and nothing else moves (Q35 A).
+- [decided] The ESV omits some verses (Matthew 18:11, Acts 8:37 and others); the developer verified that a request for "Matthew 18:11" returns 18:10 and 18:12. Continuity comes from ESV's parsed ranges for every omitted verse, never from gaps in returned verse numbers (Q28; BR2.7).
+- Open: what the app does for a request whose verses the ESV all omits (Q36).
+- Open: what happens when a slide type leaves out `titleMaxLength` (Q37).
 - [decided] A piece that crosses chapters with a gap in one of them gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26; BR2.7).
 - [decided] Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31") (Q27; BR2.7).
-- Open: the values of `verseTextStart` and the small title size, which the developer sets after S2 and the first real hymns (both are optional).
+- Open: the values of `verseTextStart`, `titleSmallSize` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns (both are optional).
 - Open: the U3 slide samples for the U1 recheck of the S1 values (U1 BR1.5) are the W6 PPT and the first real hymns and announcements.

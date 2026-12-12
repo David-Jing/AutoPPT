@@ -313,7 +313,7 @@ The main window is a master–detail view. The left side lists the service's sli
 - Template slides are found by a **tag** in their speaker notes (§2.3). The app clears notes in the generated PPT (F2), so tags never reach Presenter View. The placeholders `{Title}`, `{Text}` and the schedule roles stay as they are.
 - `slide-types.yaml` defines each slide type: its template tag, layout kind, default title and editor. Layout kinds: passage, reference-passage, hymn, text-blocks, quote, header, static, schedule, title-only (reference-passage added 2026-12-09, u3-layout functional-design). "+ Add slide" is built from this file.
 - `presets/normal.yaml` is the default slide list for a new service, in today's order. It includes Opening Passage, Chinese Monthly Scripture, the catechism rows, Spiritual Wisdom and Offering, and not the Holy Communion slides. It is the only preset; the folder stays so a Chinese template can have its own list later (§11).
-- `layout.yaml` holds values the template cannot express: the gap between verses, the measurement safety margin, the "N/A" text, the reference and source-line right indent (`referenceRightIndent`), the optional verse text start (`verseTextStart`) and the optional small size for 2-line titles (`hymnTitleSmallSize` today; its name is open) (Changed 2026-12-08, u3-layout functional-design). `sourceIndent` stays in the file until every user runs a U3 build, because U2 fails to load the file without it; U3 ignores it (Changed 2026-12-12, u3-layout functional-design).
+- `layout.yaml` holds values the template cannot express: the gap between verses, the measurement safety margin, the "N/A" text, the reference and source-line right indent (`referenceRightIndent`), the optional verse text start (`verseTextStart`) and the optional small size for 2-line titles (`titleSmallSize`; Changed 2026-12-12, u3-layout functional-design) (Changed 2026-12-08, u3-layout functional-design). `sourceIndent` stays in the file until every user runs a U3 build, because U2 fails to load the file without it; U3 ignores it (Changed 2026-12-12, u3-layout functional-design).
 - `fonts.yaml` maps each template font to its measurement font (§7.4).
 - A developer-only "Check template" command confirms that:
   - every tag in `slide-types.yaml` exists, and is unique except the hymn-background pool;
@@ -444,7 +444,7 @@ The setup screens appear only on first start, or when the saved keys are missing
 
 **All slide types**
 - A1. Every title is written in capitals by the app; text with no upper case (本月金句) is unchanged; body text, dates and speakers keep their case (Added 2026-12-08, u3-layout functional-design).
-- A2. Every title is at most 2 lines, kept so by a length limit; the small title size is used only on a 2-line title; only hymn slides move `{Text}` for a 2-line title; the Sermon Header's sermon title has a generous limit and its wrapping does not matter (Changed 2026-12-12, u3-layout functional-design).
+- A2. Every title is at most 2 lines, kept so by `titleMaxLength` per slide type, which the editors enforce; a title still too long at layout is cut at the last whole word with "…"; the small title size is used only on a 2-line title; only hymn slides move `{Text}` for a 2-line title; the Sermon Header's sermon title has a generous limit and its wrapping does not matter (Changed 2026-12-12, u3-layout functional-design).
 
 ### 7.4 Fonts: what can be measured
 

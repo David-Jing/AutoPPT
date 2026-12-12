@@ -478,7 +478,8 @@ config:
     emptyRoleText: "N/A"
     referenceRightIndent: 18   # optional (Changed 2026-12-05; additive): the reference line's and the Spiritual Wisdom source line's distance from the right edge, written as their indentEnd; absent means 18
     verseTextStart: 0          # optional (added 2026-12-08, u3-layout functional-design; additive): points from the inside of the box padding to the first word of each verse; the app uses the larger of this and the row's widest raised verse number plus one normal space; absent means that width alone
-    hymnTitleSmallSize: 32     # example value (Changed 2026-12-09, u3-layout functional-design: the minimum is 1); optional (added 2026-12-08, u3-layout functional-design; additive): the smaller font size, in points, for a title written on 2 lines, on every slide type since 2026-12-12; its name and its meaning when absent are open (u3-layout Q34) (Changed 2026-12-12, u3-layout functional-design)
+    titleSmallSize: 32         # optional, example value (Changed 2026-12-12, u3-layout functional-design: renamed from hymnTitleSmallSize, u3-layout Q34 A): the smaller font size, in points, for any title written on 2 lines; absent means a 2-line title keeps the template size
+    # slide-types.yaml: each type may also set titleMaxLength (optional; the hymn counter is not counted; sermon-header uses 120) (Changed 2026-12-12, u3-layout functional-design, u3-layout Q32 A, Q35 A)
     sourceIndent: 0            # kept (Changed 2026-12-09, u3-layout functional-design): U3 and later builds ignore it, but the U2 build fails to load layout.yaml without it, so AutoPPTData keeps it until every user runs a U3 build
   fonts.yaml:
     schemaVersion: 1
