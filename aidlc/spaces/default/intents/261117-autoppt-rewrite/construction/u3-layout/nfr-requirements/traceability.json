@@ -6,7 +6,7 @@
     { "id": "NFR1", "status": "OK", "target": "NFR13.4" },
     { "id": "NFR2", "status": "N/A", "target": "U3 does no start-up work" },
     { "id": "NFR3", "status": "OK", "target": "NFR13.4" },
-    { "id": "NFR4", "status": "N/A", "target": "U3 is plain Java with no platform code; delivered by u7-packaging" },
+    { "id": "NFR4", "status": "N/A", "target": "U3's AWT measurement is checked by core's layout tests on all three CI platforms; the app per platform is delivered by u7-packaging" },
     { "id": "NFR5", "status": "N/A", "target": "ease of use is checked on the finished app, delivered by u4-service-builder" },
     { "id": "NFR6", "status": "N/A", "target": "measured over 4 Sundays after launch; U3's layout rules are tested under NFR13.2" },
     { "id": "NFR7", "status": "N/A", "target": "legacy retirement is checked after launch" },
