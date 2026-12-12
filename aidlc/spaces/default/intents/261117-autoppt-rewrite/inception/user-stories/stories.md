@@ -102,7 +102,7 @@ As an Operator, I want an opening passage with its reference placed after the te
 
 ### US5.2 Add a Bible passage
 As an Operator, I want to type a reference and get the passage text, so that I never copy scripture by hand. Priority: Must Have. Requirements: FR5.2, FR5.3, FR5.4.
-- AC5.2.1 Given I enter "Psalm 23; Romans 8:28", When the PPT is made, Then two passages are fetched, each with its canonical reference, and each starts on a new slide.
+- AC5.2.1 Given I enter "Psalm 23; Romans 8:28", When the PPT is made, Then two passages are fetched, each starts on a new slide, and each reference line is built from its canonical reference as FR5.9 says (Changed 2026-12-12, u3-layout functional-design).
 - AC5.2.2 Given I press the `?` help button next to the passage field with the mouse or the keyboard, When the pop-up opens, Then it shows what works ("Genesis 1:1-10", "John 3:16, 18", "Psalm 23; Romans 8:28") and what does not (Chinese book names, other translations).
 - AC5.2.3 Given a Monthly Scripture row with "Genesis 1-2" and a Call to Worship row with "Genesis 1-2", When the PPT is made, Then the Monthly Scripture slides all read MONTHLY SCRIPTURE and each chapter ends with its reference line, the Call to Worship slides read GENESIS 1:1-31 and then GENESIS 2:1-25 with no reference line, and verse numbers are on and headings and footnotes are off (Changed 2026-12-08, u3-layout functional-design: the reference toggle is removed).
 
@@ -146,7 +146,7 @@ As an Operator, I want hymn lyrics laid out in whole blocks with even lines, so 
 
 ### US6.2 Hymn titles and backgrounds
 As an Operator, I want correct slide counts in hymn titles and varied backgrounds, so that the hymn section looks right. Priority: Must Have. Requirements: FR6.4, FR6.5, FR6.7.
-- AC6.2.1 Given a five-slide hymn, When the PPT is made, Then the slide titles read "TITLE (1/5)" to "TITLE (5/5)" in capitals, and a title too long for one line uses `hymnTitleSmallSize` when set, otherwise wraps to two lines with the body's top moved down by one title line (Changed 2026-12-08, u3-layout functional-design).
+- AC6.2.1 Given a five-slide hymn, When the PPT is made, Then the slide titles read "TITLE (1/5)" to "TITLE (5/5)" in capitals, and a title too long for one line is written on 2 lines at the small title size, with the body's top moved down by one title line (Changed 2026-12-08, u3-layout functional-design; Changed 2026-12-12, u3-layout functional-design).
 - AC6.2.2 Given a service with more hymns than backgrounds, When the PPT is made, Then each hymn has one background shared by its slides, and none repeats until every one has been used.
 - AC6.2.3 Given any hymn, When the PPT is made, Then no CCLI number, copyright line, song credit or credits slide appears.
 - AC6.2.4 Given a hymn that fits on one slide, When the PPT is made, Then its slide title is the title only, with no counter, and a hymn on two or more slides shows "TITLE (n/N)" on every slide. (Added 2026-12-04, H5.)

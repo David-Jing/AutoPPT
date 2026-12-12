@@ -83,7 +83,7 @@
     {
       "id": "AC4.2.3",
       "status": "OK",
-      "target": "BR7.2, BR6.1"
+      "target": "BR7.2, BR6.1, BR6.2"
     },
     {
       "id": "AC5.1.1",
@@ -153,7 +153,7 @@
     {
       "id": "AC5.7.2",
       "status": "OK",
-      "target": "BR2.5, BR2.4, BR6.1"
+      "target": "BR2.5, BR2.4, BR6.1, BR6.2"
     },
     {
       "id": "AC5.7.3",
@@ -188,7 +188,7 @@
     {
       "id": "AC6.2.1",
       "status": "OK",
-      "target": "BR4.4, BR4.5, BR6.1"
+      "target": "BR4.4, BR4.5, BR6.1, BR6.2"
     },
     {
       "id": "AC6.2.2",

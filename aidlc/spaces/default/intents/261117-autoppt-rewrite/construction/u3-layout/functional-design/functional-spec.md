@@ -25,10 +25,20 @@ The answers to review-01 (recorded in the questions file, 2026-12-09) changed mo
 - `requirements.md`: FR5.2, FR5.9 and FR5.12 (references give the full chapter and verses, ESV's reference for a piece that is not continuous, the Offering slide number), FR6.4 (third title line, measured once), FR9.6 (nesting and S2).
 - `stories.md`: AC5.3.3 (chapter references) and the balancing criterion, renumbered AC5.3.4 because two criteria shared AC5.3.3.
 - `unit-of-work-story-map.md`: US5.2 now shared by U3 (layout) and U4 (editor).
-- `high-level-design.md`: §2.3 and F1 (Offering slide numbering), V7, §8.1 layout kinds, §12 S2.
+- `high-level-design.md`: §2.3 and F1 (Offering slide numbering), V7, F6 layout kinds, the §7.2 "Long hymn titles" row, §12 S2 (Changed 2026-12-12, u3-layout functional-design: review-02 corrected this entry).
 - `components.md`: PassageLayout references.
 - `contract-summary.md` (C7): the `hymnTitleSmallSize` example and the `sourceIndent` note.
 - U2 `functional-spec.md`: which preset rows carry a title.
+
+The answers to review-02 (Q28 to Q31, 2026-12-12) changed more, each archived first in `archive/2026-12-12-u3-layout-functional-design/` and marked "(Changed 2026-12-12, u3-layout functional-design)":
+
+- `requirements.md`: FR4.5 and FR6.4 (titles at most 2 lines, the small size only on 2 lines, only hymns move `{Text}`), FR5.3 (the reference line is built from the canonical reference), FR5.9 (en dash in the first example), FR9.6 (bullet indents).
+- `stories.md`: AC5.2.1 and AC6.2.1.
+- `unit-of-work-story-map.md`: the U3 count (19) and the US5.2 note (AC5.2.1).
+- `contract-summary.md`: the `Passage` entry (verses carry their chapter, and the parsed ranges) and the small title size comment.
+- `components.md`: HymnLayout and TextBlockLayout.
+- `high-level-design.md`: F6 `layout.yaml` line (`sourceIndent` kept), V6 (en dash), A1 and the §7.2 "Long hymn titles" row.
+- U2 `functional-spec.md`: the U2-owned `Passage` and `Verse` model (Q28).
 
 The same changes for the real files in AutoPPTData are under [The AutoPPTData changes](#the-autopptdata-changes) for the developer to apply.
 
@@ -70,10 +80,10 @@ Text version: every run starts with no background used (Q16 A). Each hymn picks 
 ### W1. Laying out a passage row (PassageLayout)
 
 1. Split the field at semicolons into pieces; each piece has been fetched as one ESV query (FR5.3).
-2. Split each piece into `ChapterRun`s at each change of chapter (BR2.3).
+2. Split each piece into `ChapterRun`s at each change of chapter (BR2.3). The chapter is each verse's own, from the ESV verse id (Q28; Changed 2026-12-12).
 3. Measure every verse number of the whole row as raised text at the body size; compute `VerseStart.start` (BR1.3).
 4. Build each verse paragraph: number, tab, flattened text; superscript on the number; `indentStart = start`, `indentFirstLine = 0`; `spaceAbove = verseGap` except the first on a slide (BR1.4, BR2.1). With the S2 fallback, measured spaces replace the tab (BR1.2).
-5. Work out each `ChapterRun`'s `referenceText` (BR2.7): ESV's own reference for a piece within one chapter that is not continuous, otherwise the full chapter and verses.
+5. Work out each `ChapterRun`'s `referenceText` (BR2.7): ESV's own reference for a piece within one chapter that is not continuous, otherwise the full chapter and verses. Continuity and the list form come from ESV's parsed ranges, never from gaps in the returned verse numbers (Q28; Changed 2026-12-12).
 6. For a row of layout kind `passage` (Bible Passage, Opening Passage, Offering), add the chapter's reference paragraph at the end of each `ChapterRun`, right-aligned with `indentEnd = referenceRightIndent` (BR2.4).
 7. Paginate each `ChapterRun` on its own with W3, units = whole verses, with the reference line counted on and kept to the last slide (BR2.2, BR3.1, BR3.2).
 8. Title each slide: the row's title as typed on every slide (Bible Passage, Offering; empty when cleared), the chapter's `referenceText` (layout kind `reference-passage`), or none (Opening Passage) (BR2.5, BR2.6), in capitals (BR6.1).
@@ -84,15 +94,15 @@ Example: "Genesis 1-2" on a Monthly Scripture row gives slides titled MONTHLY SC
 
 1. Take the blocks in arrangement order, as written (BR4.3).
 2. Split every lyric line too wide for the box (BR4.2).
-3. Decide the title's size and lines once (BR4.5): measure the title in capitals followed by " (9/9)"; it fits on one line at the template size, or on one line at `hymnTitleSmallSize`, or wraps to as many lines as it needs (Q25). Each extra line moves the top of `{Text}` down by one title line for every slide of the hymn; its bottom stays where it is. There is no second measuring (Changed 2026-12-09, u3-layout functional-design, review-01 R-01, R-02 and Assumption 3).
+3. Decide the title's size and lines once (BR4.5, BR6.2): measure the title in capitals followed by " (9/9)". It either fits on one line at the template size, or it is written on 2 lines at the small title size. On 2 lines, the top of `{Text}` moves down by one title line, at the size the title is written in, for every slide of the hymn; its bottom stays where it is. There is no second measuring (Changed 2026-12-12, u3-layout functional-design, Q30: at most 2 lines, replacing Q25).
 4. Paginate once with W3 against that box, units = whole blocks, with a block taller than a slide split evenly first (BR4.1).
 
-Worked case: a `{Title}` box that holds 30 capital characters on one line at the template size, no `hymnTitleSmallSize`, and the title "O LOVE THAT WILL NOT LET ME GO" (30 characters). Measured with " (9/9)" it is 36 characters, so it wraps to two lines; `{Text}` loses one title line from its top on every slide, and the hymn is laid out once against that box. If it turns out to need 10 slides, "(10/10)" is one character wider than measured; this is accepted.
+Worked case: a `{Title}` box that holds 30 capital characters on one line at the template size, and the title "O LOVE THAT WILL NOT LET ME GO" (30 characters). Measured with " (9/9)" it is 36 characters, so it is written on 2 lines at the small title size; `{Text}` loses one title line (at the small size) from its top on every slide, and the hymn is laid out once against that box. If it turns out to need 10 slides, "(10/10)" is one character wider than measured; this is accepted.
 5. Write "TITLE (n/N)" or the bare title (BR4.4), and pick one background for all the hymn's slides (BR4.6).
 
 ### W3. Paginating and balancing (Paginator)
 
-1. Measure each unit's height in lines with the measurement font and kerning, against the box width less padding and indents, and the box height less `safetyMargin` (S1 values).
+1. Measure each unit's height in lines with the measurement font and kerning, against the box width less padding and indents (the verse start, numbered and bullet indents of BR1.3, BR5.2 and BR5.3), and the box height less `safetyMargin` (S1 values).
 2. Fill: place units in order until the next does not fit, then start a new slide (BR3.1). A unit taller than an empty slide is split as its caller says (a verse at a line, a block evenly, a sentence at a word).
 3. Balance: for each pair of neighbouring slides, move one whole unit across when it fits and narrows their line-count difference; repeat until no move narrows a difference (BR3.2). The slide count never grows.
 4. Return the slides with their units. Tests check: the fewest slides, no overflow, and no single remaining move that narrows a difference (FR5.7).
@@ -110,7 +120,7 @@ until not changed
 ### W4. Laying out a text item (TextBlockLayout)
 
 1. Parse the CommonMark; render bold, italic, bullet and numbered lists, line breaks and links; anything else becomes plain text with the FR9.2 warning (BR5.4).
-2. Number every ordered list by BR5.2, before pagination, so the numbers carry on across slides. A nested list's indent starts at its parent item's text start, and a numbered item hangs at the width of the widest number in its list plus one normal space, where the tab stops (Q24). An item split across slides shows no number on the next slide and keeps its indent (Changed 2026-12-09, u3-layout functional-design, review-01 R-03 and R-10).
+2. Number every ordered list by BR5.2, before pagination, so the numbers carry on across slides. A nested list's indent starts at its parent item's text start, and a numbered item hangs at the width of the widest number in its list plus one normal space, where the tab stops (Q24). An item split across slides shows no number on the next slide and keeps its indent (Changed 2026-12-09, u3-layout functional-design, review-01 R-03 and R-10). A bullet item hangs at its level's bullet glyph width plus one normal space, and U3 writes that indent after the bullets are created (BR5.3; Changed 2026-12-12, Q29).
 3. Split paragraphs into sentences with Java's English sentence breaker (BR5.1).
 4. Paginate with W3, units = whole sentences, with the title repeated on every slide.
 5. For Spiritual Wisdom, add the source line last, right-aligned (BR5.5).
@@ -122,7 +132,7 @@ until not changed
 3. Next Week's Schedule: one value per role, `emptyRoleText` for an empty role, and next week's date (BR7.5, BR7.4).
 4. Chinese Monthly Scripture: title only on `autoppt:title-text 2`, empty `{Text}`, reminder in the notes (BR7.6).
 5. Static: copied as they are (BR7.7).
-6. Every title in capitals (BR6.1).
+6. Every title in capitals (BR6.1), at most 2 lines, at the small size only when on 2 lines, with `{Text}` never moved; the sermon title is the exception (BR6.2; Changed 2026-12-12, Q30).
 
 ### W6. Spike S2 (SM1)
 
@@ -139,7 +149,7 @@ until not changed
 | A layout value is not a number or is negative | `layout.yaml` is malformed, handled by the existing configuration rule (BR8.1) |
 | A placeholder, its size or its font metrics is missing | The row shows Problem "Couldn't measure the slide. Ask the developer."; the log names the tag and what is missing (BR8.2) |
 | A raised verse number is wider than `verseTextStart` | Not an error: the measured width wins for the whole row (BR1.3) |
-| A hymn title does not fit on two lines | It wraps to a third line, or more, and `{Text}` loses one more title line from its top for each; the PPT is never stopped for a title (BR4.5; Changed 2026-12-09, review-01 R-02, Q25) |
+| A title over its length limit, or that does not fit on 2 lines | Titles are kept to 2 lines by a length limit; where it is enforced and what happens to a title over it are open (Q32, Q33) (BR6.2; Changed 2026-12-12, Q30) |
 | The template has no hymn background slide | The hymn row cannot be made, as BR8.2 says; Check template reports it (FR13.4) |
 | Unsupported Markdown | Plain text with a warning, and the row is still made (BR5.4) |
 | A word wider than a line | Broken at a character boundary (BR5.6) |
@@ -154,7 +164,11 @@ until not changed
 - A reference line or source line on a balanced chapter: it counts in the last slide's lines and stays there (BR3.2).
 - A numbered item split across slides: no number on the second slide, the same indent (BR5.2).
 - A template with no hymn background slide: the hymn row cannot be made (BR4.6, BR8.2).
-- A hymn title of three lines: `{Text}` loses two title lines from its top; four lines, three (BR4.5, Q25).
+- A hymn title on 2 lines: written at the small title size, and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
+- A 2-line title on any other slide type: written at the small size, and `{Text}` does not move (BR6.2).
+- "Matthew 18", where the ESV omits verse 11: ESV parses one range, so the piece is continuous; the reference line is "—Matthew 18:1–35" and a reference title MATTHEW 18:1-35 (BR2.7, Q28).
+- "Genesis 1:30-2:3, 5": ESV parses two ranges; chapter 1 ends "—Genesis 1:30–31" and chapter 2 ends "—Genesis 2:1–3, 5"; as reference titles, GENESIS 1:30-31 then GENESIS 2:1-3, 5 (BR2.7, Q26, Q28).
+- A wrapped bullet item: its lines are measured at its indentStart, the glyph width plus one normal space (BR5.3).
 - A piece across chapters with a gap, "Genesis 1:30-2:3, 5": slides for chapter 1 ending "—Genesis 1:30–31", then slides for chapter 2 ending "—Genesis 2:1–3, 5" (BR2.7, Q26).
 - A continuous range "John 3:16-18": the reference line is "—John 3:16–18" with an en dash, the title JOHN 3:16-18 with a hyphen (BR2.7, Q27).
 - A chapter of 176 verses (Psalm 119): the start is the width of "176" plus a space for the whole row.
@@ -246,7 +260,7 @@ Then change four rows:
 Keep the `sourceIndent` lines as they are for now (see above). Change the `referenceRightIndent` comment, and add the two optional values when the developer wants them (they may be left out). These additions are safe for the U2 build, which ignores keys it does not know. Only once every user runs a U3 build, delete the `sourceIndent` lines here and in the test copy, in one commit:
 
 ```yaml
-# Gap between the right edge of the box and the reference line (for example "—Psalm 23")
+# Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6")
 # and the Spiritual Wisdom source line.
 referenceRightIndent: 36
 
@@ -254,7 +268,7 @@ referenceRightIndent: 36
 # The app uses this or the widest raised verse number plus one space, whichever is larger.
 # verseTextStart: 30
 
-# Optional. The smaller size for a hymn title that does not fit on one line.
+# Optional. The smaller size for a title written on 2 lines (its name is open, Q34).
 # hymnTitleSmallSize: 32
 ```
 
@@ -296,7 +310,7 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 
 - [Q1] The documents' answers for U3, with changes 1.1 to 1.4, and the corrections at the summary confirmation (static titles across chapters, capitals for every title and the preset titles, and the kept "Sermon Passage" label).
 - [Q2] to [Q16] The developer's answers on S2, `verseTextStart`, hymn lines, numbering, sentence boundaries, the source line, headers and backgrounds, with the follow-up answers FQ1 to FQ18 in the same file that refine them.
-- [scope] Requirement, story and contract ids come from `requirements.md`, `stories.md` and `contract-summary.md`. The template slides were read from the developer's updated template (slide 15 `autoppt:offering` with `{Title}` and `{Text}`). The legacy rule for titled and reference-titled passages is from the legacy app's `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/main/AutoPPTMaker/SlideInputs.ini, a private repository).
+- [scope] Requirement, story and contract ids come from `requirements.md`, `stories.md` and `contract-summary.md`. The template slides were read from the developer's updated template (the 15th slide, slide 14 counting from 0, `autoppt:offering` with `{Title}` and `{Text}`; Changed 2026-12-12). The legacy rule for titled and reference-titled passages is from the legacy app's `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/main/AutoPPTMaker/SlideInputs.ini, a private repository).
 
 ## Assumptions & Open Questions
 
@@ -305,13 +319,18 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] The reference-titled passage type uses the layout kind and editor `reference-passage`, with no editable title, because the title is defined by the verse source; the row label is in the preset row's existing `title` field, so the preset format does not change (review-01 Assumption 1, FQ14).
 - [decided] A nested numbered or bulleted list starts its indent at its parent item's text start, and a numbered item's hanging indent is the width of the widest number in that list plus one normal space, where the tab stops (review-01 R-03, Q24; BR5.2).
 - [decided] Every title and reference line gives the full chapter and verses, with the book name as U2 already writes it: "Psalm 1" gives "Psalm 1:1-6" (review-01 Assumption 2; BR2.7).
-- [decided] A hymn title too long for two lines wraps to a third line, or more, and never stops the PPT (review-01 R-02, Q25; BR4.5).
+- [decided] Every title is at most 2 lines, kept so by a length limit; the small size is used only on a 2-line title; only hymns move `{Text}`; the Sermon Header's sermon title has a generous limit and its wrapping does not matter (Q30, replacing the Q17 and Q25 answers; BR6.2, BR4.5; Changed 2026-12-12).
 - [decided] The hymn title is measured once with the counter "(9/9)" before layout; a hymn of 10 or more slides may run slightly wider (review-01 Assumption 3; BR4.5).
 - [decided] The ESV "Psalm 119" stanza headings are already removed by U2's `EsvClient`; U3 does not handle headings.
 - Open: S2's result, which W6 records during U3's Code Generation.
 - [decided] A numbered item's hanging indent is the width of the widest number in its list plus one normal space, and the tab stop sits at that point - the same rule as verses (Q24; BR5.2).
-- [decided] A hymn title longer than three lines keeps wrapping by the same rule and never stops the PPT (Q25; BR4.5).
+- [decided] Each verse carries its chapter, from the ESV verse id, and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range (Q28; a change to the U2-owned model; BR2.7).
+- [decided] U3 writes each bullet paragraph's indents itself: the bullet glyph's width plus one normal space per level (Q29; BR5.3).
+- Open: the title length limit's value and where it is set (Q32).
+- Open: where the limit is enforced, and what happens to a title over it at layout (Q33).
+- Open: the small title size setting's name, scope and meaning when left out (Q34).
+- Open: the Sermon Header's sermon-title limit and whether it uses the small size (Q35).
 - [decided] A piece that crosses chapters with a gap in one of them gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26; BR2.7).
 - [decided] Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31") (Q27; BR2.7).
-- Open: the values of `verseTextStart` and `hymnTitleSmallSize`, which the developer sets after S2 and the first real hymns (both are optional).
+- Open: the values of `verseTextStart` and the small title size, which the developer sets after S2 and the first real hymns (both are optional).
 - Open: the U3 slide samples for the U1 recheck of the S1 values (U1 BR1.5) are the W6 PPT and the first real hymns and announcements.

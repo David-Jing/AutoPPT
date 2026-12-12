@@ -406,7 +406,7 @@ These types are defined in `core` and cross the ports (ADR-001). The owning comp
 | `Version` | `ReleaseChecker` | `major`, `minor`, `patch`, compared in that order (FR16.3) |
 | `ReleaseInfo` | `ReleaseChecker` | `version`, `downloadUrls` (one for each platform) |
 | `AccessToken` | `GoogleAuth` | `value`, `expiresAt`. The value is registered as a known secret when it is obtained, so the log converter replaces it with `[removed]`; it is never logged (Changed 2026-12-06, simplification) |
-| `Passage` | `EsvClient` | `reference`, `canonicalReference`, `verses` (each with its number and text) |
+| `Passage` | `EsvClient` | `reference`, `canonicalReference`, `parsedRanges` (ESV's `parsed` ranges, each a first and last verse id BBCCCVVV), `verses` (each with its chapter, taken from the ESV verse id, its number and text) (Changed 2026-12-12, u3-layout functional-design) |
 | `SlidesFile` | `SlideWriter` | `slidesId`, `link`, `state` (`IN_PROGRESS` or `FINISHED`) |
 | `SlideRef` | `SlideWriter` | `objectId`, the id of one slide in a copy |
 | `RowId` | `ServiceBuilder` | `value`, a stable string for one row of the service |
@@ -478,7 +478,7 @@ config:
     emptyRoleText: "N/A"
     referenceRightIndent: 18   # optional (Changed 2026-12-05; additive): the reference line's and the Spiritual Wisdom source line's distance from the right edge, written as their indentEnd; absent means 18
     verseTextStart: 0          # optional (added 2026-12-08, u3-layout functional-design; additive): points from the inside of the box padding to the first word of each verse; the app uses the larger of this and the row's widest raised verse number plus one normal space; absent means that width alone
-    hymnTitleSmallSize: 32     # example value (Changed 2026-12-09, u3-layout functional-design: the minimum is 1); optional (added 2026-12-08, u3-layout functional-design; additive): the smaller font size, in points, for a hymn title that does not fit on one line; absent means no smaller size (the title wraps)
+    hymnTitleSmallSize: 32     # example value (Changed 2026-12-09, u3-layout functional-design: the minimum is 1); optional (added 2026-12-08, u3-layout functional-design; additive): the smaller font size, in points, for a title written on 2 lines, on every slide type since 2026-12-12; its name and its meaning when absent are open (u3-layout Q34) (Changed 2026-12-12, u3-layout functional-design)
     sourceIndent: 0            # kept (Changed 2026-12-09, u3-layout functional-design): U3 and later builds ignore it, but the U2 build fails to load layout.yaml without it, so AutoPPTData keeps it until every user runs a U3 build
   fonts.yaml:
     schemaVersion: 1

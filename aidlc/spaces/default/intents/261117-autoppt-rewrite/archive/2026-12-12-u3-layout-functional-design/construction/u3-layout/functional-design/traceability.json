@@ -1,0 +1,336 @@
+{
+  "stage": "functional-design",
+  "unit": "u3-layout",
+  "upstream_ids": [
+    "AC3.1.1",
+    "AC3.1.2",
+    "AC3.1.3",
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC5.1.1",
+    "AC5.1.2",
+    "AC5.1.3",
+    "AC5.3.1",
+    "AC5.3.2",
+    "AC5.3.3",
+    "AC5.4.1",
+    "AC5.4.2",
+    "AC5.7.1",
+    "AC5.7.2",
+    "AC5.7.3",
+    "AC5.7.4",
+    "AC6.1.1",
+    "AC6.1.2",
+    "AC6.1.3",
+    "AC6.1.4",
+    "AC6.2.1",
+    "AC6.2.2",
+    "AC6.2.3",
+    "AC6.2.4",
+    "AC6.3.1",
+    "AC6.3.2",
+    "AC9.2.1",
+    "AC9.2.2",
+    "AC9.2.3",
+    "AC9.3.1",
+    "AC9.3.2",
+    "AC9.4.1",
+    "AC9.4.2",
+    "AC9.5.1",
+    "AC9.5.2",
+    "AC10.1.1",
+    "AC10.1.2",
+    "AC10.2.1",
+    "AC10.2.2",
+    "AC10.2.3",
+    "AC11.1.1",
+    "AC11.1.2",
+    "AC12.6.1",
+    "AC18.3.1",
+    "AC18.3.2",
+    "AC5.2.1",
+    "AC5.2.2",
+    "AC5.2.3",
+    "AC5.3.4"
+  ],
+  "coverage": [
+    {
+      "id": "AC3.1.1",
+      "status": "OK",
+      "target": "BR7.4"
+    },
+    {
+      "id": "AC3.1.2",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (the default slide list in the main window); U3 changes only the preset rows it lays out"
+    },
+    {
+      "id": "AC3.1.3",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (New service)"
+    },
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "BR7.1, BR7.3"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "OK",
+      "target": "BR7.3"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "OK",
+      "target": "BR7.2, BR6.1"
+    },
+    {
+      "id": "AC5.1.1",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (the Opening Passage editor)"
+    },
+    {
+      "id": "AC5.1.2",
+      "status": "OK",
+      "target": "BR2.4, BR2.5"
+    },
+    {
+      "id": "AC5.1.3",
+      "status": "OK",
+      "target": "BR2.4, BR3.1"
+    },
+    {
+      "id": "AC5.3.1",
+      "status": "OK",
+      "target": "BR2.1"
+    },
+    {
+      "id": "AC5.3.2",
+      "status": "OK",
+      "target": "BR2.2, BR1.4"
+    },
+    {
+      "id": "AC5.3.3",
+      "status": "OK",
+      "target": "BR2.3, BR2.4, BR2.7"
+    },
+    {
+      "id": "AC5.3.4",
+      "status": "OK",
+      "target": "BR3.1, BR3.2, BR2.5, BR2.6"
+    },
+    {
+      "id": "AC5.2.1",
+      "status": "OK",
+      "target": "BR2.3, BR2.4, BR2.7"
+    },
+    {
+      "id": "AC5.2.2",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (the ? help button in the passage editor)"
+    },
+    {
+      "id": "AC5.2.3",
+      "status": "OK",
+      "target": "BR2.5, BR2.6, BR2.4, BR6.1"
+    },
+    {
+      "id": "AC5.4.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.2, BR1.3, BR1.4"
+    },
+    {
+      "id": "AC5.4.2",
+      "status": "OK",
+      "target": "BR2.4"
+    },
+    {
+      "id": "AC5.7.1",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (the Offering editor)"
+    },
+    {
+      "id": "AC5.7.2",
+      "status": "OK",
+      "target": "BR2.5, BR2.4, BR6.1"
+    },
+    {
+      "id": "AC5.7.3",
+      "status": "OK",
+      "target": "BR2.4, BR3.1"
+    },
+    {
+      "id": "AC5.7.4",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (the default slide list); the preset row is data in AutoPPTData"
+    },
+    {
+      "id": "AC6.1.1",
+      "status": "OK",
+      "target": "BR4.1"
+    },
+    {
+      "id": "AC6.1.2",
+      "status": "OK",
+      "target": "BR4.2, BR5.6"
+    },
+    {
+      "id": "AC6.1.3",
+      "status": "OK",
+      "target": "BR4.3"
+    },
+    {
+      "id": "AC6.1.4",
+      "status": "OK",
+      "target": "BR3.1, BR3.2, BR4.1"
+    },
+    {
+      "id": "AC6.2.1",
+      "status": "OK",
+      "target": "BR4.4, BR4.5, BR6.1"
+    },
+    {
+      "id": "AC6.2.2",
+      "status": "OK",
+      "target": "BR4.6"
+    },
+    {
+      "id": "AC6.2.3",
+      "status": "OK",
+      "target": "BR4.7"
+    },
+    {
+      "id": "AC6.2.4",
+      "status": "OK",
+      "target": "BR4.4"
+    },
+    {
+      "id": "AC6.3.1",
+      "status": "OK",
+      "target": "BR4.3"
+    },
+    {
+      "id": "AC6.3.2",
+      "status": "OK",
+      "target": "BR4.3"
+    },
+    {
+      "id": "AC9.2.1",
+      "status": "OK",
+      "target": "BR5.1, BR3.2"
+    },
+    {
+      "id": "AC9.2.2",
+      "status": "OK",
+      "target": "BR5.2, BR5.3"
+    },
+    {
+      "id": "AC9.2.3",
+      "status": "OK",
+      "target": "BR3.1, BR3.2, BR5.1"
+    },
+    {
+      "id": "AC9.3.1",
+      "status": "OK",
+      "target": "BR5.1, BR6.1"
+    },
+    {
+      "id": "AC9.3.2",
+      "status": "OK",
+      "target": "BR5.1"
+    },
+    {
+      "id": "AC9.4.1",
+      "status": "OK",
+      "target": "BR5.1"
+    },
+    {
+      "id": "AC9.4.2",
+      "status": "OK",
+      "target": "BR5.5"
+    },
+    {
+      "id": "AC9.5.1",
+      "status": "OK",
+      "target": "BR5.6"
+    },
+    {
+      "id": "AC9.5.2",
+      "status": "OK",
+      "target": "BR8.3"
+    },
+    {
+      "id": "AC10.1.1",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (the schedule editor built from the template)"
+    },
+    {
+      "id": "AC10.1.2",
+      "status": "OK",
+      "target": "BR7.5"
+    },
+    {
+      "id": "AC10.2.1",
+      "status": "OK",
+      "target": "BR7.4, BR7.3"
+    },
+    {
+      "id": "AC10.2.2",
+      "status": "OK",
+      "target": "BR7.4"
+    },
+    {
+      "id": "AC10.2.3",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (name suggestions in the schedule editor)"
+    },
+    {
+      "id": "AC11.1.1",
+      "status": "N/A",
+      "target": "delivered by u4-service-builder (the Chinese Monthly Scripture editor)"
+    },
+    {
+      "id": "AC11.1.2",
+      "status": "OK",
+      "target": "BR7.6"
+    },
+    {
+      "id": "AC12.6.1",
+      "status": "OK",
+      "target": "BR3.1, BR3.2, BR4.2, BR4.4"
+    },
+    {
+      "id": "AC18.3.1",
+      "status": "N/A",
+      "target": "an outcome measured after launch over a full build, not a layout rule; U3 contributes BR3.1 and BR3.2 so no touch-up is needed"
+    },
+    {
+      "id": "AC18.3.2",
+      "status": "N/A",
+      "target": "an outcome measured over 4 Sundays after launch, not a layout rule"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR8.1",
+      "status": "N/A",
+      "target": "configuration validation for the layout values U3 adds (FR5.8, FR6.4, FR9.5)"
+    },
+    {
+      "id": "BR8.2",
+      "status": "N/A",
+      "target": "the existing layout failure rule (FR12.3) applied to U3's layouts"
+    },
+    {
+      "id": "BR7.7",
+      "status": "N/A",
+      "target": "static slides (FR4.2); no U3 story criterion names them"
+    },
+    {
+      "id": "BR5.4",
+      "status": "N/A",
+      "target": "unsupported Markdown (FR9.2); its criterion AC9.1.2 belongs to US9.1, which u4-service-builder delivers, and U3 renders the plain text"
+    }
+  ]
+}

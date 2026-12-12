@@ -40,7 +40,7 @@ entities:
         type: number (points)
         required: false
         min: 1
-        description: The smaller font size for a hymn title that does not fit on one line (Q11 A). Absent means no smaller size (FQ8 A).
+        description: The smaller font size for a title written on 2 lines (Q11 A, Q30); since 2026-12-12 it applies to every title, not only hymns, and its name, scope and meaning when absent are Q34 (FQ8 A said absent means no smaller size).
       - name: emptyRoleText
         type: string
         required: false
@@ -99,7 +99,12 @@ entities:
       - name: continuous
         type: boolean
         required: true
-        description: True when the returned verses form one unbroken run (Changed 2026-12-09, R-04).
+        description: True when ESV parsed the piece as one range, so a verse the ESV omits (Matthew 18:11) does not make it look gapped (Changed 2026-12-12, u3-layout functional-design, Q28; was the returned verses forming one unbroken run).
+      - name: parsedRanges
+        type: list of verse-id range (BBCCCVVV first and last)
+        required: true
+        min: 1
+        description: ESV's parsed ranges for the piece, passed on in U2's Passage (Added 2026-12-12, u3-layout functional-design, Q28; a change to the U2-owned model).
       - name: chapters
         type: list of ChapterRun
         required: true
@@ -143,6 +148,11 @@ entities:
   - name: Verse
     description: One verse, flattened into one paragraph (FR5.5).
     attributes:
+      - name: chapter
+        type: integer
+        required: true
+        min: 1
+        description: Taken from the ESV verse id BBCCCVVV (Added 2026-12-12, u3-layout functional-design, Q28; a change to the U2-owned Verse).
       - name: number
         type: integer
         required: true
@@ -179,7 +189,8 @@ entities:
         type: integer
         required: true
         min: 1
-        description: As many lines as the title needs, decided before the slides are laid out (BR4.5; Changed 2026-12-09, R-01, R-02, Q25).
+        max: 2
+        description: 1 or 2, decided before the slides are laid out (BR4.5, BR6.2; Changed 2026-12-12, u3-layout functional-design, Q30, replacing Q25).
       - name: blocks
         type: list of HymnBlock
         required: true
@@ -260,12 +271,12 @@ entities:
       - name: titleSize
         type: number (points)
         required: false
-        description: Set only when a hymn title uses hymnTitleSmallSize.
+        description: Set only when a title, on any slide type, is written on 2 lines at the small title size (BR6.2; Changed 2026-12-12, Q30).
       - name: textBoxTopShift
         type: number (points)
         required: false
         default: 0
-        description: How far the top of {Text} moves down for a hymn title of two or more lines - one title line height per extra line; its bottom stays put (FQ8 A; Changed 2026-12-09, R-02, Q25).
+        description: Hymn slides only. One title line height, at the size the title is written in, when the hymn title is on 2 lines; otherwise 0. Its bottom stays put. Other slide types never move {Text} (FQ8 A; Changed 2026-12-12, u3-layout functional-design, Q30).
       - name: paragraphs
         type: list of PlannedParagraph
         required: true
@@ -331,9 +342,10 @@ entities:
 
 ## Summary
 
-- **Configuration:** `LayoutSettings` gains the optional `verseTextStart` and `hymnTitleSmallSize`. U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
+- **Configuration:** `LayoutSettings` gains the optional `verseTextStart` and a small title size for 2-line titles (its name is Q34). U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
 - **Passages:** a `PassageRow` has pieces, each piece is split into `ChapterRun`s, and each `ChapterRun` holds `Verse`s. A `ChapterRun`'s `referenceText` always gives the full chapter and verses, or ESV's own reference for a piece that is not continuous. It is used in the reference line, or as the slide title for a reference-titled row. One `VerseStart` per row lines up every verse.
-- **Hymns:** a `HymnRow` holds its blocks as written, in arrangement order, and its number of title lines, decided before layout. The `BackgroundPool` starts empty on every run.
+- **Hymns:** a `HymnRow` holds its blocks as written, in arrangement order, and its number of title lines (1 or 2), decided before layout. The `BackgroundPool` starts empty on every run.
 - **Text:** a `TextItem` holds plain, bullet and numbered `TextParagraph`s with their list, nesting level, written number and shown number.
-- **Output:** `PlannedSlide` and `PlannedParagraph` are what U3 hands on. The title is always in capitals.
+- **Output:** `PlannedSlide` and `PlannedParagraph` are what U3 hands on. The title is always in capitals and at most 2 lines.
+- **U2 model change (2026-12-12):** U2's `Verse` gains its chapter, from the ESV verse id, and `Passage` carries ESV's parsed ranges (Q28).
 - **Dates:** `ServiceDate` gives the service date, next week's date and the header text.

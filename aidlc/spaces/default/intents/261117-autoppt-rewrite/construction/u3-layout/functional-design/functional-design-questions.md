@@ -398,12 +398,14 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - Every title and reference line gives the full chapter and verses: "Psalm 1" gives "Psalm 1:1-6", with the book name U2 already uses. A piece that is not one continuous range keeps ESV's own reference ("John 3:16, 18"), and its verses can share a slide (Q19, Q21).
 - A piece that crosses chapters with a gap in one of them ("Genesis 1:30-2:3, 5") gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26).
 - Reference lines use an en dash between verse numbers ("—Genesis 1:30–31", "—John 3:16–18"); titles use a hyphen ("GENESIS 1:1-31") (Q27).
+- Each verse carries its chapter, taken from the ESV verse id (BBCCCVVV), and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range, so a verse the ESV omits does not make it look gapped. This is a change to the U2-owned model, archived and marked. "Matthew 18" gives "—Matthew 18:1–35"; "Genesis 1:30-2:3, 5" gives "—Genesis 1:30–31" and "—Genesis 2:1–3, 5" (Q28).
 - The row label stays "Sermon Passage" (third correction).
 - The Monthly Scripture title stays "Monthly Scripture" and shows as MONTHLY SCRIPTURE (FQ18 A).
 - `bible-passage` (Monthly Scripture, Bible Verse Memorization, Prayer of Confession) keeps its title field, and each chapter always ends with its reference line ("—Genesis 1:30–31"); the "show the reference after the passage" toggle is removed (FQ14 A).
-- The Offering row gets a title field with the default "Offering", written as typed into the template's new `{Title}` placeholder on slide 15 (`autoppt:offering`) on every slide of the row, in capitals as every title is (see Titles); each chapter ends with its reference line (FQ11, FQ15 A, second correction).
+- The Offering row gets a title field with the default "Offering", written as typed into the template's new `{Title}` placeholder on the 15th slide, slide 14 counting from 0 (`autoppt:offering`), on every slide of the row, in capitals as every title is (see Titles); each chapter ends with its reference line (FQ11, FQ15 A, second correction).
 
 **Titles**
+- Every title is at most 2 lines, kept so by a length limit. A title that does not fit on one line is written on 2 lines at the small title size, so the small size never shows on a 1-line title; this applies to all titles. Only hymns move `{Text}` for a 2-line title; other slide types never do. The Sermon Header's sermon title has a generous limit and its wrapping does not matter. This replaces Q17 and Q25. The limit's value and where it is set (Q32), where it is enforced and what happens to a title over it (Q33), the small size setting (Q34) and the sermon title's limit (Q35) are asked below (Q30).
 - Every title on every slide type is written in capitals by the app: typed and default titles, reference titles, hymn titles with their "(n/N)", header titles, sermon titles and the Offering. The Slides API has no all-caps style, so the app converts the text itself (locale-independent upper case), and the paginator and the long hymn title check measure the converted text. Text without upper case, such as 本月金句, is unchanged. Body text, dates and speakers are not changed. The editor keeps the title as typed (second correction).
 
 **Balancing**
@@ -412,12 +414,12 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 **Hymns**
 - H1 to H3, H5, H6 as written; a line is split only when it is too wide for the box (Q9 A).
 - No repeat collapse and no merging of short blocks; each block is shown as written, in arrangement order (Q1.3, Q10 X). FR6.3, H4, the §7.2 rows (`LyricsCleaner`) and components.md `HymnLayout` are archived and changed (FQ4 A).
-- The title's size and wrapping are decided once, before layout, by measuring it with the counter "(9/9)"; the slides are then laid out once. A long title uses the optional `hymnTitleSmallSize`; if it still does not fit, or the value is left out, it wraps to as many lines as it needs (two, three or more), and the top of `{Text}` moves down by one title line per extra line while its bottom stays put. A long title never stops the PPT; a hymn of 10 or more slides may run slightly wider than measured (Q11 A, FQ8 A, Q17, Q22, Q25).
+- The title's size and lines are decided once, before layout, by measuring it with the counter "(9/9)"; the slides are then laid out once. A title that does not fit on one line is written on 2 lines at the small title size, and the top of `{Text}` moves down by one title line, at the size the title is written in, while its bottom stays put. A hymn of 10 or more slides may run slightly wider than measured (Q11 A, FQ8 A, Q22, Q30).
 - Each run picks backgrounds again at random (Q16 A).
 
 **Text blocks**
 - Overflow continues at a sentence boundary from Java's English `BreakIterator`, otherwise at a word (Q13 B).
-- Every numbered list (supplications, and CommonMark numbered lists in announcements, catechism and quotes) is written as plain-text numbers with a hanging indent, carrying on across slides; bold, italic and links are kept; a nested numbered or bulleted list starts its indent at its parent item's text start and is numbered from its own start; a numbered item's hanging indent is the width of the widest number in that list plus one normal space, and the tab stop sits at that point, the same rule as verses; bullets keep Google's bullets. T2 and §7.1 are archived and changed (Q12 A, FQ9 B, FQ13 A, Q18, Q24).
+- Every numbered list (supplications, and CommonMark numbered lists in announcements, catechism and quotes) is written as plain-text numbers with a hanging indent, carrying on across slides; bold, italic and links are kept; a nested numbered or bulleted list starts its indent at its parent item's text start and is numbered from its own start; a numbered item's hanging indent is the width of the widest number in that list plus one normal space, and the tab stop sits at that point, the same rule as verses; bullets keep Google's bullets, and U3 writes each bullet item's indent itself after the bullets are created: the bullet glyph's width plus one normal space, per nesting level. T2 and §7.1 are archived and changed (Q12 A, FQ9 B, FQ13 A, Q18, Q24, Q29).
 - Each item shows the number written before it (3, 5, 7 stays 3, 5, 7), except a list whose items are all the same number counts up from it (1, 1, 1 gives 1, 2, 3). The editor's numbered-list button writes counting numbers and renumbers when items are added or moved (FQ17 A).
 - The Spiritual Wisdom source line is aligned to the right, kept `referenceRightIndent` from the right edge (Q1.4, Q14 A). U3 does not read `sourceIndent` and it is removed from components.md (FQ5 A); AutoPPTData's `layout.yaml` keeps it until every user runs a U3 build, because U2's code fails to load `layout.yaml` without it (Q23).
 
@@ -428,13 +430,14 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - Title-only is removed from the documents in this project and the test copy of `slide-types.yaml`, archived first; the changed `slide-types.yaml` lines for AutoPPTData are written into the functional design for you to apply and commit (FQ16 A).
 - The AutoPPTData changes written into the functional design for you to apply and commit also cover `presets/normal.yaml`: the titles BIBLE VERSE MEMORIZATION and BIBLE VERSE MEMORIZATION (NEXT WEEK), and the Call to Worship and Sermon Passage rows moved to `reference-titled-passage` with those labels. The test copy of `normal.yaml` in this project is changed to match, archived first (second correction).
 - Dates, the schedule, static slides, odd text and no network as in Q1 items 5 to 8.
+- The other review-02 findings are fixed as the reviewer asked: FR5.3 and AC5.2.1 say the reference line is built from the canonical reference; the story map counts U3 19 and its US5.2 note names AC5.2.1; the spec's change list names the §7.2 row and F6; the design document's F6 line keeps `sourceIndent`, V6 and FR5.9 use the en dash, and the proposed comment says "—Psalm 23:1–6"; the Sources line says the 15th slide, slide 14 counting from 0 (Q31).
 
 Does this all look correct before I generate the artifact?
 
 - Looks correct
 - Request changes
 
-[Answer]: Looks correct
+[Answer]:
 
 ## Q17. [Developer] A hymn title too long even for two lines (review-01 R-02)
 
@@ -523,3 +526,79 @@ Q19 writes a continuous range "John 3:16-18" with a hyphen, while FR5.9 uses an 
 X. Other (please specify)
 
 [Answer]: X. Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31"). The hyphen in the R-04 answer was keyboard typing.
+
+## Q28. [Developer] Where chapter numbers and continuity come from (review-02, first Major finding)
+
+BR2.7 needs each chapter's number and whether a piece is continuous, but U2's `Verse` has no chapter and `Passage` does not carry ESV's `parsed` ranges. Where do they come from?
+
+X. Other (please specify)
+
+[Answer]: X. Take the reviewer's fix. Add the chapter to U2's `Verse`, taken from the ESV verse id (BBCCCVVV), and pass ESV's `parsed` ranges on in `Passage`. A piece is continuous when ESV parsed it as one range, so an ESV-omitted verse (for example Matthew 18:11) does not make "Matthew 18" look gapped. Record this as a change to the U2-owned model (archive first, mark it). Add "Matthew 18" and "Genesis 1:30-2:3, 5" to the corner sweep with their expected references.
+
+## Q29. [Developer] Bullet indents (review-02, second Major finding)
+
+Google sets a bulleted paragraph's indent itself, and the design never states the values the paginator and the nesting rule need. What indent does a bullet item get?
+
+X. Other (please specify)
+
+[Answer]: X. U3 writes each bullet paragraph's indents itself (indentStart and indentFirstLine, after createParagraphBullets), by the same rule as numbers: the bullet glyph's width plus one normal space, per nesting level. BR5.3 states what indent a bullet item has.
+
+## Q30. [Developer] The title rule (review-02, findings on BR4.5 and a very long hymn title)
+
+Review-02 found that BR4.5 leaves the line height, the `{Title}` anchoring and a title that leaves no room for a lyric line open. What is the rule for titles?
+
+X. Other (please specify)
+
+[Answer]: X. This replaces Q25 and the Q17 answer that a title "wraps to as many lines as it needs". Every title (anything written into {Title}) is at most 2 lines; there is a character/length limit on titles so they cannot exceed that. Exception: the Sermon Header's sermon title gets a generous limit, and its wrapping does not matter. A smaller font size is used only when the title wraps to 2 lines, so viewers never see the small size on a 1-line title; this applies to all titles, not only hymns. Only hymns have the {Text} shifting: when a hymn title is on 2 lines, the top of {Text} moves down by one title line (at the size the title is written in) and its bottom stays put. Other slide types never move {Text}. Any detail this leaves unsettled is asked as a numbered question with options.
+
+## Q31. [Developer] The other review-02 findings
+
+Review-02 also found wording gaps: FR5.3 and AC5.2.1 (canonical reference), the story-map count and US5.2 note, the spec's change list, the F6 `sourceIndent` line and en dash examples, and the Sources slide number. What should be done?
+
+X. Other (please specify)
+
+[Answer]: X. Fix them as the reviewer asked. U3 does lay out AC5.2.1, so name it in the US5.2 note.
+
+## Q32. [Developer] How the title limit is set
+
+Q30 limits every title to 2 lines with a character/length limit, but not its value or how it is counted. Which should U3 use?
+
+A. A character limit per slide type in `slide-types.yaml` (a new optional `titleMaxLength` on each type), set by the developer so the widest capitals fit on 2 lines at the small size in that type's `{Title}` box; the hymn counter " (n/N)" is not counted. (Recommended: the editors can count characters as the user types, and each title box can have its own value.)
+B. One character limit for every title in `layout.yaml` (for example `titleMaxLength: 40`), the hymn counter not counted
+C. No character count: the limit is "fits on 2 lines at the small size", measured with the measurement font, and the editor measures as the user types
+X. Other (please specify)
+
+[Answer]:
+
+## Q33. [Developer] Where the title limit is enforced, and what happens to a title that is over it anyway
+
+A typed title can be stopped in the editor, but some titles are not typed in the service: hymn titles come from the shared library (some from the migration), and reference titles come from ESV ("1 CORINTHIANS 11:23-29"). What should happen?
+
+A. The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past the limit. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is written on 2 lines and cut at the last whole word that fits, with "…" at the end, and the row is still made. (Recommended: the PPT is never stopped for a title, as Q17 decided.)
+B. The editors stop the user typing past the limit. At layout, a title that still does not fit stops the row with a Problem that names it: "The title 'X' is too long for its slide. Shorten it to N characters."
+C. The editors only warn ("This title is longer than N characters") and never stop typing; at layout, as A
+X. Other (please specify)
+
+[Answer]:
+
+## Q34. [Developer] The small title size setting
+
+`hymnTitleSmallSize` was a hymn-only value. Q30 uses a small size for every 2-line title. How is it set?
+
+A. Rename it to `titleSmallSize` in `layout.yaml`, one value in points for every `{Title}` box; when it is left out, a 2-line title keeps the template size. (Recommended: one value is simple and the title boxes share one style today.)
+B. One value per slide type in `slide-types.yaml` (`titleSmallSize`), so boxes of different template sizes each get their own; left out means the template size
+C. A fraction of the template size in `layout.yaml` (for example `titleSmallScale: 0.8`), applied to every `{Title}` box; left out means 1.0
+X. Other (please specify)
+
+[Answer]:
+
+## Q35. [Developer] The Sermon Header's sermon title
+
+Q30 gives the sermon title a generous limit and says its wrapping does not matter. What is the limit, and is the small size used?
+
+A. 120 characters; written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves. (Recommended: the slide has only the title and the speaker, so a long title has room.)
+B. 120 characters; written at the small size when it wraps to 2 or more lines, as other titles are
+C. 200 characters; as A
+X. Other (please specify)
+
+[Answer]:
