@@ -23,7 +23,7 @@ Runs the three experiments and records pass or fail and the values they set. No 
 - **Depends on:** u2-first-slice (an ordering edge only, so that the engine builds the runnable slice first; U1 needs no code from U2).
 - **Responsibilities:**
   - Run S1 (text measurement against what Slides renders) and S3 (Google sign-in as an unverified app). S2 (the hanging indent with a superscript number and the source-line alignment) moved to U3, the only Unit that uses the hanging indent (Changed 2026-12-07, u1-spikes functional-design).
-  - Record a pass or fail for each, and the values they set: the safety margin, the inner padding, and whether the fallback sign-in is used (FR17.1; US17.1). The S2 result is recorded by U3 (Changed 2026-12-07, u1-spikes functional-design).
+  - Record a pass or fail for each, and the values they set: the safety margin, the inner padding, and whether the fallback sign-in is used (FR17.1; US17.1). The S2 result is recorded by U3 (Changed 2026-12-07, u1-spikes functional-design; Changed 2026-12-12, u3-layout functional-design).
   - If a spike fails, record which documented fallback is used.
 - **Boundaries:** Owns no component. Produces results and settings that U2 and U3 read.
 - **Deployment model:** none (not shipped).

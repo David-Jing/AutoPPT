@@ -309,7 +309,7 @@ As a Developer, I want slides found by tags in the speaker notes, so that I can 
 ### US13.2 Configuration kept by the developer
 As a Developer, I want the configuration to live in the shared library and be read-only in the app, so that operators cannot break the slide types. Priority: Must Have. Requirements: FR13.3, FR13.3a, FR13.6 (FR13.3a 2026-12-12, u3-layout functional-design).
 - AC13.2.1 Given the app, When an operator looks for a way to create a slide type or edit the template, Then none exists.
-\1
+- AC13.2.2 Given the app, When I look at its text, Then all UI text is in resource files and no language selector shows.
 - AC13.2.3 Given a service whose slide types need a setting the shared library does not have (for example `verseTextStart` for a passage row), When I press Make slides, Then no slides are made, I see "A setting is missing from the shared library. Ask the developer.", and the log names the file, the slide type and the missing key; a setting that no slide type in the service uses is not needed (Added 2026-12-12, u3-layout functional-design).
 
 ### US13.3 Check the template

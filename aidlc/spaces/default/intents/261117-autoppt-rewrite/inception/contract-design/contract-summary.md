@@ -307,7 +307,7 @@ How each caller turns a kind into what the user sees (Changed 2026-12-06 (S8 dro
 | Wizard step 4: `firstDownload` | `TimedOut`, `KeyRejected`, `NeedsAppUpdate`, any other | Step 4b with the same messages as the "library not available" screen; `NeedsAppUpdate` shows "This version of AutoPPT can't read the shared library. Ask the developer for the new version." without Try again |
 | Reading the setup file | `Malformed` | "This isn't a setup file AutoPPT can read. Ask the developer for a new setup file." |
 | Reading the setup file | `NeedsAppUpdate` | "This setup file needs a newer version of AutoPPT. Ask the developer for the new version." |
-\1
+| Reading the setup file | any other kind | "Something went wrong with the setup file. Drop it in again." |
 | Make slides: the settings check (`MakeSlidesRun` calls U3's check before the template copy) | `Malformed` | The run makes no slides and shows "A setting is missing from the shared library. Ask the developer."; the log names the file, the slide type and the missing key (Changed 2026-12-12, u3-layout functional-design, u3-layout Q39, Q47) |
 | `checkKey`, `checkToken` (wizard step 1) | `ConnectionLost` | The connection cover; the step stays with what was there (FR1.6) |
 | `checkKey`, `checkToken` | `KeyRejected` | Name the part that failed ("The scripture key doesn't work…" or "Shared library access doesn't work…") and keep Next off; the old keys stay in use (FR2.4, FR2.9) |
@@ -485,7 +485,7 @@ config:
     verseTextStart: 0          # required for passage types, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C): points from the inside of the box padding to the first word of each verse; the app uses the larger of this and the row's widest raised verse number plus one normal space
     titleSmallSize: 32         # example value; required for every type with a {Title} but sermon-header, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q34 A, Q38 C; renamed from hymnTitleSmallSize): the smaller font size, in points, for any title written on 2 lines
     # slide-types.yaml: each type with a {Title} must set titleMaxLength (the hymn counter is not counted; sermon-header uses 120); a U3 build checks it, with every other setting the service's slide types need, at Make slides; a missing one makes no slides and shows "A setting is missing from the shared library. Ask the developer." (u3-layout Q37, Q38 C, Q39) (Changed 2026-12-12, u3-layout functional-design, u3-layout Q32 A, Q35 A)
-\1
+    sourceIndent: 0            # kept (Changed 2026-12-09, u3-layout functional-design): U3 and later builds ignore it, but the U2 build fails to load layout.yaml without it, so AutoPPTData keeps it until every user runs a U3 build
     # A missing layout.yaml or fonts.yaml value no longer fails the load; MakeSlidesRun reports it at Make slides through U3's settings check (Changed 2026-12-12, u3-layout functional-design, u3-layout Q47)
   fonts.yaml:
     schemaVersion: 1

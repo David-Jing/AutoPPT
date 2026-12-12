@@ -387,7 +387,7 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 
 **Settings**
 - No layout or font setting has a hidden fallback or default. Each is required only for the slide types it applies to: `verseTextStart` for passage slides; `titleMaxLength` and `titleSmallSize` for types with a `{Title}` (the sermon title never uses the small size); `referenceRightIndent` for types with a reference or source line; `verseGap` for passage types; `blockGap`, `hymnSplitFrom` and `hymnSplitTo` for the hymn type; `paragraphGap` for text-block and quote types; `safetyMargin` and `sideInset` for every type whose text is measured; `emptyRoleText` for the schedule; `lineHeight` and `widthScale` in `fonts.yaml` for every font a measured box uses. U2's fallbacks (`sideInset` 7.2, `referenceRightIndent` 18, `widthScale` 1.0, the measurement font's own line height) are removed too; the U2 code change happens in U3's Code Generation (Q38 C).
-\1
+- When Make slides is pressed, before anything is made in Drive, the app checks the settings the slide types in this service need. If any is missing, it makes no slides and shows "A setting is missing from the shared library. Ask the developer." No new failure kind is added. The log names the file, the slide type and the missing key (Q38 C, Q39).
 - `MakeSlidesRun` calls U3's settings check before the template copy. A missing layout or font value no longer fails the load, and `sourceIndent` is no longer read; U2's spec and contract C2 say so (Q47).
 - FR13.3a gets an acceptance criterion, AC13.2.3 under US13.2, owned by U3 and mapped in the story map; the BR8.4 traceability row cites FR13.3a (Q48).
 - The hymn split range becomes two settings, `hymnSplitFrom: 0.4` and `hymnSplitTo: 0.8`, required for the hymn type (Q40 A).
@@ -396,7 +396,7 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - Neither the file order of a hymn with no arrangement (the hymn's own data, FR6.6) nor a paragraph's line spacing from the template (Google's rule) is a setting (Q44).
 
 **`verseTextStart`**
-- A new optional `layout.yaml` value, measured from the inside of the box padding, written as the paragraph indent unchanged (Q4 A), one value for every passage slide type (Q5 A).
+- A new required `layout.yaml` value (Changed 2026-12-12, u3-layout functional-design: was "optional", Q38 C), measured from the inside of the box padding, written as the paragraph indent unchanged (Q4 A), one value for every passage slide type (Q5 A).
 - The app first scans all the verses of the row; the text start for every verse of that row is max(widest raised verse number plus one normal space, `verseTextStart`). `verseTextStart` is required for passage slides, with no fallback; 0 gives the measured width alone (Q6 B, FQ7 X, Q38 C).
 - The second part of a verse split across slides keeps the same indent (Q7 A).
 
@@ -421,7 +421,7 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - `titleMaxLength` is required on every slide type that has a `{Title}` (Q37).
 - The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past the limit. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is cut at the last whole word that fits, with "…", and the row is still made (Q33 A).
 - A title that does not fit on one line is written on 2 lines at `titleSmallSize`, one value in points in `layout.yaml` for every `{Title}` box (renamed from `hymnTitleSmallSize`); it is required, with no fallback (Q38 C). Its first value is 80% of the template's `{Title}` font size, rounded down to a whole point, which U3's Code Generation reads from the template and writes into the AutoPPTData notes for you to add (Q43 C). The small size never shows on a 1-line title (Q30, Q34 A).
-\1
+- Only hymns move `{Text}` for a 2-line title; other slide types never do (Q30).
 - When a hymn title is cut with "…", the cut is made in the title text and the counter always follows it ("LONG TITLE… (2/5)"); the measuring includes " (9/9)" (Q45).
 - The hymn slide's `{Title}` box must be top-anchored, so a second line grows downward; Check template (U6) confirms it. The developer checked the template: it is anchored top left (Q46).
 - The Sermon Header's sermon title has a limit of 120 characters and is written at the template size on as many lines as it needs, never at the small size; nothing else on the slide moves (Q35 A).
@@ -450,7 +450,7 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - The AutoPPTData changes written into the functional design for you to apply and commit also cover `presets/normal.yaml`: the titles BIBLE VERSE MEMORIZATION and BIBLE VERSE MEMORIZATION (NEXT WEEK), and the Call to Worship and Sermon Passage rows moved to `reference-titled-passage` with those labels. The test copy of `normal.yaml` in this project is changed to match, archived first (second correction).
 - The AutoPPTData notes list every setting now required, with the value to add, to be added before the first U3 build: `sideInset: 7.2` and `verseTextStart: 0` (missing today), `titleSmallSize` (80% of the template's `{Title}` size, rounded down, filled in by U3's Code Generation), `blockGap: 12`, `paragraphGap: 12`, `hymnSplitFrom: 0.4`, `hymnSplitTo: 0.8`, and `titleMaxLength` on every type with a `{Title}` (120 for sermon-header). `verseGap`, `safetyMargin`, `referenceRightIndent` (36), `emptyRoleText` ("N/A") and both fonts' `lineHeight` and `widthScale` are already present (Q38 C).
 - Dates, the schedule, static slides, odd text and no network as in Q1 items 5 to 8.
-\1
+- The other review-02 findings are fixed as the reviewer asked: FR5.3 and AC5.2.1 say the reference line is built from the canonical reference; the story map counts U3 19 and its US5.2 note names AC5.2.1; the spec's change list names the §7.2 row and F6; the design document's F6 line keeps `sourceIndent`, V6 and FR5.9 use the en dash, and the proposed comment says "—Psalm 23:1–6"; the Sources line says the 15th slide, slide 14 counting from 0 (Q31).
 - The other review-03 findings are fixed as the reviewer asked: the stale wording in the spec's assumptions and in VerseStart, the PassagePiece `continuous` wording, the spec's rules summary rows, the new settings listed evenly upstream (components.md, AC6.1.2, the design document's F6 line), the spec's change list, and the duplicate Genesis line (Q49).
 
 Does this all look correct before I generate the artifact?

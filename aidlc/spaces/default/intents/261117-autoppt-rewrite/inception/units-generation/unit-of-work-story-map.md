@@ -85,7 +85,7 @@ One row for each user story. A Unit is named on a row only when it implements pa
 - US3.5: U2 holds the single-copy lock. U4 holds the one-run-at-a-time rule.
 - US4.2, US9.3, US9.4, US10.1 and US11.1: U3 does the layout, and U4 does the editor.
 - US5.1, US5.5 and US5.7: U3 does the layout and U4 does the editor. U2 reports the missing-passage error (US5.5).
-\1
+- US5.2: U4 does the editor and the `?` help button; U3 does the layout of AC5.2.1 (each piece on a new slide with its reference line) and AC5.2.3 (static titles across chapters, and reference titles with no reference line) (Changed 2026-12-12, u3-layout functional-design) (Changed 2026-12-09, u3-layout functional-design, review-01 R-06).
 - US13.2: U2 keeps the configuration read-only (AC13.2.1, AC13.2.2); U3 owns AC13.2.3, the settings check at Make slides (Changed 2026-12-12, u3-layout functional-design).
 - US7.6: U2 refreshes the library and checks the schema, U4 holds the Check for updates button, and U5 holds the newer-version badge on local edits.
 - US12.1 and US12.5: U2 makes the first PPT and checks the template can be read. U4 completes the run.

@@ -372,7 +372,7 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] A cut hymn title keeps its counter after the "…" ("LONG TITLE… (2/5)"), and the measuring includes " (9/9)" (Q45; BR6.2, BR4.5).
 - [decided] The hymn slide's `{Title}` box must be top-anchored; Check template (U6) confirms it; the template's is anchored top left (Q46; BR4.5).
 - [decided] `MakeSlidesRun` calls U3's settings check before the template copy; a missing layout or font value no longer fails the load, and `sourceIndent` is no longer read (Q47; BR8.4).
-\1
+- Open: S2's result, which W6 records during U3's Code Generation.
 - [decided] A numbered item's hanging indent is the width of the widest number in its list plus one normal space, and the tab stop sits at that point - the same rule as verses (Q24; BR5.2).
 - [decided] Each verse carries its chapter, from the ESV verse id, and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range (Q28; a change to the U2-owned model; BR2.7).
 - [decided] U3 writes each bullet paragraph's indents itself: the bullet glyph's width plus one normal space per level (Q29; BR5.3).
