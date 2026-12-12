@@ -385,9 +385,14 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - S2 passes when the first word of every verse (1-, 2- and 3-digit numbers) and every continuation line start at the same place, judged by eye in Google Slides (Q3 A). S2 also checks one numbered list (Q18).
 - If S2 fails, measured spacing replaces the tab, for verses and for numbered lists: normal and superscript spaces after the number, counted as the old Python app did, as close as their widths allow; continuation lines keep the paragraph indent; the PPT is made and checked again (Q8 A, FQ6 A, Q18). If it is still uneven, S2 is recorded as fail and U3's Code Generation waits for your decision.
 
+**Settings**
+- No layout or font setting has a hidden fallback or default. Each is required only for the slide types it applies to: `verseTextStart` for passage slides; `titleMaxLength` and `titleSmallSize` for types with a `{Title}` (the sermon title never uses the small size); `referenceRightIndent` for types with a reference or source line; `verseGap` for passage, hymn and text types; `safetyMargin` and `sideInset` for every type whose text is measured; `emptyRoleText` for the schedule; `lineHeight` and `widthScale` in `fonts.yaml` for every font a measured box uses. U2's fallbacks (`sideInset` 7.2, `referenceRightIndent` 18, `widthScale` 1.0, the measurement font's own line height) are removed too; the U2 code change happens in U3's Code Generation (Q38 C).
+- When Make slides is pressed, before anything is made in Drive, the app checks the settings the slide types in this service need. If any is missing, it makes no slides and shows "A setting is missing from the shared library. Ask the developer." No new failure kind is added. The log names the file, the slide type and the missing key (Q38 C, Q39).
+- Whether the hymn split range (40% to 80%), separate gaps for hymn blocks and text paragraphs, and the space after a number or bullet become settings is asked in Q40 to Q42.
+
 **`verseTextStart`**
 - A new optional `layout.yaml` value, measured from the inside of the box padding, written as the paragraph indent unchanged (Q4 A), one value for every passage slide type (Q5 A).
-- The app first scans all the verses of the row; the text start for every verse of that row is max(widest raised verse number plus one normal space, `verseTextStart`). When `verseTextStart` is left out, the first part alone is used (Q6 B, FQ7 X).
+- The app first scans all the verses of the row; the text start for every verse of that row is max(widest raised verse number plus one normal space, `verseTextStart`). `verseTextStart` is required for passage slides, with no fallback; 0 gives the measured width alone (Q6 B, FQ7 X, Q38 C).
 - The second part of a verse split across slides keeps the same indent (Q7 A).
 
 **Passages**
@@ -408,9 +413,9 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 **Titles**
 - Every title is at most 2 lines. This replaces Q17 and Q25 (Q30).
 - The limit is `titleMaxLength`, a value per slide type in `slide-types.yaml`, set by the developer so the widest capitals fit on 2 lines at the small size in that type's `{Title}` box; the hymn counter is not counted (Q32 A).
-- `titleMaxLength` is required on every slide type that has a `{Title}`. When one is missing, Make slides makes no slides and shows the message U2 already shows when a shared-library configuration file is missing a value or is invalid: "This version of AutoPPT can't read the shared library. Ask the developer for the new version." No new failure kind is added. The log names the file, the slide type and the key. The check runs at Make slides, so the app still opens. Whether U3's and U2's optional layout values also become required is asked in Q38 (Q37).
+- `titleMaxLength` is required on every slide type that has a `{Title}` (Q37).
 - The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past the limit. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is cut at the last whole word that fits, with "…", and the row is still made (Q33 A).
-- A title that does not fit on one line is written on 2 lines at `titleSmallSize`, one value in points in `layout.yaml` for every `{Title}` box (renamed from `hymnTitleSmallSize`); left out, a 2-line title keeps the template size. The small size never shows on a 1-line title (Q30, Q34 A).
+- A title that does not fit on one line is written on 2 lines at `titleSmallSize`, one value in points in `layout.yaml` for every `{Title}` box (renamed from `hymnTitleSmallSize`); it is required, with no fallback (Q38 C), and its first value is asked in Q43. The small size never shows on a 1-line title (Q30, Q34 A).
 - Only hymns move `{Text}` for a 2-line title; other slide types never do (Q30).
 - The Sermon Header's sermon title has a limit of 120 characters and is written at the template size on as many lines as it needs, never at the small size; nothing else on the slide moves (Q35 A).
 - Every title on every slide type is written in capitals by the app: typed and default titles, reference titles, hymn titles with their "(n/N)", header titles, sermon titles and the Offering. The Slides API has no all-caps style, so the app converts the text itself (locale-independent upper case), and the paginator and the long hymn title check measure the converted text. Text without upper case, such as 本月金句, is unchanged. Body text, dates and speakers are not changed. The editor keeps the title as typed (second correction).
@@ -436,6 +441,7 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - Chinese Monthly Scripture moves to `autoppt:title-text 2`, keeping its title (default 本月金句), an empty `{Text}` and its speaker-notes reminder (FQ12, FQ16 A).
 - Title-only is removed from the documents in this project and the test copy of `slide-types.yaml`, archived first; the changed `slide-types.yaml` lines for AutoPPTData are written into the functional design for you to apply and commit (FQ16 A).
 - The AutoPPTData changes written into the functional design for you to apply and commit also cover `presets/normal.yaml`: the titles BIBLE VERSE MEMORIZATION and BIBLE VERSE MEMORIZATION (NEXT WEEK), and the Call to Worship and Sermon Passage rows moved to `reference-titled-passage` with those labels. The test copy of `normal.yaml` in this project is changed to match, archived first (second correction).
+- The AutoPPTData notes list every setting now required, with the value to add, to be added before the first U3 build: `sideInset: 7.2` and `verseTextStart: 0` (missing today), `titleSmallSize` (value asked in Q43), and `titleMaxLength` on every type with a `{Title}` (120 for sermon-header). `verseGap`, `safetyMargin`, `referenceRightIndent` (36), `emptyRoleText` ("N/A") and both fonts' `lineHeight` and `widthScale` are already present (Q38 C).
 - Dates, the schedule, static slides, odd text and no network as in Q1 items 5 to 8.
 - The other review-02 findings are fixed as the reviewer asked: FR5.3 and AC5.2.1 say the reference line is built from the canonical reference; the story map counts U3 19 and its US5.2 note names AC5.2.1; the spec's change list names the §7.2 row and F6; the design document's F6 line keeps `sourceIndent`, V6 and FR5.9 use the en dash, and the proposed comment says "—Psalm 23:1–6"; the Sources line says the 15th slide, slide 14 counting from 0 (Q31).
 
@@ -650,6 +656,55 @@ Should these become required (missing gives the same error and no slides), or st
 A. All five stay optional with their fallbacks; only `titleMaxLength` is required. (Recommended: each fallback is a stated value, so nothing is guessed, and the U2 build and today's AutoPPTData files keep working without changes.)
 B. U3's two (`verseTextStart`, `titleSmallSize`) become required; U2's three stay optional
 C. All five become required
+X. Other (please specify)
+
+[Answer]: C, with the developer's rule: "I want every relevant config for a slide to be exposed and be present (e.g., if a slide doesn't have verses and verseTextStart is not relevant, verseTextStart should not be a required config). I don't want hidden configs." No setting has a hidden fallback or default. A setting is required only for the slide types it applies to (verseTextStart only for passage slide types; titleSmallSize and titleMaxLength only for types with a {Title}; referenceRightIndent for types with a reference or source line; sideInset and emptyRoleText where they are used). At Make slides, before anything is made in Drive, the app checks the settings the slide types in this service need; if any is missing it makes no slides and shows the error of Q39. Every "left out means ..." fallback is removed from the documents, U2's included. The AutoPPTData notes list every setting now required, with the value to add (the old fallback value, for example referenceRightIndent 18, sideInset 7.2, emptyRoleText "N/A"), to be added before the first U3 build. The U2 code change happens in U3's Code Generation.
+
+## Q39. [Developer] The message for a missing setting
+
+Q37 reused U2's update-required message, which sends the developer looking for a new app version. What should the person see?
+
+X. Other (please specify)
+
+[Answer]: X. Use a new message: "A setting is missing from the shared library. Ask the developer." No new failure kind. The log names the file, the slide type and the missing key.
+
+## Q40. [Developer] The hymn line split range (hidden value)
+
+FR6.2 splits a lyric line too wide for the box at punctuation between 40% and 80% of its length. The 40% and 80% are fixed in the rules, not in a setting. Should they be settings?
+
+A. Two settings in `layout.yaml`, `hymnSplitFrom: 0.4` and `hymnSplitTo: 0.8`, required for the hymn slide type, with those values added to AutoPPTData. (Recommended: they decide what every long hymn line looks like, and your rule is that nothing that shapes a slide is hidden.)
+B. Keep 40% and 80% as fixed parts of the FR6.2 rule
+X. Other (please specify)
+
+[Answer]:
+
+## Q41. [Developer] The gap between hymn blocks and between text paragraphs (hidden value)
+
+The design uses `verseGap`, the gap between verses, also as the gap between hymn blocks and between paragraphs in announcements, supplications, catechism and quotes. So one setting quietly controls four kinds of slide. Should each have its own?
+
+A. Two new settings in `layout.yaml`: `blockGap` (required for the hymn type) and `paragraphGap` (required for the text-block and quote types), each added to AutoPPTData with today's `verseGap` value, 12; `verseGap` stays for passages only. (Recommended: each gap is exposed for the slides it applies to, and today's look does not change.)
+B. Keep one `verseGap` for all four, and say so in its comment
+X. Other (please specify)
+
+[Answer]:
+
+## Q42. [Developer] The space after a verse number, list number or bullet (hidden value)
+
+Q6, Q24 and Q29 set the text start at the widest number or bullet plus "one normal space". The width of that space comes from the font, not from a setting. Should the gap be a setting?
+
+A. Keep "one normal space" as part of the rule; it follows the font and size of each box, so it is not a hidden number. (Recommended: it is your own rule from Q24 and Q29, and `verseTextStart` already lets you widen the verse start.)
+B. A setting in `layout.yaml`, `numberGap` in points, required for passage, text-block and quote types, used in place of the normal space
+X. Other (please specify)
+
+[Answer]:
+
+## Q43. [Developer] The value of `titleSmallSize` to add to AutoPPTData
+
+Every other setting now required has its old fallback as the value to add. `titleSmallSize` had none: when it was left out, a 2-line title kept its box's template size, which differs by box. The first U3 build makes no slides until it is set. What value goes in?
+
+A. The template's current `{Title}` font size, which U3's Code Generation reads from the template and writes into the AutoPPTData notes for you to add, so 2-line titles look as they do today until you choose a smaller size. (Recommended: nothing changes on the slides until you decide.)
+B. You give the value now
+C. 80% of the template's `{Title}` font size, rounded down to a whole point, written into the notes in the same way
 X. Other (please specify)
 
 [Answer]:

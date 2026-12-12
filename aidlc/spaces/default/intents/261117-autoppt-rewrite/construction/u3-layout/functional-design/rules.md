@@ -27,7 +27,7 @@ rules:
     category: calculation
     applies_to: VerseStart
     trigger: A passage row is laid out.
-    logic: The app measures every verse number of the whole row (all pieces and chapters) as raised text at the body size, takes the widest, and adds one normal space at the body size. start = max(that width, verseTextStart); IF verseTextStart is absent THEN start = that width. start is measured from the inside of the box padding and written unchanged as indentStart.
+    logic: The app measures every verse number of the whole row (all pieces and chapters) as raised text at the body size, takes the widest, and adds one normal space at the body size. start = max(that width, verseTextStart). start is measured from the inside of the box padding and written unchanged as indentStart.
     violation: First words do not line up between verses 9 and 10, or a number overlaps its first word.
     source: FR5.8 (Q4 A, Q5 A, Q6 B, FQ7 X)
 
@@ -261,7 +261,7 @@ rules:
     category: constraint
     applies_to: PlannedSlide, SlideType
     trigger: A title is planned on any slide type, or typed in an editor.
-    logic: Each slide type may set titleMaxLength in slide-types.yaml, chosen by the developer so the widest capitals fit on 2 lines at the small size in that type's {Title} box; the hymn counter " (n/N)" is not counted (Q32 A). The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past it (Q33 A). At layout the title in capitals is measured against the {Title} box - IF it fits on one line at the template size THEN it is written on one line at the template size; ELSE it is written on 2 lines at titleSmallSize. A title that still does not fit on 2 lines (a library hymn, a reference title) is written on 2 lines and cut at the last whole word that fits, with "…" at the end, and the row is still made (Q33 A). titleSmallSize is one value in points in layout.yaml for every {Title} box; when it is left out, a 2-line title keeps the template size (Q34 A). Only a hymn moves its {Text} for a 2-line title (BR4.5); every other slide type keeps {Text} where the template puts it. EXCEPT the Sermon Header's sermon title - its limit is 120 characters, and it is written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves (Q35 A). titleMaxLength is required on every slide type that has a {Title} (BR8.4).
+    logic: Each slide type may set titleMaxLength in slide-types.yaml, chosen by the developer so the widest capitals fit on 2 lines at the small size in that type's {Title} box; the hymn counter " (n/N)" is not counted (Q32 A). The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past it (Q33 A). At layout the title in capitals is measured against the {Title} box - IF it fits on one line at the template size THEN it is written on one line at the template size; ELSE it is written on 2 lines at titleSmallSize. A title that still does not fit on 2 lines (a library hymn, a reference title) is written on 2 lines and cut at the last whole word that fits, with "…" at the end, and the row is still made (Q33 A). titleSmallSize is one value in points in layout.yaml for every {Title} box, required with no fallback (Q34 A, Q38 C). Only a hymn moves its {Text} for a 2-line title (BR4.5); every other slide type keeps {Text} where the template puts it. EXCEPT the Sermon Header's sermon title - its limit is 120 characters, and it is written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves (Q35 A). titleMaxLength is required on every slide type that has a {Title} (BR8.4).
     violation: A title takes 3 lines (other than the sermon title), the small size shows on a 1-line title, or a non-hymn slide moves {Text}.
     source: FR4.5, FR6.4 (Q30, Q32 A, Q33 A, Q34 A, Q35 A, Q37; Added and Changed 2026-12-12, u3-layout functional-design)
 
@@ -329,13 +329,13 @@ rules:
     source: FR4.2
 
   - id: BR8.1
-    statement: The layout values are read from layout.yaml with their defaults, and a value that is not a number, or is negative, is a malformed configuration file.
+    statement: Layout and font values are read from layout.yaml and fonts.yaml with no fallback or default; a value that is not a number, or is below its minimum, is a malformed configuration file.
     category: validation
-    applies_to: LayoutSettings
+    applies_to: LayoutSettings, FontMetrics
     trigger: The configuration is loaded.
-    logic: verseTextStart and titleSmallSize (Q34 A; Changed 2026-12-12, u3-layout functional-design) are optional and have no default; referenceRightIndent defaults to 18 and sideInset to 7.2; sourceIndent is ignored when present or absent (AutoPPTData keeps it until every user runs a U3 build). IF a value is not a number or is below its minimum THEN the file is malformed and handled as the existing configuration rule says (contract C7).
-    violation: A wrong value is used silently.
-    source: FR5.8, FR6.4, FR9.5
+    logic: Every value is read as given or recorded as missing; none is replaced by a built-in value (the old fallbacks sideInset 7.2, referenceRightIndent 18, emptyRoleText "N/A", widthScale 1.0 and the measurement font's own line height are gone). Missing values are reported at Make slides by BR8.4, not at load, so the app still opens. sourceIndent is ignored when present or absent (AutoPPTData keeps it until every user runs a U3 build). IF a value is present but not a number or below its minimum THEN the file is malformed and handled as the existing configuration rule says (contract C7).
+    violation: A built-in value is used without the developer seeing it.
+    source: FR5.8, FR6.4, FR9.5, FR13.3 (Q38 C; Changed 2026-12-12, u3-layout functional-design)
 
   - id: BR8.2
     statement: A slide that cannot be measured stops that row with the existing layout message, and no slide is guessed.
@@ -356,13 +356,13 @@ rules:
     source: FR9.8
 
   - id: BR8.4
-    statement: Every slide type that has a {Title} must set titleMaxLength; when one is missing, Make slides makes no slides and shows the existing message for a shared-library configuration file that cannot be read.
+    statement: Every setting a slide type in the service needs must be present; when one is missing, Make slides makes no slides and shows "A setting is missing from the shared library. Ask the developer."
     category: validation
-    applies_to: SlideType
+    applies_to: SlideType, LayoutSettings, FontMetrics
     trigger: Make slides is pressed, before anything is made in Drive.
-    logic: IF any slide type used by a row of the service has a {Title} placeholder and no titleMaxLength (or one that is not a whole number of at least 1) THEN the run stops before the copy and no slides are made; the person sees "This version of AutoPPT can't read the shared library. Ask the developer for the new version." (U2's message for a shared-library configuration file that is missing a value or invalid, contract C2 kind Malformed; no new failure kind); the log names the file (slide-types.yaml), the slide type key and the key (titleMaxLength). The check runs at Make slides, not at start-up, so the U2 build and today's files still open.
-    violation: Slides are made with no title limit, or the screen shows a file or key name.
-    source: FR4.5, FR7.9 (Q37 X; Added 2026-12-12, u3-layout functional-design)
+    logic: For each slide type used by a row of the service, the app checks the settings that type needs - titleMaxLength (slide-types.yaml) for every type with a {Title}; titleSmallSize for every type with a {Title} but sermon-header; verseTextStart for passage and reference-passage types; referenceRightIndent for passage types and the quote type; verseGap for passage, reference-passage, hymn, text-blocks and quote types; safetyMargin and sideInset for every type whose text U3 measures; emptyRoleText for the schedule type; and lineHeight and widthScale (fonts.yaml) for every font those boxes use. A setting a type does not use is not required for it (Q38 C). IF any is missing THEN the run stops before the copy and no slides are made; the person sees "A setting is missing from the shared library. Ask the developer." (Q39; a new message, contract C2 kind Malformed, no new failure kind); the log names the file, the slide type key and the missing key, one line per missing setting.
+    violation: Slides are made with a value the developer did not set, or the screen shows a file or key name.
+    source: FR4.5, FR13.3 (Q37 X, Q38 C, Q39; Added and Changed 2026-12-12, u3-layout functional-design)
 ```
 
 ## Rules summary
@@ -405,7 +405,7 @@ rules:
 | BR7.5 | Schedule roles, `emptyRoleText` for an empty one. |
 | BR7.6 | Chinese Monthly Scripture: title only on `autoppt:title-text 2`, reminder in the notes. |
 | BR7.7 | Static slides copied as they are. |
-| BR8.1 | Layout values, defaults and malformed values. |
+| BR8.1 | Layout and font values have no fallback; malformed values. |
 | BR8.2 | An unmeasurable slide stops the row with the existing message. |
 | BR8.3 | No network in U3. |
-| BR8.4 | `titleMaxLength` is required on every type with a {Title}; missing stops Make slides with U2's shared-library message. |
+| BR8.4 | Every setting a slide type in the service needs must be present; missing stops Make slides: "A setting is missing from the shared library. Ask the developer." |

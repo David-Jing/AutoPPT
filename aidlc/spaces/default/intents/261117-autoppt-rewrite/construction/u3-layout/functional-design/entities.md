@@ -7,46 +7,56 @@ Unit U3 (kind `library`) is the layout logic in `core`: the full `Paginator`, `P
 ```yaml
 entities:
   - name: LayoutSettings
-    description: The layout values read from AutoPPTData layout.yaml (contract C7). One set for the whole template.
+    description: The layout values read from AutoPPTData layout.yaml (contract C7). One set for the whole template. No value has a fallback or default; each is required for the slide types it applies to, and a missing one stops Make slides (BR8.4; Changed 2026-12-12, u3-layout functional-design, Q38 C).
     attributes:
       - name: verseGap
         type: number (points)
-        required: true
+        required: for passage, reference-passage, hymn, text-blocks and quote types
         min: 0
-        description: Space above each verse after the first, above the reference line, between hymn blocks and between text paragraphs.
+        description: Space above each verse after the first, above the reference line, between hymn blocks and between text paragraphs (whether hymn blocks and text paragraphs get their own settings is Q41).
       - name: safetyMargin
         type: number (points)
-        required: true
+        required: for every type whose text U3 measures (all but static and schedule)
         min: 0
         description: Taken off the box height before deciding what fits (S1; 0 today).
       - name: sideInset
         type: number (points)
-        required: false
-        default: 7.2
+        required: for every type whose text U3 measures (all but static and schedule)
         min: 0
-        description: Slides' inner padding on each side of the box (S1).
+        description: Slides' inner padding on each side of the box (S1; 7.2 today). No longer has a fallback (Q38 C).
       - name: referenceRightIndent
         type: number (points)
-        required: false
-        default: 18
+        required: for passage types (reference line) and the quote type (source line)
         min: 0
-        description: The end indent of the passage reference line and of the Spiritual Wisdom source line (Q14 A, FQ5 A).
+        description: The end indent of the passage reference line and of the Spiritual Wisdom source line (Q14 A, FQ5 A). No longer has a fallback (Q38 C).
       - name: verseTextStart
         type: number (points)
-        required: false
+        required: for passage and reference-passage types
         min: 0
-        description: Distance from the inside of the box padding to the first word of each verse (Q4 A). One value for every passage slide type (Q5 A). Absent means only the measured number width is used (Q6 B, FQ7 X).
+        description: Distance from the inside of the box padding to the first word of each verse (Q4 A). One value for every passage slide type (Q5 A). The verse start is max(this, the widest raised number in the row plus one normal space) (Q6 B, FQ7 X); 0 gives the measured width alone (Q38 C).
       - name: titleSmallSize
         type: number (points)
-        required: false
+        required: for every type with a {Title} that can wrap to 2 lines (all title types but sermon-header, whose title never uses it, Q35 A)
         min: 1
-        description: The smaller font size for any title written on 2 lines, one value for every {Title} box; absent means a 2-line title keeps the template size (Q34 A; Changed 2026-12-12, u3-layout functional-design: renamed from hymnTitleSmallSize).
+        description: The smaller font size for any title written on 2 lines, one value for every {Title} box (Q34 A; renamed from hymnTitleSmallSize). No longer has a fallback (Q38 C); its first value is Q43.
       - name: emptyRoleText
         type: string
-        required: false
-        default: "N/A"
+        required: for the schedule type
+        description: The text for an empty role ("N/A" today). No longer has a fallback (Q38 C).
     constraints:
       - sourceIndent is not read by U3 (FQ5 A). AutoPPTData's layout.yaml keeps it until every user runs a U3 build, because the U2 build fails to load layout.yaml without it (review-01 answer, Changed 2026-12-09).
+
+  - name: FontMetrics
+    description: One entry of fonts.yaml metrics, for every font used in a measured box (contract C7). Added 2026-12-12, u3-layout functional-design (Q38 C) so the measurement has no hidden fallback.
+    attributes:
+      - name: lineHeight
+        type: number
+        required: for every font a measured box uses
+        description: Line height as a multiple of the font size (S1; 1.23 today). No longer falls back to the measurement font's own.
+      - name: widthScale
+        type: number
+        required: for every font a measured box uses
+        description: Multiplies measured widths (S1; 1.0 today). No longer falls back to 1.0.
 
   - name: SlideType
     description: One entry of slide-types.yaml (contract C7). U3 reads its layout kind and default title. The layout rules key on layoutKind, never on the slide-type key, so a new type added in slide-types.yaml behaves like the others of its kind (Changed 2026-12-09, R-10).
@@ -67,9 +77,9 @@ entities:
         required: false
       - name: titleMaxLength
         type: integer
-        required: true for a type with a {Title} (BR8.4, Q37)
+        required: for every type with a {Title} (BR8.4, Q37)
         min: 1
-        description: The most characters a title of this type may have, the hymn counter not counted, set so the widest capitals fit on 2 lines at titleSmallSize; the editors stop typing past it; the sermon-header type uses 120 (Q32 A, Q35 A; Added 2026-12-12, u3-layout functional-design). A missing value stops Make slides with no slides made (BR8.4, Q37).
+        description: The most characters a title of this type may have, the hymn counter not counted, set so the widest capitals fit on 2 lines at titleSmallSize; the editors stop typing past it; the sermon-header type uses 120 (Q32 A, Q35 A; Added 2026-12-12, u3-layout functional-design). A missing value stops Make slides with no slides made and "A setting is missing from the shared library. Ask the developer." (BR8.4, Q37, Q39).
     constraints:
       - reference-passage is new (FQ14 A). Its rows have no editable title; the preset row's title field holds the row label only (review-01 Assumption 1).
       - bible-passage, reference-titled-passage and chinese-monthly-scripture use autoppt:title-text 2; sermon-header alone uses autoppt:title-text 13 (FQ12 A, FQ16 A).
@@ -347,7 +357,7 @@ entities:
 
 ## Summary
 
-- **Configuration:** `LayoutSettings` gains the optional `verseTextStart` and `titleSmallSize` for 2-line titles. U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
+- **Configuration:** `LayoutSettings` gains `verseTextStart` and `titleSmallSize`. No layout or font setting has a fallback: each is required for the slide types it applies to (Q38 C). U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
 - **Passages:** a `PassageRow` has pieces, each piece is split into `ChapterRun`s, and each `ChapterRun` holds `Verse`s. A `ChapterRun`'s `referenceText` always gives the full chapter and verses, or ESV's own reference for a piece that is not continuous. It is used in the reference line, or as the slide title for a reference-titled row. One `VerseStart` per row lines up every verse.
 - **Hymns:** a `HymnRow` holds its blocks as written, in arrangement order, and its number of title lines (1 or 2), decided before layout. The `BackgroundPool` starts empty on every run.
 - **Text:** a `TextItem` holds plain, bullet and numbered `TextParagraph`s with their list, nesting level, written number and shown number.

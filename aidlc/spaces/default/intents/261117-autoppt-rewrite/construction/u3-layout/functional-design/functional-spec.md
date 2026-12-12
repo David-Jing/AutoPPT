@@ -38,7 +38,7 @@ The answers to review-02 (Q28 to Q31, 2026-12-12) changed more, each archived fi
 - `contract-summary.md`: the `Passage` entry (verses carry their chapter, and the parsed ranges) and `titleSmallSize` comment.
 - `components.md`: HymnLayout and TextBlockLayout.
 - `high-level-design.md`: F6 `layout.yaml` line (`sourceIndent` kept), V6 (en dash), A1 and the §7.2 "Long hymn titles" row.
-- U2 `functional-spec.md`: the U2-owned `Passage` and `Verse` model (Q28).
+- U2 `functional-spec.md`: the U2-owned `Passage` and `Verse` model (Q28), and the removal of the `sideInset`, `referenceRightIndent`, `lineHeight` and `widthScale` fallbacks (Q38 C).
 
 The same changes for the real files in AutoPPTData are under [The AutoPPTData changes](#the-autopptdata-changes) for the developer to apply.
 
@@ -151,7 +151,7 @@ until not changed
 | A raised verse number is wider than `verseTextStart` | Not an error: the measured width wins for the whole row (BR1.3) |
 | A title over its length limit, or that does not fit on 2 lines | The editors stop typing past `titleMaxLength`. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is cut at the last whole word that fits, with "…", and the row is still made (BR6.2; Changed 2026-12-12, u3-layout functional-design, Q32 A, Q33 A) |
 | A request whose verses the ESV all omits ("Matthew 18:11") | ESV returns the neighbours (18:10 and 18:12); the row is Problem "The ESV leaves out 'Matthew 18:11'. Choose another verse." and no PPT is made (BR2.8, Q36 A) |
-| A slide type with a `{Title}` has no `titleMaxLength` | Make slides makes no slides and shows "This version of AutoPPT can't read the shared library. Ask the developer for the new version."; the log names `slide-types.yaml`, the type and `titleMaxLength` (BR8.4, Q37) |
+| A setting a slide type in the service needs is missing (for example `titleMaxLength`, `verseTextStart`, `sideInset`) | Make slides makes no slides and shows "A setting is missing from the shared library. Ask the developer."; the log names the file, the type and the missing key (BR8.4; Changed 2026-12-12, u3-layout functional-design, Q38 C, Q39) |
 | The template has no hymn background slide | The hymn row cannot be made, as BR8.2 says; Check template reports it (FR13.4) |
 | Unsupported Markdown | Plain text with a warning, and the row is still made (BR5.4) |
 | A word wider than a line | Broken at a character boundary (BR5.6) |
@@ -238,7 +238,7 @@ Change the `chinese-monthly-scripture` tag, and delete the whole `title-only` en
     defaultTitle: "本月金句"
 ```
 
-Every slide type that writes a `{Title}` must get `titleMaxLength` before a U3 build is used (Q32 A, Q37): `bible-passage`, `reference-titled-passage`, `offering`, `sunday-service-header`, `worship-header`, `sermon-header` (120, Q35 A), `announcements`, `supplications`, `catechism`, `spiritual-wisdom`, `chinese-monthly-scripture` and `hymn`. The developer sets each value so the widest capitals fit on 2 lines at `titleSmallSize` in its box. A U3 build with any of them missing makes no slides (BR8.4). The U2 build ignores keys it does not know, so the values can be added now (Changed 2026-12-12, u3-layout functional-design).
+Every slide type that writes a `{Title}` must get `titleMaxLength` before a U3 build is used (Q32 A, Q37): `bible-passage`, `reference-titled-passage`, `offering`, `sunday-service-header`, `worship-header`, `sermon-header` (120, Q35 A), `announcements`, `supplications`, `catechism`, `spiritual-wisdom`, `chinese-monthly-scripture` and `hymn`. The developer sets each value so the widest capitals fit on 2 lines at `titleSmallSize` in its box. A U3 build with any of them missing makes no slides and shows "A setting is missing from the shared library. Ask the developer." (BR8.4). The U2 build ignores keys it does not know, so the values can be added now (Changed 2026-12-12, u3-layout functional-design).
 
 ### `config/presets/normal.yaml`
 
@@ -262,25 +262,39 @@ Then change four rows:
 
 "Monthly Scripture" (row 3) stays as it is and shows as MONTHLY SCRIPTURE (FQ18 A).
 
-### `config/layout.yaml`
+### `config/layout.yaml` and `config/fonts.yaml`
 
-Keep the `sourceIndent` lines as they are for now (see above). Change the `referenceRightIndent` comment, and add the two optional values when the developer wants them (they may be left out). These additions are safe for the U2 build, which ignores keys it does not know. Only once every user runs a U3 build, delete the `sourceIndent` lines here and in the test copy, in one commit:
+No setting has a fallback any more (Q38 C): every setting a slide type uses must be in the file **before the first U3 build is used**, or Make slides makes no slides and shows "A setting is missing from the shared library. Ask the developer." The U2 build ignores keys it does not know, so all of these can be added now. Keep `sourceIndent` as it is (see above).
+
+| Setting | File | Needed by | Value to add | In AutoPPTData today |
+|---|---|---|---|---|
+| `verseGap` | layout.yaml | passage, reference-passage, hymn, text-blocks, quote | (unchanged) | 12, present |
+| `safetyMargin` | layout.yaml | every measured type | (unchanged) | 0, present |
+| `sideInset` | layout.yaml | every measured type | 7.2 (the old fallback) | missing: add |
+| `referenceRightIndent` | layout.yaml | passage types, quote | (unchanged) | 36, present (the old fallback was 18) |
+| `emptyRoleText` | layout.yaml | schedule | (unchanged) | "N/A", present |
+| `verseTextStart` | layout.yaml | passage, reference-passage | 0 (gives the old behaviour: the measured number width alone) | missing: add |
+| `titleSmallSize` | layout.yaml | every type with a `{Title}` but sermon-header | open (Q43) | missing: add |
+| `lineHeight` | fonts.yaml, per font | every font a measured box uses | (unchanged) | 1.23, present for both fonts |
+| `widthScale` | fonts.yaml, per font | every font a measured box uses | (unchanged) | 1.0, present for both fonts |
+| `titleMaxLength` | slide-types.yaml, per type | every type with a `{Title}` | your value per type; 120 for sermon-header | missing: add |
+
+Lines to add to `config/layout.yaml`:
 
 ```yaml
-# Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6")
-# and the Spiritual Wisdom source line.
-referenceRightIndent: 36
+# Slides' inner padding on each side of a text box, in points (spike S1).
+sideInset: 7.2
 
-# Optional. Points from the inside of the box padding to the first word of each verse.
+# Points from the inside of the box padding to the first word of each verse.
 # The app uses this or the widest raised verse number plus one space, whichever is larger.
-# verseTextStart: 30
+# 0 uses the measured number width alone.
+verseTextStart: 0
 
-# Optional. The smaller size for any title written on 2 lines. Left out, a 2-line title
-# keeps the template size.
-# titleSmallSize: 32
+# The smaller size, in points, for any title written on 2 lines (not the sermon title).
+titleSmallSize: <value from Q43>
 ```
 
-The commented values are examples only; S2 and the first real hymns show what suits the template.
+Change the `referenceRightIndent` comment to "Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6") and the Spiritual Wisdom source line." In `config/fonts.yaml`, change the `widthScale` comment from "(1.0 when left out)" to say it is required (Changed 2026-12-12, u3-layout functional-design, Q38 C). The test copies in this project get the same lines in U3's Code Generation. Whether hymn blocks and text paragraphs get their own gaps, whether the hymn split range and the number gap become settings, and the first value of `titleSmallSize` are Q40 to Q43.
 
 ## Entity relationships (derived from entities.md)
 
@@ -341,7 +355,9 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] The ESV omits some verses (Matthew 18:11, Acts 8:37 and others); the developer verified that a request for "Matthew 18:11" returns 18:10 and 18:12. Continuity comes from ESV's parsed ranges for every omitted verse, never from gaps in returned verse numbers (Q28; BR2.7).
 - [decided] A request whose verses the ESV all omits stops its row: "The ESV leaves out '<reference>'. Choose another verse." (Q36 A; BR2.8).
 - [decided] `titleMaxLength` is required on every slide type with a `{Title}`; when one is missing, Make slides makes no slides and shows U2's existing message for a shared-library configuration file that cannot be read; the log names the file, type and key (Q37; BR8.4).
-- Open: whether U3's and U2's optional layout values (`verseTextStart`, `titleSmallSize`, `referenceRightIndent`, `sideInset`, `emptyRoleText`) also become required (Q38).
+- [decided] No layout or font setting has a fallback or default. Each is required for the slide types it applies to, and Make slides checks them before anything is made in Drive (Q38 C; BR8.1, BR8.4).
+- [decided] A missing setting shows "A setting is missing from the shared library. Ask the developer."; no new failure kind; the log names the file, the type and the key (Q39; BR8.4).
+- Open: the hymn split range as settings (Q40), separate gaps for hymn blocks and text paragraphs (Q41), the space after a number or bullet as a setting (Q42), and the first value of `titleSmallSize` (Q43).
 - [decided] A piece that crosses chapters with a gap in one of them gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26; BR2.7).
 - [decided] Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31") (Q27; BR2.7).
 - Open: the values of `verseTextStart`, `titleSmallSize` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns (both are optional).

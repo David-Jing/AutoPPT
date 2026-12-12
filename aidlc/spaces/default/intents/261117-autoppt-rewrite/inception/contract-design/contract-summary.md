@@ -474,19 +474,19 @@ config:
     schemaVersion: 1
     verseGap: 0                # set by spike S1
     safetyMargin: 0            # set by spike S1; taken off the box height
-    sideInset: 7.2             # optional (added 2026-12-04, review C-06; additive, so schemaVersion stays 1): points taken off EACH side of the box width for Google Slides' inner text padding; absent means 7.2 (0.1 inch), provisional until spike S1 measures it together with safetyMargin
-    emptyRoleText: "N/A"
-    referenceRightIndent: 18   # optional (Changed 2026-12-05; additive): the reference line's and the Spiritual Wisdom source line's distance from the right edge, written as their indentEnd; absent means 18
-    verseTextStart: 0          # optional (added 2026-12-08, u3-layout functional-design; additive): points from the inside of the box padding to the first word of each verse; the app uses the larger of this and the row's widest raised verse number plus one normal space; absent means that width alone
-    titleSmallSize: 32         # optional, example value (Changed 2026-12-12, u3-layout functional-design: renamed from hymnTitleSmallSize, u3-layout Q34 A): the smaller font size, in points, for any title written on 2 lines; absent means a 2-line title keeps the template size
-    # slide-types.yaml: each type with a {Title} must set titleMaxLength (the hymn counter is not counted; sermon-header uses 120); the loader reads it as optional so older builds and files still load, and a U3 build checks it at Make slides (u3-layout Q37) (Changed 2026-12-12, u3-layout functional-design, u3-layout Q32 A, Q35 A)
+    sideInset: 7.2             # required for every measured slide type, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C; was optional with 7.2 when absent): points taken off EACH side of the box width for Google Slides' inner text padding (spike S1)
+    emptyRoleText: "N/A"     # required for the schedule type, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C)
+    referenceRightIndent: 18   # required for passage and quote types, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C; was 18 when absent): the reference line's and the Spiritual Wisdom source line's distance from the right edge, written as their indentEnd
+    verseTextStart: 0          # required for passage types, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C): points from the inside of the box padding to the first word of each verse; the app uses the larger of this and the row's widest raised verse number plus one normal space
+    titleSmallSize: 32         # example value; required for every type with a {Title} but sermon-header, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q34 A, Q38 C; renamed from hymnTitleSmallSize): the smaller font size, in points, for any title written on 2 lines
+    # slide-types.yaml: each type with a {Title} must set titleMaxLength (the hymn counter is not counted; sermon-header uses 120); a U3 build checks it, with every other setting the service's slide types need, at Make slides; a missing one makes no slides and shows "A setting is missing from the shared library. Ask the developer." (u3-layout Q37, Q38 C, Q39) (Changed 2026-12-12, u3-layout functional-design, u3-layout Q32 A, Q35 A)
     sourceIndent: 0            # kept (Changed 2026-12-09, u3-layout functional-design): U3 and later builds ignore it, but the U2 build fails to load layout.yaml without it, so AutoPPTData keeps it until every user runs a U3 build
   fonts.yaml:
     schemaVersion: 1
     fonts:                     # every font used in a placeholder box needs an entry (FR13.4)
       "Century Gothic": "TeX Gyre Adventor"
-    metrics:                   # optional (Changed 2026-12-05; additive, so schemaVersion stays 1): per font named under fonts
-      "Century Gothic": { lineHeight: 1.23, widthScale: 1.0 }   # lineHeight: line height as a multiple of the font size, replaces the measurement font's own; widthScale: multiplies measured widths, 1.0 when absent; each above 0 and at most 5; provisional until spike S1
+    metrics:                   # required for every font a measured box uses, both values, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C; was optional): per font named under fonts
+      "Century Gothic": { lineHeight: 1.23, widthScale: 1.0 }   # lineHeight: line height as a multiple of the font size, replaces the measurement font's own; widthScale: multiplies measured widths; each above 0 and at most 5; provisional until spike S1
 rules:
   - The slide-type key is the identity of a type. Keys are unique in slide-types.yaml. A preset row and a service-file row name a type by its key; the tag (or the ordered tags list) is a property of the type, and several types may share one layout tag. Changed at U2's Functional Design (review R-13, the developer's decision; a U2-owned change).
   - A preset row whose key is not in slide-types.yaml is skipped and reported, and the rest of the preset loads.
