@@ -268,13 +268,17 @@ No setting has a fallback any more (Q38 C): every setting a slide type uses must
 
 | Setting | File | Needed by | Value to add | In AutoPPTData today |
 |---|---|---|---|---|
-| `verseGap` | layout.yaml | passage, reference-passage, hymn, text-blocks, quote | (unchanged) | 12, present |
+| `verseGap` | layout.yaml | passage, reference-passage | (unchanged) | 12, present |
+| `blockGap` | layout.yaml | hymn | 12 (today's `verseGap`) | missing: add |
+| `paragraphGap` | layout.yaml | text-blocks, quote | 12 (today's `verseGap`) | missing: add |
+| `hymnSplitFrom` | layout.yaml | hymn | 0.4 | missing: add |
+| `hymnSplitTo` | layout.yaml | hymn | 0.8 | missing: add |
 | `safetyMargin` | layout.yaml | every measured type | (unchanged) | 0, present |
 | `sideInset` | layout.yaml | every measured type | 7.2 (the old fallback) | missing: add |
 | `referenceRightIndent` | layout.yaml | passage types, quote | (unchanged) | 36, present (the old fallback was 18) |
 | `emptyRoleText` | layout.yaml | schedule | (unchanged) | "N/A", present |
 | `verseTextStart` | layout.yaml | passage, reference-passage | 0 (gives the old behaviour: the measured number width alone) | missing: add |
-| `titleSmallSize` | layout.yaml | every type with a `{Title}` but sermon-header | open (Q43) | missing: add |
+| `titleSmallSize` | layout.yaml | every type with a `{Title}` but sermon-header | 80% of the template's `{Title}` font size, rounded down to a whole point; U3's Code Generation reads it from the template and writes the number here (Q43 C) | missing: add |
 | `lineHeight` | fonts.yaml, per font | every font a measured box uses | (unchanged) | 1.23, present for both fonts |
 | `widthScale` | fonts.yaml, per font | every font a measured box uses | (unchanged) | 1.0, present for both fonts |
 | `titleMaxLength` | slide-types.yaml, per type | every type with a `{Title}` | your value per type; 120 for sermon-header | missing: add |
@@ -291,10 +295,23 @@ sideInset: 7.2
 verseTextStart: 0
 
 # The smaller size, in points, for any title written on 2 lines (not the sermon title).
-titleSmallSize: <value from Q43>
+# 80% of the template's {Title} size, rounded down; U3's Code Generation fills in the number.
+titleSmallSize: <filled in by U3's Code Generation>
+
+# Space between hymn blocks that share a slide.
+blockGap: 12
+
+# Space between paragraphs and list items in announcements, supplications, catechism
+# and quotes, and above the Spiritual Wisdom source line.
+paragraphGap: 12
+
+# A lyric line too wide for the box is split at punctuation between these fractions
+# of its length, otherwise at the space nearest the middle.
+hymnSplitFrom: 0.4
+hymnSplitTo: 0.8
 ```
 
-Change the `referenceRightIndent` comment to "Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6") and the Spiritual Wisdom source line." In `config/fonts.yaml`, change the `widthScale` comment from "(1.0 when left out)" to say it is required (Changed 2026-12-12, u3-layout functional-design, Q38 C). The test copies in this project get the same lines in U3's Code Generation. Whether hymn blocks and text paragraphs get their own gaps, whether the hymn split range and the number gap become settings, and the first value of `titleSmallSize` are Q40 to Q43.
+Change the `referenceRightIndent` comment to "Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6") and the Spiritual Wisdom source line." In `config/fonts.yaml`, change the `widthScale` comment from "(1.0 when left out)" to say it is required (Changed 2026-12-12, u3-layout functional-design, Q38 C). The test copies in this project get the same lines in U3's Code Generation. Change the `verseGap` comment to say it is the gap between verses and above the reference line only (Changed 2026-12-12, u3-layout functional-design, Q40 A, Q41 A, Q43 C).
 
 ## Entity relationships (derived from entities.md)
 
@@ -357,7 +374,11 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] `titleMaxLength` is required on every slide type with a `{Title}`; when one is missing, Make slides makes no slides and shows U2's existing message for a shared-library configuration file that cannot be read; the log names the file, type and key (Q37; BR8.4).
 - [decided] No layout or font setting has a fallback or default. Each is required for the slide types it applies to, and Make slides checks them before anything is made in Drive (Q38 C; BR8.1, BR8.4).
 - [decided] A missing setting shows "A setting is missing from the shared library. Ask the developer."; no new failure kind; the log names the file, the type and the key (Q39; BR8.4).
-- Open: the hymn split range as settings (Q40), separate gaps for hymn blocks and text paragraphs (Q41), the space after a number or bullet as a setting (Q42), and the first value of `titleSmallSize` (Q43).
+- [decided] The hymn split range is two settings, `hymnSplitFrom` 0.4 and `hymnSplitTo` 0.8, required for the hymn type (Q40 A; BR4.2).
+- [decided] Hymn blocks use `blockGap` and text paragraphs `paragraphGap`, each 12; `verseGap` is for passages only (Q41 A; BR4.1, BR5.1, BR5.5).
+- [decided] The space after a verse number, list number or bullet stays one normal space, following each box's font and size (Q42 A).
+- [decided] `titleSmallSize` starts at 80% of the template's `{Title}` font size, rounded down to a whole point; U3's Code Generation reads it from the template and writes it into the AutoPPTData notes (Q43 C).
+- [decided] A hymn with no arrangement in file order (FR6.6) and line spacing from the template (Google's rule) are not settings (Q44).
 - [decided] A piece that crosses chapters with a gap in one of them gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26; BR2.7).
 - [decided] Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31") (Q27; BR2.7).
 - Open: the values of `verseTextStart`, `titleSmallSize` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns (both are optional).

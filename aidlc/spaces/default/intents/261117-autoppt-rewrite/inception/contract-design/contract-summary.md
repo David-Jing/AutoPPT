@@ -472,7 +472,11 @@ config:
   presets/normal.yaml: { schemaVersion: 1, rows: [ { type: "opening-passage" }, { type: "reference-titled-passage", title: "Call to Worship" } ] }   # the only preset: the default slide list (FR3.3); for a reference-passage type the row's title is its label in the slide list only (Changed 2026-12-08, u3-layout functional-design)
   layout.yaml:
     schemaVersion: 1
-    verseGap: 0                # set by spike S1
+    verseGap: 0                # set by spike S1; passages only (gap between verses and above the reference line) (Changed 2026-12-12, u3-layout functional-design, u3-layout Q41 A)
+    blockGap: 12               # required for the hymn type: gap between hymn blocks (Changed 2026-12-12, u3-layout functional-design, u3-layout Q41 A)
+    paragraphGap: 12           # required for text-block and quote types: gap between paragraphs and above the source line (Changed 2026-12-12, u3-layout functional-design, u3-layout Q41 A)
+    hymnSplitFrom: 0.4         # required for the hymn type: a too-wide lyric line splits at punctuation from this fraction of its length (Changed 2026-12-12, u3-layout functional-design, u3-layout Q40 A)
+    hymnSplitTo: 0.8           # required for the hymn type: to this fraction (Changed 2026-12-12, u3-layout functional-design, u3-layout Q40 A)
     safetyMargin: 0            # set by spike S1; taken off the box height
     sideInset: 7.2             # required for every measured slide type, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C; was optional with 7.2 when absent): points taken off EACH side of the box width for Google Slides' inner text padding (spike S1)
     emptyRoleText: "N/A"     # required for the schedule type, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C)

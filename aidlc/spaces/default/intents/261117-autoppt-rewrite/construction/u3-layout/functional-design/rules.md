@@ -131,7 +131,7 @@ rules:
     source: FR5.7, FR6.2, FR9.3, FR12.7 (Q1.2, FQ3 B)
 
   - id: BR4.1
-    statement: Hymn blocks on one slide are separated by verseGap; a block that does not fit moves on, and a block taller than a slide is split evenly.
+    statement: Hymn blocks on one slide are separated by blockGap (Changed 2026-12-12, u3-layout functional-design, Q41 A); a block that does not fit moves on, and a block taller than a slide is split evenly.
     category: constraint
     applies_to: HymnBlock
     trigger: A hymn is laid out.
@@ -140,11 +140,11 @@ rules:
     source: FR6.1
 
   - id: BR4.2
-    statement: Only a lyric line too wide for the box is split, at punctuation between 40% and 80% of its length, otherwise at the space nearest the middle.
+    statement: Only a lyric line too wide for the box is split, at punctuation between hymnSplitFrom and hymnSplitTo of its length (0.4 and 0.8 today; Changed 2026-12-12, u3-layout functional-design, Q40 A), otherwise at the space nearest the middle.
     category: calculation
     applies_to: HymnBlock
     trigger: A lyric line is measured.
-    logic: IF the line fits the box width THEN it stays whole; ELSE split after the last comma, semicolon, exclamation mark or full stop whose position is between 40% and 80% of the line's characters, ELSE at the space nearest the middle; repeat on each part until every part fits; a single word too wide is broken at a character boundary (BR5.6).
+    logic: IF the line fits the box width THEN it stays whole; ELSE split after the last comma, semicolon, exclamation mark or full stop whose position is between hymnSplitFrom and hymnSplitTo of the line's characters, ELSE at the space nearest the middle; repeat on each part until every part fits; a single word too wide is broken at a character boundary (BR5.6).
     violation: Text soft-wraps on the slide, or a line that fits is split.
     source: FR6.2 (Q9 A)
 
@@ -194,7 +194,7 @@ rules:
     source: FR6.7
 
   - id: BR5.1
-    statement: Text paragraphs are separated by verseGap, and overflow continues on the next slide at a sentence boundary, otherwise at a word, with the title repeated.
+    statement: Text paragraphs are separated by paragraphGap (Changed 2026-12-12, u3-layout functional-design, Q41 A), and overflow continues on the next slide at a sentence boundary, otherwise at a word, with the title repeated.
     category: constraint
     applies_to: TextItem
     trigger: A text item does not fit on one slide.
@@ -234,7 +234,7 @@ rules:
     category: constraint
     applies_to: TextItem
     trigger: A quote with a source is laid out.
-    logic: The last paragraph of the last slide is "— " plus the source, spaceAbove = verseGap, alignment end, indentEnd = referenceRightIndent; it counts in the space the paginator checks.
+    logic: The last paragraph of the last slide is "— " plus the source, spaceAbove = paragraphGap (Q41 A), alignment end, indentEnd = referenceRightIndent; it counts in the space the paginator checks.
     violation: The source is on an earlier slide or not right-aligned.
     source: FR9.5 (Q1.4, Q14 A)
 
@@ -360,7 +360,7 @@ rules:
     category: validation
     applies_to: SlideType, LayoutSettings, FontMetrics
     trigger: Make slides is pressed, before anything is made in Drive.
-    logic: For each slide type used by a row of the service, the app checks the settings that type needs - titleMaxLength (slide-types.yaml) for every type with a {Title}; titleSmallSize for every type with a {Title} but sermon-header; verseTextStart for passage and reference-passage types; referenceRightIndent for passage types and the quote type; verseGap for passage, reference-passage, hymn, text-blocks and quote types; safetyMargin and sideInset for every type whose text U3 measures; emptyRoleText for the schedule type; and lineHeight and widthScale (fonts.yaml) for every font those boxes use. A setting a type does not use is not required for it (Q38 C). IF any is missing THEN the run stops before the copy and no slides are made; the person sees "A setting is missing from the shared library. Ask the developer." (Q39; a new message, contract C2 kind Malformed, no new failure kind); the log names the file, the slide type key and the missing key, one line per missing setting.
+    logic: For each slide type used by a row of the service, the app checks the settings that type needs - titleMaxLength (slide-types.yaml) for every type with a {Title}; titleSmallSize for every type with a {Title} but sermon-header; verseTextStart for passage and reference-passage types; referenceRightIndent for passage types and the quote type; verseGap for passage and reference-passage types; blockGap, hymnSplitFrom and hymnSplitTo for the hymn type; paragraphGap for text-blocks and quote types; safetyMargin and sideInset for every type whose text U3 measures; emptyRoleText for the schedule type; and lineHeight and widthScale (fonts.yaml) for every font those boxes use. A setting a type does not use is not required for it (Q38 C). IF any is missing THEN the run stops before the copy and no slides are made; the person sees "A setting is missing from the shared library. Ask the developer." (Q39; a new message, contract C2 kind Malformed, no new failure kind); the log names the file, the slide type key and the missing key, one line per missing setting.
     violation: Slides are made with a value the developer did not set, or the screen shows a file or key name.
     source: FR4.5, FR13.3 (Q37 X, Q38 C, Q39; Added and Changed 2026-12-12, u3-layout functional-design)
 ```
@@ -384,7 +384,7 @@ rules:
 | BR3.1 | Fewest slides, filled in order. |
 | BR3.2 | Move whole units to the emptier neighbour while the difference narrows (heuristic, aim 2 lines). |
 | BR4.1 | Hymn blocks: gap, move whole, split a tall block evenly. |
-| BR4.2 | Split only a lyric line too wide for the box, 40 to 80% punctuation rule. |
+| BR4.2 | Split only a lyric line too wide for the box, at punctuation between `hymnSplitFrom` and `hymnSplitTo`. |
 | BR4.3 | Blocks as written, in arrangement order; no "(x2)", no merging. |
 | BR4.4 | "TITLE (n/N)" on two or more slides; bare title on one. |
 | BR4.5 | Hymn title decided once, measured with "(9/9)"; on 2 lines, the top of {Text} moves down one title line. |

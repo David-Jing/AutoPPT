@@ -11,9 +11,31 @@ entities:
     attributes:
       - name: verseGap
         type: number (points)
-        required: for passage, reference-passage, hymn, text-blocks and quote types
+        required: for passage and reference-passage types
         min: 0
-        description: Space above each verse after the first, above the reference line, between hymn blocks and between text paragraphs (whether hymn blocks and text paragraphs get their own settings is Q41).
+        description: Space above each verse after the first and above the reference line (passages only since 2026-12-12, u3-layout functional-design, Q41 A).
+      - name: blockGap
+        type: number (points)
+        required: for the hymn type
+        min: 0
+        description: Space between hymn blocks that share a slide (Q41 A; 12 today, the old verseGap value).
+      - name: paragraphGap
+        type: number (points)
+        required: for text-blocks and quote types
+        min: 0
+        description: Space between text paragraphs and list items, and above the Spiritual Wisdom source line (Q41 A; 12 today).
+      - name: hymnSplitFrom
+        type: number (fraction of the line's characters)
+        required: for the hymn type
+        min: 0
+        max: 1
+        description: Start of the range in which a too-wide lyric line is split at punctuation (Q40 A; 0.4).
+      - name: hymnSplitTo
+        type: number (fraction of the line's characters)
+        required: for the hymn type
+        min: 0
+        max: 1
+        description: End of that range (Q40 A; 0.8); at least hymnSplitFrom.
       - name: safetyMargin
         type: number (points)
         required: for every type whose text U3 measures (all but static and schedule)
@@ -38,7 +60,7 @@ entities:
         type: number (points)
         required: for every type with a {Title} that can wrap to 2 lines (all title types but sermon-header, whose title never uses it, Q35 A)
         min: 1
-        description: The smaller font size for any title written on 2 lines, one value for every {Title} box (Q34 A; renamed from hymnTitleSmallSize). No longer has a fallback (Q38 C); its first value is Q43.
+        description: The smaller font size for any title written on 2 lines, one value for every {Title} box (Q34 A; renamed from hymnTitleSmallSize). No longer has a fallback (Q38 C); its first value is 80% of the template's {Title} font size, rounded down to a whole point, written into the AutoPPTData notes by U3's Code Generation (Q43 C).
       - name: emptyRoleText
         type: string
         required: for the schedule type

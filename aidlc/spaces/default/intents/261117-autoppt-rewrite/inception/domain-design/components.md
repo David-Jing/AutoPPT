@@ -333,7 +333,7 @@ components:
             relationship: "each default row names one slide type"
       - name: LayoutSettings
         identifier: layoutKey
-        attributes: [verseGap, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, titleSmallSize] # Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent
+        attributes: [verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, emptyRoleText, referenceRightIndent, verseTextStart, titleSmallSize] # Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent
       - name: FontMap
         identifier: templateFont
         attributes: [templateFont, measurementFont]

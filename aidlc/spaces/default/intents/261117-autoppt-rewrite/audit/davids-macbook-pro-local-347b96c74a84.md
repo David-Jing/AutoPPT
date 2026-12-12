@@ -57126,3 +57126,69 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Question Shows**: sha256:a4f683fb78042c93d02b6003a11dbe45c26966e30c7721f3668fdc9c032888de
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-12T20:46:55Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_f7267ecd-20c7-4374-911e-e661bc11fe84
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-12T20:46:55Z
+**Event**: HUMAN_TURN
+**Session**: sess_f7267ecd-20c7-4374-911e-e661bc11fe84
+**Origin**: person
+**Source**: typed
+**Message Id**: f84ac018
+**Open Questions**: 9dd3ab75
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-design-questions.md","entries":{"Q1":"013d3a202303f473","Q2":"11152e4b5bb5c4b1","Q3":"e6293bd71401542b","Q4":"9324fbbd8cb12c2d","Q5":"4db512da34a35390","Q6":"99b83b7ba16f7573","Q7":"a5278c7d272ef1b4","Q8":"ee131a9ee800a4d7","Q9":"31edd8d09067e398","Q10":"6638ee9a9cc92b8f","Q11":"679eaf74860f83a2","Q12":"78e74769ecfacc62","Q13":"dda6c33dbfd657c2","Q14":"edc85cf4c25f4d2a","Q15":"8e1670018e521f5e","Q16":"11450c0136ea33b1","Follow-up questions (2026-12-08)":"ebcbe443889ac846","FQ1. [Developer] Which title a passage slide gets (Q1.1)":"b4aedfc0baf99dea","FQ2. [Developer] How the chapter reference in a title is written (Q1.1)":"15e0cd22bd4c8502","FQ3. [Developer] What \"heuristic\" means for balancing (Q1.2)":"d04dc7285f3b2b65","FQ4. [Developer] Removing hymn repeats and short-block merging from the documents (Q1.3, Q10)":"512cc59564016ef7","FQ5. [Developer] What happens to `sourceIndent` (Q1.4, Q14)":"078dfb27dd867e6a","FQ6. [Developer] When S2 runs (Q2)":"6d2e5e77d95656dc","FQ7. [Developer] The `verseTextStart` default and a number that does not fit (Q6)":"e2a834074ccb31db","FQ8. [Developer] The smaller hymn title size and moving the body down (Q11)":"28c29aeaad7f5c2c","FQ9. [Developer] Which numbered lists use plain-text numbers (Q12)":"13cde37d2d0dee75","FQ10. [Developer] The Sermon Header's lines (Q15)":"112d5b191ae80bfa","Further follow-up questions (2026-12-08)":"591bdee1cd5c95b8","FQ11. [Developer] Which Bible Passage titles are replaced by the chapter reference (FQ1)":"b073c36430c0c34c","FQ12. [Developer] The Sermon Header uses `autoppt:title-text 13` and has no date (FQ10)":"3622baa6b047b051","FQ13. [Developer] What \"respecting the Markdown\" means for plain-text numbers (FQ9)":"eeea9e33745e4ae4","Third follow-up questions (2026-12-08)":"61fb1758645026a2","FQ14. [Developer] How the app tells Call to Worship and Sermon Passage rows apart (FQ11)":"4cbe11c7892c666b","FQ15. [Developer] The Offering title (FQ11)":"d0d0cbb08b0f852e","FQ16. [Developer] Removing Title-only and moving Chinese Monthly Scripture (FQ12)":"1a5d187544fee165","FQ17. [Developer] Numbers the user wrote that do not count up (FQ13)":"29a532df3d585335","Fourth follow-up question (2026-12-08)":"d9a820d2f1609100","FQ18. [Developer] \"Monthly Scripture (English)\" (second summary correction)":"53ffcd6c952d5e2b","Consolidated Summary Confirmation":"6c637973efce172c","Q17":"8dfae3954eb80a2d","Q18":"69537a0a5d022335","Q19":"3ec1e5db7cdf4502","Q20":"ff0b87394d815ac9","Q21":"a000ce35ec003eed","Q22":"48b5054aca6668c9","Q23":"08b7c089e4f8b353","Q24":"6d4faec4edbf87db","Q25":"fdfce44eae125d58","Q26":"9e6b8fb9947d605d","Q27":"9a844ce1254a005c","Q28":"9009ab98defbb310","Q29":"ac458bc83cfef34c","Q30":"e60694f3ffa26d45","Q31":"cfbfc6da23a090ec","Q32":"46ed375295e77ae5","Q33":"06513fad35a0d08e","Q34":"1def9874feda2aac","Q35":"b14c5858a0ab28bb","Q36":"20f1f403e3184204","Q37":"8854fb6e7204dee9","Q38":"eae9802423084862","Q39":"df2825f4792f9615","Q40":"7fc51c74067e45e5","Q41":"636d6812ea0b7187","Q42":"b8a8f0b2e9702a3c","Q43":"ce15ab2e33e3c9d4"}}
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-12T20:47:06Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-12T20:47:06Z
+**Event**: HUMAN_TURN
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Origin**: person
+**Source**: typed
+**Message Id**: 0df35a53
+**Open Questions**: b88fd922, 24c7a139, 4386ea8a, 4f37ff9b, 17f9cd5d, 0be78b5f, 0ff7a851, 330c94a6, 2d435f7e, cfeeef18, ae307d1f, 44084cd4, 94218c9d, c416b199, c560010e, b0ee8780, 9dd3ab75
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-design-questions.md","entries":{"Q1":"013d3a202303f473","Q2":"11152e4b5bb5c4b1","Q3":"e6293bd71401542b","Q4":"9324fbbd8cb12c2d","Q5":"4db512da34a35390","Q6":"99b83b7ba16f7573","Q7":"a5278c7d272ef1b4","Q8":"ee131a9ee800a4d7","Q9":"31edd8d09067e398","Q10":"6638ee9a9cc92b8f","Q11":"679eaf74860f83a2","Q12":"78e74769ecfacc62","Q13":"dda6c33dbfd657c2","Q14":"edc85cf4c25f4d2a","Q15":"8e1670018e521f5e","Q16":"11450c0136ea33b1","Follow-up questions (2026-12-08)":"ebcbe443889ac846","FQ1. [Developer] Which title a passage slide gets (Q1.1)":"b4aedfc0baf99dea","FQ2. [Developer] How the chapter reference in a title is written (Q1.1)":"15e0cd22bd4c8502","FQ3. [Developer] What \"heuristic\" means for balancing (Q1.2)":"d04dc7285f3b2b65","FQ4. [Developer] Removing hymn repeats and short-block merging from the documents (Q1.3, Q10)":"512cc59564016ef7","FQ5. [Developer] What happens to `sourceIndent` (Q1.4, Q14)":"078dfb27dd867e6a","FQ6. [Developer] When S2 runs (Q2)":"6d2e5e77d95656dc","FQ7. [Developer] The `verseTextStart` default and a number that does not fit (Q6)":"e2a834074ccb31db","FQ8. [Developer] The smaller hymn title size and moving the body down (Q11)":"28c29aeaad7f5c2c","FQ9. [Developer] Which numbered lists use plain-text numbers (Q12)":"13cde37d2d0dee75","FQ10. [Developer] The Sermon Header's lines (Q15)":"112d5b191ae80bfa","Further follow-up questions (2026-12-08)":"591bdee1cd5c95b8","FQ11. [Developer] Which Bible Passage titles are replaced by the chapter reference (FQ1)":"b073c36430c0c34c","FQ12. [Developer] The Sermon Header uses `autoppt:title-text 13` and has no date (FQ10)":"3622baa6b047b051","FQ13. [Developer] What \"respecting the Markdown\" means for plain-text numbers (FQ9)":"eeea9e33745e4ae4","Third follow-up questions (2026-12-08)":"61fb1758645026a2","FQ14. [Developer] How the app tells Call to Worship and Sermon Passage rows apart (FQ11)":"4cbe11c7892c666b","FQ15. [Developer] The Offering title (FQ11)":"d0d0cbb08b0f852e","FQ16. [Developer] Removing Title-only and moving Chinese Monthly Scripture (FQ12)":"1a5d187544fee165","FQ17. [Developer] Numbers the user wrote that do not count up (FQ13)":"29a532df3d585335","Fourth follow-up question (2026-12-08)":"d9a820d2f1609100","FQ18. [Developer] \"Monthly Scripture (English)\" (second summary correction)":"53ffcd6c952d5e2b","Consolidated Summary Confirmation":"6c637973efce172c","Q17":"8dfae3954eb80a2d","Q18":"69537a0a5d022335","Q19":"3ec1e5db7cdf4502","Q20":"ff0b87394d815ac9","Q21":"a000ce35ec003eed","Q22":"48b5054aca6668c9","Q23":"08b7c089e4f8b353","Q24":"6d4faec4edbf87db","Q25":"fdfce44eae125d58","Q26":"9e6b8fb9947d605d","Q27":"9a844ce1254a005c","Q28":"9009ab98defbb310","Q29":"ac458bc83cfef34c","Q30":"e60694f3ffa26d45","Q31":"cfbfc6da23a090ec","Q32":"46ed375295e77ae5","Q33":"06513fad35a0d08e","Q34":"1def9874feda2aac","Q35":"b14c5858a0ab28bb","Q36":"20f1f403e3184204","Q37":"8854fb6e7204dee9","Q38":"eae9802423084862","Q39":"df2825f4792f9615","Q40":"7fc51c74067e45e5","Q41":"636d6812ea0b7187","Q42":"b8a8f0b2e9702a3c","Q43":"ce15ab2e33e3c9d4"}}
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-12T20:48:28Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-design-questions.md
+**Context**: construction > u3-layout > functional-design > functional-design-questions.md
+**Summary Authorization Id**: a33f5dda7ca345b067cb7a8f5b4bdaed19e82c1afc441134bfdf44007c3d1200
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-12T20:48:29Z
+**Event**: DECISION_RECORDED
+**Stage**: functional-design
+**Decision**: Does this all look correct?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-design-questions.md
+**Unit**: u3-layout
+**Question Id**: f8593896
+**Question Type**: summary-confirmation
+**Question Chat**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Question Shows**: sha256:4aafe9a1d91e9c70eae0869e858ef7a7bf5c0d6ad077828e9e783cdf9c577a3b
+
+---
