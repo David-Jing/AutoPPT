@@ -458,7 +458,7 @@ Does this all look correct before I generate the artifact?
 - Looks correct
 - Request changes
 
-[Answer]:
+[Answer]: Looks correct
 
 ## Q17. [Developer] A hymn title too long even for two lines (review-01 R-02)
 
