@@ -57696,3 +57696,73 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-12T22:46:13Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_f7267ecd-20c7-4374-911e-e661bc11fe84
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-12T22:46:13Z
+**Event**: HUMAN_TURN
+**Session**: sess_f7267ecd-20c7-4374-911e-e661bc11fe84
+**Origin**: person
+**Source**: typed
+**Message Id**: 63fc70e2
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-12T22:47:04Z
+**Event**: HUMAN_TURN
+**Session**: sess_f7267ecd-20c7-4374-911e-e661bc11fe84
+**Origin**: person
+**Source**: typed
+**Message Id**: 0b70b9f6
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-12T22:47:14Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-12T22:47:14Z
+**Event**: HUMAN_TURN
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Origin**: person
+**Source**: typed
+**Message Id**: ac2f62ff
+**Open Questions**: b88fd922, 24c7a139, 4386ea8a, 4f37ff9b, 17f9cd5d, 0be78b5f, 0ff7a851, 330c94a6, 2d435f7e, cfeeef18, ae307d1f, 44084cd4, 94218c9d, c416b199, c560010e, b0ee8780
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-12T22:48:45Z
+**Event**: DECISION_RECORDED
+**Stage**: nfr-requirements
+**Decision**: U3 NFR Requirements questions Q1 to Q6 in the questions file
+**Options**: A,B,C,X
+**Unit**: u3-layout
+**Question Id**: d2976ded
+**Question Type**: stage-question
+**Question Chat**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Question Shows**: sha256:b6ed5f298f8c6e13bbf034163855f1584921c74f15f0e2ec9e54e780019681f9
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-12T22:49:12Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/nfr-requirements/nfr-requirements-questions.md
+**Context**: construction > u3-layout > nfr-requirements > nfr-requirements-questions.md
+
+---
