@@ -99,9 +99,18 @@ rules:
     category: calculation
     applies_to: ChapterRun
     trigger: The reference line or reference title of a ChapterRun is written.
-    logic: Each ChapterRun is referenced on its own. Its chapter comes from each verse's chapter, taken from the ESV verse id (BBCCCVVV), and continuity from ESV's parsed ranges, never from gaps in the returned verse numbers, so no verse the ESV omits (Matthew 18:11, Acts 8:37 and every other one; verified by the developer, who found that a request for "Matthew 18:11" returns 18:10 and 18:12) makes a piece look gapped. A request whose parsed range holds no returned verse is Q36 (Q28; Changed 2026-12-12, u3-layout functional-design). IF the piece lies within one chapter AND ESV parsed it as more than one range THEN referenceText = the canonical reference ESV returned, unchanged ("John 3:16, 18"; verses 16 and 18 may share a slide); ELSE IF the parsed ranges that fall in this chapter are more than one (a piece that crosses chapters with a gap in this chapter) THEN referenceText = book chapter: followed by the list form of those ranges clipped to the chapter, each range first-last (or one verse) and ranges joined by ", " ("Genesis 1:30-2:3, 5" gives "Genesis 1:30-31" and "Genesis 2:1-3, 5"); "Matthew 18" is one parsed range and gives "Matthew 18:1-35"; ELSE IF its one range clipped to the chapter covers more than one verse THEN book chapter:first-last of that range, also for a whole chapter ("Psalm 1:1-6" for "Psalm 1"); ELSE book chapter:verse ("John 3:16"). The book name is the one U2 already writes. Every dash between two verse numbers is an en dash in the reference line ("—Genesis 1:30–31", "—John 3:16–18", "—Genesis 2:1–3, 5") and a hyphen in a reference title ("GENESIS 1:1-31") (FQ2 B; Changed 2026-12-09, u3-layout functional-design, Q26 and Q27).
+    logic: Each ChapterRun is referenced on its own. Its chapter comes from each verse's chapter, taken from the ESV verse id (BBCCCVVV), and continuity from ESV's parsed ranges, never from gaps in the returned verse numbers, so no verse the ESV omits (Matthew 18:11, Acts 8:37 and every other one; verified by the developer, who found that a request for "Matthew 18:11" returns 18:10 and 18:12) makes a piece look gapped. A request whose parsed range holds no returned verse is BR2.8 (Q28; Changed 2026-12-12, u3-layout functional-design). IF the piece lies within one chapter AND ESV parsed it as more than one range THEN referenceText = the canonical reference ESV returned, unchanged ("John 3:16, 18"; verses 16 and 18 may share a slide); ELSE IF the parsed ranges that fall in this chapter are more than one (a piece that crosses chapters with a gap in this chapter) THEN referenceText = book chapter: followed by the list form of those ranges clipped to the chapter, each range first-last (or one verse) and ranges joined by ", " ("Genesis 1:30-2:3, 5" gives "Genesis 1:30-31" and "Genesis 2:1-3, 5"); "Matthew 18" is one parsed range and gives "Matthew 18:1-35"; ELSE IF its one range clipped to the chapter covers more than one verse THEN book chapter:first-last of that range, also for a whole chapter ("Psalm 1:1-6" for "Psalm 1"); ELSE book chapter:verse ("John 3:16"). The book name is the one U2 already writes. Every dash between two verse numbers is an en dash in the reference line ("—Genesis 1:30–31", "—John 3:16–18", "—Genesis 2:1–3, 5") and a hyphen in a reference title ("GENESIS 1:1-31") (FQ2 B; Changed 2026-12-09, u3-layout functional-design, Q26 and Q27).
     violation: "John 3:16, 18" is shown as "John 3:16-18", or a whole chapter is shown as "Psalm 1".
     source: FR5.2, FR5.9 (Added 2026-12-09, u3-layout functional-design, review-01 R-04 and Assumption 2, Q26, Q27)
+
+  - id: BR2.8
+    statement: A piece whose verses the ESV all omits stops its row with a plain reason, and no PPT is made until it is fixed.
+    category: validation
+    applies_to: PassagePiece
+    trigger: A piece is fetched and none of the verse ids ESV returns lies inside the range ESV parsed (ESV returns the neighbours instead, for example 18:10 and 18:12 for "Matthew 18:11").
+    logic: The row is Problem with "The ESV leaves out '<the reference as typed>'. Choose another verse." and the all-or-nothing rule applies, as for a reference not found (FR5.10). The neighbours are never laid out. This holds for every verse the ESV omits.
+    violation: Neighbouring verses are put on a slide under a reference the operator did not ask for.
+    source: FR5.10 (Q36 A; Added 2026-12-12, u3-layout functional-design)
 
   - id: BR3.1
     statement: The paginator uses the fewest slides that fit, filling them in order first.
@@ -252,9 +261,9 @@ rules:
     category: constraint
     applies_to: PlannedSlide, SlideType
     trigger: A title is planned on any slide type, or typed in an editor.
-    logic: Each slide type may set titleMaxLength in slide-types.yaml, chosen by the developer so the widest capitals fit on 2 lines at the small size in that type's {Title} box; the hymn counter " (n/N)" is not counted (Q32 A). The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past it (Q33 A). At layout the title in capitals is measured against the {Title} box - IF it fits on one line at the template size THEN it is written on one line at the template size; ELSE it is written on 2 lines at titleSmallSize. A title that still does not fit on 2 lines (a library hymn, a reference title) is written on 2 lines and cut at the last whole word that fits, with "…" at the end, and the row is still made (Q33 A). titleSmallSize is one value in points in layout.yaml for every {Title} box; when it is left out, a 2-line title keeps the template size (Q34 A). Only a hymn moves its {Text} for a 2-line title (BR4.5); every other slide type keeps {Text} where the template puts it. EXCEPT the Sermon Header's sermon title - its limit is 120 characters, and it is written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves (Q35 A). What happens when a slide type has no titleMaxLength is Q37.
+    logic: Each slide type may set titleMaxLength in slide-types.yaml, chosen by the developer so the widest capitals fit on 2 lines at the small size in that type's {Title} box; the hymn counter " (n/N)" is not counted (Q32 A). The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past it (Q33 A). At layout the title in capitals is measured against the {Title} box - IF it fits on one line at the template size THEN it is written on one line at the template size; ELSE it is written on 2 lines at titleSmallSize. A title that still does not fit on 2 lines (a library hymn, a reference title) is written on 2 lines and cut at the last whole word that fits, with "…" at the end, and the row is still made (Q33 A). titleSmallSize is one value in points in layout.yaml for every {Title} box; when it is left out, a 2-line title keeps the template size (Q34 A). Only a hymn moves its {Text} for a 2-line title (BR4.5); every other slide type keeps {Text} where the template puts it. EXCEPT the Sermon Header's sermon title - its limit is 120 characters, and it is written at the template size on as many lines as it needs, never at the small size, and nothing else on the slide moves (Q35 A). titleMaxLength is required on every slide type that has a {Title} (BR8.4).
     violation: A title takes 3 lines (other than the sermon title), the small size shows on a 1-line title, or a non-hymn slide moves {Text}.
-    source: FR4.5, FR6.4 (Q30, Q32 A, Q33 A, Q34 A, Q35 A; Added and Changed 2026-12-12, u3-layout functional-design)
+    source: FR4.5, FR6.4 (Q30, Q32 A, Q33 A, Q34 A, Q35 A, Q37; Added and Changed 2026-12-12, u3-layout functional-design)
 
   - id: BR7.1
     statement: A Header (Sunday Service, Worship) writes its title in {Title} and the service date in {Text} on autoppt:title-text 1.
@@ -345,6 +354,15 @@ rules:
     logic: U3 reads the configuration snapshot, the template info and the row content it is given, and returns a plan; it makes no network call.
     violation: A layout test needs the network.
     source: FR9.8
+
+  - id: BR8.4
+    statement: Every slide type that has a {Title} must set titleMaxLength; when one is missing, Make slides makes no slides and shows the existing message for a shared-library configuration file that cannot be read.
+    category: validation
+    applies_to: SlideType
+    trigger: Make slides is pressed, before anything is made in Drive.
+    logic: IF any slide type used by a row of the service has a {Title} placeholder and no titleMaxLength (or one that is not a whole number of at least 1) THEN the run stops before the copy and no slides are made; the person sees "This version of AutoPPT can't read the shared library. Ask the developer for the new version." (U2's message for a shared-library configuration file that is missing a value or invalid, contract C2 kind Malformed; no new failure kind); the log names the file (slide-types.yaml), the slide type key and the key (titleMaxLength). The check runs at Make slides, not at start-up, so the U2 build and today's files still open.
+    violation: Slides are made with no title limit, or the screen shows a file or key name.
+    source: FR4.5, FR7.9 (Q37 X; Added 2026-12-12, u3-layout functional-design)
 ```
 
 ## Rules summary
@@ -362,6 +380,7 @@ rules:
 | BR2.5 | A typed or default title stays the same on every slide of the row. |
 | BR2.6 | Call to Worship and Sermon Passage are titled per chapter ("GENESIS 1:1-31") with no reference line. |
 | BR2.7 | References give the full chapter and verses ("Psalm 1:1-6"); a piece that is not continuous keeps ESV's reference ("John 3:16, 18"); a chapter with a gap in a piece across chapters uses the list form ("Genesis 2:1-3, 5"); en dash in reference lines, hyphen in titles. |
+| BR2.8 | A piece whose verses the ESV all omits stops the row: "The ESV leaves out '…'. Choose another verse." |
 | BR3.1 | Fewest slides, filled in order. |
 | BR3.2 | Move whole units to the emptier neighbour while the difference narrows (heuristic, aim 2 lines). |
 | BR4.1 | Hymn blocks: gap, move whole, split a tall block evenly. |
@@ -389,3 +408,4 @@ rules:
 | BR8.1 | Layout values, defaults and malformed values. |
 | BR8.2 | An unmeasurable slide stops the row with the existing message. |
 | BR8.3 | No network in U3. |
+| BR8.4 | `titleMaxLength` is required on every type with a {Title}; missing stops Make slides with U2's shared-library message. |

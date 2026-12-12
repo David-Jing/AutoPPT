@@ -67,9 +67,9 @@ entities:
         required: false
       - name: titleMaxLength
         type: integer
-        required: false
+        required: true for a type with a {Title} (BR8.4, Q37)
         min: 1
-        description: The most characters a title of this type may have, the hymn counter not counted, set so the widest capitals fit on 2 lines at titleSmallSize; the editors stop typing past it; the sermon-header type uses 120 (Q32 A, Q35 A; Added 2026-12-12, u3-layout functional-design). A type that leaves it out is Q37.
+        description: The most characters a title of this type may have, the hymn counter not counted, set so the widest capitals fit on 2 lines at titleSmallSize; the editors stop typing past it; the sermon-header type uses 120 (Q32 A, Q35 A; Added 2026-12-12, u3-layout functional-design). A missing value stops Make slides with no slides made (BR8.4, Q37).
     constraints:
       - reference-passage is new (FQ14 A). Its rows have no editable title; the preset row's title field holds the row label only (review-01 Assumption 1).
       - bible-passage, reference-titled-passage and chinese-monthly-scripture use autoppt:title-text 2; sermon-header alone uses autoppt:title-text 13 (FQ12 A, FQ16 A).

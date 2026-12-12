@@ -398,7 +398,8 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 - Every title and reference line gives the full chapter and verses: "Psalm 1" gives "Psalm 1:1-6", with the book name U2 already uses. A piece that is not one continuous range keeps ESV's own reference ("John 3:16, 18"), and its verses can share a slide (Q19, Q21).
 - A piece that crosses chapters with a gap in one of them ("Genesis 1:30-2:3, 5") gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26).
 - Reference lines use an en dash between verse numbers ("—Genesis 1:30–31", "—John 3:16–18"); titles use a hyphen ("GENESIS 1:1-31") (Q27).
-- Each verse carries its chapter, taken from the ESV verse id (BBCCCVVV), and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range, so no verse the ESV omits makes it look gapped; this holds for every omitted verse, not only Matthew 18:11. The developer verified that the ESV omits Matthew 18:11 and that a request for "Matthew 18:11" returns 18:10 and 18:12. This is a change to the U2-owned model, archived and marked. What the app does for a request whose verses the ESV all omits is asked in Q36. "Matthew 18" gives "—Matthew 18:1–35"; "Genesis 1:30-2:3, 5" gives "—Genesis 1:30–31" and "—Genesis 2:1–3, 5" (Q28).
+- Each verse carries its chapter, taken from the ESV verse id (BBCCCVVV), and `Passage` carries ESV's parsed ranges; a piece is continuous when ESV parsed it as one range, so no verse the ESV omits makes it look gapped; this holds for every omitted verse, not only Matthew 18:11. The developer verified that the ESV omits Matthew 18:11 and that a request for "Matthew 18:11" returns 18:10 and 18:12. This is a change to the U2-owned model, archived and marked.
+- A request whose verses the ESV all omits (for example "Matthew 18:11") stops its row with "The ESV leaves out 'Matthew 18:11'. Choose another verse.", and no PPT is made until it is fixed. The app knows because no verse ESV returns lies inside the range it parsed. FR5.10 is changed to say so (Q36 A). "Matthew 18" gives "—Matthew 18:1–35"; "Genesis 1:30-2:3, 5" gives "—Genesis 1:30–31" and "—Genesis 2:1–3, 5" (Q28).
 - The row label stays "Sermon Passage" (third correction).
 - The Monthly Scripture title stays "Monthly Scripture" and shows as MONTHLY SCRIPTURE (FQ18 A).
 - `bible-passage` (Monthly Scripture, Bible Verse Memorization, Prayer of Confession) keeps its title field, and each chapter always ends with its reference line ("—Genesis 1:30–31"); the "show the reference after the passage" toggle is removed (FQ14 A).
@@ -406,7 +407,8 @@ The legacy `SlideInputs.ini` (https://github.com/David-Jing/AutoPPTMaker/blob/ma
 
 **Titles**
 - Every title is at most 2 lines. This replaces Q17 and Q25 (Q30).
-- The limit is `titleMaxLength`, an optional value per slide type in `slide-types.yaml`, set by the developer so the widest capitals fit on 2 lines at the small size in that type's `{Title}` box; the hymn counter is not counted (Q32 A). What a type with no `titleMaxLength` does is asked in Q37.
+- The limit is `titleMaxLength`, a value per slide type in `slide-types.yaml`, set by the developer so the widest capitals fit on 2 lines at the small size in that type's `{Title}` box; the hymn counter is not counted (Q32 A).
+- `titleMaxLength` is required on every slide type that has a `{Title}`. When one is missing, Make slides makes no slides and shows the message U2 already shows when a shared-library configuration file is missing a value or is invalid: "This version of AutoPPT can't read the shared library. Ask the developer for the new version." No new failure kind is added. The log names the file, the slide type and the key. The check runs at Make slides, so the app still opens. Whether U3's and U2's optional layout values also become required is asked in Q38 (Q37).
 - The editors (U4, and the hymn editor and New hymn in U5) stop the user typing past the limit. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is cut at the last whole word that fits, with "…", and the row is still made (Q33 A).
 - A title that does not fit on one line is written on 2 lines at `titleSmallSize`, one value in points in `layout.yaml` for every `{Title}` box (renamed from `hymnTitleSmallSize`); left out, a 2-line title keeps the template size. The small size never shows on a 1-line title (Q30, Q34 A).
 - Only hymns move `{Text}` for a 2-line title; other slide types never do (Q30).
@@ -617,7 +619,7 @@ B. The app shows the neighbours ESV returned, with their own reference ("—Matt
 C. The app shows the neighbours ESV returned with no warning
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q37. [Developer] A slide type with no `titleMaxLength`
 
@@ -626,6 +628,28 @@ Q32 A makes `titleMaxLength` an optional value on each slide type in `slide-type
 A. No limit in the editor; at layout the title is still kept to 2 lines by the Q33 A rule (cut at the last whole word that fits, with "…"). (Recommended: a new type works before the developer sets a value, and no title can ever take 3 lines.)
 B. A default of 40 characters for every type that leaves it out
 C. Check template reports a title-bearing slide type with no `titleMaxLength`, and the editor has no limit until it is set
+X. Other (please specify)
+
+[Answer]: X. Output an error to the user if there's any missing config value (I will leave the exact message to you to decide), do not generate a slide until every expected config is present. So `titleMaxLength` is required on every slide type that has a {Title}; when it is missing, Make slides makes no slides and shows an error. Reuse the message U2 already shows when a shared-library configuration file is missing a value or is invalid (no new failure kind). The log names the file, slide type and key. The UI shows no technical terms.
+
+## Q38. [Developer] U3's optional layout values
+
+Your Q37 answer asks for an error whenever a config value is missing. `titleMaxLength` is now required. `layout.yaml` also has optional values that fall back when left out. U3 adds two:
+
+- `verseTextStart`: left out, every verse starts at the widest raised verse number in the row plus one normal space (Q6 B, FQ7 X).
+- `titleSmallSize`: left out, a 2-line title keeps the template size (Q34 A).
+
+U2 already has three optional values that U3 also reads:
+
+- `referenceRightIndent`: left out, 18 pt (FR5.9).
+- `sideInset`: left out, 7.2 pt (S1).
+- `emptyRoleText`: left out, "N/A" (FR10.3).
+
+Should these become required (missing gives the same error and no slides), or stay optional with their fallbacks?
+
+A. All five stay optional with their fallbacks; only `titleMaxLength` is required. (Recommended: each fallback is a stated value, so nothing is guessed, and the U2 build and today's AutoPPTData files keep working without changes.)
+B. U3's two (`verseTextStart`, `titleSmallSize`) become required; U2's three stay optional
+C. All five become required
 X. Other (please specify)
 
 [Answer]:

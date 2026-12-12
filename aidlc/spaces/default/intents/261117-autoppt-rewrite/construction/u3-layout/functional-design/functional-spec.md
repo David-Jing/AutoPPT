@@ -150,7 +150,8 @@ until not changed
 | A placeholder, its size or its font metrics is missing | The row shows Problem "Couldn't measure the slide. Ask the developer."; the log names the tag and what is missing (BR8.2) |
 | A raised verse number is wider than `verseTextStart` | Not an error: the measured width wins for the whole row (BR1.3) |
 | A title over its length limit, or that does not fit on 2 lines | The editors stop typing past `titleMaxLength`. At layout, a title that still does not fit on 2 lines (a library hymn, a reference title) is cut at the last whole word that fits, with "…", and the row is still made (BR6.2; Changed 2026-12-12, u3-layout functional-design, Q32 A, Q33 A) |
-| A request whose verses the ESV all omits ("Matthew 18:11") | ESV returns the neighbours (18:10 and 18:12); what the app does is open (Q36) |
+| A request whose verses the ESV all omits ("Matthew 18:11") | ESV returns the neighbours (18:10 and 18:12); the row is Problem "The ESV leaves out 'Matthew 18:11'. Choose another verse." and no PPT is made (BR2.8, Q36 A) |
+| A slide type with a `{Title}` has no `titleMaxLength` | Make slides makes no slides and shows "This version of AutoPPT can't read the shared library. Ask the developer for the new version."; the log names `slide-types.yaml`, the type and `titleMaxLength` (BR8.4, Q37) |
 | The template has no hymn background slide | The hymn row cannot be made, as BR8.2 says; Check template reports it (FR13.4) |
 | Unsupported Markdown | Plain text with a warning, and the row is still made (BR5.4) |
 | A word wider than a line | Broken at a character boundary (BR5.6) |
@@ -168,7 +169,7 @@ until not changed
 - A hymn title on 2 lines: written at `titleSmallSize`, and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
 - A 2-line title on any other slide type: written at the small size, and `{Text}` does not move (BR6.2).
 - "Matthew 18", where the ESV omits verse 11 (verified by the developer): ESV parses one range, so the piece is continuous; the reference line is "—Matthew 18:1–35" and a reference title MATTHEW 18:1-35 (BR2.7, Q28). The same holds for every verse the ESV omits.
-- "Matthew 18:11" alone: ESV returns 18:10 and 18:12, and the parsed range holds no returned verse; what the app does is open (Q36).
+- "Matthew 18:11" alone: ESV returns 18:10 and 18:12, and the parsed range holds no returned verse; the row is Problem "The ESV leaves out 'Matthew 18:11'. Choose another verse." and no PPT is made (BR2.8, Q36 A).
 - A library hymn title longer than its type's `titleMaxLength`: on 2 lines at `titleSmallSize`, cut at the last whole word with "…" (BR6.2, Q33 A).
 - A sermon title of 120 characters: at the template size on as many lines as it needs; nothing moves (BR6.2, Q35 A).
 - "Genesis 1:30-2:3, 5": ESV parses two ranges; chapter 1 ends "—Genesis 1:30–31" and chapter 2 ends "—Genesis 2:1–3, 5"; as reference titles, GENESIS 1:30-31 then GENESIS 2:1-3, 5 (BR2.7, Q26, Q28).
@@ -237,7 +238,7 @@ Change the `chinese-monthly-scripture` tag, and delete the whole `title-only` en
     defaultTitle: "本月金句"
 ```
 
-Each slide type that writes a `{Title}` may also get `titleMaxLength` (optional, Q32 A), set by the developer so the widest capitals fit on 2 lines at `titleSmallSize` in its box; the `sermon-header` type gets `titleMaxLength: 120` (Q35 A). The U2 build ignores keys it does not know (Changed 2026-12-12, u3-layout functional-design).
+Every slide type that writes a `{Title}` must get `titleMaxLength` before a U3 build is used (Q32 A, Q37): `bible-passage`, `reference-titled-passage`, `offering`, `sunday-service-header`, `worship-header`, `sermon-header` (120, Q35 A), `announcements`, `supplications`, `catechism`, `spiritual-wisdom`, `chinese-monthly-scripture` and `hymn`. The developer sets each value so the widest capitals fit on 2 lines at `titleSmallSize` in its box. A U3 build with any of them missing makes no slides (BR8.4). The U2 build ignores keys it does not know, so the values can be added now (Changed 2026-12-12, u3-layout functional-design).
 
 ### `config/presets/normal.yaml`
 
@@ -338,8 +339,9 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] `titleSmallSize` in `layout.yaml`, one value for every `{Title}` box, renamed from `hymnTitleSmallSize`; left out, a 2-line title keeps the template size (Q34 A).
 - [decided] The sermon title's limit is 120 characters; it is written at the template size on as many lines as it needs, never at the small size, and nothing else moves (Q35 A).
 - [decided] The ESV omits some verses (Matthew 18:11, Acts 8:37 and others); the developer verified that a request for "Matthew 18:11" returns 18:10 and 18:12. Continuity comes from ESV's parsed ranges for every omitted verse, never from gaps in returned verse numbers (Q28; BR2.7).
-- Open: what the app does for a request whose verses the ESV all omits (Q36).
-- Open: what happens when a slide type leaves out `titleMaxLength` (Q37).
+- [decided] A request whose verses the ESV all omits stops its row: "The ESV leaves out '<reference>'. Choose another verse." (Q36 A; BR2.8).
+- [decided] `titleMaxLength` is required on every slide type with a `{Title}`; when one is missing, Make slides makes no slides and shows U2's existing message for a shared-library configuration file that cannot be read; the log names the file, type and key (Q37; BR8.4).
+- Open: whether U3's and U2's optional layout values (`verseTextStart`, `titleSmallSize`, `referenceRightIndent`, `sideInset`, `emptyRoleText`) also become required (Q38).
 - [decided] A piece that crosses chapters with a gap in one of them gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26; BR2.7).
 - [decided] Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31") (Q27; BR2.7).
 - Open: the values of `verseTextStart`, `titleSmallSize` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns (both are optional).

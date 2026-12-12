@@ -123,7 +123,7 @@
     {
       "id": "AC5.2.1",
       "status": "OK",
-      "target": "BR2.3, BR2.4, BR2.7"
+      "target": "BR2.3, BR2.4, BR2.7, BR2.8"
     },
     {
       "id": "AC5.2.2",
@@ -331,6 +331,11 @@
       "id": "BR5.4",
       "status": "N/A",
       "target": "unsupported Markdown (FR9.2); its criterion AC9.1.2 belongs to US9.1, which u4-service-builder delivers, and U3 renders the plain text"
+    },
+    {
+      "id": "BR8.4",
+      "status": "N/A",
+      "target": "configuration validation for the required titleMaxLength (FR4.5, FR13.3); no U3 story criterion names it"
     }
   ]
 }
