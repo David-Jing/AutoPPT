@@ -19,7 +19,7 @@ A. All correct
 B. Some need changing (say which and how)
 X. Other (please specify)
 
-[Answer]:
+[Answer]: B. Item 3 ("No network") reads as if the app makes no network calls, but the app needs Google, the ESV service and GitHub. Reword item 3 so it is clear it is about U3's own code only: U3's layout code makes no network call itself; the ESV passages, the shared library (from GitHub) and the template info are fetched by U2's ESV, library and Google adapters and handed to U3, and the slides are written to Google by U2's adapter. NFR10's allowed services are unchanged. All other items are correct.
 
 ## Q2. [Developer] Older AutoPPTData files and the required settings (NFR12)
 
@@ -29,7 +29,7 @@ A. Change NFR12 (archive and mark first): a newer app still loads older configur
 B. Raise `layout.yaml`'s `schemaVersion` to 2 when the new settings are added, so an older build refuses the new file with its update message, and NFR12 stays as it is
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Developer's note, a possible future approach and not a decision: AutoPPTData could use a branch per major app version (main for the current version, main-2.0 for v2, and so on) to reduce backwards-compatibility concerns. It does not change U3.
 
 ## Q3. [Developer] How thorough U3's tests are (NFR13)
 
@@ -39,7 +39,7 @@ A. Thorough tests for every U3 rule (each BR1 to BR8 rule has its own tests, inc
 B. Thorough tests only for the four parts NFR13 names; for the other U3 parts, one test for the main case and one for each corner case the functional spec lists
 X. Other (please specify)
 
-[Answer]:
+[Answer]: B
 
 ## Q4. [Developer] What U3 writes to the log
 
@@ -50,7 +50,7 @@ B. As A, and hymn titles may also be logged, because they come from the shared l
 C. U3 logs nothing itself; `MakeSlidesRun` logs the row results as it does in U2
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q5. [Developer] The random hymn backgrounds in tests
 
@@ -60,7 +60,7 @@ A. The layout takes its random source from outside (a `java.util.random.RandomGe
 B. Tests only check the no-repeat rule over many runs, with the real random source
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q6. [Developer] A limit on how long U3's layout of one service may take
 
@@ -69,5 +69,28 @@ NFR1 and NFR3 give no pass or fail time for making slides, and U3's layout is lo
 A. No time target; instead a test checks that BR3.2's moves always end (each move narrows a difference, so the number of moves is limited by the number of units) and that laying out the largest service NFR3 names (100 slides) finishes in a test run without a timeout. (Recommended: it matches NFR1 and NFR3, which record time but do not fail on it, and still guards against a loop that never ends.)
 B. A target: laying out a 100-slide service takes under 2 seconds on the developer's Mac, checked by a test
 X. Other (please specify)
+
+[Answer]: A
+
+## Consolidated Summary Confirmation
+
+- **Testing (NFR13.x).** Every U3 rule is pure logic in `core` and written test-first, under `core`'s 80% line-coverage floor enforced in the build. The U2 model change U3 needs (`Verse` carries its chapter, `Passage` carries ESV's parsed ranges) is in `core`; reading the ESV verse ids is in the ESV adapter, tested against a fake. Thorough tests cover the four parts NFR13 names (passage layout, pagination, text measurement, chapter references); every other U3 part gets one test for the main case and one for each corner case the functional spec lists. NFR13 is not changed (Q1, Q3 B).
+- **Code style (NFR14.x).** Java 21, Spotless with google-java-format enforced in the build, Guice 7 constructor injection only, `core` uses only `jakarta.inject`, no Checkstyle (Q1).
+- **Network (NFR10.x).** U3's own layout code makes no network call. The ESV passages, the shared library (from GitHub) and the template info are fetched by U2's ESV, library and Google adapters and handed to U3, and the slides are written to Google by U2's adapter. NFR10's allowed services are unchanged (Q1 B).
+- **Secrets and the log (NFR9.x).** U3 never handles a key or token. It logs at INFO one line per laid-out row: the slide type key, the number of slides, and the rule events (a title cut with "…", a verse split across slides, a 2-line title); at WARN, the settings check (file, slide type, missing key) and an unmeasurable slide. It never logs verse, lyric, title, announcement, catechism or quote text, only the typed reference, as FR15.4 allows (Q1, Q4 A).
+- **Fonts (NFR15.x).** U3 measures only with the bundled TeX Gyre Adventor through `TextMeasurer`, with the font from `fonts.yaml`, and bundles no new font (Q1).
+- **Free libraries (NFR16.x).** U3 adds no service. It uses commonmark-java (already pinned, 0.33.0) and the JDK: `java.text.BreakIterator` for English sentence boundaries and upper case with `Locale.ROOT` for titles (Q1).
+- **Wording (NFR18.x).** Nothing U3 writes says "deck"; its new messages are "A setting is missing from the shared library. Ask the developer." and "The ESV leaves out '…'. Choose another verse." (Q1).
+- **Data compatibility (NFR12.x).** NFR12 is archived and changed: a newer app still loads older configuration files, but Make slides needs every setting the service's slide types use, and the developer adds the new settings to AutoPPTData before the first U3 build is used. No `schemaVersion` change, because the new keys are additive and older builds ignore them. A possible future approach, not a decision: AutoPPTData could keep a branch per major app version (main for the current version, main-2.0 for v2, and so on) to reduce backwards-compatibility concerns; it does not change U3 (Q2 A).
+- **Testable randomness.** The hymn layout takes its random source from outside (a `java.util.random.RandomGenerator` given through Guice); the app gives it a fresh, unseeded generator for each run, and tests give it a fixed seed so the no-repeat rule can be checked exactly (Q5 A).
+- **Speed (NFR1.x, NFR3.x).** No time target for U3. A test checks that BR3.2's balancing moves always end (each move narrows a difference, so the moves are limited by the number of units) and that laying out a 100-slide service finishes in a test run without a timeout (Q1, Q6 A).
+- **Slide quality (NFR6.x).** Measured after launch; U3's part is its layout rules, checked by its tests and the manual check of one real PPT before each release (Q1).
+- **Not applicable to U3:** NFR2, NFR4, NFR5, NFR7, NFR8, NFR11 and NFR17, each recorded as N/A with its reason (Q1).
+- **Files this stage writes:** `security-requirements.md`, `tech-stack-decisions.md` and `traceability.json`, because U3's kind is `library`.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
 
 [Answer]:
