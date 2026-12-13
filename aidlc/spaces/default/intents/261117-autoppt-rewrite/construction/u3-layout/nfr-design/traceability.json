@@ -1,0 +1,19 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-layout",
+  "upstream_ids": ["NFR9.1", "NFR9.2", "NFR10.1", "NFR12.1", "NFR13.1", "NFR13.2", "NFR13.3", "NFR13.4", "NFR14.1", "NFR15.1", "NFR16.1", "NFR18.1"],
+  "coverage": [
+    { "id": "NFR9.1", "status": "OK", "target": "S1" },
+    { "id": "NFR9.2", "status": "OK", "target": "S2" },
+    { "id": "NFR10.1", "status": "OK", "target": "S3" },
+    { "id": "NFR12.1", "status": "OK", "target": "S4, S5" },
+    { "id": "NFR13.1", "status": "OK", "target": "D7, D6" },
+    { "id": "NFR13.2", "status": "OK", "target": "D7, D2" },
+    { "id": "NFR13.3", "status": "OK", "target": "D3" },
+    { "id": "NFR13.4", "status": "OK", "target": "D5, D4" },
+    { "id": "NFR14.1", "status": "OK", "target": "D1, D2" },
+    { "id": "NFR15.1", "status": "OK", "target": "D8" },
+    { "id": "NFR16.1", "status": "OK", "target": "D8" },
+    { "id": "NFR18.1", "status": "OK", "target": "S6" }
+  ]
+}

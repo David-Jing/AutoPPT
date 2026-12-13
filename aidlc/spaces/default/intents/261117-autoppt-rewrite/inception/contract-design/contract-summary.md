@@ -385,9 +385,13 @@ public record PlannedSlide(
                                               // within the pool, as TemplateInfo.hymnBackgrounds lists it
     Map<String, String> replacements,         // placeholder name -> text, e.g. "{Title}", "{Text}"
     List<StyledRange> styledRanges,           // see Style in C5
-    String notes) {}                          // speaker notes; empty except the Chinese reminder
+    String notes,                             // speaker notes; empty except the Chinese reminder
+    OptionalDouble titleSize,                 // added: the small title size, set only on a 2-line title
+    double textBoxTopShift) {}                // added: hymn slides only; 0 elsewhere
 public record StyledRange(String placeholder, int start, int end, Style style) {}
 ```
+
+(Changed 2026-12-12, u3-layout nfr-design, U3 NFR Design Q5 A.) U3 extends this U2-owned shape with the fields its layouts plan (U3 functional design `entities.md`, `PlannedSlide` and `PlannedParagraph`): `titleSize` (the small title size on any 2-line title, BR6.2) and `textBoxTopShift` (how far the top of a hymn slide's `{Text}` moves down for a 2-line title, its bottom staying put, BR4.5). The paragraph formatting is carried as `StyledRange`s with the `Style` values C5 adds: hanging indents with a tab after the number for verses, numbered items and bullets; a bullet at a nesting level; the right-aligned end indent of the reference and source lines; and the gap above a paragraph. U2's `SlideWriter` adapter in the `google` module is extended to write every one of them. Both changes are built in U3's Code Generation. Because this changes a port's data shape, every Unit that uses or implements `SlideWriterPort` is rechecked then (contract ownership rules).
 
 Rules: `replacements` keys are only placeholders the template declares (`{Title}`, `{Text}`, the schedule roles, `{Date}`). There is no `{Reference}`: the reference is the last paragraph of `{Text}` (FR5.1, FR5.12). A row of several slides has one `PlannedSlide` for each. A hymn's slides share one `backgroundIndex` chosen by `HymnLayout`, which picks at random with no repeat in a service until the pool is used up (H6). `SlideWriter` finds the slide to duplicate by the tag, and by the index within the pool for hymn backgrounds.
 
@@ -414,7 +418,7 @@ These types are defined in `core` and cross the ports (ADR-001). The owning comp
 | `TemplateInfo` | `TemplateReader` | `presentationId`, `slides` (each with `objectId`, `tags` as written, `placeholders`, `fontsInUse`), `scheduleRoles`, `hymnBackgrounds` |
 | `HymnBackground` | `TemplateReader` | `index` (its position within the pool, from 0), `objectId` |
 | `ScheduleRole` | `TemplateReader` | `label` (the left-column text), `placeholderKey` (the key `SimpleSlideLayout` uses in `PlannedSlide.replacements`) |
-| `Style` | `core` | One of: `Bold`, `Italic`, `Superscript`, `HangingIndent(start, firstLine)`, `AlignEnd`, `Link(url)`, `BulletList`, `NumberedList` (FR5.8, FR5.9, FR9.1, FR9.6) |
+| `Style` | `core` | One of: `Bold`, `Italic`, `Superscript`, `HangingIndent(start, firstLine)`, `AlignEnd`, `Link(url)`, `BulletList`, `NumberedList` (FR5.8, FR5.9, FR9.1, FR9.6). Changed 2026-12-12, u3-layout nfr-design (U3 NFR Design Q5 A): `HangingIndent` is written with a tab after the number, so Google's hanging indent lines up continuation lines; `AlignEnd` gains `indentEnd` (the reference and source lines' `referenceRightIndent`); `BulletList` gains its nesting `level` and the indent U3 computes (BR5.3); `SpaceAbove(points)` is added for the gaps of BR2.1, BR4.1 and BR5.1; `NumberedList` is no longer used, because numbers are plain text (BR5.2) |
 | `SlideType`, `Preset`, `LayoutSettings`, `FontMap` | `Configuration` | as C7. `SlideType` is identified by its `key`, and carries `tag` or an ordered `tags` list |
 
 `TemplateInfo.slides` lists tags as written, including duplicates, so `TemplateChecker` can report a tag that is not unique (FR13.1).
