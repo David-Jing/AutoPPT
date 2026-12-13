@@ -58573,3 +58573,83 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Summary Authorization Id**: 3ff8b78ba423f6040ee7e9f7b53809b2990ebf51335d28c1816a1d04fcd74730
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-13T00:06:05Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_f7267ecd-20c7-4374-911e-e661bc11fe84
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-13T00:06:05Z
+**Event**: HUMAN_TURN
+**Session**: sess_f7267ecd-20c7-4374-911e-e661bc11fe84
+**Origin**: person
+**Source**: typed
+**Message Id**: 51b826fc
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/nfr-requirements/nfr-requirements-questions.md","entries":{"Q1":"8eca42cc10a97179","Q2":"1663b759a29459d4","Q3":"2ce69e871462f2eb","Q4":"9b5375bececd9bcc","Q5":"04a4e5b10d1307f3","Q6":"5f0b80acc9bfd2e5","Consolidated Summary Confirmation":"e28d495eaffed850"}}
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-13T00:06:15Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-13T00:06:15Z
+**Event**: HUMAN_TURN
+**Session**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Origin**: person
+**Source**: typed
+**Message Id**: 72db5711
+**Open Questions**: b88fd922, 24c7a139, 4386ea8a, 4f37ff9b, 17f9cd5d, 0be78b5f, 0ff7a851, 330c94a6, 2d435f7e, cfeeef18, ae307d1f, 44084cd4, 94218c9d, c416b199, c560010e, b0ee8780, d2976ded
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/nfr-requirements/nfr-requirements-questions.md","entries":{"Q1":"8eca42cc10a97179","Q2":"1663b759a29459d4","Q3":"2ce69e871462f2eb","Q4":"9b5375bececd9bcc","Q5":"04a4e5b10d1307f3","Q6":"5f0b80acc9bfd2e5","Consolidated Summary Confirmation":"e28d495eaffed850"}}
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-13T00:06:40Z
+**Event**: UNIT_STARTED
+**Stage**: nfr-requirements
+**Unit**: u3-layout
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-13T00:06:45Z
+**Event**: UNIT_COMPLETED
+**Stage**: nfr-requirements
+**Unit**: u3-layout
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-13T00:07:45Z
+**Event**: DECISION_RECORDED
+**Stage**: nfr-design
+**Decision**: U3 NFR Design questions Q1 to Q6 in the questions file
+**Options**: A,B,X
+**Unit**: u3-layout
+**Question Id**: f12b440a
+**Question Type**: stage-question
+**Question Chat**: sess_134a8d97-efe9-41af-a35a-94c4b4207028
+**Question Shows**: sha256:e848e17fcac7d940b939fa79e7c583158e1a849c3f258eb9dc212eacb6a4ce93
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-13T00:08:07Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/nfr-design/nfr-design-questions.md
+**Context**: construction > u3-layout > nfr-design > nfr-design-questions.md
+
+---
