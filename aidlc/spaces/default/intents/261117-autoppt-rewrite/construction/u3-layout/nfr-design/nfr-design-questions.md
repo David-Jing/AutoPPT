@@ -17,7 +17,7 @@ A. All correct
 B. Some need changing (say which and how)
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Developer] How the layouts are arranged in `core`
 
@@ -27,7 +27,7 @@ A. Keep one package, `autoppt.core.layout`, for every layout and its helpers (pa
 B. One package per layout kind (`layout.passage`, `layout.hymn`, `layout.text`, `layout.simple`) with the shared parts in `layout.common`, and the dates and the settings check as in A
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q3. [Developer] How `MakeSlidesRun` picks the layout for a row
 
@@ -37,7 +37,7 @@ A. One small interface, `RowLayout`, that every layout implements, and a map fro
 B. A `switch` on the layout kind inside `MakeSlidesRun`, which holds each layout as a field
 X. Other (please specify)
 
-[Answer]:
+[Answer]: B. A switch on the layout kind inside MakeSlidesRun, which holds each layout as a field; the developer finds interface-plus-map designs overengineered and wants code he can read top to bottom.
 
 ## Q4. [Developer] When the settings check runs within a run
 
@@ -47,7 +47,7 @@ A. Right after the template is read and before any passage is fetched, once for 
 B. After every row is fetched and laid out, just before the copy, so a run with a missing setting still shows each row's own problems (a bad reference, an omitted verse) at the same time
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q5. [Developer] How U3's new slide formatting reaches Google
 
@@ -57,7 +57,7 @@ A. Extend the planned-slide shape that `SlideWriterPort` already takes (contract
 B. Add a second port for the new formatting, written after `SlideWriterPort` has written the text
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q6. [Developer] Measuring the same text more than once
 
@@ -65,6 +65,16 @@ The paginator measures each verse, block or sentence, and balancing (BR3.2) may 
 
 A. Measure each unit once per row and keep its height in a list while the row is laid out; drop it when the row is done. No cache across rows or runs. (Recommended: balancing then only adds and subtracts heights, and nothing is kept that could go stale.)
 B. No keeping: measure again whenever a unit moves
+X. Other (please specify)
+
+[Answer]: A
+
+## Q7. [Developer] A layout kind the switch does not know (follow-up to Q3)
+
+Q3 B puts a `switch` on the layout kind inside `MakeSlidesRun`. The layout kind comes from `slide-types.yaml` in the shared library, and today's loader does not check it, so a typo or a kind added for a later app version (for example `layoutKind: pasage`) could reach the switch. Option A's safety test is gone with the map. What should happen?
+
+A. The settings check (Q4 A), which runs once before any passage is fetched, also checks that every slide type used by the service has a layout kind this app knows. An unknown one makes no slides and shows the same message, "A setting is missing from the shared library. Ask the developer."; the log names `slide-types.yaml`, the slide type key and its layout kind. The switch's `default` branch then only guards against a programming error. (Recommended: one check, one message, the run fails before any ESV request, and no new failure kind.)
+B. The switch's `default` branch makes that row Problem "Couldn't measure the slide. Ask the developer." (BR8.2), and the run makes no PPT
 X. Other (please specify)
 
 [Answer]:
