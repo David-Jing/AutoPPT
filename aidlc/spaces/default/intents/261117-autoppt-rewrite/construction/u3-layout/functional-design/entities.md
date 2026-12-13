@@ -290,7 +290,7 @@ entities:
         required: true
 
   - name: PlannedSlide
-    description: One slide of the plan U3 hands to MakeSlidesRun (contract C5 plan shape owned by U2).
+    description: One slide of the plan U3 hands to MakeSlidesRun (contract C4 plan shape owned by U2). The layouts return it as C4's PlannedSlide record with StyledRanges; this entry and PlannedParagraph describe the same plan field by field, mapped in "How the plan maps to contract C4" below (Changed 2026-12-12, u3-layout nfr-design, review-01 Minor 3).
     attributes:
       - name: templateTag
         type: string
@@ -380,3 +380,25 @@ entities:
 - **Output:** `PlannedSlide` and `PlannedParagraph` are what U3 hands on. The title is always in capitals and at most 2 lines.
 - **U2 model change (2026-12-12):** U2's `Verse` gains its chapter, from the ESV verse id, and `Passage` carries ESV's parsed ranges (Q28).
 - **Dates:** `ServiceDate` gives the service date, next week's date and the header text.
+
+## How the plan maps to contract C4
+
+(Added 2026-12-12, u3-layout nfr-design, review-01 Minor 3; U3 NFR Design Q5 A, Q8 A, Q9 A.) The layouts return contract C4's `PlannedSlide` record, with the paragraph formatting carried as `StyledRange`s whose `Style` values are contract C5's. `PlannedSlide` and `PlannedParagraph` above are the same plan described field by field, and map to it as below. Offsets in a `StyledRange` count characters of the `{Text}` replacement, paragraph breaks and leading tabs included.
+
+| Entity field | C4 / C5 |
+|---|---|
+| `PlannedSlide.templateTag` | `templateTag` |
+| `PlannedSlide.title` | `replacements["{Title}"]` |
+| `PlannedSlide.titleSize` | `titleSize` (empty when not set) |
+| `PlannedSlide.textBoxTopShift` | `textBoxTopShift` (0 when not set) |
+| `PlannedSlide.paragraphs` | `replacements["{Text}"]`: the paragraphs' texts joined with a paragraph break, and each paragraph's formatting as `StyledRange`s on `{Text}`. The other placeholders a slide type fills (`{Date}`, the schedule roles) are further `replacements` entries |
+| `PlannedSlide.background` | `backgroundIndex`: the index within the hymn background pool, as `TemplateInfo.hymnBackgrounds` lists it, not a slide id |
+| `PlannedSlide.speakerNote` | `notes` (empty when not set); written after `clearNotes` (Q8 A) |
+| `PlannedParagraph.text` | that paragraph's part of `{Text}`; a bullet paragraph starts with one tab per `level` (Q9 A) |
+| `PlannedParagraph.spaceAbove` | `SpaceAbove(points)` |
+| `PlannedParagraph.alignment: end` with `indentEnd` | `AlignEnd(indentEnd)`; `alignment: start` adds no style |
+| `PlannedParagraph.indentStart`, `indentFirstLine` (not a bullet) | `HangingIndent(start, firstLine)`, with a tab after a written number (BR5.2) |
+| `PlannedParagraph.superscriptRanges` | one `Superscript` range each |
+| `PlannedParagraph.styleRuns` | `Bold`, `Italic` or `Link(url)` ranges |
+| `PlannedParagraph.bullet: true` with `level`, `indentStart`, `indentFirstLine` | the leading tabs, and `BulletList` with that `level` and indent (BR5.3) |
+| `PlannedParagraph.level` on a numbered paragraph | no style of its own: the number is plain text and the level only changes the `HangingIndent` U3 computes |

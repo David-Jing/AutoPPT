@@ -54,7 +54,8 @@
     "AC5.2.3",
     "AC5.3.4",
     "AC13.2.1",
-    "AC13.2.3"
+    "AC13.2.3",
+    "AC13.2.2"
   ],
   "coverage": [
     {
@@ -321,6 +322,11 @@
       "id": "AC13.2.3",
       "status": "OK",
       "target": "BR8.4, BR8.1"
+    },
+    {
+      "id": "AC13.2.2",
+      "status": "N/A",
+      "target": "delivered by u2-first-slice (UI text in resource files); not delivered by U3 (Changed 2026-12-12, u3-layout nfr-design)"
     }
   ],
   "reverse": [

@@ -79,6 +79,47 @@ X. Other (please specify)
 
 [Answer]: A
 
+(Q8 to Q11 added 2026-12-12, u3-layout nfr-design, after review-01. They follow the confirmed summary and were answered by the developer.)
+
+## Q8. [Developer] Writing the speaker note (review-01, Major 1)
+
+The Q5 summary says `SlideWriter` is extended to write the speaker note, but today's `SlideWriter.addSlide` refuses any planned slide with a non-empty `notes` (`SLIDES_WRITE_NOTES_NOT_IN_U2`). U3 plans the Chinese Monthly Scripture reminder there (FR11.2, BR7.6). Who writes it, and when?
+
+A. U3 extends U2's `SlideWriter` to write a planned slide's speaker note, after `clearNotes` has emptied the copy's notes. The `autoppt:` tags live in the template slides' notes and are still cleared first. Code Generation removes the `SLIDES_WRITE_NOTES_NOT_IN_U2` refusal.
+B. A later Unit writes the note; until then U3's run leaves the note out
+X. Other (please specify)
+
+[Answer]: A. U3 extends U2's SlideWriter to write a planned slide's speaker note, AFTER clearNotes has emptied the copy's notes (the autoppt: tags live in the template slides' notes and are still cleared first). Today the only note U3 plans is the Chinese Monthly Scripture reminder (FR11.2, BR7.6), so it is the only note in the finished PPT. Remove the SLIDES_WRITE_NOTES_NOT_IN_U2 refusal in Code Generation. Add it to D6, the SlideWriter change in components.md and C4.
+
+## Q9. [Developer] How a bullet's nesting level reaches Google (review-01, Major 2)
+
+Google's `createParagraphBullets` has no level field: it takes the level from leading tabs and removes them, which moves the text indices of everything after them. `SlideWriter` applies each styled range at fixed offsets. How is the level written without moving the other ranges?
+
+A. The text carries leading tabs for the nesting level. `SlideWriter` applies all other formatting ranges first, then sends the `createParagraphBullets` requests last, from the last paragraph to the first, so the removed tabs never move a range that is still to be applied. A writer test has a nested bullet followed by a styled range (bold or link).
+B. Apply every range from the last to the first, bullets included
+X. Other (please specify)
+
+[Answer]: A. The text carries leading tabs for the nesting level; SlideWriter applies all other formatting ranges first, then sends the createParagraphBullets requests last, from the last paragraph to the first, so the removed tabs never move a range that is still to be applied. Add a writer test with a nested bullet followed by a styled range (bold or link).
+
+## Q10. [Developer] One list of known layout kinds (review-01, Minor 5)
+
+Q7 A leaves two lists of known layout kinds: the one the settings check accepts and the `switch` cases in `MakeSlidesRun`. A kind in one and not the other passes the check and fails at run time. How are they kept the same?
+
+A. One `LayoutKind` enum in `core`, used by both the settings check and the `switch` in `MakeSlidesRun`. The `switch` over the enum has no `default` branch, so the compiler catches a missing kind. The settings check maps `slide-types.yaml`'s `layoutKind` string to the enum and reports an unknown one as Q7 A says.
+B. A constant set of strings in `core`, with a test that every string has a `switch` branch
+X. Other (please specify)
+
+[Answer]: A. One LayoutKind enum in core, used by both the settings check and the switch in MakeSlidesRun; the switch over the enum has no default branch, so the compiler catches a missing kind. The settings check maps slide-types.yaml's layoutKind string to the enum and reports an unknown one as Q7 A says.
+
+## Q11. [Developer] The other review-01 findings (Minors 3, 4, 6 and 7)
+
+Review-01 also found: two output shapes (C4 and U3's entities.md) with no mapping between them (Minor 3); an out-of-date C4 sentence and a C5 note that calls existing styles new (Minor 4); no stated Google request for `titleSize` and `textBoxTopShift` (Minor 6); and no WARN line for an unknown layout kind in S2 (Minor 7). How should they be fixed?
+
+A. As the reviewer's required actions say
+X. Other (please specify)
+
+[Answer]: A
+
 ## Consolidated Summary Confirmation
 
 - **Module direction.** All of U3's code is in `core`, which depends on no other module; the adapters depend only on `core`, and `app` wires them (Q1).
