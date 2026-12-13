@@ -77,4 +77,27 @@ A. The settings check (Q4 A), which runs once before any passage is fetched, als
 B. The switch's `default` branch makes that row Problem "Couldn't measure the slide. Ask the developer." (BR8.2), and the run makes no PPT
 X. Other (please specify)
 
+[Answer]: A
+
+## Consolidated Summary Confirmation
+
+- **Module direction.** All of U3's code is in `core`, which depends on no other module; the adapters depend only on `core`, and `app` wires them (Q1).
+- **Logging.** U3 logs through SLF4J into U2's existing pipeline, only structure and keys, and writes the typed reference through the existing `LogRef` in FR15.4's form (Q1).
+- **Failures.** An unmeasurable slide throws `LayoutException`, which `MakeSlidesRun` turns into the row's Problem "Couldn't measure the slide. Ask the developer."; a missing setting gives "A setting is missing from the shared library. Ask the developer."; an omitted-only verse gives "The ESV leaves out '…'. Choose another verse." No new failure kind in contract C2 (Q1).
+- **No network, no files** in U3's code (Q1).
+- **Random generator.** The `RunFactory` provider in `AppModule` makes a new unseeded `RandomGenerator` for each run and passes it to `HymnLayout`; tests pass a seeded one (Q1).
+- **Dependency.** `core` gains commonmark-java 0.33.0 as an `implementation` dependency; Code Generation updates `core/gradle.lockfile` (Q1).
+- **Packages.** Every layout and its helpers (paginator, measurer, title rules, numbering, references) stay in `autoppt.core.layout`; `ServiceDates` goes in `autoppt.core.dates`; the settings check goes in `autoppt.core.config` beside `Configuration`. Each layout is one class with one public method that takes the row and returns its planned slides (Q2 A).
+- **Picking the layout.** `MakeSlidesRun` holds each layout as a field and uses a `switch` on the row's layout kind, so the code reads top to bottom; no interface-plus-map (Q3 B).
+- **When the settings check runs.** Once for the whole service, right after the template is read and before any passage is fetched; if a setting is missing, no ESV request is made and no row is laid out (Q4 A).
+- **Unknown layout kinds.** The same settings check also checks that every slide type used by the service has a layout kind this app knows. An unknown one makes no slides and shows "A setting is missing from the shared library. Ask the developer."; the log names `slide-types.yaml`, the slide type key and its layout kind. The switch's `default` branch only guards against a programming error (Q7 A).
+- **Writing the new formatting.** The planned-slide shape `SlideWriterPort` takes (contract C5, owned by U2) is extended with the new `PlannedSlide` and `PlannedParagraph` fields from U3's entities.md, and U2's `SlideWriter` adapter in `google` is extended to write them: hanging indents with a tab, bullets at a nesting level, the right-aligned source line, the 2-line title size, the hymn `{Text}` top shift, the hymn background and the speaker note. This is recorded as a change to the U2-owned contract and adapter, archived and marked, and built in U3's Code Generation (Q5 A).
+- **Measuring.** Each unit is measured once per row and its height kept in a list while the row is laid out, then dropped; no cache across rows or runs (Q6 A).
+- **Files this stage writes:** `security-design.md`, `logical-components.md` and `traceability.json`, because U3's kind is `library`.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
 [Answer]:
