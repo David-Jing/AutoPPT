@@ -8,12 +8,12 @@ Unit U3 `u3-layout` (kind `library`). These instructions cover U3's tests only. 
 |---|---|
 | Runner | JUnit Jupiter 6.x (as pinned in `gradle/libs.versions.toml`) on the JUnit Platform, through Gradle's `test` task in each module |
 | Assertions | AssertJ |
-| HTTP | WireMock in-process, for the `EsvClient` tests (Step 14) |
+| HTTP | WireMock in-process, for the `EsvClient` tests (Step 13) |
 | Fakes | The existing hand-written port fakes in `core`'s `testFixtures` (`FakeBibleSource`, `FakeGoogleSlides`, `RecordingRunListener`, `ConfigFiles` and the rest); no mocking library |
 | Random | A seeded `java.util.random.RandomGenerator` passed to `HymnLayout` (NFR13.3) |
 | Time | A fixed `java.time.Clock` passed to `ServiceDates` |
 | Measuring | The bundled TeX Gyre Adventor through `TextMeasurer`, as the U2 layout tests do |
-| Unit filter | Every U3 test class carries `@U3` (a JUnit `@Tag("u3")` meta-annotation in `core`'s `testFixtures`, added in Step 2). An existing U2 test class that U3 changes keeps `@U2` and gains `@U3`. `-PincludeTags=u3` makes each `test` task run only tagged tests |
+| Unit filter | U3's tests are selected by their exact test classes with Gradle's `--tests` option (the list under "How to run THIS UNIT's tests"). There is no U3 test tag (Changed 2026-12-16, plan approval: the tag was removed at the developer's request). An existing U2 test class that U3 changes keeps its `@U2` tag |
 | Java | A Java 21 toolchain, provisioned by Gradle on the first run |
 
 ## How to run THIS UNIT's tests
@@ -26,22 +26,31 @@ rsync -ac --delete --exclude .git --exclude aidlc --exclude .kiro --exclude .vsc
 
 Then run from `$SCRATCH`, always with `--no-daemon`:
 
-1. U3's tests in every module (the command that is runnable before the first test-first cycle, from Step 2 on):
+U3's test classes, by module (each exists from the step that writes it; a `--tests` filter that matches no class fails the run, so name only classes that exist at that point):
+
+| Module | Test classes |
+|---|---|
+| `core` | `autoppt.core.dates.ServiceDatesTest` (Step 2); `autoppt.core.config.SettingsCheckTest`, `autoppt.core.config.LayoutKindTest`, `autoppt.core.config.ConfigurationTest`, `autoppt.core.config.AutoPptDataFilesTest` (Step 3); `autoppt.core.model.PlanModelTest` (Step 4); `autoppt.core.layout.PaginatorTest` (Step 5); `autoppt.core.layout.PassageLayoutTest` (Step 6); `autoppt.core.layout.TitlesTest` (Step 7); `autoppt.core.layout.HymnLayoutTest` (Step 8); `autoppt.core.layout.TextBlockLayoutTest` (Step 9); `autoppt.core.layout.SimpleSlideLayoutTest` (Step 10); `autoppt.core.run.MakeSlidesRunTest` (Step 11); `autoppt.core.layout.SlideStringsTest` (Step 14) |
+| `google` | `autoppt.google.SlideWriterTest` (Step 12) |
+| `esv` | `autoppt.esv.EsvClientTest` (Step 13) |
+| `app` | `autoppt.app.AppModuleTest` (Step 13) |
+
+1. The first test-first cycle, from Step 2 on (its first run is the expected failing run):
 
    ```
-   ./gradlew test -PincludeTags=u3 --no-daemon
+   ./gradlew :core:test --no-daemon --tests 'autoppt.core.dates.ServiceDatesTest'
    ```
 
-2. U3's `core` tests only, while working on the layouts:
+2. U3's `core` tests, with one `--tests` per `core` class in the table that exists at that point, for example after Step 5:
 
    ```
-   ./gradlew :core:test -PincludeTags=u3 --no-daemon
+   ./gradlew :core:test --no-daemon --tests 'autoppt.core.dates.ServiceDatesTest' --tests 'autoppt.core.config.SettingsCheckTest' --tests 'autoppt.core.config.LayoutKindTest' --tests 'autoppt.core.config.ConfigurationTest' --tests 'autoppt.core.config.AutoPptDataFilesTest' --tests 'autoppt.core.model.PlanModelTest' --tests 'autoppt.core.layout.PaginatorTest'
    ```
 
-3. One test class, for example the paginator:
+3. U3's tests in every module, once all of them exist (from Step 14 on):
 
    ```
-   ./gradlew :core:test -PincludeTags=u3 --no-daemon --tests 'autoppt.core.layout.PaginatorTest'
+   ./gradlew :core:test --tests 'autoppt.core.dates.ServiceDatesTest' --tests 'autoppt.core.config.SettingsCheckTest' --tests 'autoppt.core.config.LayoutKindTest' --tests 'autoppt.core.config.ConfigurationTest' --tests 'autoppt.core.config.AutoPptDataFilesTest' --tests 'autoppt.core.model.PlanModelTest' --tests 'autoppt.core.layout.*' --tests 'autoppt.core.run.MakeSlidesRunTest' :google:test --tests 'autoppt.google.SlideWriterTest' :esv:test --tests 'autoppt.esv.EsvClientTest' :app:test --tests 'autoppt.app.AppModuleTest' --no-daemon
    ```
 
 4. The coverage floor, as its own command with nothing after it (see Expected coverage targets):
@@ -89,7 +98,7 @@ Integration tests at the key boundaries: the run against the port fakes (`MakeSl
 
 | Data | Where |
 |---|---|
-| Copies of the AutoPPTData configuration files | `core/src/test/resources/autopptdata/config/`, changed in Step 15; AutoPPTData itself is not edited |
+| Copies of the AutoPPTData configuration files | `core/src/test/resources/autopptdata/config/`, changed in Step 14; AutoPPTData itself is not edited |
 | Passage samples | Short public-domain-length samples written in each test; no recorded real ESV replies beyond a short sample |
 | Hymn and text samples | Written in each test |
 | The bundled font | `core/src/main/resources/fonts/` |
