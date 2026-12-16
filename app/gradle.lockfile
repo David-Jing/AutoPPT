@@ -67,6 +67,7 @@ org.apache.httpcomponents:httpcore:4.4.16=runtimeClasspath,testFixturesRuntimeCl
 org.apiguardian:apiguardian-api:1.1.2=testCompileClasspath,testFixturesCompileClasspath
 org.assertj:assertj-core:3.27.7=testCompileClasspath,testFixturesCompileClasspath,testFixturesRuntimeClasspath,testRuntimeClasspath
 org.checkerframework:checker-qual:3.12.0=compileClasspath
+org.commonmark:commonmark:0.33.0=runtimeClasspath,testFixturesRuntimeClasspath,testRuntimeClasspath
 org.eclipse.jetty.http2:http2-common:11.0.26=testCompileClasspath,testRuntimeClasspath
 org.eclipse.jetty.http2:http2-hpack:11.0.26=testCompileClasspath,testRuntimeClasspath
 org.eclipse.jetty.http2:http2-server:11.0.26=testCompileClasspath,testRuntimeClasspath

@@ -77,7 +77,7 @@ Applied here: test-first (failing test, then code, then tidy while green) for ev
 ### Step 1: Build skeleton for U3 (D8; NFR15.1, NFR16.1)
 
 - [ ] `core/build.gradle.kts`: add `implementation(libs.commonmark)` (commonmark-java 0.33.0, already pinned in `gradle/libs.versions.toml`); regenerate `core/gradle.lockfile` with `--write-locks` in the scratch copy and copy it back. No other dependency, no new font file.
-- [ ] Packages: `autoppt.core.layout` (existing), new `autoppt.core.dates`; the settings check and `LayoutKind` in `autoppt.core.config` (D1, D2).
+- [x] Packages: `autoppt.core.layout` (existing), new `autoppt.core.dates`; the settings check and `LayoutKind` in `autoppt.core.config` (D1, D2).
 
 ### Step 2: `ServiceDates`, test-first (BR7.3, BR7.4; US3.1, US4.2, US10.2; AC3.1.x, AC4.2.x, AC10.2.x)
 

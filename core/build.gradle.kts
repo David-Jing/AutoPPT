@@ -4,6 +4,7 @@ dependencies {
     api(libs.slf4j.api)
     implementation(libs.jackson.databind)
     implementation(libs.jackson.yaml)
+    implementation(libs.commonmark)
 }
 
 val fontDir = layout.projectDirectory.dir("src/main/resources/fonts")
