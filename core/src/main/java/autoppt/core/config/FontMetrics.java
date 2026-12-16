@@ -5,26 +5,27 @@ import java.util.Optional;
 
 /**
  * How a template font renders in Google Slides compared with its measurement font (fonts.yaml's
- * optional {@code metrics}, added 2026-12-05; provisional until spike S1 measures them).
+ * {@code metrics}, contract C7). Both values are optional when read and have no fallback (BR8.1):
+ * an absent value is empty here, and {@link SettingsCheck} reports it at Make slides.
  *
- * @param lineHeight the line height as a multiple of the font size; when set it replaces the
- *     measurement font's own line height (Century Gothic is about 1.23, TeX Gyre Adventor 0.92)
- * @param widthScale multiplies the measured width of the text; 1.0 keeps it
+ * @param lineHeight the line height as a multiple of the font size (Century Gothic is about 1.23)
+ * @param widthScale multiplies the measured width of the text
  */
-public record FontMetrics(Optional<Double> lineHeight, double widthScale) {
+public record FontMetrics(Optional<Double> lineHeight, Optional<Double> widthScale) {
 
   /** The most either value may be, to catch a typing error. */
   public static final double MOST = 5;
 
-  /** The measurement font's own line height and width. */
-  public static final FontMetrics MEASURED = new FontMetrics(Optional.empty(), 1.0);
+  /** A font fonts.yaml gives no metrics for: both values are missing. */
+  public static final FontMetrics MISSING = new FontMetrics(Optional.empty(), Optional.empty());
 
   public FontMetrics {
     Objects.requireNonNull(lineHeight, "lineHeight");
+    Objects.requireNonNull(widthScale, "widthScale");
     if (lineHeight.isPresent() && !inRange(lineHeight.get())) {
       throw new IllegalArgumentException("line height must be above 0 and at most " + MOST);
     }
-    if (!inRange(widthScale)) {
+    if (widthScale.isPresent() && !inRange(widthScale.get())) {
       throw new IllegalArgumentException("width scale must be above 0 and at most " + MOST);
     }
   }

@@ -119,9 +119,14 @@ class AutoPptDataFilesTest {
         .doesNotContain("holy-communion");
 
     // The layout values and font metrics are tuned over time, so only their presence is checked.
-    assertThat(config.layout()).isNotNull();
+    // sourceIndent is in the file and no longer read (BR8.1); an absent value is read as missing.
+    assertThat(config.layout().verseGap()).isPresent();
+    assertThat(config.layout().safetyMargin()).isPresent();
+    assertThat(config.layout().referenceRightIndent()).isPresent();
+    assertThat(config.layout().emptyRoleText()).isPresent();
     for (String font : List.of("Century Gothic", "Century Gothic Bold")) {
       assertThat(config.fonts().metrics(font).lineHeight()).as(font).isPresent();
+      assertThat(config.fonts().metrics(font).widthScale()).as(font).isPresent();
     }
     assertThat(config.fonts().fonts())
         .containsExactlyInAnyOrderEntriesOf(
@@ -153,6 +158,25 @@ class AutoPptDataFilesTest {
 
     Set<String> keys = config.slideTypes().stream().map(SlideType::key).collect(Collectors.toSet());
     assertThat(config.normalPreset().rows()).extracting(PresetRow::type).allMatch(keys::contains);
+
+    // Every layout kind is one the app knows, and the settings still to add before a U3 build
+    // is used are exactly the new ones of functional-spec "The AutoPPTData changes" (plan Step 14
+    // adds them to these copies, and then nothing is missing).
+    List<SettingsCheck.Missing> missing = SettingsCheck.missing(config, config.slideTypes());
+    assertThat(config.slideTypes())
+        .extracting(SlideType::layoutKind)
+        .allMatch(kind -> LayoutKind.of(kind).isPresent());
+    assertThat(missing)
+        .extracting(SettingsCheck.Missing::key)
+        .containsOnly(
+            "titleMaxLength",
+            "titleSmallSize",
+            "sideInset",
+            "verseTextStart",
+            "blockGap",
+            "paragraphGap",
+            "hymnSplitFrom",
+            "hymnSplitTo");
 
     assertThat(resource("config/README.md"))
         .contains("`hymns/`", "`config/`", "5-minute time limit", "no size limit")

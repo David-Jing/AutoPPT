@@ -61,7 +61,7 @@ class DevConfigFolderTest {
     DevConfigFolder dev = open(config.toString()).orElseThrow();
 
     assertThat(dev.folder()).isEqualTo(config.toAbsolutePath().normalize());
-    assertThat(new Configuration(dev).load().layout().verseGap()).isEqualTo(9);
+    assertThat(new Configuration(dev).load().layout().verseGap()).contains(9.0);
     assertThat(lines)
         .containsExactly(
             "WARN app dev config folder=\""
@@ -77,7 +77,7 @@ class DevConfigFolderTest {
     Files.writeString(
         config.resolve("layout.yaml"), ConfigFiles.LAYOUT.replace("verseGap: 0", "verseGap: 4"));
 
-    assertThat(new Configuration(dev).load().layout().verseGap()).isEqualTo(4);
+    assertThat(new Configuration(dev).load().layout().verseGap()).contains(4.0);
   }
 
   @Test
@@ -141,7 +141,7 @@ class DevConfigFolderTest {
         .hasMessage(
             "layout.yaml in the developer configuration folder "
                 + config.toAbsolutePath()
-                + " is not valid (CONFIG_FIELD_MISSING).");
+                + " is not valid (CONFIG_BAD_LAYOUT).");
   }
 
   @Test

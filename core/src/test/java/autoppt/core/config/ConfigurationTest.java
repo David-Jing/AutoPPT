@@ -93,9 +93,120 @@ class ConfigurationTest {
   void layoutAndFontsAreRead() throws PortFailure {
     ConfigurationSnapshot config = new Configuration(library()).load();
 
-    assertThat(config.layout())
-        .isEqualTo(new LayoutSettings(2, 3, LayoutSettings.DEFAULT_SIDE_INSET, 4, "N/A"));
+    assertThat(config.layout().verseGap()).contains(2.0);
+    assertThat(config.layout().safetyMargin()).contains(3.0);
+    assertThat(config.layout().emptyRoleText()).contains("N/A");
     assertThat(config.fonts().measurementFont("Century Gothic")).contains("TeX Gyre Adventor");
+  }
+
+  // No layout or font value has a fallback any more (BR8.1, plan Step 3): an absent value is
+  // read as missing, and the settings check reports it at Make slides.
+
+  @Test
+  void aLayoutFileWithNoValuesStillLoadsWithEveryValueMissing() throws PortFailure {
+    FakeLibrarySync library = library().withFile(file(Configuration.LAYOUT, "schemaVersion: 1\n"));
+
+    LayoutSettings layout = new Configuration(library).load().layout();
+
+    assertThat(layout)
+        .isEqualTo(
+            new LayoutSettings(
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty()));
+  }
+
+  @Test
+  void everyLayoutValueIsReadAsGiven() throws PortFailure {
+    String all =
+        LAYOUT
+            + "blockGap: 5\nparagraphGap: 6\nsideInset: 7.2\nreferenceRightIndent: 36\n"
+            + "verseTextStart: 0\ntitleSmallSize: 32\nhymnSplitFrom: 0.4\nhymnSplitTo: 0.8\n";
+
+    LayoutSettings layout =
+        new Configuration(library().withFile(file(Configuration.LAYOUT, all))).load().layout();
+
+    assertThat(layout)
+        .isEqualTo(
+            new LayoutSettings(
+                Optional.of(2.0),
+                Optional.of(5.0),
+                Optional.of(6.0),
+                Optional.of(3.0),
+                Optional.of(7.2),
+                Optional.of(36.0),
+                Optional.of(0.0),
+                Optional.of(32.0),
+                Optional.of(0.4),
+                Optional.of(0.8),
+                Optional.of("N/A")));
+  }
+
+  @Test
+  void aLayoutValueThatIsNotANumberOrBelowItsMinimumIsMalformed() {
+    for (String bad :
+        List.of(
+            "verseGap: wide\n",
+            "blockGap: -1\n",
+            "paragraphGap: -0.5\n",
+            "sideInset: [1]\n",
+            "referenceRightIndent: -1\n",
+            "verseTextStart: -2\n",
+            "titleSmallSize: 0\n",
+            "hymnSplitFrom: -0.1\n",
+            "hymnSplitTo: 1.2\n",
+            "hymnSplitFrom: 0.9\nhymnSplitTo: 0.5\n")) {
+      FakeLibrarySync library =
+          library().withFile(file(Configuration.LAYOUT, LAYOUT.replace("verseGap: 2\n", "") + bad));
+
+      assertThatThrownBy(() -> new Configuration(library).load())
+          .as(bad)
+          .isInstanceOfSatisfying(
+              PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.Malformed));
+    }
+  }
+
+  @Test
+  void sourceIndentIsNotReadWhetherPresentAbsentOrNotANumber() throws PortFailure {
+    for (String layout :
+        List.of(
+            LAYOUT.replace("sourceIndent: 4\n", ""),
+            LAYOUT.replace("sourceIndent: 4", "sourceIndent: wide"))) {
+      FakeLibrarySync library = library().withFile(file(Configuration.LAYOUT, layout));
+
+      assertThat(new Configuration(library).load().layout().verseGap()).as(layout).contains(2.0);
+    }
+  }
+
+  @Test
+  void titleMaxLengthIsReadWhenGivenAndMissingOtherwise() throws PortFailure {
+    String types = TYPES.replace("    defaultTitle: null\n", "    titleMaxLength: 40\n");
+    ConfigurationSnapshot config =
+        new Configuration(library().withFile(file(Configuration.SLIDE_TYPES, types))).load();
+
+    assertThat(config.slideType("bible-passage").orElseThrow().titleMaxLength()).hasValue(40);
+    assertThat(config.slideType("lords-prayer").orElseThrow().titleMaxLength()).isEmpty();
+  }
+
+  @Test
+  void aTitleMaxLengthBelowOneOrNotAWholeNumberIsMalformed() {
+    for (String bad : List.of("0", "-3", "12.5", "long")) {
+      String types = TYPES.replace("    defaultTitle: null\n", "    titleMaxLength: " + bad + "\n");
+      FakeLibrarySync library = library().withFile(file(Configuration.SLIDE_TYPES, types));
+
+      assertThatThrownBy(() -> new Configuration(library).load())
+          .as(bad)
+          .isInstanceOfSatisfying(
+              PortFailure.class, f -> assertThat(f.kind()).isEqualTo(Kind.Malformed));
+    }
   }
 
   // Font metrics (added 2026-12-05): how a template font renders against its measurement font.
@@ -105,7 +216,7 @@ class ConfigurationTest {
   }
 
   @Test
-  void fontMetricsAreReadAndAFontWithoutThemKeepsTheMeasurementFontsOwn() throws PortFailure {
+  void fontMetricsAreReadAndAnAbsentValueIsMissing() throws PortFailure {
     String fonts =
         FONTS
             + "  \"Century Gothic Bold\": \"TeX Gyre Adventor Bold\"\n"
@@ -114,12 +225,15 @@ class ConfigurationTest {
 
     FontMap map = new Configuration(withFonts(fonts)).load().fonts();
 
-    assertThat(map.metrics("Century Gothic")).isEqualTo(new FontMetrics(Optional.of(1.23), 1.05));
+    assertThat(map.metrics("Century Gothic"))
+        .isEqualTo(new FontMetrics(Optional.of(1.23), Optional.of(1.05)));
     assertThat(map.metrics("Century Gothic Bold"))
-        .isEqualTo(new FontMetrics(Optional.empty(), 0.98));
-    assertThat(map.metrics("Arial")).isEqualTo(FontMetrics.MEASURED);
+        .isEqualTo(new FontMetrics(Optional.empty(), Optional.of(0.98)));
+    assertThat(map.metrics("Arial")).isEqualTo(FontMetrics.MISSING);
     assertThat(new Configuration(library()).load().fonts().metrics("Century Gothic"))
-        .isEqualTo(FontMetrics.MEASURED);
+        .isEqualTo(FontMetrics.MISSING);
+    assertThat(FontMetrics.MISSING.lineHeight()).isEmpty();
+    assertThat(FontMetrics.MISSING.widthScale()).isEmpty();
   }
 
   @Test
@@ -153,25 +267,25 @@ class ConfigurationTest {
     ConfigurationSnapshot config =
         new Configuration(path -> Optional.ofNullable(files.get(path))).load();
 
-    assertThat(config.layout().verseGap()).isEqualTo(9);
+    assertThat(config.layout().verseGap()).contains(9.0);
   }
 
   @Test
-  void sideInsetIsReadWhenGivenAndDefaultsToATenthOfAnInch() throws PortFailure {
+  void sideInsetIsReadWhenGivenAndMissingOtherwise() throws PortFailure {
     FakeLibrarySync library =
         library().withFile(file(Configuration.LAYOUT, LAYOUT + "sideInset: 5.5\n"));
 
-    assertThat(new Configuration(library).load().layout().sideInset()).isEqualTo(5.5);
-    assertThat(LayoutSettings.DEFAULT_SIDE_INSET).isEqualTo(7.2);
+    assertThat(new Configuration(library).load().layout().sideInset()).contains(5.5);
+    assertThat(new Configuration(library()).load().layout().sideInset()).isEmpty();
   }
 
   @Test
-  void referenceRightIndentIsReadWhenGivenAndDefaultsToEighteen() throws PortFailure {
+  void referenceRightIndentIsReadWhenGivenAndMissingOtherwise() throws PortFailure {
     FakeLibrarySync library =
         library().withFile(file(Configuration.LAYOUT, LAYOUT + "referenceRightIndent: 24\n"));
 
-    assertThat(new Configuration(library).load().layout().referenceRightIndent()).isEqualTo(24);
-    assertThat(new Configuration(library()).load().layout().referenceRightIndent()).isEqualTo(18);
+    assertThat(new Configuration(library).load().layout().referenceRightIndent()).contains(24.0);
+    assertThat(new Configuration(library()).load().layout().referenceRightIndent()).isEmpty();
   }
 
   @Test
@@ -223,6 +337,6 @@ class ConfigurationTest {
     FakeLibrarySync library =
         library().withFile(file(Configuration.LAYOUT, LAYOUT + "futureField: 9\n"));
 
-    assertThat(new Configuration(library).load().layout().verseGap()).isEqualTo(2);
+    assertThat(new Configuration(library).load().layout().verseGap()).contains(2.0);
   }
 }

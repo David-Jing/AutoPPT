@@ -32,10 +32,38 @@ class PassageLayoutTest {
   private static final double WIDTH = 2000;
   private static final RowId ROW = new RowId("r1");
 
+  /**
+   * fonts.yaml's line height for Century Gothic in these tests. Every value is now set, with no
+   * fallback to the measurement font's own (BR8.1, U3 plan Step 3); 1.25 times 28 is exactly 35.
+   */
+  private static final double LINE_HEIGHT = 1.25;
+
   private final TextMeasurer measurer = TextMeasurer.bundled();
-  private final double line = measurer.lineHeight(TextMeasurer.BUNDLED_FAMILY, SIZE);
-  private final LayoutSettings settings = new LayoutSettings(0, 0, 0, 0, "N/A");
-  private final FontMap fonts = new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY));
+  private final double line = LINE_HEIGHT * SIZE;
+  private final LayoutSettings settings = settings(0, 0, 0, 18);
+  private final FontMap fonts = fontsWith(metrics(1.0));
+
+  /** The layout values the passage layout reads; the others are left out. */
+  private static LayoutSettings settings(
+      double verseGap, double safetyMargin, double sideInset, double referenceRightIndent) {
+    return new LayoutSettings(
+        Optional.of(verseGap),
+        Optional.empty(),
+        Optional.empty(),
+        Optional.of(safetyMargin),
+        Optional.of(sideInset),
+        Optional.of(referenceRightIndent),
+        Optional.empty(),
+        Optional.empty(),
+        Optional.empty(),
+        Optional.empty(),
+        Optional.empty());
+  }
+
+  /** Century Gothic's metrics with the test line height and the given width scale. */
+  private static FontMetrics metrics(double widthScale) {
+    return new FontMetrics(Optional.of(LINE_HEIGHT), Optional.of(widthScale));
+  }
 
   /** A template whose {Text} box holds exactly the given number of lines. */
   private TemplateInfo templateHolding(int lines) {
@@ -115,7 +143,7 @@ class PassageLayoutTest {
     double width = 520;
     double gap = 6;
     double margin = 4;
-    LayoutSettings spaced = new LayoutSettings(gap, margin, 0, 0, "N/A");
+    LayoutSettings spaced = settings(gap, margin, 0, 18);
     BoxSize box = new BoxSize(width, 5 * line + margin, SIZE);
     TemplateInfo template =
         template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
@@ -164,7 +192,7 @@ class PassageLayoutTest {
     BoxSize box = new BoxSize(fits, 2 * line, SIZE);
     TemplateInfo template =
         template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
-    LayoutSettings inset = new LayoutSettings(0, 0, 10, 0, "N/A");
+    LayoutSettings inset = settings(0, 0, 10, 18);
 
     PlannedRow full = layout(template, passage("John 8:12", verse));
     PlannedRow narrowed =
@@ -256,6 +284,55 @@ class PassageLayoutTest {
     assertThat(low.detail()).doesNotContain("God").doesNotContain("John");
   }
 
+  @Test
+  void aMissingLayoutOrFontValueCannotBeMeasuredAndIsNeverGuessed() {
+    TemplateInfo template = withText(Optional.of(new BoxSize(WIDTH, 4 * line, SIZE)), GOTHIC);
+    LayoutSettings none =
+        new LayoutSettings(
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty());
+
+    LayoutException noLayout =
+        assertLayoutFails(new PassageLayout(measurer, none, fonts), template);
+    assertThat(noLayout.reason()).isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
+    assertThat(noLayout.detail()).startsWith("missing=");
+
+    LayoutException noLineHeight =
+        assertLayoutFails(
+            new PassageLayout(
+                measurer, settings, fontsWith(new FontMetrics(Optional.empty(), Optional.of(1.0)))),
+            template);
+    assertThat(noLineHeight.reason()).isEqualTo(LayoutException.Reason.FONT_FAMILY_UNKNOWN);
+    assertThat(noLineHeight.detail()).isEqualTo("family=Century Gothic missing=lineHeight");
+
+    LayoutException noWidthScale =
+        assertLayoutFails(
+            new PassageLayout(
+                measurer,
+                settings,
+                fontsWith(new FontMetrics(Optional.of(LINE_HEIGHT), Optional.empty()))),
+            template);
+    assertThat(noWidthScale.detail()).isEqualTo("family=Century Gothic missing=widthScale");
+
+    LayoutException noMetrics =
+        assertLayoutFails(
+            new PassageLayout(
+                measurer,
+                settings,
+                new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY))),
+            template);
+    assertThat(noMetrics.reason()).isEqualTo(LayoutException.Reason.FONT_FAMILY_UNKNOWN);
+  }
+
   private static LayoutException assertLayoutFails(PassageLayout layout, TemplateInfo template) {
     LayoutException[] thrown = new LayoutException[1];
     assertThatThrownBy(
@@ -273,7 +350,8 @@ class PassageLayoutTest {
         new FontMap(
             Map.of(
                 "Century Gothic", TextMeasurer.BUNDLED_FAMILY,
-                "Century Gothic Bold", TextMeasurer.BUNDLED_BOLD_FAMILY));
+                "Century Gothic Bold", TextMeasurer.BUNDLED_BOLD_FAMILY),
+            Map.of("Century Gothic", metrics(1.0), "Century Gothic Bold", metrics(1.0)));
 
     PlannedRow row =
         new PassageLayout(measurer, settings, both)
@@ -305,8 +383,8 @@ class PassageLayoutTest {
                 measurer.width(TextMeasurer.BUNDLED_FAMILY, "1 a", SIZE))
             + 2;
     TemplateInfo template = withText(Optional.of(new BoxSize(fits, 2 * line, SIZE)), GOTHIC);
-    LayoutSettings noIndent = new LayoutSettings(0, 0, 0, 0, "N/A", 0);
-    LayoutSettings indent = new LayoutSettings(0, 0, 0, 0, "N/A", 10);
+    LayoutSettings noIndent = settings(0, 0, 0, 0);
+    LayoutSettings indent = settings(0, 0, 0, 10);
 
     PlannedRow flush =
         new PassageLayout(measurer, noIndent, fonts)
@@ -363,7 +441,8 @@ class PassageLayoutTest {
   }
 
   // Font metrics from fonts.yaml (added 2026-12-05): Century Gothic's lines are taller than TeX
-  // Gyre Adventor's, so a set lineHeight replaces the measured one.
+  // Gyre Adventor's, so the line is fonts.yaml's lineHeight times the font size (since U3 plan
+  // Step 3 there is no measured line height to fall back on).
 
   private static FontMap fontsWith(FontMetrics metrics) {
     return new FontMap(
@@ -376,9 +455,9 @@ class PassageLayoutTest {
   }
 
   @Test
-  void aSetLineHeightReplacesTheMeasuredLineHeightAndTheLineSpacingStillApplies()
+  void theLineIsTheSetLineHeightTimesTheFontSizeAndTheLineSpacingStillApplies()
       throws LayoutException {
-    FontMap tall = fontsWith(new FontMetrics(Optional.of(1.5), 1.0));
+    FontMap tall = fontsWith(new FontMetrics(Optional.of(1.5), Optional.of(1.0)));
     double tallLine = 1.5 * SIZE;
     assertThat(tallLine).isGreaterThan(line);
     Passage psalm = passage("Ps 1:1-2", "a", "b");
@@ -408,10 +487,8 @@ class PassageLayoutTest {
 
     // The verse and the reference: two lines at the measured width, three at 1.2 times it.
     TemplateInfo twoLines = withText(Optional.of(new BoxSize(fits, 2 * line, SIZE)), GOTHIC);
-    assertThat(layoutWith(fontsWith(FontMetrics.MEASURED), twoLines, john).slides()).hasSize(1);
-    assertThat(
-            layoutWith(fontsWith(new FontMetrics(Optional.empty(), 1.2)), twoLines, john).slides())
-        .hasSize(2);
+    assertThat(layoutWith(fontsWith(metrics(1.0)), twoLines, john).slides()).hasSize(1);
+    assertThat(layoutWith(fontsWith(metrics(1.2)), twoLines, john).slides()).hasSize(2);
   }
 
   @Test
@@ -423,7 +500,7 @@ class PassageLayoutTest {
             Map.of(
                 "Century Gothic", TextMeasurer.BUNDLED_FAMILY,
                 "Century Gothic Bold", TextMeasurer.BUNDLED_BOLD_FAMILY),
-            Map.of("Century Gothic Bold", new FontMetrics(Optional.of(3.0), 1.0)));
+            Map.of("Century Gothic Bold", new FontMetrics(Optional.of(3.0), Optional.of(1.0))));
 
     // A line of 84 pt does not fit in a box of two measured lines: the bold metrics were used.
     assertThatThrownBy(() -> layoutWith(map, template(bold), passage("John 8:12", "light")))
@@ -441,7 +518,7 @@ class PassageLayoutTest {
 
   @Test
   void everyParagraphAfterTheFirstOnASlideGetsTheVerseGapAsSpaceAbove() throws LayoutException {
-    LayoutSettings gap = new LayoutSettings(6, 0, 0, 0, "N/A");
+    LayoutSettings gap = settings(6, 0, 0, 18);
     BoxSize box = new BoxSize(WIDTH, 3 * line + 2 * 6, SIZE);
     TemplateInfo template =
         template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));

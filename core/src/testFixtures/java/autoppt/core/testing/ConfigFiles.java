@@ -13,10 +13,16 @@ public final class ConfigFiles {
       "schemaVersion: 1\ntypes:\n  - key: bible-passage\n    tag: \"autoppt:title-text 2\"\n"
           + "    layoutKind: passage\n    editor: passage\n";
   public static final String NORMAL = "schemaVersion: 1\nrows:\n  - type: bible-passage\n";
+
+  /** The values a passage row needs; no value has a fallback (changed in U3 plan Step 3). */
   public static final String LAYOUT =
-      "schemaVersion: 1\nverseGap: 0\nsafetyMargin: 0\nsourceIndent: 0\nemptyRoleText: \"N/A\"\n";
+      "schemaVersion: 1\nverseGap: 0\nsafetyMargin: 0\nsideInset: 0\nreferenceRightIndent: 18\n"
+          + "sourceIndent: 0\nemptyRoleText: \"N/A\"\n";
+
+  /** Century Gothic with its metrics, which no longer fall back to the measurement font's own. */
   public static final String FONTS =
-      "schemaVersion: 1\nfonts:\n  \"Century Gothic\": \"TeX Gyre Adventor\"\n";
+      "schemaVersion: 1\nfonts:\n  \"Century Gothic\": \"TeX Gyre Adventor\"\n"
+          + "metrics:\n  \"Century Gothic\":\n    lineHeight: 1.23\n    widthScale: 1.0\n";
 
   private ConfigFiles() {}
 

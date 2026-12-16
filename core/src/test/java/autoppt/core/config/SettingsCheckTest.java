@@ -1,0 +1,321 @@
+package autoppt.core.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import autoppt.core.config.SettingsCheck.Missing;
+import autoppt.core.ports.PortFailure;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/**
+ * The settings check of rule BR8.4 (plan Step 3): for each slide type the service uses, every
+ * setting that type needs is present, and every layout kind is known.
+ */
+class SettingsCheckTest {
+
+  private static final String TYPES_FILE = Configuration.SLIDE_TYPES;
+  private static final String LAYOUT_FILE = Configuration.LAYOUT;
+  private static final String FONTS_FILE = Configuration.FONTS;
+
+  private static final String APP =
+      "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n";
+  private static final String NORMAL = "schemaVersion: 1\nrows: []\n";
+
+  /** One type of each layout kind; every titleMaxLength line is different so one can be removed. */
+  private static final String TYPES =
+      """
+      schemaVersion: 1
+      types:
+        - key: opening-passage
+          tag: "autoppt:opening-passage"
+          layoutKind: passage
+        - key: bible-passage
+          tag: "autoppt:title-text 2"
+          layoutKind: passage
+          titleMaxLength: 31
+        - key: reference-titled-passage
+          tag: "autoppt:title-text 2"
+          layoutKind: reference-passage
+          titleMaxLength: 32
+        - key: worship-header
+          tag: "autoppt:title-text 1"
+          layoutKind: header
+          titleMaxLength: 33
+        - key: sermon-header
+          tag: "autoppt:title-text 13"
+          layoutKind: header
+          titleMaxLength: 120
+        - key: announcements
+          tag: "autoppt:title-text 3"
+          layoutKind: text-blocks
+          titleMaxLength: 34
+        - key: spiritual-wisdom
+          tag: "autoppt:title-text 5"
+          layoutKind: quote
+          titleMaxLength: 35
+        - key: chinese-monthly-scripture
+          tag: "autoppt:title-text 2"
+          layoutKind: title-only
+          titleMaxLength: 36
+        - key: hymn
+          tag: "autoppt:hymn-background"
+          layoutKind: hymn
+          titleMaxLength: 37
+        - key: next-week-schedule
+          tag: "autoppt:schedule"
+          layoutKind: schedule
+        - key: lords-prayer
+          tag: "autoppt:static lords-prayer 1"
+          layoutKind: static
+      """;
+
+  private static final String LAYOUT =
+      """
+      schemaVersion: 1
+      verseGap: 12
+      blockGap: 13
+      paragraphGap: 14
+      safetyMargin: 0
+      sideInset: 7.2
+      referenceRightIndent: 36
+      verseTextStart: 0.5
+      titleSmallSize: 32
+      hymnSplitFrom: 0.4
+      hymnSplitTo: 0.8
+      emptyRoleText: "N/A"
+      """;
+
+  private static final String FONTS =
+      """
+      schemaVersion: 1
+      fonts:
+        "Century Gothic": "TeX Gyre Adventor"
+        "Century Gothic Bold": "TeX Gyre Adventor Bold"
+      metrics:
+        "Century Gothic":
+          lineHeight: 1.23
+          widthScale: 1.0
+        "Century Gothic Bold":
+          lineHeight: 1.24
+          widthScale: 1.01
+      """;
+
+  private static Map<String, String> files() {
+    Map<String, String> files = new HashMap<>();
+    files.put(Configuration.APP, APP);
+    files.put(TYPES_FILE, TYPES);
+    files.put(Configuration.NORMAL_PRESET, NORMAL);
+    files.put(LAYOUT_FILE, LAYOUT);
+    files.put(FONTS_FILE, FONTS);
+    return files;
+  }
+
+  private static ConfigurationSnapshot load(Map<String, String> files) throws PortFailure {
+    return new Configuration(path -> Optional.ofNullable(files.get(path))).load();
+  }
+
+  /** The full configuration, where every setting is present. */
+  private static ConfigurationSnapshot config() throws PortFailure {
+    return load(files());
+  }
+
+  /** The full configuration with one line taken out of one file. */
+  private static ConfigurationSnapshot configWithout(String file, String line) throws PortFailure {
+    Map<String, String> files = files();
+    String before = files.get(file);
+    String after =
+        before
+            .lines()
+            .filter(each -> !each.strip().equals(line))
+            .collect(Collectors.joining("\n", "", "\n"));
+    assertThat(after).as("the line '%s' is in %s", line, file).isNotEqualTo(before);
+    files.put(file, after);
+    return load(files);
+  }
+
+  /** The slide types of the service's rows, by key, in row order. */
+  private static List<SlideType> service(ConfigurationSnapshot config, String... keys) {
+    return Stream.of(keys).map(key -> config.slideType(key).orElseThrow()).toList();
+  }
+
+  private static Arguments required(String type, String file, String key, String line) {
+    return Arguments.of(type, file, key, line);
+  }
+
+  /** The values every measured type needs: the margins and both fonts' metrics. */
+  private static Stream<Arguments> measured(String type) {
+    return Stream.of(
+        required(type, LAYOUT_FILE, "safetyMargin", "safetyMargin: 0"),
+        required(type, LAYOUT_FILE, "sideInset", "sideInset: 7.2"),
+        required(type, FONTS_FILE, "metrics.Century Gothic.lineHeight", "lineHeight: 1.23"),
+        required(type, FONTS_FILE, "metrics.Century Gothic Bold.widthScale", "widthScale: 1.01"));
+  }
+
+  /** The table of rule BR8.4: each slide type and each setting it needs. */
+  static Stream<Arguments> requiredSettings() {
+    return Stream.of(
+            Stream.of(
+                required("bible-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 31"),
+                required("bible-passage", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
+                required("bible-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
+                required(
+                    "bible-passage",
+                    LAYOUT_FILE,
+                    "referenceRightIndent",
+                    "referenceRightIndent: 36"),
+                required("bible-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
+            measured("bible-passage"),
+            Stream.of(
+                required("opening-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
+                required(
+                    "opening-passage",
+                    LAYOUT_FILE,
+                    "referenceRightIndent",
+                    "referenceRightIndent: 36"),
+                required("opening-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
+            measured("opening-passage"),
+            Stream.of(
+                required(
+                    "reference-titled-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 32"),
+                required(
+                    "reference-titled-passage",
+                    LAYOUT_FILE,
+                    "titleSmallSize",
+                    "titleSmallSize: 32"),
+                required(
+                    "reference-titled-passage",
+                    LAYOUT_FILE,
+                    "verseTextStart",
+                    "verseTextStart: 0.5"),
+                required("reference-titled-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
+            measured("reference-titled-passage"),
+            Stream.of(
+                required("hymn", TYPES_FILE, "titleMaxLength", "titleMaxLength: 37"),
+                required("hymn", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
+                required("hymn", LAYOUT_FILE, "blockGap", "blockGap: 13"),
+                required("hymn", LAYOUT_FILE, "hymnSplitFrom", "hymnSplitFrom: 0.4"),
+                required("hymn", LAYOUT_FILE, "hymnSplitTo", "hymnSplitTo: 0.8")),
+            measured("hymn"),
+            Stream.of(
+                required("announcements", TYPES_FILE, "titleMaxLength", "titleMaxLength: 34"),
+                required("announcements", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
+                required("announcements", LAYOUT_FILE, "paragraphGap", "paragraphGap: 14")),
+            measured("announcements"),
+            Stream.of(
+                required("spiritual-wisdom", TYPES_FILE, "titleMaxLength", "titleMaxLength: 35"),
+                required("spiritual-wisdom", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
+                required(
+                    "spiritual-wisdom",
+                    LAYOUT_FILE,
+                    "referenceRightIndent",
+                    "referenceRightIndent: 36"),
+                required("spiritual-wisdom", LAYOUT_FILE, "paragraphGap", "paragraphGap: 14")),
+            measured("spiritual-wisdom"),
+            Stream.of(
+                required("worship-header", TYPES_FILE, "titleMaxLength", "titleMaxLength: 33"),
+                required("worship-header", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
+                required("sermon-header", TYPES_FILE, "titleMaxLength", "titleMaxLength: 120"),
+                required(
+                    "chinese-monthly-scripture",
+                    TYPES_FILE,
+                    "titleMaxLength",
+                    "titleMaxLength: 36"),
+                required(
+                    "chinese-monthly-scripture",
+                    LAYOUT_FILE,
+                    "titleSmallSize",
+                    "titleSmallSize: 32"),
+                required(
+                    "next-week-schedule", LAYOUT_FILE, "emptyRoleText", "emptyRoleText: \"N/A\"")))
+        .flatMap(each -> each);
+  }
+
+  @Test
+  void aServiceWithEverySettingPresentGivesNothing() throws PortFailure {
+    ConfigurationSnapshot config = config();
+
+    assertThat(SettingsCheck.missing(config, config.slideTypes())).isEmpty();
+  }
+
+  @ParameterizedTest(name = "{0} needs {2} in {1}")
+  @MethodSource("requiredSettings")
+  void eachSettingATypeNeedsIsReportedWhenItIsMissing(
+      String type, String file, String key, String line) throws PortFailure {
+    ConfigurationSnapshot config = configWithout(file, line);
+
+    assertThat(SettingsCheck.missing(config, service(config, type)))
+        .containsExactly(new Missing(file, type, key));
+  }
+
+  @Test
+  void aLayoutKindThatIsNotKnownIsReportedAsWrittenAndNothingElseIsCheckedForIt()
+      throws PortFailure {
+    Map<String, String> files = files();
+    files.put(TYPES_FILE, TYPES.replace("layoutKind: hymn", "layoutKind: Hymn"));
+    files.put(LAYOUT_FILE, "schemaVersion: 1\n");
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(SettingsCheck.missing(config, service(config, "hymn")))
+        .containsExactly(new Missing(TYPES_FILE, "hymn", "Hymn"));
+  }
+
+  @Test
+  void aTypeNoRowOfTheServiceUsesIsNotChecked() throws PortFailure {
+    ConfigurationSnapshot config = configWithout(LAYOUT_FILE, "blockGap: 13");
+
+    assertThat(SettingsCheck.missing(config, service(config, "bible-passage", "announcements")))
+        .isEmpty();
+    assertThat(SettingsCheck.missing(config, service(config, "bible-passage", "hymn")))
+        .containsExactly(new Missing(LAYOUT_FILE, "hymn", "blockGap"));
+  }
+
+  @Test
+  void aTypeUsedByTwoRowsIsReportedOnce() throws PortFailure {
+    ConfigurationSnapshot config = configWithout(LAYOUT_FILE, "blockGap: 13");
+
+    assertThat(SettingsCheck.missing(config, service(config, "hymn", "hymn")))
+        .containsExactly(new Missing(LAYOUT_FILE, "hymn", "blockGap"));
+  }
+
+  @Test
+  void theOpeningPassageNeedsNoTitleValuesAndTheSermonHeaderNoSmallSize() throws PortFailure {
+    ConfigurationSnapshot config = configWithout(LAYOUT_FILE, "titleSmallSize: 32");
+
+    assertThat(SettingsCheck.missing(config, service(config, "opening-passage", "sermon-header")))
+        .isEmpty();
+  }
+
+  @Test
+  void staticAndScheduleSlidesNeedOnlyTheEmptyRoleText() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(LAYOUT_FILE, "schemaVersion: 1\nemptyRoleText: \"N/A\"\n");
+    files.put(
+        FONTS_FILE, "schemaVersion: 1\nfonts:\n  \"Century Gothic\": \"TeX Gyre Adventor\"\n");
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(SettingsCheck.missing(config, service(config, "lords-prayer", "next-week-schedule")))
+        .isEmpty();
+  }
+
+  @Test
+  void aFontWithNoMetricsIsMissingBothValuesForEachMeasuredType() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(
+        FONTS_FILE,
+        FONTS.substring(0, FONTS.indexOf("  \"Century Gothic Bold\":\n    lineHeight")));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(SettingsCheck.missing(config, service(config, "worship-header", "announcements")))
+        .containsExactly(
+            new Missing(FONTS_FILE, "announcements", "metrics.Century Gothic Bold.lineHeight"),
+            new Missing(FONTS_FILE, "announcements", "metrics.Century Gothic Bold.widthScale"));
+  }
+}

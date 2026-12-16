@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import autoppt.core.config.FontMap;
+import autoppt.core.config.FontMetrics;
 import autoppt.core.config.LayoutSettings;
 import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeGoogleSlides;
@@ -50,6 +51,26 @@ class MakeSlidesRunTest {
   private static final String SHARE =
       "Ask the developer to share the slide template with your Google account and allow copying.";
 
+  /** The layout values the passage layout reads; no value has a fallback (U3 plan Step 3). */
+  private static final LayoutSettings LAYOUT_VALUES =
+      new LayoutSettings(
+          Optional.of(0.0),
+          Optional.empty(),
+          Optional.empty(),
+          Optional.of(0.0),
+          Optional.of(0.0),
+          Optional.of(18.0),
+          Optional.empty(),
+          Optional.empty(),
+          Optional.empty(),
+          Optional.empty(),
+          Optional.empty());
+
+  private static final FontMap FONTS =
+      new FontMap(
+          Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY),
+          Map.of("Century Gothic", new FontMetrics(Optional.of(1.23), Optional.of(1.0))));
+
   private final FakeGoogleSlides slides = new FakeGoogleSlides(template());
   private final FakeBibleSource bible =
       new FakeBibleSource()
@@ -68,11 +89,7 @@ class MakeSlidesRunTest {
   }
 
   private void run(String field) {
-    PassageLayout layout =
-        new PassageLayout(
-            TextMeasurer.bundled(),
-            new LayoutSettings(0, 0, 0, 0, "N/A"),
-            new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
+    PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
     MakeSlidesRun run =
         new MakeSlidesRun(slides, slides, slides, bible, new RetryOnce(d -> {}), layout);
     run.run(new RunRequest("t1", ROW, TAG, field), listener);
@@ -178,11 +195,7 @@ class MakeSlidesRunTest {
   private static final String UNEXPECTED = "Something went wrong. Try Make slides again.";
 
   private MakeSlidesRun runWith(BibleSource source, SlideWriterPort writer) {
-    PassageLayout layout =
-        new PassageLayout(
-            TextMeasurer.bundled(),
-            new LayoutSettings(0, 0, 0, 0, "N/A"),
-            new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
+    PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
     return new MakeSlidesRun(slides, slides, writer, source, new RetryOnce(d -> {}), layout);
   }
 
@@ -365,11 +378,7 @@ class MakeSlidesRunTest {
       FakeGoogleSlides google = new FakeGoogleSlides(template());
       failing.apply(google).failNext(Kind.KeyRejected);
       RecordingRunListener events = new RecordingRunListener();
-      PassageLayout layout =
-          new PassageLayout(
-              TextMeasurer.bundled(),
-              new LayoutSettings(0, 0, 0, 0, "N/A"),
-              new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
+      PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
 
       new MakeSlidesRun(google, google, google, bible, new RetryOnce(d -> {}), layout)
           .run(new RunRequest("t1", ROW, TAG, "John 8:12"), events);
@@ -465,11 +474,7 @@ class MakeSlidesRunTest {
             List.of(),
             List.of());
     FakeGoogleSlides google = new FakeGoogleSlides(noFont);
-    PassageLayout layout =
-        new PassageLayout(
-            TextMeasurer.bundled(),
-            new LayoutSettings(0, 0, 0, 0, "N/A"),
-            new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
+    PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
 
     new MakeSlidesRun(google, google, google, bible, new RetryOnce(d -> {}), layout)
         .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
@@ -498,11 +503,7 @@ class MakeSlidesRunTest {
 
   /** Runs one row with its log lines kept as {@code "LEVEL line"}. */
   private void loggedRun(BibleSource source, SlideWriterPort writer, String field) {
-    PassageLayout layout =
-        new PassageLayout(
-            TextMeasurer.bundled(),
-            new LayoutSettings(0, 0, 0, 0, "N/A"),
-            new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY)));
+    PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
     new MakeSlidesRun(
             slides,
             slides,
@@ -566,10 +567,7 @@ class MakeSlidesRunTest {
             slides,
             uniqueVerses(),
             new RetryOnce(d -> {}),
-            new PassageLayout(
-                TextMeasurer.bundled(),
-                new LayoutSettings(0, 0, 0, 0, "N/A"),
-                new FontMap(Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY))),
+            new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS),
             (level, line) -> lines.add(level + " " + line))
         .run(request, listener);
 

@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * The fonts.yaml map from a font used in a placeholder box to its measurement font (C7, FR13.4),
- * and the optional metrics of each font (added 2026-12-05).
+ * and the metrics of each font (added 2026-12-05; no fallback since U3, BR8.1).
  *
  * @param fonts the measurement font of each template font
  * @param metrics the metrics of a template font, for the fonts that have them; every key is also a
@@ -30,8 +30,8 @@ public record FontMap(Map<String, String> fonts, Map<String, FontMetrics> metric
     return Optional.ofNullable(fonts.get(family));
   }
 
-  /** The font's metrics, or {@link FontMetrics#MEASURED} when fonts.yaml gives none. */
+  /** The font's metrics, or {@link FontMetrics#MISSING} when fonts.yaml gives none. */
   public FontMetrics metrics(String family) {
-    return metrics.getOrDefault(family, FontMetrics.MEASURED);
+    return metrics.getOrDefault(family, FontMetrics.MISSING);
   }
 }

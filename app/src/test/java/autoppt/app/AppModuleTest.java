@@ -83,7 +83,7 @@ class AppModuleTest {
 
     // The library cache is empty: only the folder can give these values.
     assertThat(injector.getInstance(Configuration.class).load().layout().safetyMargin())
-        .isEqualTo(12);
+        .contains(12.0);
     assertThat(injector.getInstance(ScreenFlow.class)).isNotNull();
   }
 }

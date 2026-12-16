@@ -1,57 +1,72 @@
 package autoppt.core.config;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * The values of layout.yaml (contract C7), in points.
+ * The values of layout.yaml (contract C7, entities.md LayoutSettings), in points unless said
+ * otherwise. Every value is optional when read and has no fallback (BR8.1): an absent value is
+ * empty here, and {@link SettingsCheck} reports it at Make slides for the slide types that need it.
+ * layout.yaml's {@code sourceIndent} is no longer read.
  *
- * @param verseGap the space between two paragraphs, written as each later paragraph's space above
+ * @param verseGap the space above each verse after the first and above the reference line
+ * @param blockGap the space between hymn blocks that share a slide
+ * @param paragraphGap the space between text paragraphs and list items, and above a quote's source
  * @param safetyMargin taken off the box height. The Slides API does not expose a text box's insets,
- *     so this must cover the box's top and bottom inset (3.6 pt each in the v3 template's {@code
- *     {Text}} box, 45700 EMU) plus any measurement error (changed 2026-12-05, manual test)
- * @param sideInset taken off each side of the box width, for the text box's inner padding in Google
- *     Slides; optional in layout.yaml, {@link #DEFAULT_SIDE_INSET} when absent (provisional until
- *     spike S1 measures it with the safety margin)
- * @param sourceIndent the indent of a quote's source line (U3)
- * @param emptyRoleText the text of an empty schedule role (U3)
- * @param referenceRightIndent the reference line's distance from the right edge of the box, written
- *     as its paragraph's indentEnd and taken off its wrap width; optional in layout.yaml, {@link
- *     #DEFAULT_REFERENCE_RIGHT_INDENT} when absent (added 2026-12-05)
+ *     so this must cover the box's top and bottom inset plus any measurement error
+ * @param sideInset taken off each side of the box width, for the text box's inner padding
+ * @param referenceRightIndent the end indent of the passage reference line and the quote's source
+ *     line, written as its paragraph's indentEnd and taken off its wrap width
+ * @param verseTextStart the distance from the inside of the box padding to each verse's first word
+ * @param titleSmallSize the font size of a title written on 2 lines; at least 1
+ * @param hymnSplitFrom the start of the range, as a fraction of a lyric line's length, where a line
+ *     too wide is split at punctuation; 0 to 1
+ * @param hymnSplitTo the end of that range; 0 to 1, and not below {@code hymnSplitFrom}
+ * @param emptyRoleText the text of an empty schedule role
  */
 public record LayoutSettings(
-    double verseGap,
-    double safetyMargin,
-    double sideInset,
-    double sourceIndent,
-    String emptyRoleText,
-    double referenceRightIndent) {
-
-  /** The reference line's right indent when layout.yaml does not give one. */
-  public static final double DEFAULT_REFERENCE_RIGHT_INDENT = 18;
-
-  /** Layout values with the default reference right indent. */
-  public LayoutSettings(
-      double verseGap,
-      double safetyMargin,
-      double sideInset,
-      double sourceIndent,
-      String emptyRoleText) {
-    this(
-        verseGap,
-        safetyMargin,
-        sideInset,
-        sourceIndent,
-        emptyRoleText,
-        DEFAULT_REFERENCE_RIGHT_INDENT);
-  }
-
-  /** 0.1 inch, Google Slides' usual inner padding on each side of a text box; provisional. */
-  public static final double DEFAULT_SIDE_INSET = 7.2;
+    Optional<Double> verseGap,
+    Optional<Double> blockGap,
+    Optional<Double> paragraphGap,
+    Optional<Double> safetyMargin,
+    Optional<Double> sideInset,
+    Optional<Double> referenceRightIndent,
+    Optional<Double> verseTextStart,
+    Optional<Double> titleSmallSize,
+    Optional<Double> hymnSplitFrom,
+    Optional<Double> hymnSplitTo,
+    Optional<String> emptyRoleText) {
 
   public LayoutSettings {
-    if (verseGap < 0 || safetyMargin < 0 || sideInset < 0 || sourceIndent < 0) {
-      throw new IllegalArgumentException("layout values must not be negative");
+    atLeast(verseGap, 0, "verseGap");
+    atLeast(blockGap, 0, "blockGap");
+    atLeast(paragraphGap, 0, "paragraphGap");
+    atLeast(safetyMargin, 0, "safetyMargin");
+    atLeast(sideInset, 0, "sideInset");
+    atLeast(referenceRightIndent, 0, "referenceRightIndent");
+    atLeast(verseTextStart, 0, "verseTextStart");
+    atLeast(titleSmallSize, 1, "titleSmallSize");
+    fraction(hymnSplitFrom, "hymnSplitFrom");
+    fraction(hymnSplitTo, "hymnSplitTo");
+    if (hymnSplitFrom.isPresent()
+        && hymnSplitTo.isPresent()
+        && hymnSplitFrom.get() > hymnSplitTo.get()) {
+      throw new IllegalArgumentException("hymnSplitFrom must not be above hymnSplitTo");
     }
     Objects.requireNonNull(emptyRoleText, "emptyRoleText");
+  }
+
+  private static void atLeast(Optional<Double> value, double least, String name) {
+    Objects.requireNonNull(value, name);
+    if (value.isPresent() && !(value.get() >= least)) {
+      throw new IllegalArgumentException(name + " must be at least " + least);
+    }
+  }
+
+  private static void fraction(Optional<Double> value, String name) {
+    atLeast(value, 0, name);
+    if (value.isPresent() && value.get() > 1) {
+      throw new IllegalArgumentException(name + " must be at most 1");
+    }
   }
 }

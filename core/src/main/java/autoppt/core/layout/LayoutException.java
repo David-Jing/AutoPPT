@@ -20,11 +20,17 @@ public final class LayoutException extends Exception {
     TAG_MISSING,
     /** The tagged slide has no {@code {Text}} placeholder. */
     TEXT_PLACEHOLDER_MISSING,
-    /** The {@code {Text}} placeholder has no box size or no font size. */
+    /**
+     * The {@code {Text}} placeholder has no box size or no font size, or layout.yaml has no value
+     * the box's size needs (the detail names it as {@code missing=<key>}).
+     */
     BOX_SIZE_MISSING,
     /** The {@code {Text}} placeholder's font family is not set anywhere in the template. */
     FONT_FAMILY_MISSING,
-    /** fonts.yaml has no measurement font for the placeholder's font. */
+    /**
+     * fonts.yaml has no measurement font for the placeholder's font, or no lineHeight or widthScale
+     * for it (the detail names it as {@code missing=<key>}).
+     */
     FONT_FAMILY_UNKNOWN,
     /** fonts.yaml names a measurement font that is not bundled. */
     MEASUREMENT_FONT_MISSING,

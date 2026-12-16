@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -96,16 +97,33 @@ public final class Configuration {
       if (tags.isEmpty() || types.containsKey(key)) {
         throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE");
       }
-      types.put(
-          key,
-          new SlideType(
-              key,
-              tags,
-              text(node, "layoutKind"),
-              optionalText(node, "editor"),
-              optionalText(node, "defaultTitle")));
+      try {
+        types.put(
+            key,
+            new SlideType(
+                key,
+                tags,
+                text(node, "layoutKind"),
+                optionalText(node, "editor"),
+                optionalText(node, "defaultTitle"),
+                optionalWholeNumber(node, "titleMaxLength")));
+      } catch (IllegalArgumentException e) {
+        throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE", e);
+      }
     }
     return List.copyOf(types.values());
+  }
+
+  /** A whole number, or nothing when absent; anything else makes the slide type malformed. */
+  private static OptionalInt optionalWholeNumber(JsonNode node, String field) throws PortFailure {
+    JsonNode value = node.get(field);
+    if (value == null || value.isNull()) {
+      return OptionalInt.empty();
+    }
+    if (!value.isInt()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE");
+    }
+    return OptionalInt.of(value.asInt());
   }
 
   private static Preset preset(JsonNode root, Set<String> keys) throws PortFailure {
@@ -122,16 +140,24 @@ public final class Configuration {
     return new Preset(rows, skipped);
   }
 
+  /**
+   * Every layout value as given or missing, with no fallback (BR8.1); a missing one is reported at
+   * Make slides by {@link SettingsCheck}, so the app still opens. sourceIndent is not read.
+   */
   private static LayoutSettings layout(JsonNode root) throws PortFailure {
     try {
       return new LayoutSettings(
-          number(root, "verseGap"),
-          number(root, "safetyMargin"),
-          optionalNumber(root, "sideInset").orElse(LayoutSettings.DEFAULT_SIDE_INSET),
-          number(root, "sourceIndent"),
-          optionalText(root, "emptyRoleText").orElse("N/A"),
-          optionalNumber(root, "referenceRightIndent")
-              .orElse(LayoutSettings.DEFAULT_REFERENCE_RIGHT_INDENT));
+          optionalNumber(root, "verseGap"),
+          optionalNumber(root, "blockGap"),
+          optionalNumber(root, "paragraphGap"),
+          optionalNumber(root, "safetyMargin"),
+          optionalNumber(root, "sideInset"),
+          optionalNumber(root, "referenceRightIndent"),
+          optionalNumber(root, "verseTextStart"),
+          optionalNumber(root, "titleSmallSize"),
+          optionalNumber(root, "hymnSplitFrom"),
+          optionalNumber(root, "hymnSplitTo"),
+          optionalText(root, "emptyRoleText"));
     } catch (IllegalArgumentException e) {
       throw new PortFailure(Kind.Malformed, "CONFIG_BAD_LAYOUT", e);
     }
@@ -163,16 +189,15 @@ public final class Configuration {
   }
 
   /**
-   * One font's optional {@code lineHeight} (a multiple of the font size) and {@code widthScale}
-   * (1.0 when absent), added 2026-12-05; additive, so schemaVersion stays 1.
+   * One font's {@code lineHeight} (a multiple of the font size) and {@code widthScale}, each as
+   * given or missing with no fallback (BR8.1); additive, so schemaVersion stays 1.
    */
   private static FontMetrics metrics(JsonNode node) throws PortFailure {
     if (!node.isObject()) {
       throw new PortFailure(Kind.Malformed, "CONFIG_BAD_FONTS");
     }
     try {
-      return new FontMetrics(
-          fontNumber(node, "lineHeight"), fontNumber(node, "widthScale").orElse(1.0));
+      return new FontMetrics(fontNumber(node, "lineHeight"), fontNumber(node, "widthScale"));
     } catch (IllegalArgumentException e) {
       throw new PortFailure(Kind.Malformed, "CONFIG_BAD_FONTS", e);
     }
@@ -222,13 +247,5 @@ public final class Configuration {
       throw new PortFailure(Kind.Malformed, "CONFIG_BAD_NUMBER");
     }
     return Optional.of(value.asDouble());
-  }
-
-  private static double number(JsonNode node, String field) throws PortFailure {
-    JsonNode value = node.get(field);
-    if (value == null || !value.isNumber()) {
-      throw new PortFailure(Kind.Malformed, "CONFIG_FIELD_MISSING");
-    }
-    return value.asDouble();
   }
 }

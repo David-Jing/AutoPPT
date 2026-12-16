@@ -22,6 +22,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
@@ -29,17 +30,18 @@ import java.util.OptionalInt;
  * template; text is measured with the measurement font fonts.yaml names and wrapped at the box
  * width less layout.yaml's side inset on each side, with measured widths multiplied by the font's
  * fonts.yaml {@code widthScale}. A line is the font's fonts.yaml {@code lineHeight} times the font
- * size when it is set, otherwise the measured line height, times the placeholder's paragraph line
- * spacing (changed 2026-12-05, manual test and calibration). Each verse is one paragraph (its
- * number in superscript, a space, the text with line breaks removed); paragraphs are separated by
- * the verse gap, which is also written as each later paragraph's space above, so the slide shows
- * what was measured (changed 2026-12-05). Each piece starts a new slide, and so does the first
- * verse of a new chapter within a piece (David's rule, changed 2026-12-05). Each chapter's own
- * reference ({@link ChapterReferences}) is the last paragraph of its last slide, aligned to the
- * end, kept layout.yaml's referenceRightIndent from the right edge and measured at that narrower
- * width (changed 2026-12-05). Bold text is measured with fonts.yaml's "family Bold" entry. When the
- * slide cannot be measured, the {@link LayoutException} carries a {@link LayoutException.Reason}
- * code and template facts for the log; the row shows only the plain message. U3 completes it.
+ * size, times the placeholder's paragraph line spacing (changed 2026-12-05, manual test and
+ * calibration; since U3 a missing layout or font value cannot be measured and is never replaced by
+ * a built-in one, BR8.1). Each verse is one paragraph (its number in superscript, a space, the text
+ * with line breaks removed); paragraphs are separated by the verse gap, which is also written as
+ * each later paragraph's space above, so the slide shows what was measured (changed 2026-12-05).
+ * Each piece starts a new slide, and so does the first verse of a new chapter within a piece
+ * (David's rule, changed 2026-12-05). Each chapter's own reference ({@link ChapterReferences}) is
+ * the last paragraph of its last slide, aligned to the end, kept layout.yaml's referenceRightIndent
+ * from the right edge and measured at that narrower width (changed 2026-12-05). Bold text is
+ * measured with fonts.yaml's "family Bold" entry. When the slide cannot be measured, the {@link
+ * LayoutException} carries a {@link LayoutException.Reason} code and template facts for the log;
+ * the row shows only the plain message. U3 completes it.
  */
 public final class PassageLayout {
 
@@ -65,7 +67,13 @@ public final class PassageLayout {
 
   /** The box to fill, already measured; {@code wrapWidth} is the width less both side insets. */
   private record Box(
-      String family, BoxSize size, double wrapWidth, double referenceWidth, Paginator paginator) {}
+      String family,
+      BoxSize size,
+      double wrapWidth,
+      double referenceWidth,
+      Paginator paginator,
+      double verseGap,
+      double referenceRightIndent) {}
 
   /**
    * The row's slides, one or more for each piece.
@@ -82,7 +90,7 @@ public final class PassageLayout {
       List<List<Block>> chapters = chapters(piece, box);
       for (List<Block> chapter : chapters) {
         for (Page page : box.paginator().paginate(chapter)) {
-          slides.add(slide(tag, page, usedLines, settings.verseGap()));
+          slides.add(slide(tag, page, usedLines, box));
         }
       }
     }
@@ -100,16 +108,21 @@ public final class PassageLayout {
     String key = fontKey(text);
     String family = measurementFamily(key);
     FontMetrics metrics = fonts.metrics(key);
+    // No value has a fallback (BR8.1): a missing one cannot be measured. The settings check
+    // reports it before a run gets here; this keeps the layout from guessing if it did not.
+    double lineHeight = fontValue(metrics.lineHeight(), key, "lineHeight");
+    double widthScale = fontValue(metrics.widthScale(), key, "widthScale");
+    double verseGap = layoutValue(settings.verseGap(), "verseGap");
+    double safetyMargin = layoutValue(settings.safetyMargin(), "safetyMargin");
+    double sideInset = layoutValue(settings.sideInset(), "sideInset");
+    double referenceRightIndent =
+        layoutValue(settings.referenceRightIndent(), "referenceRightIndent");
     double spacing = text.lineSpacingPercent();
-    double single =
-        metrics
-            .lineHeight()
-            .map(multiple -> multiple * size.fontSizePt())
-            .orElseGet(() -> measurer.lineHeight(family, size.fontSizePt()));
+    double single = lineHeight * size.fontSizePt();
     double line = single * spacing / 100;
-    double capacity = size.heightPt() - settings.safetyMargin();
+    double capacity = size.heightPt() - safetyMargin;
     // Measured widths times the width scale fit the box when the unscaled ones fit this width.
-    double wrapWidth = (size.widthPt() - 2 * settings.sideInset()) / metrics.widthScale();
+    double wrapWidth = (size.widthPt() - 2 * sideInset) / widthScale;
     if (capacity < line || wrapWidth <= 0) {
       throw cannotMeasure(
           Reason.BOX_TOO_SMALL,
@@ -122,17 +135,31 @@ public final class PassageLayout {
               size.fontSizePt(),
               line,
               spacing,
-              metrics.widthScale(),
-              settings.safetyMargin(),
-              settings.sideInset()));
+              widthScale,
+              safetyMargin,
+              sideInset));
     }
-    double referenceWidth = wrapWidth - settings.referenceRightIndent() / metrics.widthScale();
+    double referenceWidth = wrapWidth - referenceRightIndent / widthScale;
     return new Box(
         family,
         size,
         wrapWidth,
         referenceWidth,
-        new Paginator(line, settings.verseGap(), capacity));
+        new Paginator(line, verseGap, capacity),
+        verseGap,
+        referenceRightIndent);
+  }
+
+  /** A fonts.yaml value of the font, or the cannot-measure failure naming what is missing. */
+  private static double fontValue(Optional<Double> value, String key, String name)
+      throws LayoutException {
+    return value.orElseThrow(
+        () -> cannotMeasure(Reason.FONT_FAMILY_UNKNOWN, "family=" + key + " missing=" + name));
+  }
+
+  /** A layout.yaml value, or the cannot-measure failure naming what is missing. */
+  private static double layoutValue(Optional<Double> value, String name) throws LayoutException {
+    return value.orElseThrow(() -> cannotMeasure(Reason.BOX_SIZE_MISSING, "missing=" + name));
   }
 
   /**
@@ -204,8 +231,7 @@ public final class PassageLayout {
     return new Block(plain, reference, paragraph, false);
   }
 
-  private PlannedSlide slide(
-      String tag, Page page, Map<Paragraph, Integer> usedLines, double verseGap) {
+  private PlannedSlide slide(String tag, Page page, Map<Paragraph, Integer> usedLines, Box box) {
     StringBuilder text = new StringBuilder();
     List<StyledRange> styles = new ArrayList<>();
     for (Block block : page.blocks()) {
@@ -223,12 +249,13 @@ public final class PassageLayout {
           whole ? paragraph.text() : TextMeasurer.join(paragraph.lines().subList(from, to)));
       if (start > 0) {
         // The gap the paginator counted before this paragraph, written so the slide matches.
-        styles.add(new StyledRange(TEXT, start, text.length(), new Style.SpaceAbove(verseGap)));
+        styles.add(
+            new StyledRange(TEXT, start, text.length(), new Style.SpaceAbove(box.verseGap())));
       }
       if (paragraph.reference()) {
         styles.add(
             new StyledRange(
-                TEXT, start, text.length(), new Style.AlignEnd(settings.referenceRightIndent())));
+                TEXT, start, text.length(), new Style.AlignEnd(box.referenceRightIndent())));
       } else if (!block.continuation()) {
         styles.add(
             new StyledRange(
