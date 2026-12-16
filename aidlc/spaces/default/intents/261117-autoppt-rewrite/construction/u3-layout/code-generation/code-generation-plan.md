@@ -76,12 +76,12 @@ Applied here: test-first (failing test, then code, then tidy while green) for ev
 
 ### Step 1: Build skeleton for U3 (D8; NFR15.1, NFR16.1)
 
-- [ ] `core/build.gradle.kts`: add `implementation(libs.commonmark)` (commonmark-java 0.33.0, already pinned in `gradle/libs.versions.toml`); regenerate `core/gradle.lockfile` with `--write-locks` in the scratch copy and copy it back. No other dependency, no new font file.
+- [x] `core/build.gradle.kts`: add `implementation(libs.commonmark)` (commonmark-java 0.33.0, already pinned in `gradle/libs.versions.toml`); regenerate `core/gradle.lockfile` with `--write-locks` in the scratch copy and copy it back. No other dependency, no new font file. (Changed 2026-12-16, u3-layout code-generation: the lock files of `app`, `esv`, `google` and `library` change too, each by one commonmark line, because those modules depend on `core` and commonmark is on their runtime classpaths; all five were regenerated and copied back, commit 02e8b21.)
 - [x] Packages: `autoppt.core.layout` (existing), new `autoppt.core.dates`; the settings check and `LayoutKind` in `autoppt.core.config` (D1, D2).
 
 ### Step 2: `ServiceDates`, test-first (BR7.3, BR7.4; US3.1, US4.2, US10.2; AC3.1.x, AC4.2.x, AC10.2.x)
 
-- [ ] `autoppt.core.dates.ServiceDates` with an injected `java.time.Clock` (the computer's time zone): service date = today if Sunday, otherwise the next Sunday; next week's date = the Sunday after; the text "September 27th, 2026" with the ordinal ending as a `Superscript` range (1st, 2nd, 3rd, 4th, 11th to 13th, 21st, 22nd, 23rd, 31st). `ServiceDate` record (`serviceDate`, `nextWeekDate`, `headerText`) as in entities.md. 8 tests.
+- [x] `autoppt.core.dates.ServiceDates` with an injected `java.time.Clock` (the computer's time zone): service date = today if Sunday, otherwise the next Sunday; next week's date = the Sunday after; the text "September 27th, 2026" with the ordinal ending as a `Superscript` range (1st, 2nd, 3rd, 4th, 11th to 13th, 21st, 22nd, 23rd, 31st). `ServiceDate` record (`serviceDate`, `nextWeekDate`, `headerText`) as in entities.md. 8 tests.
 
 ### Step 3: Configuration values and `LayoutKind`, test-first (BR8.1, BR8.4, S4, S5, D2; US13.2; AC13.2.3; NFR12.1)
 
