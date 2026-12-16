@@ -1,0 +1,19 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u3-layout",
+  "upstream_ids": ["NFR9.1", "NFR18.1", "NFR9.2", "NFR10.1", "NFR12.1", "NFR14.1", "NFR13.2", "NFR13.3", "NFR13.4", "NFR13.1", "NFR15.1", "NFR16.1"],
+  "coverage": [
+    { "id": "NFR9.1", "status": "N/A", "target": "no secret reaches U3's code; the build needs no secret" },
+    { "id": "NFR18.1", "status": "OK", "target": "the wording guard test in ./gradlew build" },
+    { "id": "NFR9.2", "status": "N/A", "target": "logging is in the code (S2); no infrastructure" },
+    { "id": "NFR10.1", "status": "N/A", "target": "U3's code calls no network service; tests use fakes" },
+    { "id": "NFR12.1", "status": "N/A", "target": "the settings check is in the code (S4); the AutoPPTData settings are added by hand" },
+    { "id": "NFR14.1", "status": "OK", "target": "the compile and Spotless steps of ./gradlew build" },
+    { "id": "NFR13.2", "status": "OK", "target": "the core and google tests run by ./gradlew build on the three runners" },
+    { "id": "NFR13.3", "status": "OK", "target": "the seeded hymn layout test run by ./gradlew build" },
+    { "id": "NFR13.4", "status": "OK", "target": "the balancing test and the 100-slide test with its 60-second timeout, inside the 30-minute job limit" },
+    { "id": "NFR13.1", "status": "OK", "target": "the JaCoCo 80% line floor on core in ./gradlew build" },
+    { "id": "NFR15.1", "status": "OK", "target": "the checkBundledFonts step of ./gradlew build" },
+    { "id": "NFR16.1", "status": "OK", "target": "the dependency lock check with core/gradle.lockfile" }
+  ]
+}
