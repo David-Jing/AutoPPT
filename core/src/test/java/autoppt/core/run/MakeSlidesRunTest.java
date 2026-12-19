@@ -61,7 +61,7 @@ class MakeSlidesRunTest {
           Optional.of(0.0),
           Optional.of(0.0),
           Optional.of(18.0),
-          Optional.empty(),
+          Optional.of(0.0),
           Optional.empty(),
           Optional.empty(),
           Optional.empty(),

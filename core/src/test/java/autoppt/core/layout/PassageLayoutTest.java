@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import autoppt.core.config.FontMap;
 import autoppt.core.config.FontMetrics;
+import autoppt.core.config.LayoutKind;
 import autoppt.core.config.LayoutSettings;
 import autoppt.core.model.BoxSize;
 import autoppt.core.model.Passage;
@@ -19,10 +20,13 @@ import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
 import autoppt.core.model.VerseRange;
 import autoppt.core.testing.U2;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 @U2
@@ -32,6 +36,7 @@ class PassageLayoutTest {
   private static final double SIZE = 28;
   private static final double WIDTH = 2000;
   private static final RowId ROW = new RowId("r1");
+  private static final String FAMILY = TextMeasurer.BUNDLED_FAMILY;
 
   /**
    * fonts.yaml's line height for Century Gothic in these tests. Every value is now set, with no
@@ -44,9 +49,19 @@ class PassageLayoutTest {
   private final LayoutSettings settings = settings(0, 0, 0, 18);
   private final FontMap fonts = fontsWith(metrics(1.0));
 
-  /** The layout values the passage layout reads; the others are left out. */
+  /** The layout values the passage layout reads, with a verseTextStart of 0. */
   private static LayoutSettings settings(
       double verseGap, double safetyMargin, double sideInset, double referenceRightIndent) {
+    return settings(verseGap, safetyMargin, sideInset, referenceRightIndent, 0);
+  }
+
+  /** The layout values the passage layout reads; the others are left out. */
+  private static LayoutSettings settings(
+      double verseGap,
+      double safetyMargin,
+      double sideInset,
+      double referenceRightIndent,
+      double verseTextStart) {
     return new LayoutSettings(
         Optional.of(verseGap),
         Optional.empty(),
@@ -54,7 +69,7 @@ class PassageLayoutTest {
         Optional.of(safetyMargin),
         Optional.of(sideInset),
         Optional.of(referenceRightIndent),
-        Optional.empty(),
+        Optional.of(verseTextStart),
         Optional.empty(),
         Optional.empty(),
         Optional.empty(),
@@ -78,21 +93,80 @@ class PassageLayoutTest {
     return new TemplateInfo("t", List.of(slide), List.of(), List.of());
   }
 
-  /** A piece of one chapter (chapter 1), its verses numbered from 1. */
+  private static final Pattern REFERENCE = Pattern.compile("(.+) (\\d+):(\\d+)(?:-(\\d+))?");
+
+  /**
+   * A piece of one chapter as ESV gives it: the reference (for example "Ps 1:1-3") is the canonical
+   * reference, its chapter and first verse number the verses, and it is one parsed range.
+   */
   private static Passage passage(String reference, String... verses) {
-    List<Verse> list = new java.util.ArrayList<>();
+    Matcher m = REFERENCE.matcher(reference);
+    assertThat(m.matches()).as("a test reference like 'Ps 1:1-3'").isTrue();
+    int chapter = Integer.parseInt(m.group(2));
+    int first = Integer.parseInt(m.group(3));
+    List<Verse> list = new ArrayList<>();
     for (int i = 0; i < verses.length; i++) {
-      list.add(new Verse(1, i + 1, verses[i]));
+      list.add(new Verse(chapter, first + i, verses[i]));
     }
-    return new Passage(reference, reference, List.of(), list);
+    int id = 1_000_000 + chapter * 1000 + first;
+    return new Passage(
+        reference, reference, List.of(new VerseRange(id, id + verses.length - 1)), list);
+  }
+
+  /** {@code count} short verses of one chapter, numbered from {@code first}. */
+  private static List<Verse> verses(int chapter, int first, int count) {
+    List<Verse> list = new ArrayList<>();
+    for (int i = 0; i < count; i++) {
+      list.add(new Verse(chapter, first + i, "v"));
+    }
+    return list;
+  }
+
+  private static VerseRange range(int book, int chapter, int first, int lastChapter, int last) {
+    int base = book * 1_000_000;
+    return new VerseRange(base + chapter * 1000 + first, base + lastChapter * 1000 + last);
   }
 
   private PlannedRow layout(TemplateInfo template, Passage... pieces) throws LayoutException {
-    return new PassageLayout(measurer, settings, fonts).layout(ROW, TAG, List.of(pieces), template);
+    return new PassageLayout(measurer, settings, fonts)
+        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), List.of(pieces), template);
+  }
+
+  private PlannedRow layout(LayoutKind kind, Optional<String> title, Passage... pieces)
+      throws LayoutException {
+    return new PassageLayout(measurer, settings, fonts)
+        .layout(ROW, kind, TAG, title, List.of(pieces), templateHolding(40));
+  }
+
+  private PlannedRow layoutWith(LayoutSettings values, TemplateInfo template, Passage... pieces)
+      throws LayoutException {
+    return new PassageLayout(measurer, values, fonts)
+        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), List.of(pieces), template);
   }
 
   private static String text(PlannedSlide slide) {
     return slide.replacements().get("{Text}");
+  }
+
+  private static String title(PlannedSlide slide) {
+    return slide.replacements().get("{Title}");
+  }
+
+  /** The verse start for a row whose widest number is {@code number}: its width and a space. */
+  private double start(String number) {
+    return measurer.width(FAMILY, number, SIZE) + measurer.width(FAMILY, " ", SIZE);
+  }
+
+  /**
+   * The lines a planned paragraph takes in a box {@code width} wide: a verse or a continuation at
+   * the verse start, the reference at the full width.
+   */
+  private int lines(String paragraph, double width, double start) {
+    if (paragraph.startsWith("\u2014")) {
+      return measurer.wrap(FAMILY, paragraph, SIZE, width).size();
+    }
+    String body = paragraph.substring(paragraph.indexOf('\t') + 1);
+    return measurer.wrap(FAMILY, body, SIZE, width - start).size();
   }
 
   @Test
@@ -100,7 +174,7 @@ class PassageLayoutTest {
     PlannedRow row = layout(templateHolding(4), passage("John 8:12", "I am the light"));
 
     assertThat(row.slides()).hasSize(1);
-    assertThat(text(row.slides().getFirst())).isEqualTo("1 I am the light\n\u2014John 8:12");
+    assertThat(text(row.slides().getFirst())).isEqualTo("12\tI am the light\n\u2014John 8:12");
     assertThat(row.slides().getFirst().templateTag()).isEqualTo(TAG);
     assertThat(row.slides().getFirst().notes()).isEmpty();
   }
@@ -117,12 +191,12 @@ class PassageLayoutTest {
     PlannedRow row = layout(templateHolding(3), passage("Ps 1:1-3", "a", "b", "c"));
 
     assertThat(row.slides()).hasSize(2);
-    assertThat(text(row.slides().get(0))).isEqualTo("1 a\n2 b");
-    assertThat(text(row.slides().get(1))).isEqualTo("3 c\n\u2014Ps 1:1-3");
+    assertThat(text(row.slides().get(0))).isEqualTo("1\ta\n2\tb");
+    assertThat(text(row.slides().get(1))).isEqualTo("3\tc\n\u2014Ps 1:1\u20133");
   }
 
   @Test
-  void verseTallerThanASlideIsSplitAtALine() throws LayoutException {
+  void verseTallerThanASlideIsSplitAtALineAndItsLastLinesKeepTheReference() throws LayoutException {
     BoxSize box = new BoxSize(250, 2 * line, SIZE);
     TemplateInfo narrow =
         template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
@@ -131,13 +205,44 @@ class PassageLayoutTest {
     PlannedRow row = layout(narrow, passage("Gen 1:2", longVerse));
 
     assertThat(row.slides()).hasSizeGreaterThan(2);
-    assertThat(text(row.slides().getFirst())).doesNotContain("upon the deep");
+    assertThat(text(row.slides().getFirst())).startsWith("2\t").doesNotContain("upon the deep");
     for (PlannedSlide slide : row.slides()) {
-      assertThat(lineCount(text(slide), 250)).isLessThanOrEqualTo(2);
+      int lines = 0;
+      for (String paragraph : text(slide).split("\n")) {
+        lines += lines(paragraph, 250, start("2"));
+      }
+      assertThat(lines).isLessThanOrEqualTo(2);
     }
+    // Q4: the reference never starts a slide; the verse's last line shares its slide.
+    assertThat(text(row.slides().getLast())).contains("\n\u2014Gen 1:2");
     String all =
         row.slides().stream().map(PassageLayoutTest::text).reduce("", (a, b) -> a + " " + b);
     assertThat(all.replaceAll("\\s+", " ")).contains("without form").contains("\u2014Gen 1:2");
+  }
+
+  @Test
+  void aContinuationOfASplitVerseHasNoNumberAndEveryLineStartsAtTheVerseStart()
+      throws LayoutException {
+    BoxSize box = new BoxSize(250, 2 * line, SIZE);
+    TemplateInfo narrow =
+        template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
+    String longVerse = "and the earth was without form and void and darkness was upon the deep";
+    double start = start("2");
+
+    PlannedRow row = layout(narrow, passage("Gen 1:2", longVerse));
+
+    PlannedSlide first = row.slides().getFirst();
+    assertThat(first.styledRanges())
+        .contains(new StyledRange("{Text}", 0, 1, new Style.Superscript()))
+        .contains(
+            new StyledRange("{Text}", 0, text(first).length(), new Style.HangingIndent(start, 0)));
+    PlannedSlide second = row.slides().get(1);
+    assertThat(text(second)).doesNotContain("\t");
+    assertThat(second.styledRanges())
+        .noneMatch(r -> r.style() instanceof Style.Superscript)
+        .contains(
+            new StyledRange(
+                "{Text}", 0, text(second).length(), new Style.HangingIndent(start, start)));
   }
 
   @Test
@@ -159,15 +264,14 @@ class PassageLayoutTest {
                 + " and its leaf does not wither. In all that he does, he prospers.");
     Passage john = passage("John 3:16", "For God so loved the world, that he gave his only Son");
 
-    PlannedRow row =
-        new PassageLayout(measurer, spaced, fonts).layout(ROW, TAG, List.of(psalm, john), template);
+    PlannedRow row = layoutWith(spaced, template, psalm, john);
 
     double capacity = box.heightPt() - margin;
     for (PlannedSlide slide : row.slides()) {
       String[] paragraphs = text(slide).split("\n");
       int lines = 0;
       for (String paragraph : paragraphs) {
-        lines += lineCount(paragraph, width);
+        lines += lines(paragraph, width, start("16"));
       }
       double height = lines * line + gap * (paragraphs.length - 1);
       assertThat(height).isLessThanOrEqualTo(capacity + 1e-6);
@@ -184,31 +288,24 @@ class PassageLayoutTest {
     PlannedRow row = layout(narrow, passage("Isa 8:1", word));
 
     String all = row.slides().stream().map(PassageLayoutTest::text).reduce("", String::concat);
-    assertThat(all.replace("\n", "")).startsWith("1 " + word);
+    assertThat(all.replace("\n", "")).startsWith("1\t" + word);
   }
 
   @Test
   void sideInsetIsTakenOffBothSidesOfTheWrapWidth() throws LayoutException {
     String verse = "I am the light of the world";
-    double fits = measurer.width(TextMeasurer.BUNDLED_FAMILY, "1 " + verse, SIZE) + 5;
+    double fits = start("12") + measurer.width(FAMILY, verse, SIZE) + 5;
     BoxSize box = new BoxSize(fits, 2 * line, SIZE);
     TemplateInfo template =
         template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
     LayoutSettings inset = settings(0, 0, 10, 18);
 
     PlannedRow full = layout(template, passage("John 8:12", verse));
-    PlannedRow narrowed =
-        new PassageLayout(measurer, inset, fonts)
-            .layout(ROW, TAG, List.of(passage("John 8:12", verse)), template);
+    PlannedRow narrowed = layoutWith(inset, template, passage("John 8:12", verse));
 
     assertThat(full.slides()).hasSize(1);
     assertThat(narrowed.slides()).hasSize(2);
     assertThat(text(narrowed.slides().getFirst())).doesNotContain("\u2014");
-  }
-
-  /** The lines the paragraph wraps to at the given width. */
-  private int lineCount(String paragraph, double width) {
-    return measurer.wrap(TextMeasurer.BUNDLED_FAMILY, paragraph, SIZE, width).size();
   }
 
   @Test
@@ -236,7 +333,13 @@ class PassageLayoutTest {
     assertThatThrownBy(
             () ->
                 new PassageLayout(measurer, settings, fonts)
-                    .layout(ROW, tag, List.of(passage("John 3:16", "For God so loved")), template))
+                    .layout(
+                        ROW,
+                        LayoutKind.PASSAGE,
+                        tag,
+                        Optional.empty(),
+                        List.of(passage("John 3:16", "For God so loved")),
+                        template))
         .isInstanceOfSatisfying(LayoutException.class, e -> thrown[0] = e)
         .hasMessage("Couldn't measure the slide. Ask the developer.");
     return thrown[0];
@@ -335,10 +438,40 @@ class PassageLayoutTest {
     assertThat(noMetrics.reason()).isEqualTo(LayoutException.Reason.FONT_FAMILY_UNKNOWN);
   }
 
+  @Test
+  void aMissingVerseTextStartCannotBeMeasured() {
+    TemplateInfo template = withText(Optional.of(new BoxSize(WIDTH, 4 * line, SIZE)), GOTHIC);
+    LayoutSettings noStart =
+        new LayoutSettings(
+            Optional.of(0.0),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.of(0.0),
+            Optional.of(0.0),
+            Optional.of(18.0),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty());
+
+    LayoutException e = assertLayoutFails(new PassageLayout(measurer, noStart, fonts), template);
+
+    assertThat(e.reason()).isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
+    assertThat(e.detail()).isEqualTo("missing=verseTextStart");
+  }
+
   private static LayoutException assertLayoutFails(PassageLayout layout, TemplateInfo template) {
     LayoutException[] thrown = new LayoutException[1];
     assertThatThrownBy(
-            () -> layout.layout(ROW, TAG, List.of(passage("John 3:16", "For God")), template))
+            () ->
+                layout.layout(
+                    ROW,
+                    LayoutKind.PASSAGE,
+                    TAG,
+                    Optional.empty(),
+                    List.of(passage("John 3:16", "For God")),
+                    template))
         .isInstanceOfSatisfying(LayoutException.class, e -> thrown[0] = e);
     return thrown[0];
   }
@@ -355,9 +488,7 @@ class PassageLayoutTest {
                 "Century Gothic Bold", TextMeasurer.BUNDLED_BOLD_FAMILY),
             Map.of("Century Gothic", metrics(1.0), "Century Gothic Bold", metrics(1.0)));
 
-    PlannedRow row =
-        new PassageLayout(measurer, settings, both)
-            .layout(ROW, TAG, List.of(passage("John 8:12", "light")), template(bold));
+    PlannedRow row = layoutWithFonts(both, template(bold), passage("John 8:12", "light"));
     LayoutException noBoldEntry = failure(template(bold), TAG);
 
     assertThat(row.slides()).hasSize(1);
@@ -378,28 +509,27 @@ class PassageLayoutTest {
 
   @Test
   void theReferenceIsMeasuredWithItsRightIndent() throws LayoutException {
-    String reference = "\u2014Ps 1:1";
+    String reference = "\u2014Ps 1:1\u20132";
     double fits =
         Math.max(
-                measurer.width(TextMeasurer.BUNDLED_FAMILY, reference, SIZE),
-                measurer.width(TextMeasurer.BUNDLED_FAMILY, "1 a", SIZE))
+                measurer.width(FAMILY, reference, SIZE),
+                start("2") + measurer.width(FAMILY, "a", SIZE))
             + 2;
-    TemplateInfo template = withText(Optional.of(new BoxSize(fits, 2 * line, SIZE)), GOTHIC);
-    LayoutSettings noIndent = settings(0, 0, 0, 0);
-    LayoutSettings indent = settings(0, 0, 0, 10);
+    TemplateInfo template = withText(Optional.of(new BoxSize(fits, 3 * line, SIZE)), GOTHIC);
+    Passage psalm = passage("Ps 1:1-2", "a", "b");
 
-    PlannedRow flush =
-        new PassageLayout(measurer, noIndent, fonts)
-            .layout(ROW, TAG, List.of(passage("Ps 1:1", "a")), template);
-    PlannedRow indented =
-        new PassageLayout(measurer, indent, fonts)
-            .layout(ROW, TAG, List.of(passage("Ps 1:1", "a")), template);
+    PlannedRow flush = layoutWith(settings(0, 0, 0, 0), template, psalm);
+    PlannedRow indented = layoutWith(settings(0, 0, 0, 10), template, psalm);
 
     assertThat(flush.slides()).hasSize(1);
-    // With the indent the reference wraps to two lines and no longer fits under the verse.
+    // With the indent the reference wraps to two lines and no longer fits under both verses.
     assertThat(indented.slides()).hasSize(2);
+    String last = text(indented.slides().getLast());
+    assertThat(last).startsWith("2\tb\n");
     assertThat(indented.slides().getLast().styledRanges())
-        .contains(new StyledRange("{Text}", 0, reference.length(), new Style.AlignEnd(10)));
+        .contains(
+            new StyledRange(
+                "{Text}", last.indexOf('\u2014'), last.length(), new Style.AlignEnd(10)));
   }
 
   // The paragraph line spacing (manual test 2026-12-05: Psalm 119 overflowed its box at 105%).
@@ -418,8 +548,8 @@ class PassageLayoutTest {
     assertThat(layout(single, psalm).slides()).hasSize(1);
     PlannedRow row = layout(spaced, psalm);
     assertThat(row.slides()).hasSize(2);
-    assertThat(text(row.slides().get(0))).isEqualTo("1 a");
-    assertThat(text(row.slides().get(1))).isEqualTo("2 b\n\u2014Ps 1:1-2");
+    assertThat(text(row.slides().get(0))).isEqualTo("1\ta");
+    assertThat(text(row.slides().get(1))).isEqualTo("2\tb\n\u2014Ps 1:1\u20132");
   }
 
   @Test
@@ -451,9 +581,10 @@ class PassageLayoutTest {
         Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY), Map.of("Century Gothic", metrics));
   }
 
-  private PlannedRow layoutWith(FontMap map, TemplateInfo template, Passage piece)
+  private PlannedRow layoutWithFonts(FontMap map, TemplateInfo template, Passage piece)
       throws LayoutException {
-    return new PassageLayout(measurer, settings, map).layout(ROW, TAG, List.of(piece), template);
+    return new PassageLayout(measurer, settings, map)
+        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), List.of(piece), template);
   }
 
   @Test
@@ -467,30 +598,32 @@ class PassageLayoutTest {
     BoxSize short1 = new BoxSize(WIDTH, 3 * tallLine - 1, SIZE);
     BoxSize spacedExact = new BoxSize(WIDTH, 3 * tallLine * 1.1, SIZE);
 
-    assertThat(layoutWith(tall, withText(Optional.of(exact), GOTHIC), psalm).slides()).hasSize(1);
-    assertThat(layoutWith(tall, withText(Optional.of(short1), GOTHIC), psalm).slides()).hasSize(2);
+    assertThat(layoutWithFonts(tall, withText(Optional.of(exact), GOTHIC), psalm).slides())
+        .hasSize(1);
+    assertThat(layoutWithFonts(tall, withText(Optional.of(short1), GOTHIC), psalm).slides())
+        .hasSize(2);
     TemplateInfo spaced =
         template(new Placeholder("{Text}", Optional.of(spacedExact), GOTHIC, false, 110));
-    assertThat(layoutWith(tall, spaced, psalm).slides()).hasSize(1);
+    assertThat(layoutWithFonts(tall, spaced, psalm).slides()).hasSize(1);
     TemplateInfo spacedShort =
         template(
             new Placeholder(
                 "{Text}", Optional.of(new BoxSize(WIDTH, 3 * tallLine, SIZE)), GOTHIC, false, 110));
-    assertThat(layoutWith(tall, spacedShort, psalm).slides()).hasSize(2);
+    assertThat(layoutWithFonts(tall, spacedShort, psalm).slides()).hasSize(2);
   }
 
   @Test
   void aWidthScaleMultipliesTheMeasuredWidth() throws LayoutException {
     String verse = "I am the light of the world";
-    double fits = measurer.width(TextMeasurer.BUNDLED_FAMILY, "1 " + verse, SIZE) + 2;
+    double fits = start("12") + measurer.width(FAMILY, verse, SIZE) + 2;
     Passage john = passage("John 8:12", verse);
     // At 1.2 times the width the verse needs two lines.
-    assertThat(lineCount("1 " + verse, fits / 1.2)).isEqualTo(2);
+    assertThat(measurer.wrap(FAMILY, verse, SIZE, fits / 1.2 - start("12"))).hasSize(2);
 
     // The verse and the reference: two lines at the measured width, three at 1.2 times it.
     TemplateInfo twoLines = withText(Optional.of(new BoxSize(fits, 2 * line, SIZE)), GOTHIC);
-    assertThat(layoutWith(fontsWith(metrics(1.0)), twoLines, john).slides()).hasSize(1);
-    assertThat(layoutWith(fontsWith(metrics(1.2)), twoLines, john).slides()).hasSize(2);
+    assertThat(layoutWithFonts(fontsWith(metrics(1.0)), twoLines, john).slides()).hasSize(1);
+    assertThat(layoutWithFonts(fontsWith(metrics(1.2)), twoLines, john).slides()).hasSize(2);
   }
 
   @Test
@@ -505,7 +638,7 @@ class PassageLayoutTest {
             Map.of("Century Gothic Bold", new FontMetrics(Optional.of(3.0), Optional.of(1.0))));
 
     // A line of 84 pt does not fit in a box of two measured lines: the bold metrics were used.
-    assertThatThrownBy(() -> layoutWith(map, template(bold), passage("John 8:12", "light")))
+    assertThatThrownBy(() -> layoutWithFonts(map, template(bold), passage("John 8:12", "light")))
         .isInstanceOfSatisfying(
             LayoutException.class,
             e -> {
@@ -525,17 +658,15 @@ class PassageLayoutTest {
     TemplateInfo template =
         template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
 
-    PlannedRow row =
-        new PassageLayout(measurer, gap, fonts)
-            .layout(ROW, TAG, List.of(passage("Ps 1:1-3", "a", "b", "c")), template);
+    PlannedRow row = layoutWith(gap, template, passage("Ps 1:1-3", "a", "b", "c"));
 
     // Three verses fill the box; the reference does not fit, so it takes verse 3 with it.
     PlannedSlide first = row.slides().get(0);
-    assertThat(text(first)).isEqualTo("1 a\n2 b");
+    assertThat(text(first)).isEqualTo("1\ta\n2\tb");
     assertThat(spaceAbove(first))
         .containsExactly(new StyledRange("{Text}", 4, 7, new Style.SpaceAbove(6)));
     PlannedSlide last = row.slides().getLast();
-    assertThat(text(last)).isEqualTo("3 c\n\u2014Ps 1:1-3");
+    assertThat(text(last)).isEqualTo("3\tc\n\u2014Ps 1:1\u20133");
     assertThat(spaceAbove(last))
         .containsExactly(new StyledRange("{Text}", 4, 13, new Style.SpaceAbove(6)));
   }
@@ -546,7 +677,7 @@ class PassageLayoutTest {
         layout(templateHolding(4), passage("John 8:12", "light")).slides().getFirst();
 
     assertThat(spaceAbove(slide))
-        .containsExactly(new StyledRange("{Text}", 8, 18, new Style.SpaceAbove(0)));
+        .containsExactly(new StyledRange("{Text}", 9, 19, new Style.SpaceAbove(0)));
   }
 
   private static List<StyledRange> spaceAbove(PlannedSlide slide) {
@@ -555,7 +686,7 @@ class PassageLayoutTest {
         .toList();
   }
 
-  // A new chapter starts a new slide (David's rule, 2026-12-05).
+  // A new chapter starts a new slide (David's rule, 2026-12-05); the chapter is the verse's own.
 
   @Test
   void theFirstVerseOfANewChapterStartsANewSlide() throws LayoutException {
@@ -563,7 +694,7 @@ class PassageLayoutTest {
         new Passage(
             "Gen 1:30-2:2",
             "Genesis 1:30\u20132:2",
-            List.of(new VerseRange(1001030, 1002002)),
+            List.of(range(1, 1, 30, 2, 2)),
             List.of(
                 new Verse(1, 30, "a"),
                 new Verse(1, 31, "b"),
@@ -575,27 +706,21 @@ class PassageLayoutTest {
     assertThat(row.slides())
         .extracting(PassageLayoutTest::text)
         .containsExactly(
-            "30 a\n31 b\n\u2014Genesis 1:30\u201331", "1 c\n2 d\n\u2014Genesis 2:1\u20132");
+            "30\ta\n31\tb\n\u2014Genesis 1:30\u201331", "1\tc\n2\td\n\u2014Genesis 2:1\u20132");
   }
 
   @Test
-  void eachWholeChapterOfAPieceEndsWithItsOwnReference() throws LayoutException {
+  void wholeChaptersGiveTheFullChapterAndVersesAndPsalmsIsWrittenPsalm() throws LayoutException {
+    List<Verse> verses = new ArrayList<>(verses(1, 1, 6));
+    verses.addAll(verses(2, 1, 12));
     Passage psalms =
-        new Passage(
-            "Ps 23-25",
-            "Psalm 23\u201325",
-            List.of(new VerseRange(19023001, 19025022)),
-            List.of(new Verse(23, 1, "a"), new Verse(24, 1, "b"), new Verse(25, 1, "c")));
+        new Passage("Psalm 1-2", "Psalms 1\u20132", List.of(range(19, 1, 1, 2, 12)), verses);
 
-    PlannedRow row = layout(templateHolding(10), psalms, passage("Rom 8:28", "d"));
+    PlannedRow row = layout(templateHolding(20), psalms, passage("Rom 8:28", "d"));
 
     assertThat(row.slides())
-        .extracting(PassageLayoutTest::text)
-        .containsExactly(
-            "1 a\n\u2014Psalm 23",
-            "1 b\n\u2014Psalm 24",
-            "1 c\n\u2014Psalm 25",
-            "1 d\n\u2014Rom 8:28");
+        .extracting(slide -> text(slide).substring(text(slide).lastIndexOf('\n') + 1))
+        .containsExactly("\u2014Psalm 1:1\u20136", "\u2014Psalm 2:1\u201312", "\u2014Rom 8:28");
   }
 
   @Test
@@ -605,22 +730,19 @@ class PassageLayoutTest {
         new Passage(
             "1 Jn 4:21-5:1",
             "1 John 4:21\u20135:1",
-            List.of(new VerseRange(62004021, 62005001)),
+            List.of(range(62, 4, 21, 5, 1)),
             List.of(new Verse(4, 21, "a"), new Verse(5, 1, "b")));
 
     assertThat(layout(templateHolding(10), john).slides())
         .extracting(PassageLayoutTest::text)
-        .containsExactly("21 a\n\u20141 John 4:21", "1 b\n\u20141 John 5:1");
+        .containsExactly("21\ta\n\u20141 John 4:21", "1\tb\n\u20141 John 5:1");
   }
 
   @Test
   void theFirstVerseOfAPieceOpensItsFirstChapterAndAddsNoEmptySlide() throws LayoutException {
     Passage psalm =
         new Passage(
-            "Ps 24",
-            "Psalm 24",
-            List.of(new VerseRange(19024001, 19024010)),
-            List.of(new Verse(24, 1, "a")));
+            "Ps 24", "Psalm 24", List.of(range(19, 24, 1, 24, 1)), List.of(new Verse(24, 1, "a")));
 
     assertThat(layout(templateHolding(4), psalm).slides()).hasSize(1);
   }
@@ -633,13 +755,204 @@ class PassageLayoutTest {
                 new Passage(
                     "Ps 23:10",
                     "Ps 23:10",
-                    List.of(),
+                    List.of(range(19, 23, 10, 23, 10)),
                     List.of(new Verse(23, 10, "The Lord\nis my\r\nshepherd"))))
             .slides()
             .getFirst();
 
-    assertThat(text(slide)).startsWith("10 The Lord is my shepherd\n");
+    assertThat(text(slide)).startsWith("10\tThe Lord is my shepherd\n");
     assertThat(slide.styledRanges())
         .contains(new StyledRange("{Text}", 0, 2, new Style.Superscript()));
+  }
+
+  // The verse start (BR1.3, BR1.4) and the hanging indent with a tab (U3 Step 6).
+
+  @Test
+  void everyVerseHangsAtTheWidestNumberOfTheWholeRowPlusASpace() throws LayoutException {
+    Passage psalm119 =
+        new Passage(
+            "Ps 119:175-176",
+            "Psalm 119:175\u2013176",
+            List.of(range(19, 119, 175, 119, 176)),
+            List.of(new Verse(119, 175, "a"), new Verse(119, 176, "b")));
+    double start = Math.max(Math.max(start("175"), start("176")), start("1"));
+
+    PlannedRow row = layout(templateHolding(10), psalm119, passage("Ps 1:1", "c"));
+
+    for (PlannedSlide slide : row.slides()) {
+      String text = text(slide);
+      int end = text.indexOf('\n');
+      assertThat(slide.styledRanges())
+          .contains(new StyledRange("{Text}", 0, end, new Style.HangingIndent(start, 0)));
+    }
+    assertThat(text(row.slides().getLast())).startsWith("1\tc\n");
+  }
+
+  @Test
+  void verseTextStartIsUsedWhenItIsWiderThanTheNumbers() throws LayoutException {
+    String verse = "I am the light of the world";
+    double fits = start("12") + measurer.width(FAMILY, verse, SIZE) + 5;
+    TemplateInfo template = withText(Optional.of(new BoxSize(fits, 4 * line, SIZE)), GOTHIC);
+
+    PlannedRow narrow = layoutWith(settings(0, 0, 0, 18, 0), template, passage("John 8:12", verse));
+    PlannedRow wide = layoutWith(settings(0, 0, 0, 18, 60), template, passage("John 8:12", verse));
+
+    String text = text(wide.slides().getFirst());
+    assertThat(wide.slides().getFirst().styledRanges())
+        .contains(new StyledRange("{Text}", 0, text.indexOf('\n'), new Style.HangingIndent(60, 0)));
+    // At 60 pt the verse no longer fits on one line beside the start.
+    assertThat(measurer.wrap(FAMILY, verse, SIZE, fits - 60)).hasSize(2);
+    assertThat(narrow.slides()).hasSize(1);
+    assertThat(wide.slides()).hasSize(1);
+    assertThat(text(narrow.slides().getFirst())).startsWith("12\tI am the light of the world\n");
+  }
+
+  // Titles and references by kind (BR2.4 to BR2.8, BR6.1; the corner sweep).
+
+  @Test
+  void genesisOneToTwoOnABiblePassageRowKeepsItsTitleOnEverySlideInCapitals()
+      throws LayoutException {
+    List<Verse> verses = new ArrayList<>(verses(1, 1, 31));
+    verses.addAll(verses(2, 1, 25));
+    Passage genesis =
+        new Passage("Genesis 1-2", "Genesis 1\u20132", List.of(range(1, 1, 1, 2, 25)), verses);
+
+    PlannedRow row = layout(LayoutKind.PASSAGE, Optional.of("Monthly Scripture"), genesis);
+
+    assertThat(row.slides()).extracting(PassageLayoutTest::title).containsOnly("MONTHLY SCRIPTURE");
+    assertThat(text(row.slides().get(0))).endsWith("\n\u2014Genesis 1:1\u201331");
+    assertThat(text(row.slides().get(1))).endsWith("\n\u2014Genesis 2:1\u201325");
+  }
+
+  @Test
+  void genesisOneToTwoOnACallToWorshipRowIsTitledByChapterWithNoReferenceLine()
+      throws LayoutException {
+    List<Verse> verses = new ArrayList<>(verses(1, 1, 31));
+    verses.addAll(verses(2, 1, 25));
+    Passage genesis =
+        new Passage("Genesis 1-2", "Genesis 1\u20132", List.of(range(1, 1, 1, 2, 25)), verses);
+
+    PlannedRow row = layout(LayoutKind.REFERENCE_PASSAGE, Optional.of("Call to Worship"), genesis);
+
+    assertThat(row.slides())
+        .extracting(PassageLayoutTest::title)
+        .containsExactly("GENESIS 1:1-31", "GENESIS 2:1-25");
+    assertThat(row.slides())
+        .extracting(PassageLayoutTest::text)
+        .noneMatch(t -> t.contains("\u2014"));
+    assertThat(text(row.slides().get(1))).endsWith("25\tv");
+  }
+
+  @Test
+  void aPieceThatIsNotContinuousKeepsEsvsReferenceAndItsVersesShareASlide() throws LayoutException {
+    Passage john =
+        new Passage(
+            "John 3:16, 18",
+            "John 3:16, 18",
+            List.of(range(43, 3, 16, 3, 16), range(43, 3, 18, 3, 18)),
+            List.of(new Verse(3, 16, "a"), new Verse(3, 18, "b")));
+
+    PlannedRow passage = layout(LayoutKind.PASSAGE, Optional.of("Bible Passage"), john);
+    PlannedRow titled = layout(LayoutKind.REFERENCE_PASSAGE, Optional.empty(), john);
+
+    assertThat(passage.slides())
+        .extracting(PassageLayoutTest::text)
+        .containsExactly("16\ta\n18\tb\n\u2014John 3:16, 18");
+    assertThat(titled.slides())
+        .extracting(PassageLayoutTest::title)
+        .containsExactly("JOHN 3:16, 18");
+  }
+
+  @Test
+  void aContinuousRangeHasAnEnDashInTheLineAndAHyphenInTheTitle() throws LayoutException {
+    Passage john = passage("John 3:16-18", "a", "b", "c");
+
+    assertThat(text(layout(LayoutKind.PASSAGE, Optional.of("x"), john).slides().getFirst()))
+        .endsWith("\n\u2014John 3:16\u201318");
+    assertThat(title(layout(LayoutKind.REFERENCE_PASSAGE, Optional.empty(), john).slides().get(0)))
+        .isEqualTo("JOHN 3:16-18");
+  }
+
+  @Test
+  void aPieceAcrossChaptersWithAGapUsesTheListFormInThatChapter() throws LayoutException {
+    Passage genesis =
+        new Passage(
+            "Genesis 1:30-2:3, 5",
+            "Genesis 1:30\u20132:3, 5",
+            List.of(range(1, 1, 30, 2, 3), range(1, 2, 5, 2, 5)),
+            List.of(
+                new Verse(1, 30, "a"),
+                new Verse(1, 31, "b"),
+                new Verse(2, 1, "c"),
+                new Verse(2, 2, "d"),
+                new Verse(2, 3, "e"),
+                new Verse(2, 5, "f")));
+
+    PlannedRow passage = layout(LayoutKind.PASSAGE, Optional.of("x"), genesis);
+    PlannedRow titled = layout(LayoutKind.REFERENCE_PASSAGE, Optional.empty(), genesis);
+
+    assertThat(passage.slides())
+        .extracting(PassageLayoutTest::text)
+        .containsExactly(
+            "30\ta\n31\tb\n\u2014Genesis 1:30\u201331",
+            "1\tc\n2\td\n3\te\n5\tf\n\u2014Genesis 2:1\u20133, 5");
+    assertThat(titled.slides())
+        .extracting(PassageLayoutTest::title)
+        .containsExactly("GENESIS 1:30-31", "GENESIS 2:1-3, 5");
+  }
+
+  @Test
+  void aChapterWithAVerseTheEsvOmitsIsStillOneContinuousRange() throws LayoutException {
+    List<Verse> verses = new ArrayList<>(verses(18, 1, 10));
+    verses.addAll(verses(18, 12, 24));
+    Passage matthew =
+        new Passage("Matthew 18", "Matthew 18", List.of(range(40, 18, 1, 18, 35)), verses);
+
+    PlannedRow passage = layout(LayoutKind.PASSAGE, Optional.of("x"), matthew);
+    PlannedRow titled = layout(LayoutKind.REFERENCE_PASSAGE, Optional.empty(), matthew);
+
+    assertThat(text(passage.slides().getLast())).endsWith("\n\u2014Matthew 18:1\u201335");
+    assertThat(titled.slides())
+        .extracting(PassageLayoutTest::title)
+        .containsOnly("MATTHEW 18:1-35");
+  }
+
+  @Test
+  void aPieceWhoseVersesTheEsvAllOmitsStopsTheRowWithThePlainReason() {
+    Passage omitted =
+        new Passage(
+            "Matthew 18:11",
+            "Matthew 18:10\u201312",
+            List.of(range(40, 18, 11, 18, 11)),
+            List.of(new Verse(18, 10, "a"), new Verse(18, 12, "b")));
+
+    assertThatThrownBy(() -> layout(LayoutKind.PASSAGE, Optional.of("x"), omitted))
+        .isInstanceOfSatisfying(
+            LayoutException.class,
+            e -> {
+              assertThat(e.reason()).isEqualTo(LayoutException.Reason.ESV_OMITS);
+              assertThat(e.detail()).isEmpty();
+            })
+        .hasMessage("The ESV leaves out 'Matthew 18:11'. Choose another verse.");
+  }
+
+  @Test
+  void aClearedTitleIsWrittenEmptyOnEverySlideAndTheReferencesStay() throws LayoutException {
+    List<Verse> verses = new ArrayList<>(verses(1, 1, 31));
+    verses.addAll(verses(2, 1, 25));
+    Passage genesis =
+        new Passage("Genesis 1-2", "Genesis 1\u20132", List.of(range(1, 1, 1, 2, 25)), verses);
+
+    PlannedRow row = layout(LayoutKind.PASSAGE, Optional.of(""), genesis);
+
+    assertThat(row.slides()).extracting(PassageLayoutTest::title).containsOnly("");
+    assertThat(row.slides()).allMatch(slide -> text(slide).contains("\n\u2014Genesis "));
+  }
+
+  @Test
+  void theOpeningPassageHasNoTitle() throws LayoutException {
+    PlannedRow row = layout(LayoutKind.PASSAGE, Optional.empty(), passage("Ps 1:1", "a"));
+
+    assertThat(row.slides().getFirst().replacements()).containsOnlyKeys("{Text}");
   }
 }

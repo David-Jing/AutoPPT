@@ -34,8 +34,10 @@ public final class LayoutException extends Exception {
     FONT_FAMILY_UNKNOWN,
     /** fonts.yaml names a measurement font that is not bundled. */
     MEASUREMENT_FONT_MISSING,
-    /** The box is lower than one line, or narrower than the side insets. */
-    BOX_TOO_SMALL
+    /** The box is lower than one line, or narrower than the side insets and the verse start. */
+    BOX_TOO_SMALL,
+    /** Every verse ESV returned for a piece lies outside the range it parsed (BR2.8). */
+    ESV_OMITS
   }
 
   private final Reason reason;
@@ -47,9 +49,22 @@ public final class LayoutException extends Exception {
    * @param detail template facts only, never passage text; empty when there is nothing to add
    */
   public LayoutException(Reason reason, String detail) {
-    super(CANNOT_MEASURE);
+    this(reason, CANNOT_MEASURE, detail);
+  }
+
+  private LayoutException(Reason reason, String message, String detail) {
+    super(message);
     this.reason = Objects.requireNonNull(reason, "reason");
     this.detail = Objects.requireNonNull(detail, "detail");
+  }
+
+  /**
+   * BR2.8: "The ESV leaves out '<reference>'. Choose another verse." The reference is the piece as
+   * typed, shown on the row as a reference not found is; the detail is empty.
+   */
+  public static LayoutException esvOmits(String reference) {
+    return new LayoutException(
+        Reason.ESV_OMITS, autoppt.core.Messages.get("layout.esvOmits", reference), "");
   }
 
   /** Why the slide could not be measured. */

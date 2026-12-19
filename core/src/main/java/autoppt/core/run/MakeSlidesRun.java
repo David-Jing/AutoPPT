@@ -1,6 +1,7 @@
 package autoppt.core.run;
 
 import autoppt.core.Messages;
+import autoppt.core.config.LayoutKind;
 import autoppt.core.layout.LayoutException;
 import autoppt.core.layout.PassageLayout;
 import autoppt.core.log.LogRef;
@@ -222,7 +223,10 @@ public final class MakeSlidesRun {
       }
     }
     try {
-      PlannedRow plan = layout.layout(request.row(), request.tag(), pieces, template);
+      // The slice's one passage row, untitled as in U2; Step 11 lays out each row by its kind.
+      PlannedRow plan =
+          layout.layout(
+              request.row(), LayoutKind.PASSAGE, request.tag(), Optional.empty(), pieces, template);
       log.accept(Level.INFO, "run layout " + rowRef(request) + " slides=" + plan.slides().size());
       return Optional.of(plan);
     } catch (LayoutException e) {

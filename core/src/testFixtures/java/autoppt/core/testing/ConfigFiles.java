@@ -17,7 +17,7 @@ public final class ConfigFiles {
   /** The values a passage row needs; no value has a fallback (changed in U3 plan Step 3). */
   public static final String LAYOUT =
       "schemaVersion: 1\nverseGap: 0\nsafetyMargin: 0\nsideInset: 0\nreferenceRightIndent: 18\n"
-          + "sourceIndent: 0\nemptyRoleText: \"N/A\"\n";
+          + "verseTextStart: 0\nsourceIndent: 0\nemptyRoleText: \"N/A\"\n";
 
   /** Century Gothic with its metrics, which no longer fall back to the measurement font's own. */
   public static final String FONTS =

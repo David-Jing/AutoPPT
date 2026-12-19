@@ -2,6 +2,7 @@ package autoppt.core.layout;
 
 import autoppt.core.config.FontMap;
 import autoppt.core.config.FontMetrics;
+import autoppt.core.config.LayoutKind;
 import autoppt.core.config.LayoutSettings;
 import autoppt.core.layout.LayoutException.Reason;
 import autoppt.core.layout.Paginator.Block;
@@ -18,6 +19,7 @@ import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -27,27 +29,36 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 
 /**
- * The thin passage layout of rule R20. The {Text} box's width, height and font size come from the
- * template; text is measured with the measurement font fonts.yaml names and wrapped at the box
- * width less layout.yaml's side inset on each side, with measured widths multiplied by the font's
- * fonts.yaml {@code widthScale}. A line is the font's fonts.yaml {@code lineHeight} times the font
- * size, times the placeholder's paragraph line spacing (changed 2026-12-05, manual test and
- * calibration; since U3 a missing layout or font value cannot be measured and is never replaced by
- * a built-in one, BR8.1). Each verse is one paragraph (its number in superscript, a space, the text
- * with line breaks removed); paragraphs are separated by the verse gap, which is also written as
- * each later paragraph's space above, so the slide shows what was measured (changed 2026-12-05).
- * Each piece starts a new slide, and so does the first verse of a new chapter within a piece
- * (David's rule, changed 2026-12-05). Each chapter's own reference ({@link ChapterReferences}) is
- * the last paragraph of its last slide, aligned to the end, kept layout.yaml's referenceRightIndent
- * from the right edge and measured at that narrower width (changed 2026-12-05). Bold text is
- * measured with fonts.yaml's "family Bold" entry. When the slide cannot be measured, the {@link
- * LayoutException} carries a {@link LayoutException.Reason} code and template facts for the log;
- * the row shows only the plain message. U3 completes it.
+ * The passage layout (functional-spec W1; BR1.3, BR1.4, BR2.1 to BR2.8, BR6.1).
+ *
+ * <p>Each piece of the field starts a slide, and so does each chapter within a piece, the chapter
+ * being each verse's own. Each verse is one paragraph: its number in superscript, a tab, and the
+ * text with line breaks removed; the paragraph hangs at the verse start, the larger of
+ * layout.yaml's {@code verseTextStart} and the widest number of the whole row plus one normal
+ * space, so every first word and every wrapped line start at the same place. The part of a verse
+ * split across slides has no number and every one of its lines starts there too (Q7 A). Paragraphs
+ * are separated by the verse gap, written as each later paragraph's space above. A {@code passage}
+ * row ends each chapter with its reference line ({@link ChapterReferences}), aligned to the end and
+ * kept {@code referenceRightIndent} from the right edge, and writes the row's title, in capitals,
+ * on every slide (none when there is no title: the Opening Passage); a {@code reference-passage}
+ * row has no reference line and is titled per chapter with its reference. A piece whose verses the
+ * ESV all omits stops the row (BR2.8). Titles are only put in capitals here; fitting them is the
+ * title rules' work.
+ *
+ * <p>The {Text} box's width, height and font size come from the template; text is measured with the
+ * measurement font fonts.yaml names, at the box width less the side inset on each side (and less
+ * the verse start for a verse), with measured widths multiplied by the font's {@code widthScale}; a
+ * line is the font's {@code lineHeight} times the font size, times the placeholder's line spacing.
+ * No value has a fallback (BR8.1). When the slide cannot be measured, the {@link LayoutException}
+ * carries a {@link LayoutException.Reason} and template facts for the log.
  */
 public final class PassageLayout {
 
   /** The placeholder the passage goes into. */
   public static final String TEXT = "{Text}";
+
+  /** The placeholder the title goes into. */
+  public static final String TITLE = "{Title}";
 
   private static final String DASH = "\u2014";
 
@@ -62,43 +73,94 @@ public final class PassageLayout {
     this.fonts = fonts;
   }
 
-  /** One paragraph, its wrapped lines, and how to style it. */
+  /**
+   * One paragraph and its wrapped lines: a verse's lines are its text without the number, a
+   * reference's are the whole line.
+   */
   private record Paragraph(
-      String text, int numberLength, boolean reference, List<TextMeasurer.Line> lines) {}
+      String number, String text, boolean reference, List<TextMeasurer.Line> lines) {}
 
-  /** The box to fill, already measured; {@code wrapWidth} is the width less both side insets. */
+  /**
+   * The box to fill, already measured: {@code verseWidth} is the width a verse's text wraps at,
+   * {@code referenceWidth} the reference line's, both unscaled; {@code start} is the verse start in
+   * points.
+   */
   private record Box(
       String family,
       BoxSize size,
-      double wrapWidth,
+      double verseWidth,
       double referenceWidth,
+      double start,
       Paginator paginator,
       double verseGap,
       double referenceRightIndent) {}
 
   /**
-   * The row's slides, one or more for each piece.
+   * The row's slides, one or more for each chapter of each piece.
    *
-   * @throws LayoutException with the plain reason when the slide cannot be measured
+   * @param kind {@link LayoutKind#PASSAGE} or {@link LayoutKind#REFERENCE_PASSAGE}
+   * @param title the row's title as typed, written in capitals on every slide of a {@code passage}
+   *     row; empty for a row with no title (the Opening Passage); not used for a {@code
+   *     reference-passage} row
+   * @throws LayoutException with the plain reason when a piece's verses are all omitted or the
+   *     slide cannot be measured
    */
-  public PlannedRow layout(RowId row, String tag, List<Passage> pieces, TemplateInfo template)
+  public PlannedRow layout(
+      RowId row,
+      LayoutKind kind,
+      String tag,
+      Optional<String> title,
+      List<Passage> pieces,
+      TemplateInfo template)
       throws LayoutException {
-    Box box = measure(tag, template);
+    if (kind != LayoutKind.PASSAGE && kind != LayoutKind.REFERENCE_PASSAGE) {
+      throw new IllegalArgumentException("not a passage kind: " + kind);
+    }
+    for (Passage piece : pieces) {
+      if (piece.verses().stream()
+          .noneMatch(v -> ChapterReferences.inside(v, piece.parsedRanges()))) {
+        throw LayoutException.esvOmits(piece.reference());
+      }
+    }
+    Box box = measure(tag, template, pieces);
     List<PlannedSlide> slides = new ArrayList<>();
     for (Passage piece : pieces) {
-      // How many lines of each paragraph earlier pages used, to rebuild split parts.
-      Map<Paragraph, Integer> usedLines = new IdentityHashMap<>();
-      List<List<Block>> chapters = chapters(piece, box);
-      for (List<Block> chapter : chapters) {
-        for (Page page : box.paginator().paginate(chapter)) {
-          slides.add(slide(tag, page, usedLines, box));
+      List<List<Verse>> chapters = chapters(piece);
+      List<String> references = ChapterReferences.of(piece, chapters);
+      for (int i = 0; i < chapters.size(); i++) {
+        String reference = references.get(i);
+        Optional<String> slideTitle =
+            kind == LayoutKind.REFERENCE_PASSAGE
+                ? Optional.of(reference.replace('\u2013', '-'))
+                : title;
+        List<Block> blocks = blocks(chapters.get(i), box);
+        if (kind == LayoutKind.PASSAGE) {
+          blocks.add(referenceBlock(DASH + reference, box));
+        }
+        // How many lines of each paragraph earlier slides used, to rebuild split parts.
+        Map<Paragraph, Integer> usedLines = new IdentityHashMap<>();
+        for (Page page : box.paginator().paginate(blocks)) {
+          slides.add(slide(tag, slideTitle, page, usedLines, box));
         }
       }
     }
     return new PlannedRow(row, slides);
   }
 
-  private Box measure(String tag, TemplateInfo template) throws LayoutException {
+  /** The verses of a piece, one list per chapter: a new list at each change of chapter. */
+  private static List<List<Verse>> chapters(Passage piece) {
+    List<List<Verse>> chapters = new ArrayList<>();
+    for (Verse verse : piece.verses()) {
+      if (chapters.isEmpty() || verse.chapter() != chapters.getLast().getLast().chapter()) {
+        chapters.add(new ArrayList<>());
+      }
+      chapters.getLast().add(verse);
+    }
+    return chapters;
+  }
+
+  private Box measure(String tag, TemplateInfo template, List<Passage> pieces)
+      throws LayoutException {
     TemplateSlide slide =
         template
             .slideWithTag(tag)
@@ -118,19 +180,32 @@ public final class PassageLayout {
     double sideInset = layoutValue(settings.sideInset(), "sideInset");
     double referenceRightIndent =
         layoutValue(settings.referenceRightIndent(), "referenceRightIndent");
+    double verseTextStart = layoutValue(settings.verseTextStart(), "verseTextStart");
     double spacing = text.lineSpacingPercent();
     double single = lineHeight * size.fontSizePt();
     double line = single * spacing / 100;
     double capacity = size.heightPt() - safetyMargin;
-    // Measured widths times the width scale fit the box when the unscaled ones fit this width.
+    // BR1.3: the widest number of the whole row plus one normal space, or verseTextStart.
+    double widestNumber = 0;
+    for (Passage piece : pieces) {
+      for (Verse verse : piece.verses()) {
+        String number = Integer.toString(verse.number());
+        widestNumber = Math.max(widestNumber, measurer.width(family, number, size.fontSizePt()));
+      }
+    }
+    double space = measurer.width(family, " ", size.fontSizePt());
+    double start = Math.max(verseTextStart, (widestNumber + space) * widthScale);
+    // Measured widths times the width scale fit the box when the unscaled ones fit these widths.
     double wrapWidth = (size.widthPt() - 2 * sideInset) / widthScale;
-    if (capacity < line || wrapWidth <= 0) {
+    double verseWidth = wrapWidth - start / widthScale;
+    if (capacity < line || verseWidth <= 0) {
       throw cannotMeasure(
           Reason.BOX_TOO_SMALL,
           String.format(
               Locale.ROOT,
               "widthPt=%.1f heightPt=%.1f fontSizePt=%.1f lineHeightPt=%.1f"
-                  + " lineSpacingPercent=%.1f widthScale=%.2f safetyMarginPt=%.1f sideInsetPt=%.1f",
+                  + " lineSpacingPercent=%.1f widthScale=%.2f safetyMarginPt=%.1f sideInsetPt=%.1f"
+                  + " verseStartPt=%.1f",
               size.widthPt(),
               size.heightPt(),
               size.fontSizePt(),
@@ -138,14 +213,16 @@ public final class PassageLayout {
               spacing,
               widthScale,
               safetyMargin,
-              sideInset));
+              sideInset,
+              start));
     }
     double referenceWidth = wrapWidth - referenceRightIndent / widthScale;
     return new Box(
         family,
         size,
-        wrapWidth,
+        verseWidth,
         referenceWidth,
+        start,
         new Paginator(line, verseGap, capacity),
         verseGap,
         referenceRightIndent);
@@ -193,47 +270,34 @@ public final class PassageLayout {
     return new LayoutException(reason, detail);
   }
 
-  /**
-   * The piece's blocks, one list per chapter: a verse whose chapter differs from the verse before
-   * it begins a new list, and the reference ends the last list. Each list is paginated on its own,
-   * so each starts a slide.
-   */
-  private List<List<Block>> chapters(Passage piece, Box box) {
-    List<List<Verse>> verses = new ArrayList<>();
-    for (Verse verse : piece.verses()) {
-      if (verses.isEmpty() || verse.chapter() != verses.getLast().getLast().chapter()) {
-        verses.add(new ArrayList<>());
-      }
-      verses.getLast().add(verse);
+  /** One block per verse of a chapter, its text measured at the verse width. */
+  private List<Block> blocks(List<Verse> verses, Box box) {
+    List<Block> blocks = new ArrayList<>();
+    for (Verse verse : verses) {
+      String number = Integer.toString(verse.number());
+      String body = verse.text().strip().replaceAll("\\s+", " ");
+      List<TextMeasurer.Line> lines =
+          measurer.wrapLines(box.family(), body, box.size().fontSizePt(), box.verseWidth());
+      Paragraph paragraph = new Paragraph(number, body, false, lines);
+      blocks.add(new Block(plain(lines), false, paragraph, false));
     }
-    List<String> references = ChapterReferences.of(piece.canonicalReference(), verses);
-    List<List<Block>> chapters = new ArrayList<>();
-    for (int i = 0; i < verses.size(); i++) {
-      List<Block> blocks = new ArrayList<>();
-      for (Verse verse : verses.get(i)) {
-        String number = Integer.toString(verse.number());
-        String text = number + " " + verse.text().strip().replaceAll("\\s+", " ");
-        blocks.add(block(text, number.length(), false, box));
-      }
-      blocks.add(block(DASH + references.get(i), 0, true, box));
-      chapters.add(blocks);
-    }
-    return chapters;
+    return blocks;
   }
 
-  private Block block(String text, int numberLength, boolean reference, Box box) {
+  /** The chapter's reference line, kept with the verse before it (BR2.4). */
+  private Block referenceBlock(String text, Box box) {
     List<TextMeasurer.Line> lines =
-        measurer.wrapLines(
-            box.family(),
-            text,
-            box.size().fontSizePt(),
-            reference ? box.referenceWidth() : box.wrapWidth());
-    Paragraph paragraph = new Paragraph(text, numberLength, reference, lines);
-    List<String> plain = lines.stream().map(TextMeasurer.Line::text).toList();
-    return new Block(plain, reference, paragraph, false);
+        measurer.wrapLines(box.family(), text, box.size().fontSizePt(), box.referenceWidth());
+    Paragraph paragraph = new Paragraph("", text, true, lines);
+    return new Block(plain(lines), true, paragraph, false);
   }
 
-  private PlannedSlide slide(String tag, Page page, Map<Paragraph, Integer> usedLines, Box box) {
+  private static List<String> plain(List<TextMeasurer.Line> lines) {
+    return lines.stream().map(TextMeasurer.Line::text).toList();
+  }
+
+  private PlannedSlide slide(
+      String tag, Optional<String> title, Page page, Map<Paragraph, Integer> usedLines, Box box) {
     StringBuilder text = new StringBuilder();
     List<StyledRange> styles = new ArrayList<>();
     for (Block block : page.blocks()) {
@@ -247,30 +311,34 @@ public final class PassageLayout {
       usedLines.put(paragraph, to);
       boolean whole = from == 0 && to == paragraph.lines().size();
       // A split part joins its own lines; a line ending mid-word joins the next with no space.
-      text.append(
-          whole ? paragraph.text() : TextMeasurer.join(paragraph.lines().subList(from, to)));
+      String part =
+          whole ? paragraph.text() : TextMeasurer.join(paragraph.lines().subList(from, to));
+      boolean opensVerse = !paragraph.reference() && from == 0;
+      // A verse's first part is the raised number, a tab, then the text.
+      text.append(opensVerse ? paragraph.number() + "\t" + part : part);
+      int end = text.length();
       if (start > 0) {
         // The gap the paginator counted before this paragraph, written so the slide matches.
-        styles.add(
-            new StyledRange(TEXT, start, text.length(), new Style.SpaceAbove(box.verseGap())));
+        styles.add(new StyledRange(TEXT, start, end, new Style.SpaceAbove(box.verseGap())));
       }
       if (paragraph.reference()) {
         styles.add(
-            new StyledRange(
-                TEXT, start, text.length(), new Style.AlignEnd(box.referenceRightIndent())));
-      } else if (!block.continuation()) {
+            new StyledRange(TEXT, start, end, new Style.AlignEnd(box.referenceRightIndent())));
+      } else if (opensVerse) {
         styles.add(
             new StyledRange(
-                TEXT, start, start + paragraph.numberLength(), new Style.Superscript()));
+                TEXT, start, start + paragraph.number().length(), new Style.Superscript()));
+        styles.add(new StyledRange(TEXT, start, end, new Style.HangingIndent(box.start(), 0)));
+      } else {
+        // A later part has no number, and its first line starts at the verse start too (Q7 A).
+        styles.add(
+            new StyledRange(TEXT, start, end, new Style.HangingIndent(box.start(), box.start())));
       }
     }
+    Map<String, String> replacements = new HashMap<>();
+    replacements.put(TEXT, text.toString());
+    title.ifPresent(t -> replacements.put(TITLE, t.toUpperCase(Locale.ROOT)));
     return new PlannedSlide(
-        tag,
-        OptionalInt.empty(),
-        Map.of(TEXT, text.toString()),
-        styles,
-        "",
-        OptionalDouble.empty(),
-        0);
+        tag, OptionalInt.empty(), replacements, styles, "", OptionalDouble.empty(), 0);
   }
 }

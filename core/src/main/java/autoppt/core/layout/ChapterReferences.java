@@ -1,49 +1,105 @@
 package autoppt.core.layout;
 
+import autoppt.core.model.Passage;
 import autoppt.core.model.Verse;
-import java.util.Collections;
+import autoppt.core.model.VerseRange;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The reference line of each chapter of a passage (rules V6 and V7 as changed 2026-12-05): "Psalm
- * 1-2" ends chapter 1 with "Psalm 1" and chapter 2 with "Psalm 2", like "Psalm 1; Psalm 2". The
- * book and the chapters come from the canonical reference ESV returned. A chapter the canonical
- * covers whole is the book and the chapter; a chapter it starts or ends inside is the chapter and
- * the first and last verse returned, for example "Genesis 1:30–31", or "Genesis 2:1" for one verse.
- * A passage in one chapter keeps the canonical reference as it is.
+ * The reference of each chapter of a piece, without the leading dash (BR2.7): always the full
+ * chapter and verses, worked out from the ranges ESV parsed the piece as, never from gaps in the
+ * returned verse numbers (U3 Q28). A dash between two verse numbers is an en dash; a title writes
+ * it as a hyphen.
+ *
+ * <ul>
+ *   <li>A piece within one chapter that ESV parsed as more than one range keeps ESV's reference
+ *       ("John 3:16, 18").
+ *   <li>Otherwise each chapter is "Book chapter:" and its part of each range that reaches it,
+ *       joined by ", " ("Genesis 1:30–31", "Genesis 2:1–3, 5", "Psalm 1:1–6", "John 3:16").
+ * </ul>
+ *
+ * <p>The book is the one in ESV's reference, with "Psalms" written "Psalm", as one chapter of the
+ * Psalms is named. A range that runs past a chapter ends there at the last verse ESV returned in
+ * it, and one that starts before a chapter starts there at verse 1.
  */
 final class ChapterReferences {
 
-  /** A range across chapters: book, first chapter, optional first verse, last chapter, verse. */
-  private static final Pattern ACROSS =
-      Pattern.compile("(.+?) (\\d+)(?::(\\d+))?[-\u2013](\\d+)(?::(\\d+))?");
+  private static final String EN_DASH = "\u2013";
+
+  /** The book: everything before the first chapter number. */
+  private static final Pattern BOOK = Pattern.compile("(.+?) \\d");
 
   private ChapterReferences() {}
 
   /** One reference for each chapter's verses, in order. */
-  static List<String> of(String canonical, List<List<Verse>> chapters) {
-    Matcher range = ACROSS.matcher(canonical);
-    if (chapters.size() == 1 || !range.matches()) {
-      return Collections.nCopies(chapters.size(), canonical);
+  static List<String> of(Passage piece, List<List<Verse>> chapters) {
+    List<VerseRange> ranges = piece.parsedRanges();
+    if (chapters.size() == 1 && ranges.size() > 1 && withinOneChapter(ranges)) {
+      return List.of(piece.canonicalReference());
     }
-    String book = range.group(1);
-    int first = Integer.parseInt(range.group(2));
-    boolean startsInside = range.group(3) != null;
-    boolean endsInside = range.group(5) != null;
-    String[] references = new String[chapters.size()];
-    for (int i = 0; i < chapters.size(); i++) {
-      int chapter = first + i;
-      boolean whole = !(i == 0 && startsInside) && !(i == chapters.size() - 1 && endsInside);
-      references[i] = book + " " + (whole ? chapter : chapter + ":" + verses(chapters.get(i)));
+    String book = book(piece.canonicalReference());
+    List<String> references = new ArrayList<>();
+    for (List<Verse> verses : chapters) {
+      int chapter = verses.getFirst().chapter();
+      List<String> parts = new ArrayList<>();
+      for (VerseRange range : ranges) {
+        int firstChapter = chapterOf(range.first());
+        int lastChapter = chapterOf(range.last());
+        if (chapter < firstChapter || chapter > lastChapter) {
+          continue;
+        }
+        int from = chapter == firstChapter ? verseOf(range.first()) : 1;
+        int to = chapter == lastChapter ? verseOf(range.last()) : verses.getLast().number();
+        parts.add(from == to ? Integer.toString(from) : from + EN_DASH + to);
+      }
+      if (parts.isEmpty()) {
+        // No parsed range reaches this chapter: name the verses returned.
+        int from = verses.getFirst().number();
+        int to = verses.getLast().number();
+        parts.add(from == to ? Integer.toString(from) : from + EN_DASH + to);
+      }
+      references.add(book + " " + chapter + ":" + String.join(", ", parts));
     }
-    return List.of(references);
+    return List.copyOf(references);
   }
 
-  private static String verses(List<Verse> verses) {
-    int from = verses.getFirst().number();
-    int to = verses.getLast().number();
-    return from == to ? Integer.toString(from) : from + "\u2013" + to;
+  /** True when a verse lies inside one of the ranges; the book is not compared. */
+  static boolean inside(Verse verse, List<VerseRange> ranges) {
+    int id = verse.chapter() * 1000 + verse.number();
+    for (VerseRange range : ranges) {
+      if (range.first() % 1_000_000 <= id && id <= range.last() % 1_000_000) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean withinOneChapter(List<VerseRange> ranges) {
+    int chapter = chapterOf(ranges.getFirst().first());
+    for (VerseRange range : ranges) {
+      if (chapterOf(range.first()) != chapter || chapterOf(range.last()) != chapter) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static String book(String canonical) {
+    Matcher matcher = BOOK.matcher(canonical);
+    String book = matcher.lookingAt() ? matcher.group(1) : canonical;
+    return book.equals("Psalms") ? "Psalm" : book;
+  }
+
+  /** The chapter of a verse id BBCCCVVV. */
+  private static int chapterOf(int id) {
+    return id / 1000 % 1000;
+  }
+
+  /** The verse of a verse id BBCCCVVV. */
+  private static int verseOf(int id) {
+    return id % 1000;
   }
 }
