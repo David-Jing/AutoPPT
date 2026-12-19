@@ -38,12 +38,12 @@ entities:
         description: End of that range (Q40 A; 0.8); at least hymnSplitFrom.
       - name: safetyMargin
         type: number (points)
-        required: for every type whose text U3 measures (all but static and schedule)
+        required: for the five kinds whose body text is paged (passage, reference-passage, hymn, text-blocks, quote) (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C)
         min: 0
         description: Taken off the box height before deciding what fits (S1; 0 today).
       - name: sideInset
         type: number (points)
-        required: for every type whose text U3 measures (all but static and schedule)
+        required: for the five paged kinds and for every type whose title is measured, the types that need titleSmallSize (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C)
         min: 0
         description: Slides' inner padding on each side of the box (S1; 7.2 today). No longer has a fallback (Q38 C).
       - name: referenceRightIndent
@@ -69,15 +69,15 @@ entities:
       - sourceIndent is not read by U3 (FQ5 A). AutoPPTData's layout.yaml keeps it until every user runs a U3 build, because the U2 build fails to load layout.yaml without it (review-01 answer, Changed 2026-12-09).
 
   - name: FontMetrics
-    description: One entry of fonts.yaml metrics, for every font used in a measured box (contract C7). Added 2026-12-12, u3-layout functional-design (Q38 C) so the measurement has no hidden fallback.
+    description: One entry of fonts.yaml metrics, for every font fonts.yaml maps (contract C7). Added 2026-12-12, u3-layout functional-design (Q38 C) so the measurement has no hidden fallback. Each value is required only where it is used (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C).
     attributes:
       - name: lineHeight
         type: number
-        required: for every font a measured box uses
+        required: for every font fonts.yaml maps, by the five kinds whose body text is paged (passage, reference-passage, hymn, text-blocks, quote) (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C)
         description: Line height as a multiple of the font size (S1; 1.23 today). No longer falls back to the measurement font's own.
       - name: widthScale
         type: number
-        required: for every font a measured box uses
+        required: for every font fonts.yaml maps, by the five paged kinds and by every type whose title is measured, the types that need titleSmallSize (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C)
         description: Multiplies measured widths (S1; 1.0 today). No longer falls back to 1.0.
 
   - name: SlideType

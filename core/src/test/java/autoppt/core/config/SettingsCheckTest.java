@@ -150,12 +150,20 @@ class SettingsCheckTest {
     return Arguments.of(type, file, key, line);
   }
 
-  /** The values every measured type needs: the margins and both fonts' metrics. */
-  private static Stream<Arguments> measured(String type) {
+  /** The values every type whose body text is paged needs: height and width, for every font. */
+  private static Stream<Arguments> paged(String type) {
     return Stream.of(
         required(type, LAYOUT_FILE, "safetyMargin", "safetyMargin: 0"),
-        required(type, LAYOUT_FILE, "sideInset", "sideInset: 7.2"),
         required(type, FONTS_FILE, "metrics.Century Gothic.lineHeight", "lineHeight: 1.23"),
+        required(type, LAYOUT_FILE, "sideInset", "sideInset: 7.2"),
+        required(type, FONTS_FILE, "metrics.Century Gothic Bold.widthScale", "widthScale: 1.01"));
+  }
+
+  /** The values a type whose only measured text is its title needs: width only, every font. */
+  private static Stream<Arguments> titleMeasured(String type) {
+    return Stream.of(
+        required(type, LAYOUT_FILE, "sideInset", "sideInset: 7.2"),
+        required(type, FONTS_FILE, "metrics.Century Gothic.widthScale", "widthScale: 1.0"),
         required(type, FONTS_FILE, "metrics.Century Gothic Bold.widthScale", "widthScale: 1.01"));
   }
 
@@ -172,7 +180,7 @@ class SettingsCheckTest {
                     "referenceRightIndent",
                     "referenceRightIndent: 36"),
                 required("bible-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
-            measured("bible-passage"),
+            paged("bible-passage"),
             Stream.of(
                 required("opening-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
                 required(
@@ -181,7 +189,7 @@ class SettingsCheckTest {
                     "referenceRightIndent",
                     "referenceRightIndent: 36"),
                 required("opening-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
-            measured("opening-passage"),
+            paged("opening-passage"),
             Stream.of(
                 required(
                     "reference-titled-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 32"),
@@ -196,19 +204,19 @@ class SettingsCheckTest {
                     "verseTextStart",
                     "verseTextStart: 0.5"),
                 required("reference-titled-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
-            measured("reference-titled-passage"),
+            paged("reference-titled-passage"),
             Stream.of(
                 required("hymn", TYPES_FILE, "titleMaxLength", "titleMaxLength: 37"),
                 required("hymn", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
                 required("hymn", LAYOUT_FILE, "blockGap", "blockGap: 13"),
                 required("hymn", LAYOUT_FILE, "hymnSplitFrom", "hymnSplitFrom: 0.4"),
                 required("hymn", LAYOUT_FILE, "hymnSplitTo", "hymnSplitTo: 0.8")),
-            measured("hymn"),
+            paged("hymn"),
             Stream.of(
                 required("announcements", TYPES_FILE, "titleMaxLength", "titleMaxLength: 34"),
                 required("announcements", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
                 required("announcements", LAYOUT_FILE, "paragraphGap", "paragraphGap: 14")),
-            measured("announcements"),
+            paged("announcements"),
             Stream.of(
                 required("spiritual-wisdom", TYPES_FILE, "titleMaxLength", "titleMaxLength: 35"),
                 required("spiritual-wisdom", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
@@ -218,10 +226,12 @@ class SettingsCheckTest {
                     "referenceRightIndent",
                     "referenceRightIndent: 36"),
                 required("spiritual-wisdom", LAYOUT_FILE, "paragraphGap", "paragraphGap: 14")),
-            measured("spiritual-wisdom"),
+            paged("spiritual-wisdom"),
             Stream.of(
                 required("worship-header", TYPES_FILE, "titleMaxLength", "titleMaxLength: 33"),
-                required("worship-header", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32"),
+                required("worship-header", LAYOUT_FILE, "titleSmallSize", "titleSmallSize: 32")),
+            titleMeasured("worship-header"),
+            Stream.of(
                 required("sermon-header", TYPES_FILE, "titleMaxLength", "titleMaxLength: 120"),
                 required(
                     "chinese-monthly-scripture",
@@ -232,7 +242,9 @@ class SettingsCheckTest {
                     "chinese-monthly-scripture",
                     LAYOUT_FILE,
                     "titleSmallSize",
-                    "titleSmallSize: 32"),
+                    "titleSmallSize: 32")),
+            titleMeasured("chinese-monthly-scripture"),
+            Stream.of(
                 required(
                     "next-week-schedule", LAYOUT_FILE, "emptyRoleText", "emptyRoleText: \"N/A\"")))
         .flatMap(each -> each);
@@ -306,15 +318,45 @@ class SettingsCheckTest {
   }
 
   @Test
-  void aFontWithNoMetricsIsMissingBothValuesForEachMeasuredType() throws PortFailure {
+  void aTypeWhoseOnlyMeasuredTextIsItsTitleNeedsNoHeightValues() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(LAYOUT_FILE, LAYOUT.replace("safetyMargin: 0\n", ""));
+    files.put(
+        FONTS_FILE,
+        FONTS.replace("    lineHeight: 1.23\n", "").replace("    lineHeight: 1.24\n", ""));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(
+            SettingsCheck.missing(
+                config, service(config, "worship-header", "chinese-monthly-scripture")))
+        .isEmpty();
+  }
+
+  @Test
+  void theSermonHeaderWhoseTitleIsNeverMeasuredNeedsNoWidthValues() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(LAYOUT_FILE, LAYOUT.replace("sideInset: 7.2\n", ""));
+    files.put(
+        FONTS_FILE,
+        FONTS.replace("    widthScale: 1.0\n", "").replace("    widthScale: 1.01\n", ""));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(SettingsCheck.missing(config, service(config, "sermon-header"))).isEmpty();
+  }
+
+  @Test
+  void aFontWithNoMetricsIsMissingTheValuesEachTypeUses() throws PortFailure {
     Map<String, String> files = files();
     files.put(
         FONTS_FILE,
         FONTS.substring(0, FONTS.indexOf("  \"Century Gothic Bold\":\n    lineHeight")));
     ConfigurationSnapshot config = load(files);
 
-    assertThat(SettingsCheck.missing(config, service(config, "worship-header", "announcements")))
+    assertThat(
+            SettingsCheck.missing(
+                config, service(config, "sermon-header", "worship-header", "announcements")))
         .containsExactly(
+            new Missing(FONTS_FILE, "worship-header", "metrics.Century Gothic Bold.widthScale"),
             new Missing(FONTS_FILE, "announcements", "metrics.Century Gothic Bold.lineHeight"),
             new Missing(FONTS_FILE, "announcements", "metrics.Century Gothic Bold.widthScale"));
   }

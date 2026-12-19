@@ -13,8 +13,11 @@ import java.util.Optional;
  * slide type's tag (contract C10), the configuration's only sign of the template slide it uses: the
  * Opening Passage's slide ("autoppt:opening-passage") has no {Title}, and the Sermon Header's
  * ("autoppt:title-text 13") title is never written small (Q35 A). Every other type of a kind but
- * static and schedule has a {Title}. The fonts a measured box uses are also in the template, so a
- * measured type needs the metrics of every font fonts.yaml maps.
+ * static and schedule has a {Title}. The fonts a box uses are also in the template, so each font
+ * value is needed for every font fonts.yaml maps, and only where it is used (Step 3 Q1 C): a kind
+ * whose body text is paged needs the height values (safetyMargin, lineHeight) and the width values
+ * (sideInset, widthScale); a type whose title is measured, every type that needs titleSmallSize,
+ * needs the width values.
  */
 public final class SettingsCheck {
 
@@ -55,13 +58,12 @@ public final class SettingsCheck {
   private static void check(
       ConfigurationSnapshot config, SlideType type, LayoutKind kind, List<Missing> missing) {
     LayoutSettings layout = config.layout();
-    if (hasTitle(type, kind)) {
-      if (type.titleMaxLength().isEmpty()) {
-        missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleMaxLength"));
-      }
-      if (!type.tags().contains(SERMON_HEADER_TAG)) {
-        need(missing, type, "titleSmallSize", layout.titleSmallSize());
-      }
+    boolean titleIsMeasured = hasTitle(type, kind) && !type.tags().contains(SERMON_HEADER_TAG);
+    if (hasTitle(type, kind) && type.titleMaxLength().isEmpty()) {
+      missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleMaxLength"));
+    }
+    if (titleIsMeasured) {
+      need(missing, type, "titleSmallSize", layout.titleSmallSize());
     }
     switch (kind) {
       case PASSAGE -> {
@@ -86,12 +88,18 @@ public final class SettingsCheck {
       case SCHEDULE -> need(missing, type, "emptyRoleText", layout.emptyRoleText());
       case HEADER, STATIC, TITLE_ONLY -> {}
     }
-    if (isMeasured(kind)) {
+    List<String> fonts = config.fonts().fonts().keySet().stream().sorted().toList();
+    if (isPaged(kind)) {
       need(missing, type, "safetyMargin", layout.safetyMargin());
-      need(missing, type, "sideInset", layout.sideInset());
-      for (String font : config.fonts().fonts().keySet().stream().sorted().toList()) {
+      for (String font : fonts) {
         FontMetrics metrics = config.fonts().metrics(font);
         needFont(missing, type, "metrics." + font + ".lineHeight", metrics.lineHeight());
+      }
+    }
+    if (isPaged(kind) || titleIsMeasured) {
+      need(missing, type, "sideInset", layout.sideInset());
+      for (String font : fonts) {
+        FontMetrics metrics = config.fonts().metrics(font);
         needFont(missing, type, "metrics." + font + ".widthScale", metrics.widthScale());
       }
     }
@@ -104,8 +112,11 @@ public final class SettingsCheck {
         && !type.tags().contains(OPENING_PASSAGE_TAG);
   }
 
-  /** The kinds whose text U3 measures to decide what fits on a slide. */
-  private static boolean isMeasured(LayoutKind kind) {
+  /**
+   * The kinds whose body text U3 pages: it measures height and width to decide what fits on a
+   * slide. A title is measured by width only (one line, else two at titleSmallSize).
+   */
+  private static boolean isPaged(LayoutKind kind) {
     return switch (kind) {
       case PASSAGE, REFERENCE_PASSAGE, HYMN, TEXT_BLOCKS, QUOTE -> true;
       case HEADER, STATIC, SCHEDULE, TITLE_ONLY -> false;

@@ -280,14 +280,14 @@ No setting has a fallback any more (Q38 C): every setting a slide type uses must
 | `paragraphGap` | layout.yaml | text-blocks, quote | 12 (today's `verseGap`) | missing: add |
 | `hymnSplitFrom` | layout.yaml | hymn | 0.4 | missing: add |
 | `hymnSplitTo` | layout.yaml | hymn | 0.8 | missing: add |
-| `safetyMargin` | layout.yaml | every measured type | (unchanged) | 0, present |
-| `sideInset` | layout.yaml | every measured type | 7.2 (the old fallback) | missing: add |
+| `safetyMargin` | layout.yaml | passage, reference-passage, hymn, text-blocks, quote (the kinds whose body text is paged) (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 0, present |
+| `sideInset` | layout.yaml | those five kinds, and every type whose title is measured (every type with a `{Title}` but sermon-header) (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | 7.2 (the old fallback) | missing: add |
 | `referenceRightIndent` | layout.yaml | passage types, quote | (unchanged) | 36, present (the old fallback was 18) |
 | `emptyRoleText` | layout.yaml | schedule | (unchanged) | "N/A", present |
 | `verseTextStart` | layout.yaml | passage, reference-passage | 0 (gives the old behaviour: the measured number width alone) | missing: add |
 | `titleSmallSize` | layout.yaml | every type with a `{Title}` but sermon-header | 80% of the template's `{Title}` font size, rounded down to a whole point; U3's Code Generation reads it from the template and writes the number here (Q43 C) | missing: add |
-| `lineHeight` | fonts.yaml, per font | every font a measured box uses | (unchanged) | 1.23, present for both fonts |
-| `widthScale` | fonts.yaml, per font | every font a measured box uses | (unchanged) | 1.0, present for both fonts |
+| `lineHeight` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.23, present for both fonts |
+| `widthScale` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds and every type whose title is measured (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.0, present for both fonts |
 | `titleMaxLength` | slide-types.yaml, per type | every type with a `{Title}` | your value per type; 120 for sermon-header | missing: add |
 
 Lines to add to `config/layout.yaml`:
