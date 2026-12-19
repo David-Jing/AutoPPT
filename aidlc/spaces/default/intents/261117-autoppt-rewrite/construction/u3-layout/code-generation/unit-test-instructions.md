@@ -85,7 +85,7 @@ After a formatting failure, `./gradlew spotlessApply --no-daemon` in the scratch
 | `esv` | `EsvClient` (chapters, parsed ranges, omitted verse) | 5 | Test-after, WireMock |
 | `app` | `RunFactory` wiring (a fresh generator per run) | 2 | Test-after |
 
-Integration tests at the key boundaries: the run against the port fakes (`MakeSlidesRunTest`: the settings check before any ESV call, one row per layout kind, all or nothing, the speaker note), and the writer against recorded Google requests (`SlideWriterTest`). The balancing loop guard is a 100-slide service under `@Timeout(60)`; it is not a speed target.
+Integration tests at the key boundaries: the run against the port fakes (`MakeSlidesRunTest`: the settings check before any ESV call, one row per layout kind, all or nothing, the speaker note), and the writer against recorded Google requests (`SlideWriterTest`). The balancing guard is a 100-slide service under `@Timeout(60)`; it is not a speed target. Balancing is checked against every valid split of small rows by brute force (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
 
 ## Mocking and stubbing guidance
 

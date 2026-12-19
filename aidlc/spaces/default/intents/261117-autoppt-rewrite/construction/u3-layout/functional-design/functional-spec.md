@@ -113,18 +113,21 @@ Worked case: a `{Title}` box that holds 30 capital characters on one line at the
 
 1. Measure each unit's height in lines with the measurement font and kerning, against the box width less padding and indents (the verse start, numbered and bullet indents of BR1.3, BR5.2 and BR5.3), and the box height less `safetyMargin` (S1 values).
 2. Fill: place units in order until the next does not fit, then start a new slide (BR3.1). A unit taller than an empty slide is split as its caller says (a verse at a line, a block evenly, a sentence at a word).
-3. Balance: for each pair of neighbouring slides, move one whole unit across when it fits and narrows their line-count difference; repeat until no move narrows a difference (BR3.2). The slide count never grows.
-4. Return the slides with their units. Tests check: the fewest slides, no overflow, and no single remaining move that narrows a difference (FR5.7).
+3. Balance: among every way to cut the units in order into the fill's slide count, where every slide fits, choose the one with the smallest sum of squared line counts; on a tie the earlier slides are the fuller ones. No cut falls between a keep-with-previous unit and the unit before it (BR3.2). The slide count never grows (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
+4. Return the slides with their units. Tests check: the fewest slides, no overflow, and that no other valid split into the same number of slides has a smaller sum of squared line counts, by brute force on small rows (FR5.7; Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
 
 ```text
-fill(units) -> slides
-repeat
-  changed = false
-  for each neighbouring pair (a, b):
-    if moving last(a) to b, or first(b) to a, fits and lowers |lines(a) - lines(b)|:
-      move it; changed = true
-until not changed
+n = slide count of fill(units); m = number of units
+best[0][m] = 0
+for k in 1..n, for j in m-1 down to 0:
+  best[k][j] = min over e > j, where units j..e-1 fit on one slide
+               and no cut falls before a keep-with-previous unit,
+               of lines(j..e-1)^2 + best[k-1][e]
+slides: from j = 0, each slide ends at the largest e that keeps the best cost,
+        so on a tie the earlier slides are the fuller ones
 ```
+
+(Changed 2026-12-19, u3-layout code-generation, Step 5 Q3: was a loop of single moves between neighbouring slides.)
 
 ### W4. Laying out a text item (TextBlockLayout)
 

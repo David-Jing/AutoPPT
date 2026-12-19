@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2026-12-19: Step 5 Q3 (David): balancing redone as one dynamic-programming pass. "Earlier slides fuller on a tie" is read as: compared from the first slide, the first slide that differs is the fuller one; the pass keeps the cost of the units from j on, on k slides, so the cuts can be read from the front. The no-cut rule before a reference line applies when the reference and the unit before it fit on one slide; otherwise the fill's U2 behaviour (the reference alone on the next slide) stands, since no split could keep them together.
 - 2026-12-19: Step 5 reads "splitting is the caller's rule" as: the paginator keeps U2's split at a line (the verse rule passages use), and hymn and text callers split their units before paginating. BR3.2's "stay with the last unit" is built as: a keep-with-previous block and the block just before it never move.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 

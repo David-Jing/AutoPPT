@@ -122,13 +122,13 @@ rules:
     source: FR5.7, FR6.2, FR9.3
 
   - id: BR3.2
-    statement: Balancing moves whole units from a fuller slide to its emptier neighbour while that narrows their line-count difference, aiming for at most 2 lines.
+    statement: Balancing chooses, among every way to cut the units in order into the slide count BR3.1 fixed, where every slide fits, the one with the smallest sum of squared line counts, aiming for at most 2 lines (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
     category: calculation
     applies_to: ChapterRun, HymnRow, TextItem
     trigger: BR3.1 produced two or more slides.
-    logic: REPEAT for each pair of neighbouring slides - IF moving the last unit of the earlier slide to the start of the later one (or the first unit of the later slide to the end of the earlier one) fits and makes the line-count difference of the pair smaller THEN make that move - UNTIL no single move narrows a difference. Each chapter, hymn and text item is balanced on its own. 14 lines with room for 10 gives 7 + 7. The reference line and the Spiritual Wisdom source line count in the last slide's lines and stay with the last unit, so they never leave the last slide (Changed 2026-12-09, u3-layout functional-design, review-01 R-10).
-    violation: A move would still narrow the difference (the test checks this).
-    source: FR5.7, FR6.2, FR9.3, FR12.7 (Q1.2, FQ3 B)
+    logic: Over the units in order (whole units only; a unit taller than an empty slide is split at its caller's rule first), a dynamic-programming pass finds the best cost of the first j units on k slides, where a slide fits when its lines and the gaps between its units fit the box height, as the fill checks, and the cost is the sum of squared line counts. The pass returns the split with the smallest cost on BR3.1's slide count; on a tie the earlier slides are the fuller ones (22 lines on 3 slides give 8, 7, 7, not 7, 7, 8). Each chapter, hymn and text item is balanced on its own. 14 lines with room for 10 give 7 + 7; 21 one-line units with room for 8 give 7, 7, 7. There is never a cut between a keep-with-previous unit (the reference line, the Spiritual Wisdom source line) and the unit before it, so it counts in the last slide's lines and never leaves the last slide (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
+    violation: Another valid split into the same number of slides has a smaller sum of squared line counts, or the tie goes to a later slide (a test checks every valid split of small rows by brute force) (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
+    source: FR5.7, FR6.2, FR9.3, FR12.7 (Q1.2, FQ3 B; superseded by Code Generation Step 5 Q3, 2026-12-19)
 
   - id: BR4.1
     statement: Hymn blocks on one slide are separated by blockGap (Changed 2026-12-12, u3-layout functional-design, Q41 A); a block that does not fit moves on, and a block taller than a slide is split evenly.
@@ -382,7 +382,7 @@ rules:
 | BR2.7 | References give the full chapter and verses ("Psalm 1:1-6"); a piece that is not continuous keeps ESV's reference ("John 3:16, 18"); a chapter with a gap in a piece across chapters uses the list form ("Genesis 2:1-3, 5"); en dash in reference lines, hyphen in titles. |
 | BR2.8 | A piece whose verses the ESV all omits stops the row: "The ESV leaves out '…'. Choose another verse." |
 | BR3.1 | Fewest slides, filled in order. |
-| BR3.2 | Move whole units to the emptier neighbour while the difference narrows (heuristic, aim 2 lines). |
+| BR3.2 | On the fewest slides, the split of whole units with the smallest sum of squared line counts, earlier slides fuller on a tie (aim 2 lines) (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3). |
 | BR4.1 | Hymn blocks: gap, move whole, split a tall block evenly. |
 | BR4.2 | Split only a lyric line too wide for the box, at punctuation between `hymnSplitFrom` and `hymnSplitTo`. |
 | BR4.3 | Blocks as written, in arrangement order; no "(x2)", no merging. |

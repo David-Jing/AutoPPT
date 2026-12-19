@@ -498,7 +498,7 @@ components:
     entities: []
   - name: Paginator
     summary: "Measures text and chooses where slides break."
-    behaviour: "Measures text with the bundled font (TeX Gyre Adventor) through a TextMeasurer and breaks lines (NFR15). It fills slides in order with the fewest slides, then moves whole units from the fuller slide to the emptier neighbour while that narrows the difference, aiming for at most 2 lines as a heuristic (FR5.7, Changed 2026-12-08, u3-layout functional-design). Valid break points come from the caller: whole verses, whole hymn blocks, sentence boundaries. A part taller than a slide is split at a line boundary (FR5.6). Pure logic with the 80% coverage floor (NFR13)."
+    behaviour: "Measures text with the bundled font (TeX Gyre Adventor) through a TextMeasurer and breaks lines (NFR15). It fills slides in order, which fixes the slide count, the fewest; then it chooses, among every way to cut the whole units in order into that many slides that fit, the one with the smallest sum of squared line counts, the earlier slides fuller on a tie, aiming for at most 2 lines (FR5.7; Changed 2026-12-19, u3-layout code-generation, Step 5 Q3). Valid break points come from the caller: whole verses, whole hymn blocks, sentence boundaries. A part taller than a slide is split at a line boundary (FR5.6). Pure logic with the 80% coverage floor (NFR13)."
     responsibilities:
       - "Text measuring and line breaking"
       - "Balanced splitting"

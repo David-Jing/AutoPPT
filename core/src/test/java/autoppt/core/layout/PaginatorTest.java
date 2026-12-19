@@ -8,6 +8,7 @@ import autoppt.core.layout.Paginator.Page;
 import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -84,7 +85,8 @@ class PaginatorTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  // Balancing (U3 Step 5; BR3.1, BR3.2, D4, D5).
+  // Balancing (U3 Step 5, Q3; BR3.1, BR3.2, D4, D5): on the fewest slides, the split with the
+  // smallest sum of squared line counts, the earlier slides fuller on a tie.
 
   /** A unit of {@code lines} lines named name1, name2 and so on. */
   private static Block unit(String name, int lines) {
@@ -109,59 +111,78 @@ class PaginatorTest {
   }
 
   private static List<Integer> lineCounts(List<Page> pages) {
-    return pages.stream().map(PaginatorTest::lineCount).toList();
+    return pages.stream().map(p -> lines(p.blocks())).toList();
   }
 
-  private static int lineCount(Page page) {
-    return page.blocks().stream().mapToInt(b -> b.lines().size()).sum();
+  private static int lines(List<Block> blocks) {
+    return blocks.stream().mapToInt(b -> b.lines().size()).sum();
   }
 
-  private static int sumOfSquares(List<Page> pages) {
-    return lineCounts(pages).stream().mapToInt(n -> n * n).sum();
+  private static boolean fits(List<Block> blocks, double gap, double capacity) {
+    double height = lines(blocks) * LINE + gap * Math.max(0, blocks.size() - 1);
+    return height <= capacity + 1e-6;
   }
 
-  private static double height(List<Block> blocks, double gap) {
-    double lines = blocks.stream().mapToInt(b -> b.lines().size()).sum() * LINE;
-    return lines + gap * Math.max(0, blocks.size() - 1);
-  }
-
-  /** A block may move unless it is kept with the one before it or the next is kept with it. */
-  private static boolean movable(List<Block> page, int index) {
-    boolean nextIsKept = index + 1 < page.size() && page.get(index + 1).keepWithPrevious();
-    return !page.get(index).keepWithPrevious() && !nextIsKept;
-  }
-
-  /** Checks BR3.2's end state: no single move between neighbours fits and narrows a difference. */
-  private static void assertNoMoveNarrows(List<Page> pages, double gap, double capacity) {
-    for (int i = 0; i + 1 < pages.size(); i++) {
-      List<Block> earlier = pages.get(i).blocks();
-      List<Block> later = pages.get(i + 1).blocks();
-      int difference = lineCount(pages.get(i)) - lineCount(pages.get(i + 1));
-      if (difference > 0 && movable(earlier, earlier.size() - 1)) {
-        Block last = earlier.getLast();
-        List<Block> after = new ArrayList<>(later);
-        after.addFirst(last);
-        boolean narrows = last.lines().size() < difference;
-        assertThat(narrows && height(after, gap) <= capacity)
-            .as("moving the last block of page %d narrows the difference and fits", i)
-            .isFalse();
+  /**
+   * The line counts Q3 asks for, found by trying every way to cut {@code units} in order: the
+   * fewest slides, then the smallest sum of squared line counts, then the fullest earlier slides. A
+   * cut before a keep-with-previous unit is not valid when it and the unit before it fit on one
+   * slide. The units must each fit on an empty slide.
+   */
+  private static List<Integer> bestByBruteForce(List<Block> units, double gap, double capacity) {
+    List<Integer> best = null;
+    int bestSlides = Integer.MAX_VALUE;
+    int bestCost = Integer.MAX_VALUE;
+    for (int cuts = 0; cuts < 1 << (units.size() - 1); cuts++) {
+      List<List<Block>> slides = new ArrayList<>();
+      slides.add(new ArrayList<>(List.of(units.getFirst())));
+      boolean valid = true;
+      for (int i = 1; i < units.size(); i++) {
+        if ((cuts & (1 << (i - 1))) != 0) {
+          boolean kept =
+              units.get(i).keepWithPrevious()
+                  && fits(List.of(units.get(i - 1), units.get(i)), gap, capacity);
+          valid &= !kept;
+          slides.add(new ArrayList<>());
+        }
+        slides.getLast().add(units.get(i));
       }
-      if (difference < 0 && movable(later, 0)) {
-        Block first = later.getFirst();
-        List<Block> after = new ArrayList<>(earlier);
-        after.addLast(first);
-        boolean narrows = first.lines().size() < -difference;
-        assertThat(narrows && height(after, gap) <= capacity)
-            .as("moving the first block of page %d narrows the difference and fits", i + 1)
-            .isFalse();
+      for (List<Block> slide : slides) {
+        valid &= fits(slide, gap, capacity);
+      }
+      if (!valid) {
+        continue;
+      }
+      List<Integer> counts = slides.stream().map(PaginatorTest::lines).toList();
+      int cost = counts.stream().mapToInt(n -> n * n).sum();
+      boolean better =
+          slides.size() < bestSlides
+              || (slides.size() == bestSlides && cost < bestCost)
+              || (slides.size() == bestSlides && cost == bestCost && fuller(counts, best));
+      if (better) {
+        best = counts;
+        bestSlides = slides.size();
+        bestCost = cost;
       }
     }
+    return best;
   }
 
-  private static void assertNoPageOverflows(List<Page> pages, double gap, double capacity) {
-    for (Page page : pages) {
-      assertThat(height(page.blocks(), gap)).isLessThanOrEqualTo(capacity);
+  /** True when {@code counts} has the fuller slide at the first place the two differ. */
+  private static boolean fuller(List<Integer> counts, List<Integer> other) {
+    for (int i = 0; i < counts.size(); i++) {
+      if (!counts.get(i).equals(other.get(i))) {
+        return counts.get(i) > other.get(i);
+      }
     }
+    return false;
+  }
+
+  @Test
+  void twentyOneOneLineUnitsWithRoomForEightGiveSevenSevenSeven() {
+    List<Page> pages = new Paginator(LINE, 0, 80).paginate(oneLineUnits(21));
+
+    assertThat(lineCounts(pages)).containsExactly(7, 7, 7);
   }
 
   @Test
@@ -169,6 +190,13 @@ class PaginatorTest {
     List<Page> pages = new Paginator(LINE, 0, 100).paginate(oneLineUnits(14));
 
     assertThat(lineCounts(pages)).containsExactly(7, 7);
+  }
+
+  @Test
+  void onATieTheEarlierSlidesAreTheFullerOnes() {
+    List<Page> pages = new Paginator(LINE, 0, 80).paginate(oneLineUnits(22));
+
+    assertThat(lineCounts(pages)).containsExactly(8, 7, 7);
   }
 
   @Test
@@ -182,40 +210,34 @@ class PaginatorTest {
   }
 
   @Test
-  void noPageOverflowsAndNoSingleMoveIsLeftThatNarrowsADifference() {
-    List<Block> units = new ArrayList<>();
-    for (int i = 0; i < 40; i++) {
-      units.add(unit("v" + i, 1 + (i * 7) % 4));
+  void theChosenSplitIsTheMostEvenOfEveryValidSplitOfSmallRows() {
+    Random random = new Random(20261219);
+    for (int row = 0; row < 40; row++) {
+      double gap = random.nextInt(4);
+      double capacity = 50 + random.nextInt(5) * 10;
+      int maxLines = (int) ((capacity + 1e-6) / LINE);
+      List<Block> units = new ArrayList<>();
+      int count = 4 + random.nextInt(9);
+      for (int i = 0; i < count; i++) {
+        units.add(unit("r" + row + "u" + i, 1 + random.nextInt(Math.min(4, maxLines))));
+      }
+      if (random.nextBoolean()) {
+        units.add(reference());
+      }
+
+      List<Page> pages = new Paginator(LINE, gap, capacity).paginate(units);
+
+      assertThat(lineCounts(pages))
+          .as("row %d: %s units, gap %s, room %s", row, units.size(), gap, capacity)
+          .isEqualTo(bestByBruteForce(units, gap, capacity));
+      for (Page page : pages) {
+        assertThat(fits(page.blocks(), gap, capacity)).isTrue();
+      }
     }
-    units.add(reference());
-    double gap = 3;
-    double capacity = 105;
-
-    List<Page> pages = new Paginator(LINE, gap, capacity).paginate(units);
-
-    assertThat(pages).hasSizeGreaterThan(5);
-    assertNoPageOverflows(pages, gap, capacity);
-    assertNoMoveNarrows(pages, gap, capacity);
   }
 
   @Test
-  void theSumOfSquaredLineCountsFallsOnEveryAcceptedMove() {
-    List<List<Page>> steps = new ArrayList<>();
-
-    List<Page> pages = new Paginator(LINE, 0, 100).paginate(oneLineUnits(21), steps::add);
-
-    assertThat(lineCounts(steps.getFirst())).as("the filled pages").containsExactly(10, 10, 1);
-    assertThat(steps).hasSizeGreaterThan(2);
-    for (int i = 1; i < steps.size(); i++) {
-      assertThat(sumOfSquares(steps.get(i))).isLessThan(sumOfSquares(steps.get(i - 1)));
-    }
-    assertThat(steps.getLast()).isEqualTo(pages);
-    assertThat(pages).hasSize(3);
-    assertNoMoveNarrows(pages, 0, 100);
-  }
-
-  @Test
-  void theReferenceLineCountsOnTheLastSlideAndStaysThere() {
+  void theReferenceLineStaysWithTheLastUnit() {
     List<Block> units = new ArrayList<>(oneLineUnits(6));
     units.add(reference());
 
@@ -226,15 +248,6 @@ class PaginatorTest {
   }
 
   @Test
-  void theLastUnitNeverLeavesItsReferenceToNarrowADifference() {
-    List<Block> units = List.of(block("a"), block("b", "c"), reference());
-
-    List<Page> pages = new Paginator(LINE, 0, 30).paginate(units);
-
-    assertThat(linesOf(pages)).containsExactly(List.of("a"), List.of("b", "c", "ref"));
-  }
-
-  @Test
   void aOneUnitRowIsOneSlide() {
     List<Page> pages = new Paginator(LINE, 0, 100).paginate(List.of(unit("a", 7)));
 
@@ -242,19 +255,21 @@ class PaginatorTest {
   }
 
   @Test
-  void unitsOfEqualHeightEndWithinOneUnitOfEachOther() {
+  void aUnitTallerThanASlideIsSplitAtALineAndItsLastPartIsBalancedWithTheRest() {
     List<Block> units = new ArrayList<>();
-    for (int i = 0; i < 7; i++) {
-      units.add(unit("b" + i, 2));
-    }
+    units.add(unit("v", 25));
+    units.addAll(oneLineUnits(6));
 
-    List<Page> pages = new Paginator(LINE, 0, 80).paginate(units);
+    List<Page> pages = new Paginator(LINE, 0, 100).paginate(units);
 
-    assertThat(lineCounts(pages)).containsExactly(8, 6);
+    assertThat(lineCounts(pages)).containsExactly(10, 10, 6, 5);
+    assertThat(pages.get(1).blocks().getFirst().continuation()).isTrue();
+    assertThat(pages.get(2).blocks().getFirst().continuation()).isTrue();
+    assertThat(pages.get(2).blocks().getFirst().lines()).startsWith("v21");
   }
 
   @Test
-  void aMoveThatWouldNarrowTheDifferenceIsNotMadeWhenTheGapStopsItFitting() {
+  void theGapIsCountedWhenASplitWouldFitByLinesAlone() {
     double gap = 10;
     List<Block> units =
         List.of(unit("a", 5), block("b"), block("c"), block("d"), block("e"), block("f"));
@@ -262,12 +277,11 @@ class PaginatorTest {
     List<Page> pages = new Paginator(LINE, gap, 70).paginate(units);
 
     assertThat(lineCounts(pages)).containsExactly(6, 4);
-    assertThat(pages.getFirst().blocks().getLast().lines()).containsExactly("b");
   }
 
   @Test
   @Timeout(60)
-  void aHundredSlideServiceEndsBalancedWithTheSlideCountOfTheFill() {
+  void aHundredSlideServiceIsLaidOutWithNoOverflowAndItsReferenceLast() {
     List<Block> units = new ArrayList<>();
     for (int i = 0; i < 400; i++) {
       units.add(unit("v" + i, 1 + (i * 7) % 5));
@@ -275,12 +289,13 @@ class PaginatorTest {
     units.add(reference());
     double gap = 2;
     double capacity = 120;
-    List<List<Page>> steps = new ArrayList<>();
 
-    List<Page> pages = new Paginator(LINE, gap, capacity).paginate(units, steps::add);
+    List<Page> pages = new Paginator(LINE, gap, capacity).paginate(units);
 
-    assertThat(pages).hasSizeGreaterThanOrEqualTo(100).hasSameSizeAs(steps.getFirst());
-    assertNoPageOverflows(pages, gap, capacity);
-    assertNoMoveNarrows(pages, gap, capacity);
+    assertThat(pages).hasSizeGreaterThanOrEqualTo(100);
+    for (Page page : pages) {
+      assertThat(fits(page.blocks(), gap, capacity)).isTrue();
+    }
+    assertThat(pages.getLast().blocks().getLast().lines()).containsExactly("ref");
   }
 }
