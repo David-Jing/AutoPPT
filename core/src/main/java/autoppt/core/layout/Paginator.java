@@ -3,13 +3,24 @@ package autoppt.core.layout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
- * Places measured blocks of lines on pages (the thin rule R20). Whole blocks are placed until the
- * next one does not fit, and it starts the next page. A block taller than a page is split at a line
- * boundary. A block marked keep-with-previous (the reference line) takes the block before it to the
- * next page when it does not fit, unless that block is alone on its page. The balanced rule (FR5.7)
- * is U3's.
+ * Places measured blocks of lines on pages, then balances the pages (BR3.1, BR3.2).
+ *
+ * <p>Fill: whole blocks are placed until the next one does not fit, and it starts the next page;
+ * this fixes the page count, which balancing never raises. A block taller than a page is split at a
+ * line boundary (a verse's rule; a caller with another rule, a hymn block split evenly or a
+ * sentence at a word, splits its units before they get here). A block marked keep-with-previous
+ * (the reference or source line) takes the block before it to the next page when it does not fit,
+ * unless that block is alone on its page.
+ *
+ * <p>Balance: for each pair of neighbouring pages, one whole block moves across (the last of the
+ * earlier page to the start of the later, or the first of the later to the end of the earlier) when
+ * it fits and narrows the pair's line-count difference; this repeats until no move does. Each
+ * accepted move lowers the sum of squared line counts, so balancing ends (D5). A keep-with-previous
+ * block and the block before it never move, so the reference line stays on the last page. The
+ * blocks arrive measured, so nothing is measured again (D4).
  */
 public final class Paginator {
 
@@ -58,17 +69,87 @@ public final class Paginator {
     this.capacity = capacity;
   }
 
-  /** The pages for these blocks, in order. */
+  /** The filled and balanced pages for these blocks, in order. */
   public List<Page> paginate(List<Block> blocks) {
+    return paginate(blocks, step -> {});
+  }
+
+  /**
+   * As {@link #paginate(List)}; {@code eachStep} is given the filled pages, then the pages after
+   * each accepted move, so a test can check that every move lowers the sum of squared line counts.
+   */
+  List<Page> paginate(List<Block> blocks, Consumer<List<Page>> eachStep) {
     Placement placement = new Placement();
     for (Block block : blocks) {
       placement.place(Objects.requireNonNull(block));
     }
-    return placement.finish();
+    List<List<Block>> pages = placement.finish();
+    eachStep.accept(snapshot(pages));
+    boolean moved = true;
+    while (moved) {
+      moved = false;
+      for (int i = 0; i + 1 < pages.size(); i++) {
+        if (moveOne(pages.get(i), pages.get(i + 1))) {
+          moved = true;
+          eachStep.accept(snapshot(pages));
+        }
+      }
+    }
+    return snapshot(pages);
+  }
+
+  /** Moves one block between two neighbouring pages when that fits and narrows the difference. */
+  private boolean moveOne(List<Block> earlier, List<Block> later) {
+    int difference = lineCount(earlier) - lineCount(later);
+    if (difference > 0) {
+      Block last = earlier.getLast();
+      if (movable(earlier, earlier.size() - 1)
+          && last.lines().size() < difference
+          && fitsWith(later, last)) {
+        earlier.removeLast();
+        later.addFirst(last);
+        return true;
+      }
+    } else if (difference < 0) {
+      Block first = later.getFirst();
+      if (movable(later, 0) && first.lines().size() < -difference && fitsWith(earlier, first)) {
+        later.removeFirst();
+        earlier.addLast(first);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** A block moves unless it is kept with the one before it, or the next is kept with it. */
+  private static boolean movable(List<Block> page, int index) {
+    boolean nextIsKept = index + 1 < page.size() && page.get(index + 1).keepWithPrevious();
+    return !page.get(index).keepWithPrevious() && !nextIsKept;
+  }
+
+  private boolean fitsWith(List<Block> page, Block block) {
+    return height(page) + gap + height(block) <= capacity + EPSILON;
+  }
+
+  private static int lineCount(List<Block> page) {
+    return page.stream().mapToInt(block -> block.lines().size()).sum();
+  }
+
+  private double height(List<Block> page) {
+    double lines = lineCount(page) * lineHeight;
+    return lines + gap * Math.max(0, page.size() - 1);
+  }
+
+  private double height(Block block) {
+    return block.lines().size() * lineHeight;
+  }
+
+  private static List<Page> snapshot(List<List<Block>> pages) {
+    return pages.stream().map(Page::new).toList();
   }
 
   private final class Placement {
-    private final List<Page> pages = new ArrayList<>();
+    private final List<List<Block>> pages = new ArrayList<>();
     private List<Block> current = new ArrayList<>();
     private double used;
 
@@ -119,20 +200,16 @@ public final class Paginator {
     }
 
     private void closePage() {
-      pages.add(new Page(current));
+      pages.add(current);
       current = new ArrayList<>();
       used = 0;
     }
 
-    List<Page> finish() {
+    List<List<Block>> finish() {
       if (!current.isEmpty()) {
         closePage();
       }
-      return List.copyOf(pages);
+      return pages;
     }
-  }
-
-  private double height(Block block) {
-    return block.lines().size() * lineHeight;
   }
 }

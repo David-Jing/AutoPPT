@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2026-12-19: Step 5 reads "splitting is the caller's rule" as: the paginator keeps U2's split at a line (the verse rule passages use), and hymn and text callers split their units before paginating. BR3.2's "stay with the last unit" is built as: a keep-with-previous block and the block just before it never move.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
