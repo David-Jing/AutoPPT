@@ -23,9 +23,9 @@ class CachesTest {
   private static Passage passage(String reference, int verses) {
     List<Verse> list = new ArrayList<>();
     for (int i = 1; i <= verses; i++) {
-      list.add(new Verse(i, "v"));
+      list.add(new Verse(1, i, "v"));
     }
-    return new Passage(reference, reference, list);
+    return new Passage(reference, reference, List.of(), list);
   }
 
   private long now;

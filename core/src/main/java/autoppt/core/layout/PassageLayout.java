@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 
 /**
@@ -193,13 +194,14 @@ public final class PassageLayout {
   }
 
   /**
-   * The piece's blocks, one list per chapter: a verse that starts a chapter begins a new list, and
-   * the reference ends the last list. Each list is paginated on its own, so each starts a slide.
+   * The piece's blocks, one list per chapter: a verse whose chapter differs from the verse before
+   * it begins a new list, and the reference ends the last list. Each list is paginated on its own,
+   * so each starts a slide.
    */
   private List<List<Block>> chapters(Passage piece, Box box) {
     List<List<Verse>> verses = new ArrayList<>();
     for (Verse verse : piece.verses()) {
-      if (verse.startsChapter() || verses.isEmpty()) {
+      if (verses.isEmpty() || verse.chapter() != verses.getLast().getLast().chapter()) {
         verses.add(new ArrayList<>());
       }
       verses.getLast().add(verse);
@@ -262,6 +264,13 @@ public final class PassageLayout {
                 TEXT, start, start + paragraph.numberLength(), new Style.Superscript()));
       }
     }
-    return new PlannedSlide(tag, OptionalInt.empty(), Map.of(TEXT, text.toString()), styles, "");
+    return new PlannedSlide(
+        tag,
+        OptionalInt.empty(),
+        Map.of(TEXT, text.toString()),
+        styles,
+        "",
+        OptionalDouble.empty(),
+        0);
   }
 }

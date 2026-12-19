@@ -17,6 +17,7 @@ import autoppt.core.model.StyledRange;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
+import autoppt.core.model.VerseRange;
 import autoppt.core.testing.U2;
 import java.util.List;
 import java.util.Map;
@@ -77,12 +78,13 @@ class PassageLayoutTest {
     return new TemplateInfo("t", List.of(slide), List.of(), List.of());
   }
 
+  /** A piece of one chapter (chapter 1), its verses numbered from 1. */
   private static Passage passage(String reference, String... verses) {
     List<Verse> list = new java.util.ArrayList<>();
     for (int i = 0; i < verses.length; i++) {
-      list.add(new Verse(i + 1, verses[i]));
+      list.add(new Verse(1, i + 1, verses[i]));
     }
-    return new Passage(reference, reference, list);
+    return new Passage(reference, reference, List.of(), list);
   }
 
   private PlannedRow layout(TemplateInfo template, Passage... pieces) throws LayoutException {
@@ -561,11 +563,12 @@ class PassageLayoutTest {
         new Passage(
             "Gen 1:30-2:2",
             "Genesis 1:30\u20132:2",
+            List.of(new VerseRange(1001030, 1002002)),
             List.of(
-                new Verse(30, "a"),
-                new Verse(31, "b"),
-                new Verse(1, "c", true),
-                new Verse(2, "d")));
+                new Verse(1, 30, "a"),
+                new Verse(1, 31, "b"),
+                new Verse(2, 1, "c"),
+                new Verse(2, 2, "d")));
 
     PlannedRow row = layout(templateHolding(10), genesis);
 
@@ -581,7 +584,8 @@ class PassageLayoutTest {
         new Passage(
             "Ps 23-25",
             "Psalm 23\u201325",
-            List.of(new Verse(1, "a"), new Verse(1, "b", true), new Verse(1, "c", true)));
+            List.of(new VerseRange(19023001, 19025022)),
+            List.of(new Verse(23, 1, "a"), new Verse(24, 1, "b"), new Verse(25, 1, "c")));
 
     PlannedRow row = layout(templateHolding(10), psalms, passage("Rom 8:28", "d"));
 
@@ -601,7 +605,8 @@ class PassageLayoutTest {
         new Passage(
             "1 Jn 4:21-5:1",
             "1 John 4:21\u20135:1",
-            List.of(new Verse(21, "a"), new Verse(1, "b", true)));
+            List.of(new VerseRange(62004021, 62005001)),
+            List.of(new Verse(4, 21, "a"), new Verse(5, 1, "b")));
 
     assertThat(layout(templateHolding(10), john).slides())
         .extracting(PassageLayoutTest::text)
@@ -609,8 +614,13 @@ class PassageLayoutTest {
   }
 
   @Test
-  void aChapterStartOnTheFirstVerseOfAPieceAddsNoEmptySlide() throws LayoutException {
-    Passage psalm = new Passage("Ps 24", "Psalm 24", List.of(new Verse(1, "a", true)));
+  void theFirstVerseOfAPieceOpensItsFirstChapterAndAddsNoEmptySlide() throws LayoutException {
+    Passage psalm =
+        new Passage(
+            "Ps 24",
+            "Psalm 24",
+            List.of(new VerseRange(19024001, 19024010)),
+            List.of(new Verse(24, 1, "a")));
 
     assertThat(layout(templateHolding(4), psalm).slides()).hasSize(1);
   }
@@ -621,7 +631,10 @@ class PassageLayoutTest {
         layout(
                 templateHolding(4),
                 new Passage(
-                    "Ps 23:10", "Ps 23:10", List.of(new Verse(10, "The Lord\nis my\r\nshepherd"))))
+                    "Ps 23:10",
+                    "Ps 23:10",
+                    List.of(),
+                    List.of(new Verse(23, 10, "The Lord\nis my\r\nshepherd"))))
             .slides()
             .getFirst();
 

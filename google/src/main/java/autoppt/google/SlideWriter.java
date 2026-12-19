@@ -311,8 +311,8 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
               range,
               new ParagraphStyle().setSpaceAbove(points(space.points())),
               "spaceAbove");
+      // Step 12 writes the level's indents and sends the bullet requests last.
       case Style.BulletList b -> bullets(shapeId, range, "BULLET_DISC_CIRCLE_SQUARE");
-      case Style.NumberedList n -> bullets(shapeId, range, "NUMBERED_DIGIT_ALPHA_ROMAN");
     };
   }
 

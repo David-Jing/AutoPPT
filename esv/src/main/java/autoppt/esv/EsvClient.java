@@ -376,7 +376,8 @@ public final class EsvClient implements BibleSource {
     if (canonical.isEmpty()) {
       throw new PortFailure(Kind.Malformed, "ESV_PASSAGE_NO_REFERENCE");
     }
-    return new Passage(reference, canonical, verses);
+    // TODO(U3 Step 13): fill the parsed ranges from the reply's "parsed"; nothing reads them yet.
+    return new Passage(reference, canonical, List.of(), verses);
   }
 
   /** The reference line: each {@code passage_meta} canonical, else the reply's; may be empty. */
@@ -417,7 +418,8 @@ public final class EsvClient implements BibleSource {
   /**
    * Splits the passage text at each {@code [n]} or {@code [c:n]} verse number; line breaks become
    * spaces. A verse starts a chapter when it carries a chapter number or when its number is not
-   * above the one before it; a passage's first verse never does.
+   * above the one before it; a passage's first verse never does. Its chapter is then one more than
+   * the verse before it, counting from 1 (until Step 13 reads the verse id).
    */
   static List<Verse> verses(String text) {
     return verses(text, false);
@@ -449,9 +451,12 @@ public final class EsvClient implements BibleSource {
   private static void addVerse(List<Verse> verses, int number, boolean chapterMarked, String raw) {
     String verseText = WHITESPACE.matcher(raw).replaceAll(" ").trim();
     if (number >= 0 && !verseText.isEmpty()) {
+      // TODO(U3 Step 13): take the chapter from the ESV verse id. Until then chapters are counted
+      // from 1 within the passage, which is enough for the layout's chapter comparison.
       boolean startsChapter =
           !verses.isEmpty() && (chapterMarked || number <= verses.getLast().number());
-      verses.add(new Verse(number, verseText, startsChapter));
+      int chapter = verses.isEmpty() ? 1 : verses.getLast().chapter();
+      verses.add(new Verse(startsChapter ? chapter + 1 : chapter, number, verseText));
     }
   }
 

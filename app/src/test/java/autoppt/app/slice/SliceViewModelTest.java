@@ -28,6 +28,7 @@ import autoppt.core.model.Placeholder;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
+import autoppt.core.model.VerseRange;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.settings.UserSettings;
@@ -62,7 +63,12 @@ class SliceViewModelTest {
   private final FakeGoogleSlides slides = new FakeGoogleSlides(template());
   private final FakeBibleSource bible =
       new FakeBibleSource()
-          .with(new Passage("John 8:12", "John 8:12", List.of(new Verse(12, "I am the light"))));
+          .with(
+              new Passage(
+                  "John 8:12",
+                  "John 8:12",
+                  List.of(new VerseRange(43008012, 43008012)),
+                  List.of(new Verse(8, 12, "I am the light"))));
   private final RecordingAuth auth = new RecordingAuth(new FakeGoogleAuth());
   private final CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
   private final List<SliceViewModel.State> states = new CopyOnWriteArrayList<>();

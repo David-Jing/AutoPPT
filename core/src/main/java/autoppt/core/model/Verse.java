@@ -3,19 +3,16 @@ package autoppt.core.model;
 import java.util.Objects;
 
 /**
- * One verse of a passage: its number and its text (contract C5).
+ * One verse of a passage: its chapter, its number and its text (contract C5). A new chapter within
+ * a passage starts a new slide; the layout finds it by comparing chapters (U3 Q28).
  *
- * @param startsChapter true when the verse is the first of a new chapter within its passage, so it
- *     starts a new slide (functional-spec R20, changed 2026-12-05); never true for a passage's
- *     first verse
+ * @param chapter the chapter, taken from the ESV verse id BBCCCVVV; at least 1
  */
-public record Verse(int number, String text, boolean startsChapter) {
+public record Verse(int chapter, int number, String text) {
   public Verse {
+    if (chapter < 1) {
+      throw new IllegalArgumentException("chapter must be at least 1");
+    }
     Objects.requireNonNull(text, "text");
-  }
-
-  /** A verse in the same chapter as the one before it. */
-  public Verse(int number, String text) {
-    this(number, text, false);
   }
 }

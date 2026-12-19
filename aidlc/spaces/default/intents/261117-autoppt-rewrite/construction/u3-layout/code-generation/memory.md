@@ -5,6 +5,7 @@
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
+- 2026-12-19: Step 4 also changed `EsvClient` (and its test) so the build compiles: chapters are counted from 1 within a passage and parsed ranges are left empty until Step 13 reads the verse ids and `parsed` (both marked TODO). `SlideWriter` lost only its `NumberedList` case; Step 12 writes the bullet levels. Step 3 Q1 C (David) changed `SettingsCheck` and BR8.4 and its documents, archived first.
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs

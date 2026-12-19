@@ -61716,3 +61716,905 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4870860d13c01d64"}}
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-12-19T17:59:06Z
+**Event**: HUMAN_TURN
+**Session**: sess_f7267ecd-20c7-4374-911e-e661bc11fe84
+**Origin**: person
+**Source**: typed
+**Message Id**: fc99faed
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4870860d13c01d64"}}
+
+---
+
+## Session Start
+**Timestamp**: 2026-12-19T18:01:37Z
+**Event**: SESSION_STARTED
+**Source**: startup
+**Session**: sess_1c38fd6e-8001-4a38-a9ae-244dc317ee81
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-19T18:01:37Z
+**Event**: HUMAN_TURN
+**Session**: sess_1c38fd6e-8001-4a38-a9ae-244dc317ee81
+**Origin**: person
+**Source**: typed
+**Message Id**: 17c504a5
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4870860d13c01d64"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-19T18:11:12Z
+**Event**: HUMAN_TURN
+**Session**: sess_1c38fd6e-8001-4a38-a9ae-244dc317ee81
+**Origin**: person
+**Source**: typed
+**Message Id**: da458e1e
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4870860d13c01d64"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-19T18:23:05Z
+**Event**: HUMAN_TURN
+**Session**: sess_1c38fd6e-8001-4a38-a9ae-244dc317ee81
+**Origin**: person
+**Source**: typed
+**Message Id**: b9b7804b
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4870860d13c01d64"}}
+
+---
+
+## Session Start
+**Timestamp**: 2026-12-19T18:23:31Z
+**Event**: SESSION_STARTED
+**Source**: startup
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-19T18:23:31Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 62af1348
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4870860d13c01d64"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:25:22Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:25:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+**Context**: construction > u3-layout > functional-design > rules.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:25:24Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:25:30Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+**Context**: construction > u3-layout > functional-design > rules.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:25:30Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/entities.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:25:34Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/entities.md
+**Context**: construction > u3-layout > functional-design > entities.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:25:34Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/entities.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:25:39Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/entities.md
+**Context**: construction > u3-layout > functional-design > entities.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:25:39Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:25:42Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-spec.md
+**Context**: construction > u3-layout > functional-design > functional-spec.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:25:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:25:47Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-spec.md
+**Context**: construction > u3-layout > functional-design > functional-spec.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:25:49Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: cebdab165e6b226aacf8bf641da135b281bd59b2a122d12fdc239bfad0859aef
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:25:57Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: cebdab165e6b226aacf8bf641da135b281bd59b2a122d12fdc239bfad0859aef
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:25:57Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/config/SettingsCheckTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:26:02Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/config/SettingsCheckTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:26:05Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/config/SettingsCheckTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:26:17Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/config/SettingsCheckTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:26:44Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/config/SettingsCheck.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:26:48Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/config/SettingsCheck.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:26:50Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/config/SettingsCheck.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:26:51Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/config/SettingsCheck.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:03Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/core/src/main/java/autoppt/core/model/Verse.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:06Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/core/src/main/java/autoppt/core/model/VerseRange.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:08Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/core/src/main/java/autoppt/core/model/Passage.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:13Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/core/src/main/java/autoppt/core/model/PlannedSlide.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:15Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/model/Style.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:22Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:24Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:27Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:46Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/esv/src/main/java/autoppt/esv/EsvClient.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:47Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/esv/src/main/java/autoppt/esv/EsvClient.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:49Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/esv/src/main/java/autoppt/esv/EsvClient.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:28:58Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:07Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/PassageLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:09Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/PassageLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:11Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/PassageLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:17Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/PassageLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:19Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/PassageLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:21Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/PassageLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:25Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/PassageLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:27Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/run/MakeSlidesRunTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:30Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/run/MakeSlidesRunTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:35Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/run/MakeSlidesRunTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:36Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/cache/CachesTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:37Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/app/src/test/java/autoppt/app/slice/SliceViewModelTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:39Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/app/src/test/java/autoppt/app/slice/SliceViewModelTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:40Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/app/src/test/java/autoppt/app/work/PortCallsOffUiThreadTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:41Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/app/src/test/java/autoppt/app/work/PortCallsOffUiThreadTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:49Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/esv/src/test/java/autoppt/esv/EsvClientTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:50Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/esv/src/test/java/autoppt/esv/EsvClientTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:52Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/esv/src/test/java/autoppt/esv/EsvClientTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:54Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/esv/src/test/java/autoppt/esv/EsvClientTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:29:59Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlideWriterTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:30:00Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlideWriterTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:30:04Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlideWriterTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:30:19Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/core/src/test/java/autoppt/core/model/ModelRecordsTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:30:31Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:30:37Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/core/src/main/java/autoppt/core/model/PlannedSlide.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:30:37Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/core/src/test/java/autoppt/core/config/SettingsCheckTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:30:57Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/esv/src/test/java/autoppt/esv/EsvClientTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:31:03Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-19T18:31:28Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: for m in core esv google library app; do awk -v m=$m 'match($0,/<testsuite [^>]*>/){s=substr($0,RSTART,RLENGTH); for(k in a) delete a[k]; n=split(s,p," "); for(
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:31:53Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-plan.md
+**Context**: construction > u3-layout > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:31:56Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-plan.md
+**Context**: construction > u3-layout > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:32:02Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-plan.md
+**Context**: construction > u3-layout > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-19T18:32:05Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/memory.md
+**Context**: construction > u3-layout > code-generation > memory.md
+
+---

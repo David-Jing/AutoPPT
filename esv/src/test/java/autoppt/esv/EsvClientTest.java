@@ -120,6 +120,7 @@ class EsvClientTest {
     assertThat(passage.verses())
         .containsExactly(
             new Verse(
+                1,
                 12,
                 "Again Jesus spoke to them, saying, \u201cI am the light of the world. Whoever"
                     + " follows me will not walk in darkness, but will have the light of life."
@@ -257,14 +258,17 @@ class EsvClientTest {
   void aChapterAndVerseNumberMarksTheFirstVerseOfANewChapter() {
     assertThat(EsvClient.verses("[30] a\n[31] b [2:1] c [2] d"))
         .containsExactly(
-            new Verse(30, "a"), new Verse(31, "b"), new Verse(1, "c", true), new Verse(2, "d"));
+            new Verse(1, 30, "a"),
+            new Verse(1, 31, "b"),
+            new Verse(2, 1, "c"),
+            new Verse(2, 2, "d"));
   }
 
   @Test
   void aVerseNumberThatDropsMarksANewChapterToo() {
     assertThat(EsvClient.verses("[5] a [6] b [1] c [2] d"))
         .containsExactly(
-            new Verse(5, "a"), new Verse(6, "b"), new Verse(1, "c", true), new Verse(2, "d"));
+            new Verse(1, 5, "a"), new Verse(1, 6, "b"), new Verse(2, 1, "c"), new Verse(2, 2, "d"));
   }
 
   // Psalm 119's acrostic headings (manual test 2026-12-05: "Beth" ended verse 8). ESV keeps them
@@ -293,10 +297,10 @@ class EsvClientTest {
 
     assertThat(verses)
         .containsExactly(
-            new Verse(7, "I will praise you."),
-            new Verse(8, "do not utterly forsake me!"),
-            new Verse(9, "How can a young man keep his way pure?"),
-            new Verse(10, "With my whole heart I seek you;"));
+            new Verse(1, 7, "I will praise you."),
+            new Verse(1, 8, "do not utterly forsake me!"),
+            new Verse(1, 9, "How can a young man keep his way pure?"),
+            new Verse(1, 10, "With my whole heart I seek you;"));
   }
 
   @Test
@@ -322,7 +326,7 @@ class EsvClientTest {
   @Test
   void theFirstVerseOfAPassageNeverMarksAChapterStart() {
     assertThat(EsvClient.verses("[24:1] a [2] b"))
-        .containsExactly(new Verse(1, "a"), new Verse(2, "b"));
+        .containsExactly(new Verse(1, 1, "a"), new Verse(1, 2, "b"));
   }
 
   @Test

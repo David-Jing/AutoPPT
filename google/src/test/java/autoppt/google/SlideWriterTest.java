@@ -31,6 +31,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -74,7 +75,9 @@ class SlideWriterTest {
                 new StyledRange("{Text}", 0, 2, new Style.Superscript()),
                 new StyledRange("{Text}", 18, TEXT.length(), new Style.AlignEnd(18)),
                 new StyledRange("{Title}", 0, 0, new Style.Bold())),
-            "");
+            "",
+            OptionalDouble.empty(),
+            0);
     return new PlannedRow(ROW, List.of(slide));
   }
 
@@ -208,7 +211,9 @@ class SlideWriterTest {
             OptionalInt.empty(),
             Map.of("{Text}", TEXT),
             List.of(new StyledRange("{Text}", 18, TEXT.length(), new Style.SpaceAbove(6.5))),
-            "");
+            "",
+            OptionalDouble.empty(),
+            0);
 
     writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
 

@@ -24,6 +24,7 @@ import autoppt.core.model.Placeholder;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
+import autoppt.core.model.VerseRange;
 import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.ConnectivityProbe;
 import autoppt.core.ports.GoogleAuthPort;
@@ -75,7 +76,12 @@ class PortCallsOffUiThreadTest {
   private final FakeGoogleAuth googleFake = new FakeGoogleAuth();
   private final FakeBibleSource bibleFake =
       new FakeBibleSource()
-          .with(new Passage("John 8:12", "John 8:12", List.of(new Verse(12, "I am the light"))));
+          .with(
+              new Passage(
+                  "John 8:12",
+                  "John 8:12",
+                  List.of(new VerseRange(43008012, 43008012)),
+                  List.of(new Verse(8, 12, "I am the light"))));
   private final FakeGoogleSlides slidesFake = new FakeGoogleSlides(template());
   private final ConnectivityProbe probe = guard.guard(ConnectivityProbe.class, probeFake);
   private final GoogleAuthPort auth = guard.guard(GoogleAuthPort.class, googleFake);

@@ -91,13 +91,14 @@ Applied here: test-first (failing test, then code, then tidy while green) for ev
 - [x] `autoppt.core.config.LayoutKind` enum: `PASSAGE`, `REFERENCE_PASSAGE`, `HYMN`, `TEXT_BLOCKS`, `QUOTE`, `HEADER`, `STATIC`, `SCHEDULE`, `TITLE_ONLY`, with `Optional<LayoutKind> of(String)` from the `slide-types.yaml` string (`passage`, `reference-passage`, `hymn`, `text-blocks`, `quote`, `header`, `static`, `schedule`, `title-only`). `SlideType.layoutKind` stays a string (C7).
 - [x] `autoppt.core.config.SettingsCheck`: takes the `ConfigurationSnapshot` and the slide types of the service's rows; returns each missing setting (file, slide type key, key) by the table in rules.md BR8.4 and `functional-spec.md` ("The AutoPPTData changes"), and each unknown layout kind (`slide-types.yaml`, key, kind as written; Q7 A, Q10 A). Tests: every required key per kind missing in turn (a parameterized test), an unknown kind, a type not in the service not checked, all present gives nothing. 10 tests.
 - [x] Update `ConfigurationTest` and `AutoPptDataFilesTest` for the optional values and the new keys.
+- [x] (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C: David's answer under "Decisions" below.) `SettingsCheck` splits the per-font check: `safetyMargin` and every mapped font's `lineHeight` only for the five paged kinds (passage, reference-passage, hymn, text-blocks, quote); `sideInset` and every mapped font's `widthScale` for those five and for every type whose title is measured (the `titleSmallSize` condition: a `{Title}`, not sermon-header), so header and title-only need them too. `SettingsCheckTest` changed first (6 new parameterized rows, 2 new tests, the font test widened; 7 failed before the code change). Design documents archived in `archive/2026-12-19-u3-layout-code-generation/` and changed: `rules.md` BR8.4, `entities.md` (`safetyMargin`, `sideInset`, `FontMetrics`, `lineHeight`, `widthScale`), `functional-spec.md` (the settings table), `contract-summary.md` (C7 `safetyMargin`, `sideInset`, `metrics`).
 
 ### Step 4: Shared model changes in `core` (D6; C4, C5; Q28, Q5 A, Q8 A, Q9 A)
 
-- [ ] `Verse` gains `chapter` (from the ESV verse id; `startsChapter` is replaced by comparing chapters). `Passage` gains `parsedRanges` (a list of `VerseRange(first, last)` verse ids BBCCCVVV).
-- [ ] `PlannedSlide` gains `OptionalDouble titleSize` and `double textBoxTopShift` (0 elsewhere), with the existing `notes`.
-- [ ] `Style`: `BulletList(int level, double indentStart, double indentFirstLine)`; `NumberedList` removed; `HangingIndent`, `AlignEnd(indentEnd)` and `SpaceAbove` unchanged in shape.
-- [ ] Update the existing U2 code and tests that build these records (`PassageLayout`, `FakeBibleSource`, `FakeGoogleSlides`, `MakeSlidesRunTest`). Tests after: the record checks (negative shift, level below 0). 5 tests.
+- [x] `Verse` gains `chapter` (from the ESV verse id; `startsChapter` is replaced by comparing chapters). `Passage` gains `parsedRanges` (a list of `VerseRange(first, last)` verse ids BBCCCVVV).
+- [x] `PlannedSlide` gains `OptionalDouble titleSize` and `double textBoxTopShift` (0 elsewhere), with the existing `notes`.
+- [x] `Style`: `BulletList(int level, double indentStart, double indentFirstLine)`; `NumberedList` removed; `HangingIndent`, `AlignEnd(indentEnd)` and `SpaceAbove` unchanged in shape.
+- [x] Update the existing U2 code and tests that build these records (`PassageLayout`, `FakeBibleSource`, `FakeGoogleSlides`, `MakeSlidesRunTest`). Tests after: the record checks (negative shift, level below 0). 5 tests. (Done 2026-12-19: `FakeBibleSource` and `FakeGoogleSlides` build none of these records, so they are unchanged. The build also needed `EsvClient`, `SlideWriter` (the `NumberedList` case removed; bullets otherwise as before until Step 12), `CachesTest`, `EsvClientTest`, `SlideWriterTest`, `SliceViewModelTest` and `PortCallsOffUiThreadTest` changed. Until Step 13, `EsvClient` counts chapters from 1 within a passage and passes no parsed ranges, each marked TODO for Step 13. `ModelRecordsTest` has 6 tests.)
 
 ### Step 5: `Paginator` with balancing, test-first (BR3.1, BR3.2, D4, D5; US5.3, US12.6; AC5.3.x, AC12.6.1; NFR13.2, NFR13.4)
 
@@ -175,3 +176,12 @@ Applied here: test-first (failing test, then code, then tidy while green) for ev
 - `RunRequest.rows` (Step 11): the run needs every row of the service to run the settings check once and to `switch` per row (D2, S4, contract C3's one event per row), but no document names the field. Each row carries its `RowId`, its `SlideType` key, its title and its content (a passage field, a hymn id, Markdown text, roles, a speaker). The U2 slice window sends one passage row; U4's service builder fills the full list.
 - `titleSmallSize` (Step 14): Q43 C says Code Generation reads the template's `{Title}` font size. The build calls no Google service, so the developer gives that size when Step 14 starts; the number goes in the test copy and in `code-summary.md` for AutoPPTData.
 - The `titleMaxLength` values in the test copy, except sermon-header's 120, are working values; the developer sets the real ones after S2 and the first real hymns (functional-spec "Open").
+
+## Decisions
+
+David's answers to the two questions left open after Step 3 (2026-12-19), as he gave them:
+
+- [decided] Q1 (which slide kinds need the measuring settings): Option C, each setting is required by its use and only there.
+  - `safetyMargin` and `lineHeight` (every font fonts.yaml maps): the five body kinds whose text is paged: passage, reference-passage, hymn, text-blocks, quote.
+  - `sideInset` and `widthScale` (every font fonts.yaml maps): those five kinds, plus every type whose title is measured, which is the same condition that requires `titleSmallSize` (a type with a {Title}, but not sermon-header). So header (not sermon-header) and title-only need them too. Reason: Step 7's `Titles` measures title width only (one line at the template size, else 2 lines at titleSmallSize, else cut with "…"); it uses no box height. Sermon-header's title is never measured.
+- [decided] Q2 (`referenceRightIndent` only for passage and quote): keep it as it is. No change.

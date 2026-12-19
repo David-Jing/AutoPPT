@@ -48,9 +48,20 @@ public sealed interface Style {
     }
   }
 
-  /** A bullet list. */
-  record BulletList() implements Style {}
-
-  /** A numbered list. */
-  record NumberedList() implements Style {}
+  /**
+   * A Google bullet on a paragraph whose text starts with one tab per nesting level (U3 Q9 A).
+   * Numbered lists are plain-text numbers with a {@link HangingIndent}, so there is no numbered
+   * style.
+   *
+   * @param level the nesting level, from 0
+   * @param indentStart the indent of the paragraph's text, in points
+   * @param indentFirstLine the indent of the bullet glyph, in points
+   */
+  record BulletList(int level, double indentStart, double indentFirstLine) implements Style {
+    public BulletList {
+      if (level < 0) {
+        throw new IllegalArgumentException("a bullet level must not be negative");
+      }
+    }
+  }
 }

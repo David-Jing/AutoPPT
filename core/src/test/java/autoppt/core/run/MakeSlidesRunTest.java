@@ -23,6 +23,7 @@ import autoppt.core.model.SlidesFile;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
+import autoppt.core.model.VerseRange;
 import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
@@ -74,8 +75,18 @@ class MakeSlidesRunTest {
   private final FakeGoogleSlides slides = new FakeGoogleSlides(template());
   private final FakeBibleSource bible =
       new FakeBibleSource()
-          .with(new Passage("John 8:12", "John 8:12", List.of(new Verse(12, "I am the light"))))
-          .with(new Passage("Ps 23:1", "Psalm 23:1", List.of(new Verse(1, "The Lord"))));
+          .with(
+              new Passage(
+                  "John 8:12",
+                  "John 8:12",
+                  List.of(new VerseRange(43008012, 43008012)),
+                  List.of(new Verse(8, 12, "I am the light"))))
+          .with(
+              new Passage(
+                  "Ps 23:1",
+                  "Psalm 23:1",
+                  List.of(new VerseRange(19023001, 19023001)),
+                  List.of(new Verse(23, 1, "The Lord"))));
   private final RecordingRunListener listener = new RecordingRunListener();
 
   private static TemplateInfo template() {
@@ -517,8 +528,18 @@ class MakeSlidesRunTest {
 
   private FakeBibleSource uniqueVerses() {
     return new FakeBibleSource()
-        .with(new Passage("John 8:12", "John 8:12", List.of(new Verse(12, VERSE_TEXT))))
-        .with(new Passage("Ps 23:1", "Psalm 23:1", List.of(new Verse(1, SECOND_VERSE_TEXT))));
+        .with(
+            new Passage(
+                "John 8:12",
+                "John 8:12",
+                List.of(new VerseRange(43008012, 43008012)),
+                List.of(new Verse(8, 12, VERSE_TEXT))))
+        .with(
+            new Passage(
+                "Ps 23:1",
+                "Psalm 23:1",
+                List.of(new VerseRange(19023001, 19023001)),
+                List.of(new Verse(23, 1, SECOND_VERSE_TEXT))));
   }
 
   private void assertNoPassageTextOrSecret() {
