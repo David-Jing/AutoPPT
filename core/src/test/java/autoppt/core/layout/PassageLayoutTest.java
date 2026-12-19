@@ -22,8 +22,10 @@ import autoppt.core.model.VerseRange;
 import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -70,7 +72,7 @@ class PassageLayoutTest {
         Optional.of(sideInset),
         Optional.of(referenceRightIndent),
         Optional.of(verseTextStart),
-        Optional.empty(),
+        Optional.of(TITLE_SMALL),
         Optional.empty(),
         Optional.empty(),
         Optional.empty());
@@ -89,9 +91,19 @@ class PassageLayoutTest {
   }
 
   private static TemplateInfo template(Placeholder text) {
-    TemplateSlide slide = new TemplateSlide("s2", List.of(TAG), List.of(text), Set.of());
+    return template(text, WIDTH);
+  }
+
+  /** A slide with the {Text} placeholder and a {Title} box {@code titleWidth} wide. */
+  private static TemplateInfo template(Placeholder text, double titleWidth) {
+    Placeholder title =
+        new Placeholder("{Title}", Optional.of(new BoxSize(titleWidth, 60, TITLE_SIZE)), GOTHIC);
+    TemplateSlide slide = new TemplateSlide("s2", List.of(TAG), List.of(text, title), Set.of());
     return new TemplateInfo("t", List.of(slide), List.of(), List.of());
   }
+
+  private static final double TITLE_SIZE = 40;
+  private static final double TITLE_SMALL = 32;
 
   private static final Pattern REFERENCE = Pattern.compile("(.+) (\\d+):(\\d+)(?:-(\\d+))?");
 
@@ -947,6 +959,79 @@ class PassageLayoutTest {
 
     assertThat(row.slides()).extracting(PassageLayoutTest::title).containsOnly("");
     assertThat(row.slides()).allMatch(slide -> text(slide).contains("\n\u2014Genesis "));
+  }
+
+  // Titles fitted by the title rules (plan Step 7; BR6.2).
+
+  private PlannedRow layoutWithTitleBox(
+      LayoutKind kind, Optional<String> title, double titleWidth, Passage... pieces)
+      throws LayoutException {
+    TemplateInfo template =
+        template(
+            new Placeholder("{Text}", Optional.of(new BoxSize(WIDTH, 40 * line, SIZE)), GOTHIC),
+            titleWidth);
+    return new PassageLayout(measurer, settings, fonts)
+        .layout(ROW, kind, TAG, title, List.of(pieces), template);
+  }
+
+  @Test
+  void aTitleThatFitsOnOneLineHasNoSmallSize() throws LayoutException {
+    PlannedRow row =
+        layoutWithTitleBox(
+            LayoutKind.PASSAGE, Optional.of("Offering"), WIDTH, passage("Ps 1:1", "a"));
+
+    assertThat(row.slides().getFirst().titleSize()).isEmpty();
+    assertThat(row.slides().getFirst().textBoxTopShift()).isZero();
+  }
+
+  @Test
+  void aTwoLineTitleIsWrittenAtTheSmallSizeOnEverySlideAndTextDoesNotMove() throws LayoutException {
+    double box =
+        Math.max(
+                measurer.width(FAMILY, "BIBLE VERSE", TITLE_SMALL),
+                measurer.width(FAMILY, "MEMORIZATION", TITLE_SMALL))
+            + 1;
+    assertThat(measurer.width(FAMILY, "BIBLE VERSE MEMORIZATION", TITLE_SIZE)).isGreaterThan(box);
+    List<Verse> verses = new ArrayList<>(verses(1, 1, 31));
+    verses.addAll(verses(2, 1, 25));
+    Passage genesis =
+        new Passage("Genesis 1-2", "Genesis 1\u20132", List.of(range(1, 1, 1, 2, 25)), verses);
+
+    PlannedRow row =
+        layoutWithTitleBox(
+            LayoutKind.PASSAGE, Optional.of("Bible Verse Memorization"), box, genesis);
+
+    assertThat(row.slides()).hasSize(2);
+    for (PlannedSlide slide : row.slides()) {
+      assertThat(title(slide)).isEqualTo("BIBLE VERSE MEMORIZATION");
+      assertThat(slide.titleSize()).hasValue(TITLE_SMALL);
+      assertThat(slide.textBoxTopShift()).isZero();
+    }
+  }
+
+  @Test
+  void aReferenceTitleTooLongForTwoLinesIsCutWithAnEllipsis() throws LayoutException {
+    double box = measurer.width(FAMILY, "GENESIS", TITLE_SMALL) + 1;
+    // Every other verse of Genesis 2:1-23, so ESV's reference lists twelve verses.
+    List<VerseRange> ranges = new ArrayList<>();
+    List<Verse> verses = new ArrayList<>();
+    for (int v = 1; v <= 23; v += 2) {
+      ranges.add(range(1, 2, v, 2, v));
+      verses.add(new Verse(2, v, "x"));
+    }
+    String canonical = "Genesis 2:1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23";
+    assertThat(measurer.wrap(FAMILY, canonical.toUpperCase(Locale.ROOT), TITLE_SMALL, box))
+        .hasSizeGreaterThan(2);
+    Passage genesis = new Passage(canonical, canonical, ranges, verses);
+
+    PlannedRow row =
+        layoutWithTitleBox(LayoutKind.REFERENCE_PASSAGE, Optional.empty(), box, genesis);
+
+    String cut = title(row.slides().getFirst());
+    assertThat(cut).startsWith("GENESIS 2:1,").endsWith("\u2026");
+    assertThat(measurer.wrap(FAMILY, cut, TITLE_SMALL, box)).hasSizeLessThanOrEqualTo(2);
+    assertThat(row.slides())
+        .allMatch(slide -> slide.titleSize().equals(OptionalDouble.of(TITLE_SMALL)));
   }
 
   @Test

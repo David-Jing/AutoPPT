@@ -20,6 +20,8 @@ public final class LayoutException extends Exception {
     TAG_MISSING,
     /** The tagged slide has no {@code {Text}} placeholder. */
     TEXT_PLACEHOLDER_MISSING,
+    /** A title is planned but the tagged slide has no {@code {Title}} placeholder. */
+    TITLE_PLACEHOLDER_MISSING,
     /**
      * The {@code {Text}} placeholder has no box size or no font size, or layout.yaml has no value
      * the box's size needs (the detail names it as {@code missing=<key>}).

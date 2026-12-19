@@ -42,8 +42,9 @@ import java.util.OptionalInt;
  * kept {@code referenceRightIndent} from the right edge, and writes the row's title, in capitals,
  * on every slide (none when there is no title: the Opening Passage); a {@code reference-passage}
  * row has no reference line and is titled per chapter with its reference. A piece whose verses the
- * ESV all omits stops the row (BR2.8). Titles are only put in capitals here; fitting them is the
- * title rules' work.
+ * ESV all omits stops the row (BR2.8). Each title is fitted once per chapter by the title rules
+ * ({@link Titles}): one line at the template size, else 2 at titleSmallSize (set as the slide's
+ * {@code titleSize}), else cut with "…"; {Text} never moves.
  *
  * <p>The {Text} box's width, height and font size come from the template; text is measured with the
  * measurement font fonts.yaml names, at the box width less the side inset on each side (and less
@@ -99,7 +100,7 @@ public final class PassageLayout {
    * The row's slides, one or more for each chapter of each piece.
    *
    * @param kind {@link LayoutKind#PASSAGE} or {@link LayoutKind#REFERENCE_PASSAGE}
-   * @param title the row's title as typed, written in capitals on every slide of a {@code passage}
+   * @param title the row's title as typed, fitted and written on every slide of a {@code passage}
    *     row; empty for a row with no title (the Opening Passage); not used for a {@code
    *     reference-passage} row
    * @throws LayoutException with the plain reason when a piece's verses are all omitted or the
@@ -123,16 +124,23 @@ public final class PassageLayout {
       }
     }
     Box box = measure(tag, template, pieces);
+    TemplateSlide templateSlide = template.slideWithTag(tag).orElseThrow();
+    Titles titles = new Titles(measurer, settings, fonts);
     List<PlannedSlide> slides = new ArrayList<>();
     for (Passage piece : pieces) {
       List<List<Verse>> chapters = chapters(piece);
       List<String> references = ChapterReferences.of(piece, chapters);
       for (int i = 0; i < chapters.size(); i++) {
         String reference = references.get(i);
-        Optional<String> slideTitle =
+        Optional<String> typed =
             kind == LayoutKind.REFERENCE_PASSAGE
                 ? Optional.of(reference.replace('\u2013', '-'))
                 : title;
+        // The title is fitted once per chapter and is the same on each of its slides (BR6.2).
+        Optional<Titles.Title> slideTitle =
+            typed.isPresent()
+                ? Optional.of(titles.fit(typed.get(), templateSlide))
+                : Optional.empty();
         List<Block> blocks = blocks(chapters.get(i), box);
         if (kind == LayoutKind.PASSAGE) {
           blocks.add(referenceBlock(DASH + reference, box));
@@ -297,7 +305,11 @@ public final class PassageLayout {
   }
 
   private PlannedSlide slide(
-      String tag, Optional<String> title, Page page, Map<Paragraph, Integer> usedLines, Box box) {
+      String tag,
+      Optional<Titles.Title> title,
+      Page page,
+      Map<Paragraph, Integer> usedLines,
+      Box box) {
     StringBuilder text = new StringBuilder();
     List<StyledRange> styles = new ArrayList<>();
     for (Block block : page.blocks()) {
@@ -337,8 +349,9 @@ public final class PassageLayout {
     }
     Map<String, String> replacements = new HashMap<>();
     replacements.put(TEXT, text.toString());
-    title.ifPresent(t -> replacements.put(TITLE, t.toUpperCase(Locale.ROOT)));
-    return new PlannedSlide(
-        tag, OptionalInt.empty(), replacements, styles, "", OptionalDouble.empty(), 0);
+    title.ifPresent(t -> replacements.put(TITLE, t.text()));
+    OptionalDouble titleSize = title.map(Titles.Title::size).orElse(OptionalDouble.empty());
+    // Only a hymn moves {Text} for a 2-line title (BR6.2), so the shift here is always 0.
+    return new PlannedSlide(tag, OptionalInt.empty(), replacements, styles, "", titleSize, 0);
   }
 }
