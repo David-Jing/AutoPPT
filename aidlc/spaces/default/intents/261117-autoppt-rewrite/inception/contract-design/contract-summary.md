@@ -407,7 +407,7 @@ These types are defined in `core` and cross the ports (ADR-001). The owning comp
 
 | Type | Owner component | Fields |
 |---|---|---|
-| `Hymn` | `LibrarySync` | `hymnId`, `title`, `language`, `aliases`, `arrangement`, `blocks`, `updated`, `updatedBy`, `sha` (the file's Git blob SHA from the listing; first save wins in U5 sends it), `extraFrontMatter` (every front-matter key this app does not know, kept as read and written back unchanged; added 2026-12-05, review A-02) (Changed 2026-12-06, per-file refresh kept) |
+| `Hymn` | `LibrarySync` | `hymnId`, `title`, `language`, `aliases`, `blocks` (each only its `lines`, in file order; `arrangement` and the block `header` removed, Changed 2026-12-19, u3-layout code-generation, Step 8 Q6), `updated`, `updatedBy`, `sha` (the file's Git blob SHA from the listing; first save wins in U5 sends it), `extraFrontMatter` (every front-matter key this app does not know, kept as read and written back unchanged; added 2026-12-05, review A-02) (Changed 2026-12-06, per-file refresh kept) |
 | `LibraryFile` | `LibrarySync` | `path`, `sha` (the file's Git blob SHA), `schemaVersion`, `content` (the file's UTF-8 text, so `Configuration` can read the YAML) (Changed 2026-12-06, per-file refresh kept) |
 | `RefreshResult` | `LibrarySync` | `changedPaths`, `skipped` (a list of `SkippedFile`), `tooNew` (paths of files too new for this app), `fullDownloadNeeded` (true when more than 20 files changed, so the caller runs `firstDownload`; review S-04) (Changed 2026-12-06, per-file refresh kept) |
 | `SkippedFile` | `LibrarySync` | `path`, `reason` (a plain reason: malformed or too new) (Changed 2026-12-06, simplification) |
@@ -440,12 +440,11 @@ hymn-file:
     title: Love Incarnate
     language: en                # en | zh-Hant later
     aliases: []
-    arrangement: [v1, c, v2, c] # optional; when absent, blocks appear in file order
     updated: 2026-11-16
     updatedBy: Grace            # the typed user name, not verified
-  blocks:                       # after the front matter, each starting with a header line like [v1] or [c]
-    - header: "[v1]"
-      lines: ["Love incarnate, Love divine", "..."]
+    # no arrangement key (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6): a file that still has one keeps it as an unknown key, and it is not used
+  blocks:                       # after the front matter, the lyrics as pasted, in sung order; blocks are separated by one or more blank lines (empty or only spaces), with no header lines; a repeated chorus is written again where it is sung (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6)
+    - lines: ["Love incarnate, Love divine", "..."]
 rules:
   - Read as UTF-8; tolerate a byte-order mark and CRLF line ends (FR7.10).
   - A malformed file is skipped and reported; every valid hymn still loads.
@@ -454,7 +453,7 @@ rules:
   - The save message reads "Update hymn: <title> (by <name>)" (FR7.3).
   - Front-matter keys this app does not know are kept as read and written back unchanged on Save for everyone, so an older app never drops a field a newer app added. A save, new or rewrite, writes the lowest schemaVersion that can hold the content: 1 for every v1 hymn, and higher only when the hymn holds a field an older app would get wrong (FR7.9; added 2026-12-05, review A-02; changed 2026-12-05, verification P-2: one rule with the Versioning policy).
   - A save sends the SHA the local edit was based on (LocalHymnEdit.basedOnSha), never the SHA of the newest cached copy (ShareHymn and the hymn-write port U5 adds; FR7.4; added 2026-12-05, review A-01). Each SHA is the file's Git blob SHA, which Hymn carries from the listing and the cache marker's per-file SHA index (Changed 2026-12-06, per-file refresh kept). basedOnSha moves forward only when the user chooses Use my text on the newer version after seeing that version (ShareHymn.useMyTextOnNewer; changed 2026-12-05, verification P-1). A delete with no local edit sends the SHA of the version the row showed when the user confirmed (P-1b).
-  - Files proposed by the one-time migration (HymnMigrator, U5) use this same format. Each distinct block is stored once and the sung order is the arrangement; lyrics keep repeat marks such as "(x2)" as written. The title never carries a slide counter "(n/N)"; the counter is added when slides are made (FR6.4) (FR8.4; added 2026-12-04).
+  - Files proposed by the one-time migration (HymnMigrator, U5) use this same format. The blocks are written in sung order, separated by a blank line, and a block sung again is written out again (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6); lyrics keep repeat marks such as "(x2)" as written. The title never carries a slide counter "(n/N)"; the counter is added when slides are made (FR6.4) (FR8.4; added 2026-12-04).
 ```
 
 ## C7. Configuration files (shared with the developer; U2 reads)

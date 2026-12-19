@@ -176,10 +176,8 @@ class LibrarySyncTest {
         title: %s
         language: en
         ---
-        [v1]
         Love incarnate, Love divine
 
-        [c]
         Love shall be our token
         """
         .formatted(id, title);

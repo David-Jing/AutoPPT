@@ -28,7 +28,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Settings panel | `JPanel` in a `JScrollPane` | Swapped by the row's slide type |
 | Passage field | `JTextField` with a `JButton` labelled `?` | The `?` opens a `JPopupMenu` or `JDialog` with the help text, and replaces a hover tooltip, which a keyboard cannot reach (Q6) |
 | Hymn picker | An editable, filtering `JComboBox` | Filters by title, other titles and first line |
-| Lyrics area | `JTextArea` in a `JScrollPane` (Q4) | One text area with `[Verse 1]`-style headers |
+| Lyrics area | `JTextArea` in a `JScrollPane` (Q4) | One text area, parts separated by blank lines, no headers (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6) |
 | Text block editor | `JPanel` of blocks, each with a toolbar of `JToggleButton`s and a text area | Underline is not offered |
 | Schedule name field | An editable `JComboBox` | One for each role in the template |
 | Check box and radio group | `JCheckBox`, `JRadioButton` with a `ButtonGroup` | Space toggles |

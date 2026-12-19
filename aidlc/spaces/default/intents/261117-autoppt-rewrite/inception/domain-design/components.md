@@ -228,7 +228,7 @@ components:
     entities:
       - name: Hymn
         identifier: hymnId
-        attributes: [hymnId, title, language, aliases, arrangement, blocks, updated, updatedBy, sha, extraFrontMatter]   # extraFrontMatter added 2026-12-05 (A-02)
+        attributes: [hymnId, title, language, aliases, blocks, updated, updatedBy, sha, extraFrontMatter]   # extraFrontMatter added 2026-12-05 (A-02); arrangement removed, blocks are the lyrics in file order (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6)
       - name: LibraryFile
         identifier: path
         attributes: [path, sha, schemaVersion]
@@ -275,7 +275,7 @@ components:
     entities: []
   - name: HymnMigrator
     summary: "One-time developer tool that proposes the first shared hymns from the archive of past services, for the developer to review."
-    behaviour: "Run on the developer's Mac. Reads only the *-Regular.pptx file in each Sunday folder of the archive /Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service (FR8.1). Finds hymn slides by a title ending in (n/N), not by slide position, and groups consecutive slides with the same title, ignoring the counter, into one hymn (FR8.3). Splits blocks on empty paragraphs, stores identical blocks once and records the sung order as the arrangement, keeping lyrics as written (FR8.4). The newest PPT containing a hymn wins; the legacy HymnDatabase.db is used only for hymns in no Regular PPT (FR8.1, FR8.5). Writes the proposed hymns/*.md files and a review report (every hymn with its source date or the database, merged title variants, possible duplicates, blocks that differ between occurrences, unreadable slides) to a local folder, and never writes to the shared library; the developer commits the reviewed files by hand (FR8.6). An unreadable PPT or slide is listed and does not stop the others (FR8.2). (Changed 2026-12-04.)"
+    behaviour: "Run on the developer's Mac. Reads only the *-Regular.pptx file in each Sunday folder of the archive /Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service (FR8.1). Finds hymn slides by a title ending in (n/N), not by slide position, and groups consecutive slides with the same title, ignoring the counter, into one hymn (FR8.3). Splits blocks on empty paragraphs and writes them in sung order separated by blank lines, a repeated block written out again, keeping lyrics as written (FR8.4; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). The newest PPT containing a hymn wins; the legacy HymnDatabase.db is used only for hymns in no Regular PPT (FR8.1, FR8.5). Writes the proposed hymns/*.md files and a review report (every hymn with its source date or the database, merged title variants, possible duplicates, blocks that differ between occurrences, unreadable slides) to a local folder, and never writes to the shared library; the developer commits the reviewed files by hand (FR8.6). An unreadable PPT or slide is listed and does not stop the others (FR8.2). (Changed 2026-12-04.)"
     responsibilities:
       - "Reading the archive of past Regular PPTs"
       - "Grouping hymn slides into hymns and blocks, newest PPT wins"
@@ -536,7 +536,7 @@ components:
     entities: []
   - name: HymnLayout
     summary: "Lays out hymn slides."
-    behaviour: "Blocks share a slide with a gap; a block that does not fit moves on; a taller block is split evenly (FR6.1). A line too wide for the box splits at punctuation between hymnSplitFrom and hymnSplitTo (0.4 and 0.8 today) of its length (Changed 2026-12-12, u3-layout functional-design), otherwise at the space nearest the middle (FR6.2). Each block is shown as written, in arrangement order, with no repeat collapse or block merging (FR6.3 removed, Changed 2026-12-08, u3-layout functional-design). Titles read TITLE (n/N) in capitals on every slide of a hymn of two or more slides; a one-slide hymn shows the title only, with no counter; a title that does not fit on one line is written on 2 lines at the small title size and moves the top of the body down by one title line (FR6.4, H5, FR4.5; Changed 2026-12-12, u3-layout functional-design). One background per hymn chosen at random, with no repeat within a service until the pool is used (FR6.5). Uses the arrangement when present (FR6.6). No CCLI or credits (FR6.7)."
+    behaviour: "Blocks share a slide with a gap; a block that does not fit moves on; a taller block is split evenly (FR6.1). A line too wide for the box splits at punctuation between hymnSplitFrom and hymnSplitTo (0.4 and 0.8 today) of its length (Changed 2026-12-12, u3-layout functional-design), otherwise at the space nearest the middle (FR6.2). Each block is shown as written, in file order, with no repeat collapse or block merging (FR6.3 removed, Changed 2026-12-08, u3-layout functional-design; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). Titles read TITLE (n/N) in capitals on every slide of a hymn of two or more slides; a one-slide hymn shows the title only, with no counter; a title that does not fit on one line is written on 2 lines at the small title size and moves the top of the body down by one title line (FR6.4, H5, FR4.5; Changed 2026-12-12, u3-layout functional-design). One background per hymn chosen at random, with no repeat within a service until the pool is used (FR6.5). Shows the blocks in file order, the sung order (FR6.6; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). No CCLI or credits (FR6.7)."
     responsibilities:
       - "Hymn slide layout"
       - "Background choice"
@@ -972,7 +972,7 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | Secrets | SecretStore | secretsFile | googleClientId, googleClientSecret, esvKey, libraryToken, libraryRepository, googleRefreshToken | none |
 | ErrorReport | ErrorModel | errorCode | errorCode, userMessage, whatToTry, supportDetails, affectedRow | none |
 | Passage | EsvClient | canonicalReference | reference, canonicalReference, verses | none |
-| Hymn | LibrarySync | hymnId | hymnId, title, language, aliases, arrangement, blocks, updated, updatedBy, sha | none |
+| Hymn | LibrarySync | hymnId | hymnId, title, language, aliases, blocks, updated, updatedBy, sha (arrangement removed, Changed 2026-12-19, u3-layout code-generation, Step 8 Q6) | none |
 | LibraryFile | LibrarySync | path | path, sha, schemaVersion | none |
 | SlideType | Configuration | tag | tag, layoutKind, editor, defaultTitle | none |
 | Preset | Configuration | presetName | presetName, defaultRows | SlideType (Configuration) |

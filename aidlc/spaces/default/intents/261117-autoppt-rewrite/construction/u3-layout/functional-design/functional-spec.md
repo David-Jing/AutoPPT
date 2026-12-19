@@ -101,7 +101,7 @@ Example: "Genesis 1-2" on a Monthly Scripture row gives slides titled MONTHLY SC
 
 ### W2. Laying out a hymn row (HymnLayout)
 
-1. Take the blocks in arrangement order, as written (BR4.3).
+1. Take the blocks in file order, as written: the hymn file holds the lyrics as pasted, blocks separated by one or more blank lines, with no headers and no arrangement (BR4.3; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 2. Split every lyric line too wide for the box (BR4.2).
 3. Decide the title's size and lines once (BR4.5, BR6.2): measure the title in capitals followed by " (9/9)". It either fits on one line at the template size, or it is written on 2 lines at `titleSmallSize`. On 2 lines, the top of `{Text}` moves down by one title line, at the size the title is written in, for every slide of the hymn; its bottom stays where it is. There is no second measuring (Changed 2026-12-12, u3-layout functional-design, Q30: at most 2 lines, replacing Q25).
 4. Paginate once with W3 against that box, units = whole blocks, with a block taller than a slide split evenly first (BR4.1).
@@ -189,6 +189,7 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 - A chapter of 176 verses (Psalm 119): the start is the width of "176" plus a space for the whole row.
 - A Bible Passage spanning chapters with a typed title: the title is the same on every slide.
 - A hymn with one block taller than two slides: split into three even parts.
+- A hymn whose chorus is written twice: shown twice, in file order; blocks are split at one or more blank lines, a line of only spaces counting as blank (BR4.3; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 - A numbered list written 1, 1, 1 that continues on a second slide: 1, 2 on the first, 3 on the second.
 - A numbered list written 3, 5, 7: shown 3, 5, 7.
 - A title with no letters that change case (本月金句, "2026"): unchanged.
@@ -392,7 +393,7 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] Hymn blocks use `blockGap` and text paragraphs `paragraphGap`, each 12; `verseGap` is for passages only (Q41 A; BR4.1, BR5.1, BR5.5).
 - [decided] The space after a verse number, list number or bullet stays one normal space, following each box's font and size (Q42 A).
 - [decided] `titleSmallSize` starts at 80% of the template's `{Title}` font size, rounded down to a whole point; U3's Code Generation reads it from the template and writes it into the AutoPPTData notes (Q43 C).
-- [decided] A hymn with no arrangement in file order (FR6.6) and line spacing from the template (Google's rule) are not settings (Q44).
+- [decided] A hymn's blocks in file order (FR6.6; there is no arrangement, Changed 2026-12-19, u3-layout code-generation, Step 8 Q6) and line spacing from the template (Google's rule) are not settings (Q44).
 - [decided] A piece that crosses chapters with a gap in one of them gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26; BR2.7).
 - [decided] Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31") (Q27; BR2.7).
 - Open: the values of `verseTextStart` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns; every one is required, with no fallback, and `titleSmallSize` starts at 80% of the template's `{Title}` size (Q38 C, Q43 C).

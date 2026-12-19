@@ -11,7 +11,7 @@ import java.util.Optional;
 /**
  * One hymn of the shared library (contracts C5, C6). Owned by LibrarySync.
  *
- * @param arrangement the sung order of block names; empty means the blocks in file order
+ * @param blocks the lyrics' blocks in file order, which is the sung order (U3 Q6)
  * @param updated the date of the last save, when the file has one
  * @param updatedBy the typed user name of the last save, when the file has one
  * @param sha the version of the file in the shared library
@@ -24,7 +24,6 @@ public record Hymn(
     String title,
     String language,
     List<String> aliases,
-    List<String> arrangement,
     List<HymnBlock> blocks,
     Optional<LocalDate> updated,
     Optional<String> updatedBy,
@@ -35,7 +34,6 @@ public record Hymn(
     Objects.requireNonNull(title, "title");
     Objects.requireNonNull(language, "language");
     aliases = List.copyOf(aliases);
-    arrangement = List.copyOf(arrangement);
     blocks = List.copyOf(blocks);
     Objects.requireNonNull(updated, "updated");
     Objects.requireNonNull(updatedBy, "updatedBy");
@@ -49,11 +47,10 @@ public record Hymn(
       String title,
       String language,
       List<String> aliases,
-      List<String> arrangement,
       List<HymnBlock> blocks,
       Optional<LocalDate> updated,
       Optional<String> updatedBy,
       String sha) {
-    this(hymnId, title, language, aliases, arrangement, blocks, updated, updatedBy, sha, Map.of());
+    this(hymnId, title, language, aliases, blocks, updated, updatedBy, sha, Map.of());
   }
 }

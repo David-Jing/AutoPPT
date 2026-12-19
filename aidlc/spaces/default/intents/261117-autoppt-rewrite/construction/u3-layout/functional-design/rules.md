@@ -149,13 +149,13 @@ rules:
     source: FR6.2 (Q9 A)
 
   - id: BR4.3
-    statement: Hymn blocks are shown as written, in arrangement order, with no repeat collapse and no merging.
+    statement: Hymn blocks are shown as written, in file order, with no repeat collapse and no merging (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
     category: constraint
     applies_to: HymnRow
     trigger: A hymn is laid out.
-    logic: The blocks follow the arrangement when present, otherwise file order; a block named three times is shown three times; no "(x2)" is added and no blocks are joined.
+    logic: The blocks follow file order, which is the sung order; the file has no block headers and no arrangement, and blocks are separated by one or more blank lines; a chorus written three times is shown three times; no "(x2)" is added and no blocks are joined (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
     violation: The PPT differs from what the user wrote.
-    source: FR6.3, FR6.6 (Q1.3, Q10 X, FQ4 A)
+    source: FR6.3, FR6.6 (Q1.3, Q10 X, FQ4 A; Code Generation Step 8 Q6, 2026-12-19)
 
   - id: BR4.4
     statement: A hymn of two or more slides shows "TITLE (n/N)" on every slide; a one-slide hymn shows the bare title.
@@ -385,7 +385,7 @@ rules:
 | BR3.2 | On the fewest slides, the split of whole units with the smallest sum of squared line counts, earlier slides fuller on a tie (aim 2 lines) (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3). |
 | BR4.1 | Hymn blocks: gap, move whole, split a tall block evenly. |
 | BR4.2 | Split only a lyric line too wide for the box, at punctuation between `hymnSplitFrom` and `hymnSplitTo`. |
-| BR4.3 | Blocks as written, in arrangement order; no "(x2)", no merging. |
+| BR4.3 | Blocks as written, in file order; no "(x2)", no merging (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). |
 | BR4.4 | "TITLE (n/N)" on two or more slides; bare title on one. |
 | BR4.5 | Hymn title decided once, measured with "(9/9)"; on 2 lines, the top of {Text} moves down one title line. |
 | BR4.6 | One random background per hymn, no repeat until the pool is used; each run picks again. |

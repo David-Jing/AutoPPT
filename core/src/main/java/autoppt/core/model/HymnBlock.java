@@ -1,12 +1,13 @@
 package autoppt.core.model;
 
 import java.util.List;
-import java.util.Objects;
 
-/** One block of a hymn file: its header line, such as "[v1]", and its lines (contract C6). */
-public record HymnBlock(String header, List<String> lines) {
+/**
+ * One block of a hymn file: its lines, as written (contract C6). Blocks are separated by blank
+ * lines in the file and have no header (U3 Q6).
+ */
+public record HymnBlock(List<String> lines) {
   public HymnBlock {
-    Objects.requireNonNull(header, "header");
     lines = List.copyOf(lines);
   }
 }

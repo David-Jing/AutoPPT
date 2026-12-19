@@ -202,8 +202,8 @@ The main window is a master–detail view. The left side lists the service's sli
 │ ≡ Chinese Monthly Scripture ✎│ └───────────────────────────────────────────┘ │
 │ ≡ Announcements          (5) │ Lyrics              ● Only on this computer   │
 │ ≡ Catechism                  │ ┌───────────────────────────────────────────┐ │
-│ ≡ Spiritual Wisdom           │ │ [Verse 1]                                 │ │
-│ ≡ Worship Header             │ │ Love incarnate, Love divine …             │ │
+│ ≡ Spiritual Wisdom           │ │ Love incarnate, Love divine …             │ │
+│ ≡ Worship Header             │ │ …                                         │ │
 │▶≡ Hymn: Love Incarnate       │ └───────────────────────────────────────────┘ │
 │ ⚠ Hymn: (none chosen)        │ [Discard my changes]   [Save for everyone]    │
 │ ≡ Next Week's Schedule       │                                               │
@@ -262,7 +262,7 @@ The main window is a master–detail view. The left side lists the service's sli
 - **Confirmations.** "Save for everyone", "Discard my changes" and "Delete for everyone" each ask first, naming the hymn and what will happen (for example "Save your changes to 'Love Incarnate' for everyone?"). **Cancel** is the default button and Escape cancels, so a stray Enter never saves, discards or deletes. Cancel leaves everything as it was.
 - **Save for everyone.** Writes the hymn to `AutoPPTData` with a message such as "Update hymn: Love Incarnate (by Grace)".
 - **Discard my changes.** Returns to the shared version (D13).
-- **New hymn….** The last dropdown entry. Takes a title and pasted lyrics, auto-split into blocks on blank lines and `[Chorus]`-style headers.
+- **New hymn….** The last dropdown entry. Takes a title and pasted lyrics, split into blocks on blank lines, every line kept as written (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 - **Reload all hymns** (Settings, F10). Throws away this computer's copy of the shared library and every unsaved hymn edit (including edits kept in the current service's rows), then downloads every hymn again from the shared library. It asks first: "Replace every hymn on this computer with the shared version? Changes you haven't saved for everyone will be lost." Cancel is the default button. It downloads into a temporary copy first; only when every hymn has arrived does it replace the local copy and clear the unsaved edits. If the download fails, nothing changes and the app says "Couldn't reload the hymns. Nothing was changed." It never changes the shared library itself.
 - **Updates.** The shared library is refreshed on every start after setup and on "Check for updates" (D28). Only the hymn and configuration files that changed are downloaded; when more than 20 changed, or the local copy is not complete, the whole library is downloaded again. The local copy is a cache the app falls back to when a refresh fails, with "Couldn't check for hymn updates" on the start-up screen; the app does not run offline (F0). When a shared file needs a newer app, the start-up screen says "A newer version of AutoPPT is needed…". While a full download runs, the start-up screen shows that it is checking for updates, with a progress bar (Changed 2026-12-06, per-file refresh kept).
 - **Conflict.** The first save wins (D24). A later save based on an older copy is refused with "Someone else saved this hymn first. Choose Check for updates to see their version, then choose Use my text on the newer version, or Discard my changes." A new hymn whose id already exists is refused with "Someone else added a hymn with this title first. Choose Check for updates, then Save for everyone again to add yours as a separate hymn."; the next save makes the id again (`love-incarnate-2`) (§8.3). "Older copy" is the version the edit was made from (the row's `basedOnSha`), not the cache's current version, so a refresh never lets an old edit overwrite a newer save. After a successful save the row's local edit is dropped; after a refused one it stays (changed 2026-12-05, A-01). Once Check for updates has brought the newer version, it shows read-only under the edit with **Use my text on the newer version**, which keeps the typed text and bases the edit on the version shown, so the next confirmed save deliberately replaces it; a third person's save in between is still refused (changed 2026-12-05, P-1). A save writes back every front-matter field the app does not know (A-02), with the lowest `schemaVersion` that can hold the content (P-2).
@@ -271,7 +271,7 @@ The main window is a master–detail view. The left side lists the service's sli
   - **Source.** The archive of past services (OneDrive `FCNABC/Sunday Service`, one folder per Sunday since 2020) is the source of truth. Only the `…-Regular.pptx` file in each folder is read; the Stream and Projected variants have the same content. The folder must be downloaded first ("Always Keep on This Device").
   - **Newest wins.** Every Regular PPT is scanned. When a hymn appears in several PPTs, the newest PPT's lyrics are used.
   - **Finding hymns.** A hymn slide has a title ending in "(n/N)" (or a one-slide hymn's bare title, matched against titles seen elsewhere). Consecutive slides with the same title, ignoring the counter, form one hymn, so manual counter mistakes such as "(1/1)" on five slides don't matter. Older PPTs (before the order change in mid-2024) may lay hymns out differently; the tool finds hymns by title, not slide position.
-  - **Blocks.** Within a slide, an empty paragraph separates blocks, and a slide can hold more than one. Identical blocks are stored once; the order they were sung becomes the hymn's `arrangement` (§8.2). Lyrics are kept as written, including "(x2)".
+  - **Blocks.** Within a slide, an empty paragraph separates blocks, and a slide can hold more than one. The blocks are written in the order they were sung, separated by a blank line, and a block sung again is written out again (§8.2; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). Lyrics are kept as written, including "(x2)".
   - **Fallback.** Hymns in the legacy `HymnDatabase.db` (116 hymns) that never appear in a Regular PPT are taken from the database.
   - **Review report.** Before anything is saved, the tool writes a report and the proposed `hymns/*.md` files to a local folder. The report lists every hymn with its source (PPT date or database), title variants merged together, possible duplicates, blocks that differ slightly between occurrences, and slides it could not read. The developer edits or deletes files as needed, then commits them to `AutoPPTData`.
 - **Delete for everyone.** Removes a hymn from the shared library after a confirmation ("Delete 'Love Incarnate' for everyone?"). It is a Contents API `DELETE` with the `sha` of the version the row showed when the user confirmed (the local edit's base when there is one; changed 2026-12-05, P-1b), so the first-save-wins rule (D24) applies: if someone changed the hymn first, the delete is refused with "Someone else changed this hymn first. Choose Check for updates to see their version, then delete it again if you still want to." A service row already using the hymn keeps its lyrics for that service. Users cannot undo a delete (D13); the developer can restore it from history.
@@ -435,7 +435,7 @@ The setup screens appear only on first start, or when the saved keys are missing
 - H1. A gap separates blocks that share a slide.
 - H2. A block that does not fit moves to the next slide. A block taller than a slide is split evenly.
 - H3. Lines are split so their lengths on a slide stay similar. Text is never left to soft-wrap.
-- H4. Removed (Changed 2026-12-08, u3-layout functional-design): repeats are not collapsed and short blocks are not merged. Each block is shown as written, in arrangement order; the user writes repeats into the hymn. H3 splits only a line too wide for the box.
+- H4. Removed (Changed 2026-12-08, u3-layout functional-design): repeats are not collapsed and short blocks are not merged. Each block is shown as written, in file order; the user writes repeats into the hymn (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). H3 splits only a line too wide for the box.
 - H5. Slide titles read "TITLE (n/N)", where N is the total number of slides for that hymn: (1/5), (2/5) … (5/5). A hymn that fits on one slide shows the title only, with no counter. Long titles are handled as in §7.2.
 - H6. Each hymn gets one background, chosen at random and shared by all its slides. No background repeats within a service until every one in the pool has been used; after that, picks start again from the full pool.
 
@@ -496,17 +496,23 @@ id: love-incarnate          # file name = <id>.md, never changes
 title: Love Incarnate
 language: en                # en | zh-Hant later (§11)
 aliases: []
-arrangement: [v1, c, v2, c] # optional; when absent, blocks appear in file order
 updated: 2026-11-16
 updatedBy: Grace
 ---
-[v1]
 Love incarnate, Love divine
 ...
 
-[c]
+(the chorus)
+...
+
+(the next verse)
+...
+
+(the chorus again, written out where it is sung)
 ...
 ```
+
+The lyrics follow the front matter as the user pastes them, in sung order. One or more blank lines (empty or only spaces) separate blocks; there are no block headers such as `[v1]` and no `arrangement` key, and each hymn has one set of lyrics (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
 ### 8.3 Local files and sync
 - **Service file** (JSON, app-data folder, never shared). It holds the date and ordered `{id, type, settings}` rows. Row settings can be:

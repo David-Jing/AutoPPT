@@ -211,7 +211,7 @@ entities:
         description: max(widestNumberWidth, verseTextStart); a verseTextStart of 0 gives the measured width alone (Changed 2026-12-12, u3-layout functional-design, Q38 C).
 
   - name: HymnRow
-    description: One hymn row - the hymn's title and its blocks in arrangement order (FR6.6).
+    description: One hymn row - the hymn's title and its blocks in file order, the sung order (FR6.6; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
     attributes:
       - name: title
         type: string
@@ -226,7 +226,7 @@ entities:
         type: list of HymnBlock
         required: true
         min: 1
-        description: Each block as written, in arrangement order, repeats included; nothing is collapsed or merged (FQ4 A).
+        description: Each block as written, in file order, a repeat written out again where it is sung; nothing is collapsed or merged (FQ4 A; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
   - name: HymnBlock
     attributes:
@@ -375,7 +375,7 @@ entities:
 
 - **Configuration:** `LayoutSettings` gains `verseTextStart` and `titleSmallSize`. No layout or font setting has a fallback: each is required for the slide types it applies to (Q38 C). U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
 - **Passages:** a `PassageRow` has pieces, each piece is split into `ChapterRun`s, and each `ChapterRun` holds `Verse`s. A `ChapterRun`'s `referenceText` always gives the full chapter and verses, or ESV's own reference for a piece that is not continuous. It is used in the reference line, or as the slide title for a reference-titled row. One `VerseStart` per row lines up every verse.
-- **Hymns:** a `HymnRow` holds its blocks as written, in arrangement order, and its number of title lines (1 or 2), decided before layout. The `BackgroundPool` starts empty on every run.
+- **Hymns:** a `HymnRow` holds its blocks as written, in file order (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6), and its number of title lines (1 or 2), decided before layout. The `BackgroundPool` starts empty on every run.
 - **Text:** a `TextItem` holds plain, bullet and numbered `TextParagraph`s with their list, nesting level, written number and shown number.
 - **Output:** `PlannedSlide` and `PlannedParagraph` are what U3 hands on. The title is always in capitals and at most 2 lines.
 - **U2 model change (2026-12-12):** U2's `Verse` gains its chapter, from the ESV verse id, and `Passage` carries ESV's parsed ranges (Q28).

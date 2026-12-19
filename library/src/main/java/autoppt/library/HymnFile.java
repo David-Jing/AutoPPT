@@ -20,15 +20,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
- * Reads one hymn file (contract C6): front matter between two {@code ---} lines, then blocks that
- * each start with a header line such as {@code [v1]}. Read as UTF-8 with a byte-order mark and CRLF
- * line ends tolerated. A higher {@code schemaVersion} than this app knows is {@code
- * NeedsAppUpdate}; anything else that cannot be read is {@code Malformed}. Front-matter keys this
- * app does not know are kept, in file order, on {@link Hymn#extraFrontMatter()} (review A-02).
+ * Reads one hymn file (contract C6): front matter between two {@code ---} lines, then the lyrics as
+ * pasted, in sung order, blocks separated by blank lines, with no header lines and no arrangement
+ * (U3 Q6; an old {@code arrangement} key is kept as an unknown key and not used). Read as UTF-8
+ * with a byte-order mark and CRLF line ends tolerated. A higher {@code schemaVersion} than this app
+ * knows is {@code NeedsAppUpdate}; anything else that cannot be read is {@code Malformed}.
+ * Front-matter keys this app does not know are kept, in file order, on {@link
+ * Hymn#extraFrontMatter()} (review A-02).
  */
 final class HymnFile {
 
@@ -36,17 +36,8 @@ final class HymnFile {
   static final int KNOWN_VERSION = 1;
 
   private static final Set<String> KNOWN_KEYS =
-      Set.of(
-          "schemaVersion",
-          "id",
-          "title",
-          "language",
-          "aliases",
-          "arrangement",
-          "updated",
-          "updatedBy");
+      Set.of("schemaVersion", "id", "title", "language", "aliases", "updated", "updatedBy");
 
-  private static final Pattern HEADER = Pattern.compile("\\[([^\\[\\]]+)\\]\\s*");
   private static final String FENCE = "---";
 
   private HymnFile() {}
@@ -77,7 +68,6 @@ final class HymnFile {
         text(front, "title"),
         text(front, "language"),
         texts(front, "aliases"),
-        texts(front, "arrangement"),
         blocks(lines.subList(close + 1, lines.size())),
         date(front, "updated"),
         optionalText(front, "updatedBy"),
@@ -126,45 +116,28 @@ final class HymnFile {
     }
   }
 
+  /**
+   * The lyrics' blocks in file order: one or more blank lines (empty or only white space) end a
+   * block. Each line is kept as written, without trailing white space (Q6).
+   */
   private static List<HymnBlock> blocks(List<String> body) throws PortFailure {
     List<HymnBlock> blocks = new ArrayList<>();
-    String header = null;
-    List<String> blockLines = new ArrayList<>();
+    List<String> block = new ArrayList<>();
     for (String line : body) {
-      Matcher matcher = HEADER.matcher(line.strip());
-      if (matcher.matches()) {
-        if (header != null) {
-          blocks.add(new HymnBlock(header, trimBlank(blockLines)));
-        }
-        header = line.strip();
-        blockLines = new ArrayList<>();
-      } else if (header == null) {
-        if (!line.isBlank()) {
-          throw malformed("HYMN_TEXT_BEFORE_BLOCK");
-        }
-      } else {
-        blockLines.add(line.stripTrailing());
+      if (!line.isBlank()) {
+        block.add(line.stripTrailing());
+      } else if (!block.isEmpty()) {
+        blocks.add(new HymnBlock(block));
+        block = new ArrayList<>();
       }
     }
-    if (header != null) {
-      blocks.add(new HymnBlock(header, trimBlank(blockLines)));
+    if (!block.isEmpty()) {
+      blocks.add(new HymnBlock(block));
     }
     if (blocks.isEmpty()) {
       throw malformed("HYMN_NO_BLOCKS");
     }
     return blocks;
-  }
-
-  private static List<String> trimBlank(List<String> lines) {
-    int start = 0;
-    int end = lines.size();
-    while (start < end && lines.get(start).isBlank()) {
-      start++;
-    }
-    while (end > start && lines.get(end - 1).isBlank()) {
-      end--;
-    }
-    return lines.subList(start, end);
   }
 
   private static Map<String, Object> extra(JsonNode front) {

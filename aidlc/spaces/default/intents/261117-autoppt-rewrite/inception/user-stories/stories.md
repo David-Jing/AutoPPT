@@ -141,7 +141,7 @@ As an Operator, I want the Offering slide to carry a passage under its title, so
 As an Operator, I want hymn lyrics laid out in whole blocks with even lines, so that hymn slides need no touch-up. Priority: Must Have. Requirements: FR6.1, FR6.2, FR6.3, FR5.7.
 - AC6.1.1 Given blocks that share a slide, When the PPT is made, Then a gap separates them, a block that does not fit moves to the next slide, and a block taller than a slide is split evenly.
 - AC6.1.2 Given a long lyric line, When the PPT is made, Then, only when it is too wide for the box (Changed 2026-12-08, u3-layout functional-design), it splits at a comma, semicolon, exclamation mark or full stop between `hymnSplitFrom` and `hymnSplitTo` (0.4 and 0.8 today) of its length (Changed 2026-12-12, u3-layout functional-design), otherwise at the space nearest the middle, and no text is left to soft-wrap.
-- AC6.1.3 Given a hymn whose arrangement names the chorus three times, When the PPT is made, Then the chorus is shown three times, as written, and no blocks are collapsed to "(x2)" or merged (Changed 2026-12-08, u3-layout functional-design: H4 removed).
+- AC6.1.3 Given a hymn whose chorus is written three times (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6), When the PPT is made, Then the chorus is shown three times, as written, and no blocks are collapsed to "(x2)" or merged (Changed 2026-12-08, u3-layout functional-design: H4 removed).
 - AC6.1.4 Given a hymn that needs several slides, When the PPT is made, Then it uses the fewest slides, keeps whole hymn blocks together where they fit, aims for slides that differ by at most 2 lines, and no other split of whole blocks into the same number of slides that fit has a smaller sum of squared line counts (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
 
 ### US6.2 Hymn titles and backgrounds
@@ -152,9 +152,9 @@ As an Operator, I want correct slide counts in hymn titles and varied background
 - AC6.2.4 Given a hymn that fits on one slide, When the PPT is made, Then its slide title is the title only, with no counter, and a hymn on two or more slides shows "TITLE (n/N)" on every slide. (Added 2026-12-04, H5.)
 
 ### US6.3 Hymn order of blocks
-As an Operator, I want a hymn's saved order of verses and choruses followed, so that it is sung in the right order. Priority: Must Have. Requirements: FR6.6.
-- AC6.3.1 Given a hymn with an arrangement, When the PPT is made, Then its blocks appear in that order.
-- AC6.3.2 Given a hymn with no arrangement, When the PPT is made, Then its blocks appear in file order.
+As an Operator, I want a hymn's lyrics shown in the order they are written, so that it is sung in the right order. Priority: Must Have. Requirements: FR6.6 (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
+- AC6.3.1 Given a hymn whose blocks are separated by blank lines, When the PPT is made, Then its blocks appear in file order (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
+- AC6.3.2 Given a hymn whose chorus is written again where it is sung, When the PPT is made, Then the chorus appears at each place it is written (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
 ## Group 7: Hymn editing and sharing (FR7)
 
@@ -180,7 +180,7 @@ As an Operator, I want to undo my local hymn edits, so that I can start again fr
 
 ### US7.4 Add a new hymn
 As an Operator, I want to add a hymn from pasted lyrics, so that new songs join the library. Priority: Must Have. Requirements: FR7.6.
-- AC7.4.1 Given I choose "New hymn…" and paste lyrics, When I confirm, Then the lyrics split into blocks on blank lines and `[Chorus]`-style headers.
+- AC7.4.1 Given I choose "New hymn…" and paste lyrics, When I confirm, Then the lyrics split into blocks on blank lines, with every line kept as written (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 - AC7.4.2 Given the title "Love Incarnate", When the id is made, Then it is `love-incarnate`, and a second hymn with that title gets `love-incarnate-2`.
 - AC7.4.3 Given a title with no usable letters such as a Chinese title, When the id is made, Then it is "hymn-" plus a short random id, and a title that differs only by case still counts as a clash.
 - AC7.4.4 Given I made a new hymn whose id was just taken by someone else, When I choose "Save for everyone" and confirm, Then the save is refused with "Someone else added a hymn with this title first. Choose Check for updates, then Save for everyone again to add yours as a separate hymn." and my typed text stays in the row; after Check for updates, the next save adds it under a free id such as `love-incarnate-2`. (Changed 2026-12-05, P-1.)
@@ -204,7 +204,7 @@ As a Developer, I want a one-time tool that builds the first shared library from
 - AC8.1.1 Given the archive folder `/Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service` with one folder per Sunday, each holding Regular, Stream and Projected PPTs, When I run the tool, Then it reads only the `*-Regular.pptx` files, and for a hymn found in several PPTs it proposes the lyrics from the newest PPT that contains it.
 - AC8.1.2 Given one PPT or slide that cannot be read, When I run the tool, Then the report lists it and the other PPTs and hymns are still processed.
 - AC8.1.3 Given PPTs from before and after the mid-2024 change of service order, When I run the tool, Then it finds hymn slides by a title ending in "(n/N)", not by slide position, and treats consecutive slides with the same title, ignoring the counter, as one hymn, so a wrong counter such as "(1/1)" on five slides still gives one five-slide hymn.
-- AC8.1.4 Given a hymn whose slides hold blocks separated by an empty paragraph, sometimes two on one slide, and whose chorus is sung several times, When I run the tool, Then each distinct block is stored once, the sung order becomes the hymn's `arrangement`, and the lyrics are kept as written, including "(x2)".
+- AC8.1.4 Given a hymn whose slides hold blocks separated by an empty paragraph, sometimes two on one slide, and whose chorus is sung several times, When I run the tool, Then the blocks are written in sung order separated by blank lines, the chorus written out each time it was sung, and the lyrics are kept as written, including "(x2)" (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 - AC8.1.5 Given a hymn that is in the legacy `HymnDatabase.db` but in no Regular PPT, When I run the tool, Then that hymn is taken from the database, and a hymn that is in both is taken from the PPT.
 - AC8.1.6 Given a finished run, When I look at the shared library, Then nothing has changed, and a local folder holds the proposed `hymns/*.md` files and a report listing every hymn with its source (PPT date or database), merged title variants, possible duplicates, blocks that differ between occurrences, and unreadable slides.
 - AC8.1.7 Given I have reviewed and edited the proposed files, When I commit them to the shared library myself, Then the app loads them as the shared hymns.

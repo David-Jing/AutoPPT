@@ -31,8 +31,8 @@ import java.util.random.RandomGenerator;
  * The hymn layout (functional-spec W2; BR4.1 to BR4.7, BR6.2).
  *
  * <ol>
- *   <li>The blocks are taken in the arrangement's order, or file order, as written: a block named
- *       twice is shown twice, nothing is collapsed or merged, and no credits are added.
+ *   <li>The blocks are taken in file order, as written (Q6): a chorus written twice is shown twice,
+ *       nothing is collapsed or merged, and no credits are added.
  *   <li>A lyric line too wide for the {Text} box is split after the last comma, semicolon,
  *       exclamation mark or full stop between hymnSplitFrom and hymnSplitTo of its length, else at
  *       the space nearest the middle, until every part fits; a word too wide is broken at a
@@ -150,27 +150,9 @@ public final class HymnLayout {
     return new PlannedRow(row, slides);
   }
 
-  /**
-   * The blocks in the arrangement's order, or in file order when there is none. An arrangement name
-   * is a block's header without its brackets ("v1" for "[v1]").
-   */
+  /** The blocks in file order, which is the sung order (Q6); a block with no lines is left out. */
   private static List<HymnBlock> ordered(Hymn hymn) {
-    List<HymnBlock> blocks = new ArrayList<>();
-    if (hymn.arrangement().isEmpty()) {
-      blocks.addAll(hymn.blocks());
-    }
-    for (String name : hymn.arrangement()) {
-      HymnBlock named =
-          hymn.blocks().stream()
-              .filter(b -> b.header().equals("[" + name + "]"))
-              .findFirst()
-              // TODO(U3 Step 8, open question to David): an arrangement name with no block of that
-              // name is not covered by the documents; this stops the row until it is decided.
-              .orElseThrow(() -> new IllegalArgumentException("no block named in the arrangement"));
-      blocks.add(named);
-    }
-    blocks.removeIf(b -> b.lines().isEmpty());
-    return blocks;
+    return hymn.blocks().stream().filter(b -> !b.lines().isEmpty()).toList();
   }
 
   /** The lyric line, split until every part fits on one line of the box (BR4.2). */
