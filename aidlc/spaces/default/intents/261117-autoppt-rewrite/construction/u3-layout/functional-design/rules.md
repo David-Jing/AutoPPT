@@ -50,13 +50,13 @@ rules:
     source: FR5.5
 
   - id: BR2.2
-    statement: A verse that does not fit starts the next slide, and only a verse taller than a whole slide is split, at a line boundary.
+    statement: A verse that does not fit starts the next slide, and only a verse taller than a whole slide is split, at a line boundary; the one exception is a chapter's last verse that does not fit on an empty slide with the reference line (BR3.2) (Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
     category: constraint
     applies_to: ChapterRun
     trigger: A verse does not fit in the space left on a slide.
-    logic: IF the verse fits on an empty slide THEN it moves whole to the next slide; ELSE it is split after the last line that fits, and the rest continues on the next slide under BR1.4.
-    violation: A verse is broken across slides when it would have fitted whole.
-    source: FR5.6
+    logic: IF the verse fits on an empty slide THEN it moves whole to the next slide; ELSE it is split after the last line that fits, and the rest continues on the next slide under BR1.4. Exception: IF the chapter's last verse and its reference line do not fit together on an empty slide THEN the verse is split at a line first, its last part being as many of its last lines as fit on one slide with the reference line (gap included); the continuation part has no verse number, as for any split verse (Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
+    violation: A verse is broken across slides when it would have fitted whole, other than the last verse of the exception.
+    source: FR5.6 (Code Generation Step 5 Q4, 2026-12-19)
 
   - id: BR2.3
     statement: Every piece of the passage field and every new chapter starts a new slide.
@@ -72,7 +72,7 @@ rules:
     category: constraint
     applies_to: ChapterRun
     trigger: The last slide of a ChapterRun of a passage or opening or offering row.
-    logic: The last paragraph of the ChapterRun's last slide is "—" plus the ChapterRun's referenceText (BR2.7), with spaceAbove = verseGap, alignment end and indentEnd = referenceRightIndent. The line is part of the space the paginator checks and counts in the last slide's line count when slides are balanced; it is attached to the chapter's last verse and never moves to another slide (Changed 2026-12-09, u3-layout functional-design, review-01 R-10).
+    logic: The last paragraph of the ChapterRun's last slide is "—" plus the ChapterRun's referenceText (BR2.7), with spaceAbove = verseGap, alignment end and indentEnd = referenceRightIndent. The line is part of the space the paginator checks and counts in the last slide's line count when slides are balanced; it is attached to the chapter's last verse, is never cut from it and never starts a slide on its own; when the two do not fit together on an empty slide, the verse is split first as BR2.2's exception says (Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
     violation: The reference is missing, on the wrong slide, or overflows.
     source: FR5.1, FR5.9, FR5.12
 
@@ -126,9 +126,9 @@ rules:
     category: calculation
     applies_to: ChapterRun, HymnRow, TextItem
     trigger: BR3.1 produced two or more slides.
-    logic: Over the units in order (whole units only; a unit taller than an empty slide is split at its caller's rule first), a dynamic-programming pass finds the best cost of the first j units on k slides, where a slide fits when its lines and the gaps between its units fit the box height, as the fill checks, and the cost is the sum of squared line counts. The pass returns the split with the smallest cost on BR3.1's slide count; on a tie the earlier slides are the fuller ones (22 lines on 3 slides give 8, 7, 7, not 7, 7, 8). Each chapter, hymn and text item is balanced on its own. 14 lines with room for 10 give 7 + 7; 21 one-line units with room for 8 give 7, 7, 7. There is never a cut between a keep-with-previous unit (the reference line, the Spiritual Wisdom source line) and the unit before it, so it counts in the last slide's lines and never leaves the last slide (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
+    logic: Over the units in order (whole units only; a unit taller than an empty slide is split at its caller's rule first), a dynamic-programming pass finds the best cost of the first j units on k slides, where a slide fits when its lines and the gaps between its units fit the box height, as the fill checks, and the cost is the sum of squared line counts. The pass returns the split with the smallest cost on BR3.1's slide count; on a tie the earlier slides are the fuller ones (22 lines on 3 slides give 8, 7, 7, not 7, 7, 8). Each chapter, hymn and text item is balanced on its own. 14 lines with room for 10 give 7 + 7; 21 one-line units with room for 8 give 7, 7, 7. There is never a cut between a keep-with-previous unit (the reference line, the Spiritual Wisdom source line) and the unit before it, in every case, so it counts in the last slide's lines, never leaves the last slide and never starts a slide on its own. When it and the unit before it do not fit together on an empty slide, the unit before it is split at a line before the fill: its last part takes as many of its last lines as fit on one slide with the keep-with-previous unit (gap included), and the rest stays before it as its own unit (split further at a line if it is still taller than a slide). The parts are units for the fill and for this pass, and the continuation part carries no verse number (Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
     violation: Another valid split into the same number of slides has a smaller sum of squared line counts, or the tie goes to a later slide (a test checks every valid split of small rows by brute force) (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
-    source: FR5.7, FR6.2, FR9.3, FR12.7 (Q1.2, FQ3 B; superseded by Code Generation Step 5 Q3, 2026-12-19)
+    source: FR5.7, FR6.2, FR9.3, FR12.7 (Q1.2, FQ3 B; superseded by Code Generation Step 5 Q3, 2026-12-19; Step 5 Q4, 2026-12-19)
 
   - id: BR4.1
     statement: Hymn blocks on one slide are separated by blockGap (Changed 2026-12-12, u3-layout functional-design, Q41 A); a block that does not fit moves on, and a block taller than a slide is split evenly.
@@ -374,7 +374,7 @@ rules:
 | BR1.3 | Verse text starts at max(`verseTextStart`, widest raised number in the row plus one space). |
 | BR1.4 | Hanging indent at that start, also for a split verse's continuation. |
 | BR2.1 | One flattened paragraph per verse, `verseGap` between verses. |
-| BR2.2 | A verse moves whole; only one taller than a slide splits, at a line. |
+| BR2.2 | A verse moves whole; only one taller than a slide splits, at a line, except a chapter's last verse that does not fit on a slide with the reference line (Changed 2026-12-19, u3-layout code-generation, Step 5 Q4). |
 | BR2.3 | Each piece and each new chapter starts a new slide. |
 | BR2.4 | Bible Passage, Opening Passage and Offering end each chapter with the right-aligned reference line. |
 | BR2.5 | A typed or default title stays the same on every slide of the row. |

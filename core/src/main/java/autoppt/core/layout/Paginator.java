@@ -74,12 +74,42 @@ public final class Paginator {
   /** The filled and balanced pages for these blocks, in order. */
   public List<Page> paginate(List<Block> blocks) {
     Placement placement = new Placement();
-    for (Block block : blocks) {
+    for (Block block : splitBeforeKept(blocks)) {
       placement.place(Objects.requireNonNull(block));
     }
     List<Page> filled = placement.finish();
     List<Block> units = filled.stream().flatMap(page -> page.blocks().stream()).toList();
     return balance(units, filled.size());
+  }
+
+  /**
+   * Q4: a keep-with-previous block (the reference or source line) never starts a page on its own.
+   * When it and the block before it do not fit together on an empty page, the block before it is
+   * split at a line first: its last part takes as many of its last lines as fit on one page with
+   * the kept block, gap included, and is marked a continuation; the rest stays before it as its own
+   * block (the fill splits it further if it is still taller than a page).
+   */
+  private List<Block> splitBeforeKept(List<Block> blocks) {
+    List<Block> result = new ArrayList<>();
+    for (int i = 0; i < blocks.size(); i++) {
+      Block block = Objects.requireNonNull(blocks.get(i));
+      Block next = i + 1 < blocks.size() ? blocks.get(i + 1) : null;
+      if (next == null || !next.keepWithPrevious() || fits(List.of(block, next), 0, 2)) {
+        result.add(block);
+        continue;
+      }
+      int room = (int) Math.floor((capacity + EPSILON - gap - height(next)) / lineHeight);
+      if (room < 1) {
+        // Not even one line fits beside the kept block: nothing can be split off.
+        result.add(block);
+        continue;
+      }
+      List<String> lines = block.lines();
+      int rest = lines.size() - room;
+      result.add(new Block(lines.subList(0, rest), false, block.source(), block.continuation()));
+      result.add(new Block(lines.subList(rest, lines.size()), false, block.source(), true));
+    }
+    return result;
   }
 
   /**
@@ -130,8 +160,9 @@ public final class Paginator {
   }
 
   /**
-   * A page may end before unit {@code end} unless that unit is kept with the one before it and the
-   * two fit on one page. The end of the units is always a valid end.
+   * A page may end before unit {@code end} unless that unit is kept with the one before it (Q4).
+   * After {@link #splitBeforeKept} the two always fit on one page; the only exception is a page so
+   * small that not one line fits beside the kept unit, where the cut is the only way to lay it out.
    */
   private boolean canCutBefore(List<Block> units, int end) {
     if (end == units.size() || !units.get(end).keepWithPrevious()) {

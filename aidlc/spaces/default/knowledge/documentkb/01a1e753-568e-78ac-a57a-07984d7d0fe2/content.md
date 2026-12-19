@@ -424,7 +424,7 @@ The setup screens appear only on first start, or when the saved keys are missing
 
 **Passages** (Opening Passage, all Bible Passage types)
 - V1. Each verse is one paragraph, flattened (D3). A gap separates verses.
-- V2. A verse that does not fit starts on the next slide. A verse is only split if it alone is taller than a slide, and then at a line boundary.
+- V2. A verse that does not fit starts on the next slide. A verse is only split if it alone is taller than a slide, and then at a line boundary; the exception is a chapter's last verse that does not fit on one slide with the reference line, whose last lines are split off to share a slide with it, so the reference line never starts a slide on its own (Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
 - V3. Slides are balanced: the most even split into the fewest slides (FR5.7; Changed 2026-12-19, u3-layout code-generation, Step 5 Q3). A Bible Passage or Offering row shows its title on every slide, even across chapters. A reference-titled passage row (Call to Worship, Sermon Passage) titles each chapter's slides with that chapter's reference ("GENESIS 1:1-31", then "GENESIS 2:1-25") and has no reference line (Changed 2026-12-08, u3-layout functional-design).
 - V4. Verse numbers are superscript.
 - V5. Hanging indent: continuation lines line up with the start of the first line's text. Spike S2 checks Google's hanging indent with a tab after the number; there is no spacing fallback, and nothing inserts line breaks or padding (Changed 2026-12-12, u3-layout functional-design). Every verse of a row starts its text at the larger of `layout.yaml` `verseTextStart` and the widest raised number in the row plus one normal space (Changed 2026-12-08, u3-layout functional-design).

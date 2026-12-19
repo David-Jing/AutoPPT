@@ -124,10 +124,32 @@ class PaginatorTest {
   }
 
   /**
+   * Q4's split, written out here for the brute force: a unit followed by a keep-with-previous unit
+   * that does not fit with it on an empty slide gives its last lines, as many as fit with that
+   * unit, to a continuation part just before it.
+   */
+  private static List<Block> splitBeforeKept(List<Block> units, double gap, double capacity) {
+    List<Block> result = new ArrayList<>();
+    for (int i = 0; i < units.size(); i++) {
+      Block unit = units.get(i);
+      boolean beforeKept = i + 1 < units.size() && units.get(i + 1).keepWithPrevious();
+      if (beforeKept && !fits(List.of(unit, units.get(i + 1)), gap, capacity)) {
+        int room = (int) ((capacity + 1e-6 - gap) / LINE) - units.get(i + 1).lines().size();
+        int rest = unit.lines().size() - room;
+        result.add(new Block(unit.lines().subList(0, rest), false));
+        result.add(new Block(unit.lines().subList(rest, unit.lines().size()), false, null, true));
+      } else {
+        result.add(unit);
+      }
+    }
+    return result;
+  }
+
+  /**
    * The line counts Q3 asks for, found by trying every way to cut {@code units} in order: the
    * fewest slides, then the smallest sum of squared line counts, then the fullest earlier slides. A
-   * cut before a keep-with-previous unit is not valid when it and the unit before it fit on one
-   * slide. The units must each fit on an empty slide.
+   * cut before a keep-with-previous unit is never valid (Q4). The units must each fit on an empty
+   * slide.
    */
   private static List<Integer> bestByBruteForce(List<Block> units, double gap, double capacity) {
     List<Integer> best = null;
@@ -139,10 +161,7 @@ class PaginatorTest {
       boolean valid = true;
       for (int i = 1; i < units.size(); i++) {
         if ((cuts & (1 << (i - 1))) != 0) {
-          boolean kept =
-              units.get(i).keepWithPrevious()
-                  && fits(List.of(units.get(i - 1), units.get(i)), gap, capacity);
-          valid &= !kept;
+          valid &= !units.get(i).keepWithPrevious();
           slides.add(new ArrayList<>());
         }
         slides.getLast().add(units.get(i));
@@ -221,7 +240,12 @@ class PaginatorTest {
       for (int i = 0; i < count; i++) {
         units.add(unit("r" + row + "u" + i, 1 + random.nextInt(Math.min(4, maxLines))));
       }
-      if (random.nextBoolean()) {
+      boolean withReference = random.nextBoolean();
+      if (withReference && random.nextBoolean()) {
+        // The unit before the reference is near slide height, so the two may not fit together.
+        units.set(units.size() - 1, unit("r" + row + "last", maxLines - random.nextInt(2)));
+      }
+      if (withReference) {
         units.add(reference());
       }
 
@@ -229,11 +253,38 @@ class PaginatorTest {
 
       assertThat(lineCounts(pages))
           .as("row %d: %s units, gap %s, room %s", row, units.size(), gap, capacity)
-          .isEqualTo(bestByBruteForce(units, gap, capacity));
+          .isEqualTo(bestByBruteForce(splitBeforeKept(units, gap, capacity), gap, capacity));
       for (Page page : pages) {
         assertThat(fits(page.blocks(), gap, capacity)).isTrue();
+        assertThat(page.blocks().getFirst().keepWithPrevious())
+            .as("row %d: a slide starts with the reference line", row)
+            .isFalse();
       }
     }
+  }
+
+  @Test
+  void aLastUnitThatFitsAloneButNotWithTheReferenceIsSplitSoTheReferenceSharesItsLastLines() {
+    List<Block> units = List.of(block("a"), unit("v", 5), reference());
+
+    List<Page> pages = new Paginator(LINE, 0, 50).paginate(units);
+
+    assertThat(linesOf(pages))
+        .containsExactly(List.of("a", "v1"), List.of("v2", "v3", "v4", "v5", "ref"));
+    assertThat(pages.get(0).blocks().get(1).continuation()).isFalse();
+    assertThat(pages.get(1).blocks().get(0).continuation()).isTrue();
+    assertThat(pages.get(1).blocks().get(0).lines()).containsExactly("v2", "v3", "v4", "v5");
+  }
+
+  @Test
+  void theGapCountsWhenTheLastLinesAreSplitOffForTheReference() {
+    List<Block> units = List.of(unit("v", 5), reference());
+
+    List<Page> pages = new Paginator(LINE, 5, 50).paginate(units);
+
+    assertThat(linesOf(pages))
+        .containsExactly(List.of("v1", "v2"), List.of("v3", "v4", "v5", "ref"));
+    assertThat(pages.get(1).blocks().get(0).continuation()).isTrue();
   }
 
   @Test

@@ -94,7 +94,7 @@ Text version: every run starts with no background used (Q16 A). Each hymn picks 
 4. Build each verse paragraph: number, tab, flattened text; superscript on the number; `indentStart = start`, `indentFirstLine = 0`; `spaceAbove = verseGap` except the first on a slide (BR1.4, BR2.1). Only Google's hanging indent lines up the continuation lines; no spaces, line breaks or padding are inserted (BR1.2; Changed 2026-12-12, u3-layout functional-design, Q50).
 5. Work out each `ChapterRun`'s `referenceText` (BR2.7): ESV's own reference for a piece within one chapter that is not continuous, otherwise the full chapter and verses. Continuity and the list form come from ESV's parsed ranges, never from gaps in the returned verse numbers (Q28; Changed 2026-12-12).
 6. For a row of layout kind `passage` (Bible Passage, Opening Passage, Offering), add the chapter's reference paragraph at the end of each `ChapterRun`, right-aligned with `indentEnd = referenceRightIndent` (BR2.4).
-7. Paginate each `ChapterRun` on its own with W3, units = whole verses, with the reference line counted on and kept to the last slide (BR2.2, BR3.1, BR3.2).
+7. Paginate each `ChapterRun` on its own with W3, units = whole verses, with the reference line counted on and kept to the last slide, never on a slide of its own (BR2.2, BR3.1, BR3.2; Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
 8. Title each slide: the row's title as typed on every slide (Bible Passage, Offering; empty when cleared), the chapter's `referenceText` (layout kind `reference-passage`), or none (Opening Passage) (BR2.5, BR2.6), in capitals (BR6.1).
 
 Example: "Genesis 1-2" on a Monthly Scripture row gives slides titled MONTHLY SCRIPTURE, the last of chapter 1 ending "—Genesis 1:1–31", then slides titled MONTHLY SCRIPTURE for chapter 2 ending "—Genesis 2:1–25". On a Call to Worship row it gives slides titled GENESIS 1:1-31, then GENESIS 2:1-25, with no reference line. "John 3:16, 18" on a Call to Worship row gives one slide titled JOHN 3:16, 18 (Changed 2026-12-09, u3-layout functional-design, review-01 R-04 and Assumption 2).
@@ -112,8 +112,8 @@ Worked case: a `{Title}` box that holds 30 capital characters on one line at the
 ### W3. Paginating and balancing (Paginator)
 
 1. Measure each unit's height in lines with the measurement font and kerning, against the box width less padding and indents (the verse start, numbered and bullet indents of BR1.3, BR5.2 and BR5.3), and the box height less `safetyMargin` (S1 values).
-2. Fill: place units in order until the next does not fit, then start a new slide (BR3.1). A unit taller than an empty slide is split as its caller says (a verse at a line, a block evenly, a sentence at a word).
-3. Balance: among every way to cut the units in order into the fill's slide count, where every slide fits, choose the one with the smallest sum of squared line counts; on a tie the earlier slides are the fuller ones. No cut falls between a keep-with-previous unit and the unit before it (BR3.2). The slide count never grows (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
+2. Fill: place units in order until the next does not fit, then start a new slide (BR3.1). A unit taller than an empty slide is split as its caller says (a verse at a line, a block evenly, a sentence at a word). Before the fill, a unit followed by a keep-with-previous unit (the reference or source line) that does not fit with it on an empty slide is split at a line: its last part takes as many of its last lines as fit on one slide with the keep-with-previous unit, gap included, and the rest stays before it (BR2.2, BR3.2; Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
+3. Balance: among every way to cut the units in order into the fill's slide count, where every slide fits, choose the one with the smallest sum of squared line counts; on a tie the earlier slides are the fuller ones. No cut ever falls between a keep-with-previous unit and the unit before it (BR3.2). The slide count never grows (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3; Step 5 Q4).
 4. Return the slides with their units. Tests check: the fewest slides, no overflow, and that no other valid split into the same number of slides has a smaller sum of squared line counts, by brute force on small rows (FR5.7; Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
 
 ```text
@@ -174,7 +174,7 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 - A piece that is not continuous, "John 3:16, 18": ESV's reference is kept, "—John 3:16, 18" or the title JOHN 3:16, 18, and both verses may share a slide (BR2.7).
 - A whole chapter, "Psalm 1": the reference is "—Psalm 1:1–6" and a reference title PSALM 1:1-6 (BR2.7).
 - A Bible Passage row whose title was cleared: every slide has an empty title, and each chapter still ends with its reference line (BR2.5).
-- A reference line or source line on a balanced chapter: it counts in the last slide's lines and stays there (BR3.2).
+- A reference line or source line on a balanced chapter: it counts in the last slide's lines, stays there and never starts a slide on its own. A last verse that fits a slide alone but not with the reference line is split at a line, its last lines sharing the slide with the reference line and carrying no verse number (BR2.2, BR3.2; Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
 - A numbered item split across slides: no number on the second slide, the same indent (BR5.2).
 - A template with no hymn background slide: the hymn row cannot be made (BR4.6, BR8.2).
 - A hymn title on 2 lines: written at `titleSmallSize`, and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
