@@ -168,6 +168,18 @@ class TitlesTest {
   }
 
   @Test
+  void aMeasuredCounterCountsInTheFitButIsNotPartOfTheText() throws LayoutException {
+    String text = "AMAZING GRACE";
+    TemplateSlide exact = slide(TAG, width(text, SIZE) + 1);
+
+    Title bare = titles().fit("Amazing Grace", exact);
+    Title counted = titles().fit("Amazing Grace", " (9/9)", exact);
+
+    assertThat(bare).isEqualTo(new Title(text, java.util.OptionalDouble.empty()));
+    assertThat(counted).isEqualTo(new Title(text, java.util.OptionalDouble.of(SMALL)));
+  }
+
+  @Test
   void aTwoLineTitleWithNoSmallSizeOrNoTitleBoxCannotBeMeasured() {
     Titles noSmall = new Titles(measurer, settings(0, Optional.empty()), fonts(1.0));
     TemplateSlide noTitle = new TemplateSlide("s", List.of(TAG), List.of(), Set.of());

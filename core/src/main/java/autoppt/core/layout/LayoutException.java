@@ -22,6 +22,8 @@ public final class LayoutException extends Exception {
     TEXT_PLACEHOLDER_MISSING,
     /** A title is planned but the tagged slide has no {@code {Title}} placeholder. */
     TITLE_PLACEHOLDER_MISSING,
+    /** A hymn row is laid out but the template has no hymn background slide (BR4.6, BR8.2). */
+    HYMN_BACKGROUND_MISSING,
     /**
      * The {@code {Text}} placeholder has no box size or no font size, or layout.yaml has no value
      * the box's size needs (the detail names it as {@code missing=<key>}).

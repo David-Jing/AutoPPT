@@ -52,6 +52,15 @@ final class Titles {
    *     setting it needs is missing
    */
   Title fit(String typed, TemplateSlide slide) throws LayoutException {
+    return fit(typed, "", slide);
+  }
+
+  /**
+   * As {@link #fit(String, TemplateSlide)}, measuring the title with {@code counter} after it (a
+   * hymn's " (9/9)", BR4.5). The counter is not part of the returned text: the caller writes the
+   * real one after it, so a cut title reads "LONG TITLE… (2/5)" (Q45).
+   */
+  Title fit(String typed, String counter, TemplateSlide slide) throws LayoutException {
     String text = typed.strip().toUpperCase(Locale.ROOT);
     if (text.isEmpty() || slide.tags().contains(SERMON_HEADER_TAG)) {
       return new Title(text, OptionalDouble.empty());
@@ -67,28 +76,28 @@ final class Titles {
     String family = measurementFamily(placeholder);
     double width = width(placeholder, box);
 
-    if (lines(family, text, box.fontSizePt(), width) == 1) {
+    if (lines(family, text + counter, box.fontSizePt(), width) == 1) {
       return new Title(text, OptionalDouble.empty());
     }
     double small =
         settings
             .titleSmallSize()
             .orElseThrow(() -> cannotMeasure(Reason.BOX_SIZE_MISSING, "missing=titleSmallSize"));
-    if (lines(family, text, small, width) <= 2) {
+    if (lines(family, text + counter, small, width) <= 2) {
       return new Title(text, OptionalDouble.of(small));
     }
-    return new Title(cut(family, text, small, width), OptionalDouble.of(small));
+    return new Title(cut(family, text, counter, small, width), OptionalDouble.of(small));
   }
 
   /**
    * The longest start of the title, ending at a whole word, that fits on 2 lines with "…" after it;
    * when not even the first word does, the longest start of that word that does.
    */
-  private String cut(String family, String text, double size, double width) {
+  private String cut(String family, String text, String counter, double size, double width) {
     List<String> words = List.of(text.split(" +"));
     for (int count = words.size() - 1; count >= 1; count--) {
       String candidate = String.join(" ", words.subList(0, count)) + ELLIPSIS;
-      if (lines(family, candidate, size, width) <= 2) {
+      if (lines(family, candidate + counter, size, width) <= 2) {
         return candidate;
       }
     }
@@ -97,7 +106,7 @@ final class Titles {
         end > 0;
         end = word.offsetByCodePoints(end, -1)) {
       String candidate = word.substring(0, end) + ELLIPSIS;
-      if (lines(family, candidate, size, width) <= 2) {
+      if (lines(family, candidate + counter, size, width) <= 2) {
         return candidate;
       }
     }
