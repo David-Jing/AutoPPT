@@ -74517,3 +74517,32 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Context**: construction > u3-layout > code-generation > code-summary.md
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-12-20T05:48:25Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 6e02547c
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/code-generation/code-generation-questions.md","entries":{"Plan Approval":"4870860d13c01d64"}}
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-20T05:48:54Z
+**Event**: UNIT_STARTED
+**Stage**: code-generation
+**Unit**: u3-layout
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-20T05:48:59Z
+**Event**: UNIT_COMPLETED
+**Stage**: code-generation
+**Unit**: u3-layout
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
