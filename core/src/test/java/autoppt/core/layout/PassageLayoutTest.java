@@ -1040,6 +1040,59 @@ class PassageLayoutTest {
   }
 
   @Test
+  void aPieceThatRunsFromOneBookIntoTheNextStopsTheRowBeforeTheLeavesOutCheck() {
+    // Q22: ESV parses "Genesis 50-Exodus 1" as one range from Genesis 50:1 to Exodus 1:22.
+    Passage crossing =
+        new Passage(
+            "Genesis 50-Exodus 1",
+            "Genesis 50\u2013Exodus 1",
+            List.of(range(1, 50, 1, 50, 26), new VerseRange(1_050_026, 2_001_022)),
+            List.of(new Verse(50, 26, "a"), new Verse(1, 1, "b")));
+    Passage oneRange =
+        new Passage(
+            "Genesis 50-Exodus 1",
+            "Genesis 50\u2013Exodus 1",
+            List.of(new VerseRange(1_050_001, 2_001_022)),
+            List.of(new Verse(50, 1, "a"), new Verse(1, 1, "b")));
+
+    for (Passage piece : List.of(crossing, oneRange)) {
+      assertThatThrownBy(() -> layout(LayoutKind.PASSAGE, Optional.of("x"), piece))
+          .isInstanceOfSatisfying(
+              LayoutException.class,
+              e -> {
+                assertThat(e.reason()).isEqualTo(LayoutException.Reason.CROSSES_BOOKS);
+                assertThat(e.detail()).isEmpty();
+              })
+          .hasMessage(
+              "A passage can't run from one book into the next. Split it with ';' (for example"
+                  + " 'Genesis 50; Exodus 1').");
+    }
+  }
+
+  @Test
+  void twoPiecesFromTwoBooksSplitWithASemicolonAreEachLaidOutWithTheirOwnReference()
+      throws LayoutException {
+    Passage genesis =
+        new Passage(
+            "Genesis 50:26",
+            "Genesis 50:26",
+            List.of(range(1, 50, 26, 50, 26)),
+            List.of(new Verse(50, 26, "a")));
+    Passage exodus =
+        new Passage(
+            "Exodus 1:1",
+            "Exodus 1:1",
+            List.of(range(2, 1, 1, 1, 1)),
+            List.of(new Verse(1, 1, "b")));
+
+    PlannedRow row = layout(templateHolding(10), genesis, exodus);
+
+    assertThat(row.slides())
+        .extracting(slide -> text(slide).substring(text(slide).lastIndexOf('\n') + 1))
+        .containsExactly("\u2014Genesis 50:26", "\u2014Exodus 1:1");
+  }
+
+  @Test
   void aClearedTitleIsWrittenEmptyOnEverySlideAndTheReferencesStay() throws LayoutException {
     List<Verse> verses = new ArrayList<>(verses(1, 1, 31));
     verses.addAll(verses(2, 1, 25));

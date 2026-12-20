@@ -120,6 +120,10 @@ public final class PassageLayout {
       throw new IllegalArgumentException("not a passage kind: " + kind);
     }
     for (Passage piece : pieces) {
+      // Before the leaves-out check, whose reason would be wrong here (BR2.9, Q22).
+      if (ChapterReferences.crossesBooks(piece.parsedRanges())) {
+        throw LayoutException.crossesBooks();
+      }
       if (piece.verses().stream()
           .noneMatch(v -> ChapterReferences.inside(v, piece.parsedRanges()))) {
         throw LayoutException.esvOmits(piece.reference());

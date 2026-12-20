@@ -34,15 +34,16 @@ Readings made during the build, confirmed by David or the orchestrator, or left 
 - A row whose slide type is not in the shared library stops the run like a missing setting (`key="type"` in its WARN line).
 - `SlideWriter` remembers, per copy and row, the slides of each row whose batch went through, so a retry after a failed note goes straight to the note and the batch is never sent twice.
 - `EsvClient` takes each passage's first chapter from `passage_meta[i].chapter_start[0]` (the text reply has no id per verse) and later chapters from the `[c:n]` numbers. A passage with no verse id is `Malformed`, and so is a reply with no `parsed` ranges (`ESV_PASSAGE_NO_PARSED`, from the stage review), which the layout would otherwise report as verses the ESV leaves out.
+- A passage whose parsed ranges run from one book into the next ("Genesis 50-Exodus 1") stops its row with "A passage can't run from one book into the next. Split it with ';' (for example 'Genesis 50; Exodus 1')." (BR2.9, Q22, from the stage review's cross-book finding, R-03). The check reads the book part of the verse ids ESV already returns, and runs before the BR2.8 "leaves out" check.
 - A chapter's reference never runs past the last verse ESV returned in it, also when ESV parsed the range past the chapter's end ("Psalm 23:1-10" gives "—Psalm 23:1–6"; from the stage review, BR2.7 "clipped to the chapter").
 - The fixed slide strings are in `SlideText` (dashes, "…", the hymn counter, the date endings).
 
 ## Test coverage
 
 - Full `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-20, after S2 and the stage review's fixes: passed. Spotless, compile, every module's tests, the `core` 80% line floor and the bundled-font check.
-- Tests: 611, no failures: `core` 404, `esv` 26, `google` 64, `library` 31, `app` 86.
-- `core` line coverage: 2245 of 2377 lines, 94.4% (floor 80%).
-- Test-first for every `core` rule (plan Steps 2 to 11, as the plan orders, and also the Step 14 test copies and the Q13, Q14, Q18 to Q20 changes); implement-then-test for the adapters and the developer-only S2 rows (Steps 12, 13 and 14a), as the plan orders. The fixes from the stage review (the reference range clipped to the chapter's last returned verse, and a reply with no `parsed` refused as malformed) were also test-first.
+- Tests: 614, no failures: `core` 407, `esv` 26, `google` 64, `library` 31, `app` 86 (after Q22).
+- `core` line coverage: 2260 of 2393 lines, 94.4% (floor 80%).
+- Test-first for every `core` rule (plan Steps 2 to 11, as the plan orders, and also the Step 14 test copies and the Q13, Q14, Q18 to Q20 changes); implement-then-test for the adapters and the developer-only S2 rows (Steps 12, 13 and 14a), as the plan orders. The fixes from the stage review (the reference range clipped to the chapter's last returned verse, a reply with no `parsed` refused as malformed, and a passage across two books stopped with its own message, Q22) were also test-first.
 
 ## Tests written but not executed in this stage
 

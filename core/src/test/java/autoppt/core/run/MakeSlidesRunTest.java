@@ -1038,6 +1038,30 @@ class MakeSlidesRunTest {
   }
 
   @Test
+  void aPieceThatRunsIntoTheNextBookIsARowProblemLoggedWithItsOwnReason() {
+    FakeBibleSource crosses =
+        new FakeBibleSource()
+            .with(
+                new Passage(
+                    "Genesis 50-Exodus 1",
+                    "Genesis 50\u2013Exodus 1",
+                    List.of(new VerseRange(1050001, 2001022)),
+                    List.of(new Verse(50, 1, "a"), new Verse(1, 1, "b"))));
+
+    loggedRun(crosses, slides, "Genesis 50-Exodus 1");
+
+    assertThat(listener.events())
+        .containsExactly(
+            "started r1",
+            "problem r1 A passage can't run from one book into the next. Split it with ';' (for"
+                + " example 'Genesis 50; Exodus 1').",
+            "ended FINISHED");
+    assertThat(lines)
+        .contains("WARN run layout crosses-books row=\"r1\" ref=\"Genesis 50-Exodus 1\"")
+        .noneMatch(line -> line.contains("cannot-measure") || line.contains("esv-omits"));
+  }
+
+  @Test
   void theLogLinesOfAWholeServiceHoldNoTitleLyricTextOrQuote() {
     FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
 

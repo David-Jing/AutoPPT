@@ -82,6 +82,27 @@ final class ChapterReferences {
     return false;
   }
 
+  /**
+   * True when the ranges ESV parsed a piece as run from one book into another, read from the book
+   * part of the verse ids BBCCCVVV (BR2.9, Q22).
+   */
+  static boolean crossesBooks(List<VerseRange> ranges) {
+    if (ranges.isEmpty()) {
+      return false;
+    }
+    int book = bookOf(ranges.getFirst().first());
+    for (VerseRange range : ranges) {
+      if (bookOf(range.first()) != book || bookOf(range.last()) != book) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static int bookOf(int id) {
+    return id / 1_000_000;
+  }
+
   private static boolean withinOneChapter(List<VerseRange> ranges) {
     int chapter = chapterOf(ranges.getFirst().first());
     for (VerseRange range : ranges) {

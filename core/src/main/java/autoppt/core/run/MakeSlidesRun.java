@@ -640,13 +640,17 @@ public final class MakeSlidesRun {
 
   /**
    * The WARN line for a layout failure: {@code run layout esv-omits row="<id>" ref="..."} when
-   * every verse of a piece is one the ESV leaves out (BR2.8), otherwise {@code run layout
-   * cannot-measure row="<id>" ... reason=<CODE>} and the template detail, if any. The plain row
-   * message is on the Problem line.
+   * every verse of a piece is one the ESV leaves out (BR2.8), {@code run layout crosses-books
+   * row="<id>" ref="..."} when a piece runs from one book into the next (BR2.9), otherwise {@code
+   * run layout cannot-measure row="<id>" ... reason=<CODE>} and the template detail, if any. The
+   * plain row message is on the Problem line.
    */
   static String layoutFailedLog(Row row, LayoutException e) {
     if (e.reason() == LayoutException.Reason.ESV_OMITS) {
       return "run layout esv-omits " + rowRef(row);
+    }
+    if (e.reason() == LayoutException.Reason.CROSSES_BOOKS) {
+      return "run layout crosses-books " + rowRef(row);
     }
     String line = "run layout cannot-measure " + rowRef(row) + " reason=" + e.reason().name();
     return e.detail().isEmpty() ? line : line + " " + e.detail();

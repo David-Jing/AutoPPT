@@ -41,7 +41,9 @@ public final class LayoutException extends Exception {
     /** The box is lower than one line, or narrower than the side insets and the verse start. */
     BOX_TOO_SMALL,
     /** Every verse ESV returned for a piece lies outside the range it parsed (BR2.8). */
-    ESV_OMITS
+    ESV_OMITS,
+    /** A piece's parsed ranges run from one book into another (BR2.9, U3 Q22). */
+    CROSSES_BOOKS
   }
 
   private final Reason reason;
@@ -69,6 +71,15 @@ public final class LayoutException extends Exception {
   public static LayoutException esvOmits(String reference) {
     return new LayoutException(
         Reason.ESV_OMITS, autoppt.core.Messages.get("layout.esvOmits", reference), "");
+  }
+
+  /**
+   * BR2.9 (U3 Q22): "A passage can't run from one book into the next. Split it with ';' (for
+   * example 'Genesis 50; Exodus 1')." The detail is empty.
+   */
+  public static LayoutException crossesBooks() {
+    return new LayoutException(
+        Reason.CROSSES_BOOKS, autoppt.core.Messages.get("layout.crossesBooks"), "");
   }
 
   /** Why the slide could not be measured. */

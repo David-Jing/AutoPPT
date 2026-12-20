@@ -24,6 +24,7 @@ The module direction holds: `core` depends on no other module (ADR-001).
 | Settings check | A setting is missing, or a slide type has an unknown layout kind | The run stops before any ESV call: "A setting is missing from the shared library. Ask the developer."; one WARN line per item | The run; nothing is fetched or made |
 | A layout | A box, size or font cannot be measured | `LayoutException`; the row is Problem "Couldn't measure the slide. Ask the developer."; all or nothing makes no PPT | The run (after every row is checked) |
 | `PassageLayout` | The ESV returned no verse inside the parsed range | The row is Problem "The ESV leaves out '…'. Choose another verse." (BR2.8) | The run |
+| `PassageLayout` | The parsed ranges run from one book into the next (checked before BR2.8) | The row is Problem "A passage can't run from one book into the next. Split it with ';' (for example 'Genesis 50; Exodus 1')." (BR2.9; Added 2026-12-19, u3-layout code-generation, review-01 Q22) | The run |
 | The `switch` in `MakeSlidesRun` | A `LayoutKind` with no branch | Cannot happen at run time: the `switch` over the enum has no `default` branch, so the build fails (D2; Changed 2026-12-12, u3-layout nfr-design, review-01 Minor 5) | None at run time |
 | `SlideWriter` with new formatting | A Google call fails, including the speaker-note read and write | U2's existing rules: one retry, then the run stops and the copy goes to the Trash; a retried note is written only when the notes shape is still empty (D6) | The run |
 

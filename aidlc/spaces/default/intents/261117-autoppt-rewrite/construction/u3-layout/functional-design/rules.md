@@ -112,6 +112,15 @@ rules:
     violation: Neighbouring verses are put on a slide under a reference the operator did not ask for.
     source: FR5.10 (Q36 A; Added 2026-12-12, u3-layout functional-design)
 
+  - id: BR2.9
+    statement: A piece whose verses run from one book into the next stops its row with a plain reason, and no PPT is made until it is fixed.
+    category: validation
+    applies_to: PassagePiece
+    trigger: A piece is fetched and the ranges ESV parsed it as do not all lie in one book (the book part of the verse ids BBCCCVVV differs), for example "Genesis 50-Exodus 1". No other ESV call is made.
+    logic: The row is Problem with "A passage can't run from one book into the next. Split it with ';' (for example 'Genesis 50; Exodus 1')." and the all-or-nothing rule applies, as for a reference not found (FR5.10). This check runs before BR2.8, so such a piece never shows "The ESV leaves out". Pieces split with ";" across books are each in one book and are laid out as usual.
+    violation: A passage across books is reported as verses the ESV leaves out, or its slides name every chapter with the first book.
+    source: FR5.10 (Added 2026-12-19, u3-layout code-generation, review-01 Q22)
+
   - id: BR3.1
     statement: The paginator uses the fewest slides that fit, filling them in order first.
     category: calculation
@@ -381,6 +390,7 @@ rules:
 | BR2.6 | Call to Worship and Sermon Passage are titled per chapter ("GENESIS 1:1-31") with no reference line. |
 | BR2.7 | References give the full chapter and verses ("Psalm 1:1-6"); a piece that is not continuous keeps ESV's reference ("John 3:16, 18"); a chapter with a gap in a piece across chapters uses the list form ("Genesis 2:1-3, 5"); en dash in reference lines, hyphen in titles. |
 | BR2.8 | A piece whose verses the ESV all omits stops the row: "The ESV leaves out '…'. Choose another verse." |
+| BR2.9 | A piece that runs from one book into the next stops the row, before BR2.8: "A passage can't run from one book into the next. Split it with ';' (for example 'Genesis 50; Exodus 1')." (Added 2026-12-19, u3-layout code-generation, review-01 Q22) |
 | BR3.1 | Fewest slides, filled in order. |
 | BR3.2 | On the fewest slides, the split of whole units with the smallest sum of squared line counts, earlier slides fuller on a tie (aim 2 lines) (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3). |
 | BR4.1 | Hymn blocks: gap, move whole, split a tall block evenly. |
