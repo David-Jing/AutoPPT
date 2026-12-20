@@ -60,6 +60,7 @@
     { "path": "core/src/test/java/autoppt/core/run/MakeSlidesRunTest.java" },
     { "path": "core/src/test/resources/autopptdata/config/fonts.yaml" },
     { "path": "core/src/test/resources/autopptdata/config/layout.yaml" },
+    { "path": "core/src/test/resources/autopptdata/config/presets/normal.yaml" },
     { "path": "core/src/test/resources/autopptdata/config/slide-types.yaml" },
     { "path": "core/src/testFixtures/java/autoppt/core/testing/ConfigFiles.java" },
     { "path": "esv/gradle.lockfile" },

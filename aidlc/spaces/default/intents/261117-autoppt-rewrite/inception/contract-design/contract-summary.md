@@ -576,7 +576,7 @@ The template (Google Slides v3, id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E
 | Slides | Purpose | Tag | Required placeholders |
 |---|---|---|---|
 | 0 | Opening Passage | `autoppt:opening-passage` | `{Text}` (28 pt, left). No title. The reference is the last paragraph of `{Text}`. |
-| 1 to 5, 13 | Title plus text layouts used by headers, scripture, announcements, catechism, Spiritual Wisdom and Chinese Monthly Scripture | `autoppt:title-text <layout>`: the words `autoppt:title-text`, a space, and a layout name, one tag for each layout | `{Title}`, `{Text}` |
+| 1 to 5, 13 | Title plus text layouts: `1` the headers; `2` Bible passages, the reference-titled passages, Chinese Monthly Scripture, announcements, supplications and Spiritual Wisdom; `3` a dynamic Apostles' Creed layout that no slide type uses, because the static creed is used; `4` catechism; `5` Prayer of Confession only; `13` the Sermon Header only (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19) | `autoppt:title-text <layout>`: the words `autoppt:title-text`, a space, and a layout name, one tag for each layout | `{Title}`, `{Text}` |
 | 6 to 12, 15, 16 | Static slides (Lord's Prayer, Holy Communion, Apostles' Creed, Doxology, Benediction) | `autoppt:static <name>`: the words `autoppt:static`, a space, and a name | none |
 | 14 | Offering: fixed "OFFERING" heading and a passage box | `autoppt:offering` | `{Text}` (one font size) |
 | 17 | Next Week's Schedule table | `autoppt:schedule` | `{Date}` and the role placeholders |

@@ -29,7 +29,7 @@ rows:
   - type: lords-prayer
   - type: hymn
   - type: hymn
-  - type: bible-passage
+  - type: prayer-of-confession # Changed 2026-12-19 (u3-layout code-generation, Q19): was bible-passage
     title: "Prayer of Confession"
   - type: apostles-creed
   - type: sermon-header

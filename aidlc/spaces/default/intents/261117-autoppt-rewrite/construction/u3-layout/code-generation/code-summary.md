@@ -4,12 +4,12 @@ U3 builds the full layout of every slide type in `core`: the balanced `Paginator
 
 ## Files created and modified
 
-The 70 application-source paths are listed in `source-manifest.json`. By module:
+The 71 application-source paths are listed in `source-manifest.json`. By module:
 
 | Module | Created | Modified |
 |---|---|---|
 | `core` main | `config/LayoutKind`, `config/SettingsCheck`, `dates/ServiceDate`, `dates/ServiceDates`, `dates/package-info`, `layout/HymnLayout`, `layout/SimpleSlideLayout`, `layout/SlideText`, `layout/TextBlockLayout`, `layout/Titles`, `model/VerseRange` | `config/Configuration`, `config/FontMap`, `config/FontMetrics`, `config/LayoutSettings`, `config/SlideType`, `layout/ChapterReferences`, `layout/LayoutException`, `layout/Paginator`, `layout/PassageLayout`, `model/Hymn`, `model/HymnBlock`, `model/Passage`, `model/PlannedSlide`, `model/Style`, `model/Verse`, `run/MakeSlidesRun`, `run/RunRequest`, `messages.properties`, `build.gradle.kts` (commonmark-java 0.33.0), `gradle.lockfile` |
-| `core` tests | `LayoutKindTest`, `SettingsCheckTest`, `ServiceDatesTest`, `HymnLayoutTest`, `SimpleSlideLayoutTest`, `SlideTextTest`, `TextBlockLayoutTest`, `TitlesTest`, `ModelRecordsTest` | `CachesTest`, `AutoPptDataFilesTest`, `ConfigurationTest`, `DevConfigFolderTest`, `PaginatorTest`, `PassageLayoutTest`, `MakeSlidesRunTest`, `ConfigFiles` (test fixture), the test copies `layout.yaml`, `slide-types.yaml`, `fonts.yaml` |
+| `core` tests | `LayoutKindTest`, `SettingsCheckTest`, `ServiceDatesTest`, `HymnLayoutTest`, `SimpleSlideLayoutTest`, `SlideTextTest`, `TextBlockLayoutTest`, `TitlesTest`, `ModelRecordsTest` | `CachesTest`, `AutoPptDataFilesTest`, `ConfigurationTest`, `DevConfigFolderTest`, `PaginatorTest`, `PassageLayoutTest`, `MakeSlidesRunTest`, `ConfigFiles` (test fixture), the test copies `layout.yaml`, `slide-types.yaml`, `fonts.yaml`, `presets/normal.yaml` |
 | `google` | none | `PresentationReading`, `SlideWriter`, `SlideWriterTest` |
 | `esv` | none | `EsvClient`, `EsvClientTest` |
 | `library` | `HymnFileTest` | `HymnFile`, `LibrarySyncTest` |
@@ -60,8 +60,8 @@ Readings made during the build, confirmed by David or the orchestrator, or left 
 
 Nothing under `/Users/david/Documents/AutoPPTData` was edited. The exact lines are in `functional-design/functional-spec.md`, "The AutoPPTData changes". After them, each file is byte-identical to this project's copy in `core/src/test/resources/autopptdata/config/`:
 
-1. `config/slide-types.yaml`: add `reference-titled-passage`; give `offering` the default title "Offering"; change the `sermon-header` tag to `autoppt:title-text 13` and the `chinese-monthly-scripture` tag to `autoppt:title-text 2`; delete the `title-only` type; add `titleMaxLength` to every type with a `{Title}` (sermon-header 120, 40 for the rest as working values) and `titleSmallScale: 0.8` to every one of them but sermon-header; add the header comment.
-2. `config/presets/normal.yaml`: the comment, and four rows (rows 6 and 8 retitled, rows 12 and 19 to `reference-titled-passage`).
+1. `config/slide-types.yaml` (the whole file is given in the spec): add `reference-titled-passage` and `prayer-of-confession` (on `autoppt:title-text 5`, Q19); move `announcements`, `supplications` and `spiritual-wisdom` to `autoppt:title-text 2` (Q18); give `offering` the default title "Offering"; change the `sermon-header` tag to `autoppt:title-text 13` and the `chinese-monthly-scripture` tag to `autoppt:title-text 2`; delete the `title-only` type; add `titleMaxLength` to every type with a `{Title}` (sermon-header 120, 40 for the rest as working values) and `titleSmallScale: 0.8` to every one of them but sermon-header; add the header comment.
+2. `config/presets/normal.yaml` (the whole file is given in the spec): the comment, and five rows (rows 6 and 8 retitled, rows 12 and 19 to `reference-titled-passage`, row 16 Prayer of Confession to `prayer-of-confession`, Q19).
 3. `config/layout.yaml`: the comment changes, and add `sideInset`, `verseTextStart`, `blockGap`, `paragraphGap`, `hymnSplitFrom` and `hymnSplitTo`. Keep `sourceIndent`.
 4. `config/fonts.yaml`: the `widthScale` comment.
 
@@ -73,7 +73,7 @@ S2 is the first real Make slides run after the hanging indent with a tab is buil
 
 **How it runs (Q15, plan Step 14a):** the window built in U2 has one passage field. Started with the developer-only Gradle property `-Ps2Rows`, it adds the Announcements and Spiritual Wisdom rows below after the typed passage row, their text fixed in `app/src/main/java/autoppt/app/slice/S2Rows.java`, so one Make slides makes all three in one PPT. The packaged app never sets the property; without it the window is as before.
 
-**Before you start:** apply the AutoPPTData changes (see "AutoPPTData changes the developer still has to apply" above), or run with this project's test copies, which already hold every change. The template needs slides tagged `autoppt:title-text 2`, `autoppt:title-text 3` and `autoppt:title-text 5`.
+**Before you start:** apply the AutoPPTData changes (see "AutoPPTData changes the developer still has to apply" above), or run with this project's test copies, which already hold every change. The three S2 rows all use the template slide tagged `autoppt:title-text 2` (Q18; before Q18 the Announcements and Spiritual Wisdom rows used `autoppt:title-text 3` and `autoppt:title-text 5`).
 
 **The command**, from the AutoPPT folder in your own terminal:
 
@@ -113,5 +113,5 @@ After you have committed the AutoPPTData changes, `./gradlew --no-daemon :app:ru
 
 ## Open
 
-- Settled by David (plan "Decisions"): Q15, S2 runs with `-Ps2Rows`; Q16, several rows "In progress" at once under Q14 is accepted; Q17, a `titleSmallScale` that rounds a title size down to 0 is an accepted, untested edge case (the row fails to measure).
+- Settled by David (plan "Decisions"): Q15, S2 runs with `-Ps2Rows`; Q16, several rows "In progress" at once under Q14 is accepted; Q17, a `titleSmallScale` that rounds a title size down to 0 is an accepted, untested edge case (the row fails to measure); Q18 and Q19, after S2's first run, the layout tags: announcements, supplications and Spiritual Wisdom on `autoppt:title-text 2`, a new `prayer-of-confession` type on `autoppt:title-text 5`, no type on `autoppt:title-text 3`, the Offering on `autoppt:offering` only.
 - **After S2:** record the result above, tick Step 15's boxes, and set `BR1.1` in `traceability.json` (it is `GAP` until S2 passes).

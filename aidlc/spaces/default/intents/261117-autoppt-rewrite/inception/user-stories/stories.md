@@ -82,7 +82,7 @@ As an Operator, I want the app to stop me making two PPTs at once or opening two
 
 ### US4.1 Choose from the available slide types
 As an Operator, I want every kind of slide the church uses available to add, so that I can build the whole service. Priority: Must Have. Requirements: FR4.1, FR4.2, FR4.4.
-- AC4.1.1 Given I choose "+ Add slide", When I open the list, Then I can add Opening Passage, Offering, Bible Passage, Chinese Monthly Scripture, Hymn, Announcements, Supplications, Catechism, Spiritual Wisdom, Header, Sermon Header, Next Week's Schedule and Static slides, and the reference-titled passage rows Call to Worship and Sermon Passage; there is no Title-only slide (Changed 2026-12-08, u3-layout functional-design).
+- AC4.1.1 Given I choose "+ Add slide", When I open the list, Then I can add Opening Passage, Offering, Bible Passage, Prayer of Confession (Changed 2026-12-19, u3-layout code-generation, Step 15 Q19), Chinese Monthly Scripture, Hymn, Announcements, Supplications, Catechism, Spiritual Wisdom, Header, Sermon Header, Next Week's Schedule and Static slides, and the reference-titled passage rows Call to Worship and Sermon Passage; there is no Title-only slide (Changed 2026-12-08, u3-layout functional-design).
 - AC4.1.2 Given I add a Static slide (Lord's Prayer, Creed, Holy Communion, Doxology or Benediction), When I select it, Then it says the slide is copied as it is and has no settings, and the Offering is not among the static slides.
 - AC4.1.3 Given I start a new service, When I look at the next-week rows, Then they are empty and I enter them like any other row.
 

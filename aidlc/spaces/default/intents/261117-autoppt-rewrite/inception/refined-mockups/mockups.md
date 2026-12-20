@@ -293,7 +293,7 @@ Each editor fills the right panel. Every field has a visible label above it, and
 │ [ Romans 8:13-14                                                  ?]  │
 ```
 
-- Bible Passage rows (Monthly Scripture, Bible Verse Memorization, Prayer of Confession) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
+- Bible Passage rows (Monthly Scripture, Bible Verse Memorization) and the Prayer of Confession row (its own slide type, laid out the same way; Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
 - Call to Worship and Sermon Passage rows (reference-titled passage) show the passage field only, under their row label; each chapter's slides are titled with its reference, with no reference line (FR5.2; Added 2026-12-08, u3-layout functional-design):
 
 ```

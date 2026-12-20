@@ -207,14 +207,50 @@ Nothing under `/Users/david/Documents/AutoPPTData` is edited by this stage. The 
 
 ### `config/slide-types.yaml`
 
-Replace the `bible-passage` and `offering` entries with these three:
+Replace the whole file with the lines at the end of this section (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19: the full file is given, because spike S2 corrected the layout tags). Compared with AutoPPTData's file today, it:
+
+- adds `reference-titled-passage` (Call to Worship, Sermon Passage) and `prayer-of-confession`;
+- gives `offering` the default title "Offering"; the Offering is on `autoppt:offering` only (Q19);
+- moves `sermon-header` to `autoppt:title-text 13` and `chinese-monthly-scripture` to `autoppt:title-text 2`, and deletes the `title-only` type;
+- moves `announcements`, `supplications` and `spiritual-wisdom` to `autoppt:title-text 2` (Q18). No type uses `autoppt:title-text 3`, the template's dynamic Apostles' Creed layout: the static creed is used;
+- puts `prayer-of-confession` on `autoppt:title-text 5`, which only it uses (Q19). It is laid out like a Bible Passage row: its title in capitals on every slide, a new slide for each chapter, each chapter ending with its reference line;
+- adds `titleMaxLength` and `titleSmallScale` (below) and replaces the "Provisional" header comment.
+
+Every slide type that writes a `{Title}` must get `titleMaxLength` before a U3 build is used (Q32 A, Q37), and every one of them but `sermon-header` must also get `titleSmallScale` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13). A title too long for one line is written on 2 lines at its `{Title}` box's own template size times `titleSmallScale`, rounded down to a whole point; 0.8 is the starting value for every type (the template's 72 pt header title gives 57, the 45 pt titles give 36, the 40 pt titles give 32). Set each `titleMaxLength` so the widest capitals fit on 2 lines at that small size in its box; the 40s below are working values, the same as in this project's test copy. A U3 build with any of them missing makes no slides and shows "A setting is missing from the shared library. Ask the developer." (BR8.4). The U2 build ignores keys it does not know, so the values can be added now (Changed 2026-12-12, u3-layout functional-design).
+
+`titleMaxLength: 40` and `titleSmallScale: 0.8` go on every type with a `{Title}` but `sermon-header`, which gets `titleMaxLength: 120` only; `opening-passage` (no `{Title}`), `next-week-schedule` and the static types get neither.
+
+The whole file, the same as this project's `core/src/test/resources/autopptdata/config/slide-types.yaml`, byte for byte (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19):
 
 ```yaml
+# The slide types (contract C7; tags from contract C10). "+ Add slide" is built from this list.
+# Which title-text layout each type uses was checked against the template in spike S2
+# (2026-12-19): autoppt:title-text 3 is a dynamic Apostles' Creed layout no type uses, because
+# the static creed is used; autoppt:title-text 5 is Prayer of Confession's alone. The static tag
+# names are still provisional until the first full service is made.
+# The key is the identity of a type. Presets and the service file store the key.
+# Several types may share one layout tag. A static type that spans several template slides
+# lists its tags in order under "tags"; every other type has one "tag".
+# Every type with a {Title} has titleMaxLength: the most characters its title may have (the
+# hymn counter not counted). Every one of them but sermon-header also has titleSmallScale: a
+# title too long for one line is written on 2 lines at its {Title} box's size times this,
+# rounded down to a whole point (0.8 turns 72 pt into 57, 45 into 36 and 40 into 32).
+# The titleMaxLength values other than sermon-header's 120 are working values for now.
+# Read-only in the app. The developer edits this file.
+schemaVersion: 1
+types:
+  - key: opening-passage
+    tag: "autoppt:opening-passage"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: null
   - key: bible-passage
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
     defaultTitle: null # each preset row gives its own title
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   # Changed 2026-12-08 (u3-layout functional-design): Call to Worship and Sermon Passage.
   # Each chapter's slides are titled with its reference and have no reference line;
   # the preset row's title is the row label in the slide list only.
@@ -223,65 +259,120 @@ Replace the `bible-passage` and `offering` entries with these three:
     layoutKind: reference-passage
     editor: reference-passage
     defaultTitle: null
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+  # Changed 2026-12-19 (u3-layout code-generation, Q19): Prayer of Confession has its own
+  # layout, autoppt:title-text 5. It is laid out like a Bible passage with its own title.
+  - key: prayer-of-confession
+    tag: "autoppt:title-text 5"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: "Prayer of Confession"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: offering
     tag: "autoppt:offering"
     layoutKind: passage
     editor: passage
     defaultTitle: "Offering" # Changed 2026-12-08: the template's Offering slide has a {Title} placeholder
-```
-
-Change the `sermon-header` tag:
-
-```yaml
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+  - key: sunday-service-header
+    tag: "autoppt:title-text 1"
+    layoutKind: header
+    editor: header
+    defaultTitle: null
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+  - key: worship-header
+    tag: "autoppt:title-text 1"
+    layoutKind: header
+    editor: header
+    defaultTitle: null
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: sermon-header
     tag: "autoppt:title-text 13" # Changed 2026-12-08: sermon title in {Title}, speaker in {Text}, no date
     layoutKind: header
     editor: header # with speaker
     defaultTitle: null
-```
-
-Change the `chinese-monthly-scripture` tag, and delete the whole `title-only` entry:
-
-```yaml
+    titleMaxLength: 120 # written at the template size on as many lines as it needs
+  - key: announcements
+    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 3
+    layoutKind: text-blocks
+    editor: text-blocks
+    defaultTitle: "Announcements"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+  - key: supplications
+    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 3
+    layoutKind: text-blocks
+    editor: text-blocks
+    defaultTitle: "Supplications"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+  - key: catechism
+    tag: "autoppt:title-text 4"
+    layoutKind: text-blocks
+    editor: text-blocks
+    defaultTitle: null # each preset row gives its own title
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+  - key: spiritual-wisdom
+    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 5
+    layoutKind: quote
+    editor: quote
+    defaultTitle: "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: chinese-monthly-scripture
     tag: "autoppt:title-text 2" # Changed 2026-12-08: was title-text 13; the title-only type is removed
     layoutKind: title-only
     editor: title-only
     defaultTitle: "本月金句"
-```
-
-Every slide type that writes a `{Title}` must get `titleMaxLength` before a U3 build is used (Q32 A, Q37), and every one of them but `sermon-header` must also get `titleSmallScale` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13). A title too long for one line is written on 2 lines at its `{Title}` box's own template size times `titleSmallScale`, rounded down to a whole point; 0.8 is the starting value for every type (the template's 72 pt header title gives 57, the 45 pt titles give 36, the 40 pt titles give 32). Set each `titleMaxLength` so the widest capitals fit on 2 lines at that small size in its box; the 40s below are working values, the same as in this project's test copy. A U3 build with any of them missing makes no slides and shows "A setting is missing from the shared library. Ask the developer." (BR8.4). The U2 build ignores keys it does not know, so the values can be added now (Changed 2026-12-12, u3-layout functional-design).
-
-Add these lines under each type, after its `defaultTitle` line, indented like it (4 spaces):
-
-| Type | Lines to add |
-|---|---|
-| `bible-passage`, `reference-titled-passage`, `offering`, `sunday-service-header`, `worship-header`, `announcements`, `supplications`, `catechism`, `spiritual-wisdom`, `chinese-monthly-scripture`, `hymn` | `titleMaxLength: 40` and `titleSmallScale: 0.8` |
-| `sermon-header` | `titleMaxLength: 120 # written at the template size on as many lines as it needs` |
-
-For example:
-
-```yaml
-  - key: bible-passage
-    tag: "autoppt:title-text 2"
-    layoutKind: passage
-    editor: passage
-    defaultTitle: null # each preset row gives its own title
     titleMaxLength: 40
     titleSmallScale: 0.8
+  - key: hymn
+    tag: "autoppt:hymn-background" # the pool, the one tag that may repeat in the template
+    layoutKind: hymn
+    editor: hymn
+    defaultTitle: null
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+  - key: next-week-schedule
+    tag: "autoppt:schedule"
+    layoutKind: schedule
+    editor: schedule
+    defaultTitle: null
+  - key: lords-prayer
+    tags: ["autoppt:static lords-prayer 1", "autoppt:static lords-prayer 2"]
+    layoutKind: static
+    editor: null
+    defaultTitle: null
+  - key: holy-communion
+    tags:
+      - "autoppt:static holy-communion 1"
+      - "autoppt:static holy-communion 2"
+      - "autoppt:static holy-communion 3"
+    layoutKind: static
+    editor: null
+    defaultTitle: null
+  - key: apostles-creed
+    tags: ["autoppt:static creed 1", "autoppt:static creed 2"]
+    layoutKind: static
+    editor: null
+    defaultTitle: null
+  - key: doxology
+    tag: "autoppt:static doxology"
+    layoutKind: static
+    editor: null
+    defaultTitle: null
+  - key: benediction
+    tag: "autoppt:static benediction"
+    layoutKind: static
+    editor: null
+    defaultTitle: null
 ```
-
-`opening-passage` (no `{Title}`), `next-week-schedule` and the static types get neither. Then add these comment lines to the file's header comment, just above `# Read-only in the app. The developer edits this file.`:
-
-```yaml
-# Every type with a {Title} has titleMaxLength: the most characters its title may have (the
-# hymn counter not counted). Every one of them but sermon-header also has titleSmallScale: a
-# title too long for one line is written on 2 lines at its {Title} box's size times this,
-# rounded down to a whole point (0.8 turns 72 pt into 57, 45 into 36 and 40 into 32).
-# The titleMaxLength values other than sermon-header's 120 are working values for now.
-```
-
-The finished file is the same as this project's `core/src/test/resources/autopptdata/config/slide-types.yaml`, byte for byte.
 
 Hymns (Q6): a hymn file has no block headers such as `[v1]` and no `arrangement`; the blocks are separated by blank lines, in the order sung. Nothing in `config/` mentions either, so no config line changes for it (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
@@ -296,16 +387,65 @@ Replace the comment line "skipped and reported. Bible passage and catechism rows
 # Changed 2026-12-08 (u3-layout functional-design).
 ```
 
-Then change four rows:
+Then change five rows:
 
 | Row | Before | After |
 |---|---|---|
 | 6 | `type: bible-passage`, `title: "Bible Verse Memorization (this week)"` | `type: bible-passage`, `title: "BIBLE VERSE MEMORIZATION"` |
 | 8 | `type: bible-passage`, `title: "Bible Verse Memorization (next week)"` | `type: bible-passage`, `title: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"` |
 | 12 | `type: bible-passage`, `title: "Call to Worship"` | `type: reference-titled-passage`, `title: "Call to Worship"` |
+| 16 | `type: bible-passage`, `title: "Prayer of Confession"` | `type: prayer-of-confession # Changed 2026-12-19 (u3-layout code-generation, Q19): was bible-passage`, `title: "Prayer of Confession"` (Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) |
 | 19 | `type: bible-passage`, `title: "Sermon Passage"` | `type: reference-titled-passage`, `title: "Sermon Passage"` |
 
 "Monthly Scripture" (row 3) stays as it is and shows as MONTHLY SCRIPTURE (FQ18 A).
+
+The whole file after these changes, the same as this project's `core/src/test/resources/autopptdata/config/presets/normal.yaml`, byte for byte (Changed 2026-12-19, u3-layout code-generation, Step 15 Q19):
+
+```yaml
+# The default slide list every new service starts from (contract C7, FR3.3).
+# Provisional: today's order, taken from the 27 September and 4 October 2026 PPTs.
+# The developer corrects it here as a data change. This is the only preset the app reads.
+# Each row names a slide-type key from slide-types.yaml; a row whose key is not there is
+# skipped and reported. Bible passage and catechism rows give their own title; a
+# reference-titled passage row's title is its label in the slide list only (its slides
+# are titled with the passage reference). Every slide title is shown in capitals.
+# Changed 2026-12-08 (u3-layout functional-design).
+schemaVersion: 1
+rows:
+  - type: opening-passage
+  - type: sunday-service-header
+  - type: bible-passage
+    title: "Monthly Scripture"
+  - type: chinese-monthly-scripture
+  - type: announcements
+  - type: bible-passage
+    title: "BIBLE VERSE MEMORIZATION"
+  - type: catechism
+    title: "Catechism (this week)"
+  - type: bible-passage
+    title: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
+  - type: catechism
+    title: "Catechism (next week)"
+  - type: spiritual-wisdom
+  - type: worship-header
+  - type: reference-titled-passage
+    title: "Call to Worship"
+  - type: lords-prayer
+  - type: hymn
+  - type: hymn
+  - type: prayer-of-confession # Changed 2026-12-19 (u3-layout code-generation, Q19): was bible-passage
+    title: "Prayer of Confession"
+  - type: apostles-creed
+  - type: sermon-header
+  - type: reference-titled-passage
+    title: "Sermon Passage"
+  - type: hymn
+  - type: offering
+  - type: hymn
+  - type: doxology
+  - type: benediction
+  - type: next-week-schedule
+```
 
 ### `config/layout.yaml` and `config/fonts.yaml`
 

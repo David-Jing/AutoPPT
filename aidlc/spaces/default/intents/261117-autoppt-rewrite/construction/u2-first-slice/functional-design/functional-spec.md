@@ -163,7 +163,7 @@ On first start the start-up refresh and "Getting ready…" are skipped, because 
 
 ### W6. Make slides, one passage row
 
-The slice window's row is a Bible Passage row with no title and the reference shown (slide type `bible-passage`, tag `autoppt:title-text 2`, provisional, see "The slide types").
+The slice window's row is a Bible Passage row with no title and the reference shown (slide type `bible-passage`, tag `autoppt:title-text 2`, see "The slide types"; Changed 2026-12-19, u3-layout code-generation, Step 15 Q18: the tag is no longer provisional).
 
 1. The user types a passage in the slice window and presses Make slides. An empty field shows the warning "Choose a passage" and nothing runs (R15).
 2. **Read the template first.** `MakeSlidesRun` calls `TemplateReaderPort.checkAccess`, then `TemplateReaderPort.read` for the tagged slide's box size and fonts. `SignInExpired` and `KeyRejected` follow step 9, `ConnectionLost` stops the run with "The internet connection was lost" (R23), `DriveFull` with "Your Google Drive is full", `TimedOut` with "Couldn't make the slides. Try again. If it keeps happening, contact the developer." and Try again, and any other failure of either call (`AccessDenied` or `NotFound` for a template that is not shared or not copyable, and `RateLimited`, `ServerBusy`, `Malformed`, `Unexpected`) stops the run with "Ask the developer to share the slide template with your Google account and allow copying." (FR12.6; (Changed 2026-12-06, S8 dropped); (Changed 2026-12-06, item 21)).
@@ -338,19 +338,20 @@ The tags are added to the template's speaker notes by the developer, and `slide-
 
 ### The slide types (provisional)
 
-`slide-types.yaml` holds one entry for each slide type. **The slide-type key is the identity** of a type: presets and the service file store the key, and the tag is a property of the type. Several types may share a layout tag. A static type that spans several template slides lists them in an ordered `tags` list; every other type has one `tag`. These are U2-owned changes to contracts C7 and C9, approved by the developer and made in `contract-summary.md`. Which title-text layout each type uses is provisional: the first real run reads the template's slide titles and the developer corrects the mapping in `AutoPPTData`.
+`slide-types.yaml` holds one entry for each slide type. **The slide-type key is the identity** of a type: presets and the service file store the key, and the tag is a property of the type. Several types may share a layout tag. A static type that spans several template slides lists them in an ordered `tags` list; every other type has one `tag`. These are U2-owned changes to contracts C7 and C9, approved by the developer and made in `contract-summary.md`. Which title-text layout each type uses was checked against the template in U3's spike S2: `autoppt:title-text 3` is a dynamic Apostles' Creed layout that no type uses, because the static creed is used, and `autoppt:title-text 5` is Prayer of Confession's alone (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19).
 
 | Slide type (key) | Tag or tags | Layout kind | Editor |
 |---|---|---|---|
 | `opening-passage` | `autoppt:opening-passage` | passage | passage |
-| `bible-passage` (Monthly Scripture, Bible Verse Memorization this and next week, Prayer of Confession; the default title differs for each preset row) | `autoppt:title-text 2` | passage | passage |
+| `bible-passage` (Monthly Scripture, Bible Verse Memorization this and next week; the default title differs for each preset row) | `autoppt:title-text 2` | passage | passage |
+| `prayer-of-confession` (default title "Prayer of Confession"; laid out like a Bible Passage row) (Added 2026-12-19, u3-layout code-generation, Step 15 Q19) | `autoppt:title-text 5` | passage | passage |
 | `reference-titled-passage` (Call to Worship, Sermon Passage; the preset row's title is the row label only) (Added 2026-12-08, u3-layout functional-design) | `autoppt:title-text 2` | reference-passage | reference-passage |
 | `offering` (default title "Offering", Changed 2026-12-08, u3-layout functional-design) | `autoppt:offering` | passage | passage |
 | `sunday-service-header`, `worship-header` | `autoppt:title-text 1` | header | header |
 | `sermon-header` (no date, Changed 2026-12-08, u3-layout functional-design) | `autoppt:title-text 13` | header | header (with speaker) |
-| `announcements`, `supplications` | `autoppt:title-text 3` | text-blocks | text-blocks |
+| `announcements`, `supplications` (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18) | `autoppt:title-text 2` | text-blocks | text-blocks |
 | `catechism` (this week and next week) | `autoppt:title-text 4` | text-blocks | text-blocks |
-| `spiritual-wisdom` | `autoppt:title-text 5` | quote | quote |
+| `spiritual-wisdom` (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18) | `autoppt:title-text 2` | quote | quote |
 | `chinese-monthly-scripture` (Changed 2026-12-08, u3-layout functional-design: was `autoppt:title-text 13`; the `title-only` type is removed) | `autoppt:title-text 2` | title-only | title-only |
 | `hymn` | `autoppt:hymn-background` (the pool) | hymn | hymn |
 | `next-week-schedule` | `autoppt:schedule` | schedule | schedule |
@@ -360,7 +361,7 @@ The tags are added to the template's speaker notes by the developer, and `slide-
 | `doxology` | `autoppt:static doxology` | static | none |
 | `benediction` | `autoppt:static benediction` | static | none |
 
-A preset row names a slide-type key and, for `bible-passage` and `catechism`, a default title; for `reference-titled-passage` the same `title` field holds the row label shown in the slide list only (Changed 2026-12-09, u3-layout functional-design). A preset row whose key is not in `slide-types.yaml` is skipped and reported, and the rest of the preset loads.
+A preset row names a slide-type key and, for `bible-passage`, `prayer-of-confession` (Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) and `catechism`, a default title; for `reference-titled-passage` the same `title` field holds the row label shown in the slide list only (Changed 2026-12-09, u3-layout functional-design). A preset row whose key is not in `slide-types.yaml` is skipped and reported, and the rest of the preset loads.
 
 ### The default slide list (Q7, provisional)
 
@@ -385,7 +386,7 @@ There is one preset, `presets/normal.yaml`: the default slide list every new ser
 | 13 | Lord's Prayer | `lords-prayer` |
 | 14 | Hymn | `hymn` |
 | 15 | Hymn | `hymn` |
-| 16 | Prayer of Confession | `bible-passage` |
+| 16 | Prayer of Confession | `prayer-of-confession` (Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) |
 | 17 | Apostles' Creed | `apostles-creed` |
 | 18 | Sermon Header | `sermon-header` |
 | 19 | Sermon Passage | `reference-titled-passage` (Changed 2026-12-08, u3-layout functional-design) |
@@ -413,7 +414,7 @@ The file is marked provisional in a comment, and the developer corrects it later
 ## Assumptions & Open Questions
 
 - [assumption] The static-slide tag names in Q6 may not match the real slide titles in the template. The first real run reads the titles and the names are corrected then.
-- [assumption] The mapping of slide types to the numbered title-text layouts (1 headers, 2 Bible passages, 3 announcements and supplications, 4 catechism, 5 Spiritual Wisdom, 13 Chinese Monthly Scripture and Title-only) is provisional. (Changed 2026-12-08, u3-layout functional-design: the developer corrected it: 2 also carries Chinese Monthly Scripture and the reference-titled passages, 13 carries the Sermon Header only, and Title-only is removed.) The first real run reads the template's slide titles, and the developer corrects the mapping in `AutoPPTData`.
+- [decided] The mapping of slide types to the numbered title-text layouts, checked against the template in U3's spike S2: 1 the headers; 2 Bible passages, the reference-titled passages, Chinese Monthly Scripture, announcements, supplications and Spiritual Wisdom; 3 a dynamic Apostles' Creed layout that no type uses; 4 catechism; 5 Prayer of Confession only; 13 the Sermon Header only. The Offering is on `autoppt:offering` only (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19).
 - [decided] The slide-type key is the identity of a type (review R-13, the developer's decision). Presets and the service file store the key, the tag is a property of the type, and static types spanning several slides use an ordered `tags` list. Contracts C7 and C9 were updated to match.
 - [assumption] `TemplateInfo`'s placeholder entries carry the box width, height and font size (an additive field to contract C5, which U2 owns), because the thin layout rule needs them.
 - [assumption] An interrupted first start is recovered at start-up (state S1d) and not by reopening the wizard, which matches FR1.4's "after an interrupted first start" message. Inside the wizard, step 4 runs the full download whenever the cache is not complete (Q2; Changed 2026-12-06, per-file refresh kept).

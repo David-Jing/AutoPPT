@@ -1,6 +1,8 @@
 # The slide types (contract C7; tags from contract C10). "+ Add slide" is built from this list.
-# Provisional: which title-text layout each type uses, and the static tag names, are corrected
-# after the first real run reads the template's slide titles.
+# Which title-text layout each type uses was checked against the template in spike S2
+# (2026-12-19): autoppt:title-text 3 is a dynamic Apostles' Creed layout no type uses, because
+# the static creed is used; autoppt:title-text 5 is Prayer of Confession's alone. The static tag
+# names are still provisional until the first full service is made.
 # The key is the identity of a type. Presets and the service file store the key.
 # Several types may share one layout tag. A static type that spans several template slides
 # lists its tags in order under "tags"; every other type has one "tag".
@@ -34,6 +36,15 @@ types:
     defaultTitle: null
     titleMaxLength: 40
     titleSmallScale: 0.8
+  # Changed 2026-12-19 (u3-layout code-generation, Q19): Prayer of Confession has its own
+  # layout, autoppt:title-text 5. It is laid out like a Bible passage with its own title.
+  - key: prayer-of-confession
+    tag: "autoppt:title-text 5"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: "Prayer of Confession"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: offering
     tag: "autoppt:offering"
     layoutKind: passage
@@ -62,14 +73,14 @@ types:
     defaultTitle: null
     titleMaxLength: 120 # written at the template size on as many lines as it needs
   - key: announcements
-    tag: "autoppt:title-text 3"
+    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 3
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: "Announcements"
     titleMaxLength: 40
     titleSmallScale: 0.8
   - key: supplications
-    tag: "autoppt:title-text 3"
+    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 3
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: "Supplications"
@@ -83,7 +94,7 @@ types:
     titleMaxLength: 40
     titleSmallScale: 0.8
   - key: spiritual-wisdom
-    tag: "autoppt:title-text 5"
+    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 5
     layoutKind: quote
     editor: quote
     defaultTitle: "SPIRITUAL WISDOM AND PROFOUND SAYINGS"

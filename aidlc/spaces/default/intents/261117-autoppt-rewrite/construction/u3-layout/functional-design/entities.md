@@ -106,7 +106,7 @@ entities:
         description: The scale of the small size for a title written on 2 lines; the small size is the {Title} box's own template size times this value, rounded down to a whole point. Set by the developer per type; 0.8 to start for every type (72 pt gives 57, 45 gives 36, 40 gives 32). A value not above 0 or above 1 makes slide-types.yaml malformed; a missing value stops Make slides with no slides made and "A setting is missing from the shared library. Ask the developer." (BR8.4) (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces layout.yaml titleSmallSize, Q34 A and Q43 C).
     constraints:
       - reference-passage is new (FQ14 A). Its rows have no editable title; the preset row's title field holds the row label only (review-01 Assumption 1).
-      - bible-passage, reference-titled-passage and chinese-monthly-scripture use autoppt:title-text 2; sermon-header alone uses autoppt:title-text 13 (FQ12 A, FQ16 A).
+      - bible-passage, reference-titled-passage, chinese-monthly-scripture, announcements, supplications and spiritual-wisdom use autoppt:title-text 2; catechism uses autoppt:title-text 4; prayer-of-confession alone uses autoppt:title-text 5 and is laid out like bible-passage; offering alone uses autoppt:offering; sermon-header alone uses autoppt:title-text 13; no type uses autoppt:title-text 3 (FQ12 A, FQ16 A; Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19).
 
   - name: PassageRow
     description: One passage row of the service as U3 receives it, with its passages already fetched.

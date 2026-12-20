@@ -81,6 +81,7 @@ class AutoPptDataFilesTest {
             "opening-passage",
             "bible-passage",
             "reference-titled-passage",
+            "prayer-of-confession",
             "offering",
             "sunday-service-header",
             "worship-header",
@@ -97,8 +98,27 @@ class AutoPptDataFilesTest {
             "apostles-creed",
             "doxology",
             "benediction");
-    assertThat(config.slideType("bible-passage").orElseThrow().tags())
-        .containsExactly("autoppt:title-text 2");
+    // The template's layouts as S2 read them (U3 Q18, Q19): title-text 3 is unused, title-text 5
+    // is Prayer of Confession's alone, and the Offering has its own slide.
+    for (String key :
+        List.of("bible-passage", "announcements", "supplications", "spiritual-wisdom")) {
+      assertThat(config.slideType(key).orElseThrow().tags())
+          .as(key)
+          .containsExactly("autoppt:title-text 2");
+    }
+    assertThat(config.slideType("catechism").orElseThrow().tags())
+        .containsExactly("autoppt:title-text 4");
+    assertThat(config.slideType("offering").orElseThrow().tags())
+        .containsExactly("autoppt:offering");
+    SlideType confession = config.slideType("prayer-of-confession").orElseThrow();
+    assertThat(confession.tags()).containsExactly("autoppt:title-text 5");
+    assertThat(confession.layoutKind()).isEqualTo("passage");
+    assertThat(confession.editor()).contains("passage");
+    assertThat(confession.defaultTitle()).contains("Prayer of Confession");
+    assertThat(config.slideTypes())
+        .flatExtracting(SlideType::tags)
+        .doesNotContain("autoppt:title-text 3")
+        .containsOnlyOnce("autoppt:title-text 5");
     assertThat(config.slideType("holy-communion").orElseThrow().tags())
         .containsExactly(
             "autoppt:static holy-communion 1",
@@ -115,6 +135,8 @@ class AutoPptDataFilesTest {
     assertThat(config.normalPreset().rows().getFirst().type()).isEqualTo("opening-passage");
     assertThat(config.normalPreset().rows().get(11))
         .isEqualTo(new PresetRow("reference-titled-passage", Optional.of("Call to Worship")));
+    assertThat(config.normalPreset().rows().get(15))
+        .isEqualTo(new PresetRow("prayer-of-confession", Optional.of("Prayer of Confession")));
     assertThat(config.normalPreset().rows().getLast().type()).isEqualTo("next-week-schedule");
     assertThat(config.normalPreset().rows())
         .extracting(PresetRow::type)
@@ -185,6 +207,7 @@ class AutoPptDataFilesTest {
         List.of(
             "bible-passage",
             "reference-titled-passage",
+            "prayer-of-confession",
             "offering",
             "sunday-service-header",
             "worship-header",
