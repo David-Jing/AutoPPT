@@ -16,15 +16,15 @@ import java.util.Optional;
  * static and schedule has a {Title}. The fonts a box uses are also in the template, so each font
  * value is needed for every font fonts.yaml maps, and only where it is used (Step 3 Q1 C): a kind
  * whose body text is paged needs the height values (safetyMargin, lineHeight) and the width values
- * (sideInset, widthScale); a type whose title is measured, every type that needs titleSmallSize,
- * needs the width values.
+ * (sideInset, widthScale); a type whose title is measured, every type that needs titleSmallScale
+ * (U3 Q13), needs the width values.
  */
 public final class SettingsCheck {
 
   /** The tag of the Opening Passage's slide, which has no {Title} placeholder. */
   static final String OPENING_PASSAGE_TAG = "autoppt:opening-passage";
 
-  /** The tag of the Sermon Header's slide, whose title is never written at titleSmallSize. */
+  /** The tag of the Sermon Header's slide, whose title is never written at the small size. */
   static final String SERMON_HEADER_TAG = "autoppt:title-text 13";
 
   /**
@@ -62,8 +62,8 @@ public final class SettingsCheck {
     if (hasTitle(type, kind) && type.titleMaxLength().isEmpty()) {
       missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleMaxLength"));
     }
-    if (titleIsMeasured) {
-      need(missing, type, "titleSmallSize", layout.titleSmallSize());
+    if (titleIsMeasured && type.titleSmallScale().isEmpty()) {
+      missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleSmallScale"));
     }
     switch (kind) {
       case PASSAGE -> {
@@ -114,7 +114,7 @@ public final class SettingsCheck {
 
   /**
    * The kinds whose body text U3 pages: it measures height and width to decide what fits on a
-   * slide. A title is measured by width only (one line, else two at titleSmallSize).
+   * slide. A title is measured by width only (one line, else two at the small size).
    */
   private static boolean isPaged(LayoutKind kind) {
     return switch (kind) {

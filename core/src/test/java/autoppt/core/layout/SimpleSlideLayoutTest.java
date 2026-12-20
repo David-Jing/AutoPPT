@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -40,6 +41,10 @@ class SimpleSlideLayoutTest {
   private static final RowId ROW = new RowId("s1");
   private static final double TITLE_SIZE = 40;
   private static final double SMALL = 32;
+
+  /** The type's titleSmallScale (Q13): 40 pt times 0.8 gives SMALL. */
+  private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
+
   private static final Optional<String> GOTHIC = Optional.of("Century Gothic");
 
   /** Sunday 20 September 2026; next week is the 27th. */
@@ -65,7 +70,6 @@ class SimpleSlideLayoutTest {
         Optional.of(0.0),
         Optional.empty(),
         Optional.empty(),
-        Optional.of(SMALL),
         Optional.empty(),
         Optional.empty(),
         emptyRoleText);
@@ -103,6 +107,7 @@ class SimpleSlideLayoutTest {
             LayoutKind.HEADER,
             List.of(HEADER),
             title,
+            SCALE,
             "",
             Map.of(),
             DATE,
@@ -151,6 +156,7 @@ class SimpleSlideLayoutTest {
                 LayoutKind.HEADER,
                 List.of(SERMON),
                 title,
+                OptionalDouble.empty(),
                 "Pastor Lee",
                 Map.of(),
                 DATE,
@@ -175,6 +181,7 @@ class SimpleSlideLayoutTest {
                 LayoutKind.SCHEDULE,
                 List.of(SCHEDULE),
                 "",
+                OptionalDouble.empty(),
                 "",
                 Map.of("{Presider}", "Grace", "{Pianist}", "  "),
                 DATE,
@@ -201,6 +208,7 @@ class SimpleSlideLayoutTest {
                     LayoutKind.SCHEDULE,
                     List.of(SCHEDULE),
                     "",
+                    OptionalDouble.empty(),
                     "",
                     Map.of(),
                     DATE,
@@ -220,6 +228,7 @@ class SimpleSlideLayoutTest {
                 LayoutKind.TITLE_ONLY,
                 List.of(CHINESE),
                 "\u672C\u6708\u91D1\u53E5",
+                SCALE,
                 "",
                 Map.of(),
                 DATE,
@@ -242,7 +251,17 @@ class SimpleSlideLayoutTest {
     List<String> tags = List.of("autoppt:static creed 1", "autoppt:static creed 2");
 
     PlannedRow row =
-        layout().layout(ROW, LayoutKind.STATIC, tags, "", "", Map.of(), DATE, template(2000));
+        layout()
+            .layout(
+                ROW,
+                LayoutKind.STATIC,
+                tags,
+                "",
+                OptionalDouble.empty(),
+                "",
+                Map.of(),
+                DATE,
+                template(2000));
 
     assertThat(row.slides()).extracting(PlannedSlide::templateTag).containsExactlyElementsOf(tags);
     for (PlannedSlide slide : row.slides()) {
@@ -262,6 +281,7 @@ class SimpleSlideLayoutTest {
                         LayoutKind.PASSAGE,
                         List.of(HEADER),
                         "",
+                        SCALE,
                         "",
                         Map.of(),
                         DATE,

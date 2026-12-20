@@ -43,7 +43,7 @@ entities:
         description: Taken off the box height before deciding what fits (S1; 0 today).
       - name: sideInset
         type: number (points)
-        required: for the five paged kinds and for every type whose title is measured, the types that need titleSmallSize (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C)
+        required: for the five paged kinds and for every type whose title is measured, the types that need titleSmallScale (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C; Step 14 Q13)
         min: 0
         description: Slides' inner padding on each side of the box (S1; 7.2 today). No longer has a fallback (Q38 C).
       - name: referenceRightIndent
@@ -56,16 +56,12 @@ entities:
         required: for passage and reference-passage types
         min: 0
         description: Distance from the inside of the box padding to the first word of each verse (Q4 A). One value for every passage slide type (Q5 A). The verse start is max(this, the widest raised number in the row plus one normal space) (Q6 B, FQ7 X); 0 gives the measured width alone (Q38 C).
-      - name: titleSmallSize
-        type: number (points)
-        required: for every type with a {Title} that can wrap to 2 lines (all title types but sermon-header, whose title never uses it, Q35 A)
-        min: 1
-        description: The smaller font size for any title written on 2 lines, one value for every {Title} box (Q34 A; renamed from hymnTitleSmallSize). No longer has a fallback (Q38 C); its first value is 80% of the template's {Title} font size, rounded down to a whole point, written into the AutoPPTData notes by U3's Code Generation (Q43 C).
       - name: emptyRoleText
         type: string
         required: for the schedule type
         description: The text for an empty role ("N/A" today). No longer has a fallback (Q38 C).
     constraints:
+      - There is no small title size in layout.yaml: each slide type sets its own `titleSmallScale` in slide-types.yaml, because the {Title} sizes differ by slide (72, 45 and 40 pt in the template) (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; titleSmallSize removed).
       - sourceIndent is not read by U3 (FQ5 A). AutoPPTData's layout.yaml keeps it until every user runs a U3 build, because the U2 build fails to load layout.yaml without it (review-01 answer, Changed 2026-12-09).
 
   - name: FontMetrics
@@ -77,7 +73,7 @@ entities:
         description: Line height as a multiple of the font size (S1; 1.23 today). No longer falls back to the measurement font's own.
       - name: widthScale
         type: number
-        required: for every font fonts.yaml maps, by the five paged kinds and by every type whose title is measured, the types that need titleSmallSize (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C)
+        required: for every font fonts.yaml maps, by the five paged kinds and by every type whose title is measured, the types that need titleSmallScale (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C; Step 14 Q13)
         description: Multiplies measured widths (S1; 1.0 today). No longer falls back to 1.0.
 
   - name: SlideType
@@ -101,7 +97,13 @@ entities:
         type: integer
         required: for every type with a {Title} (BR8.4, Q37)
         min: 1
-        description: The most characters a title of this type may have, the hymn counter not counted, set so the widest capitals fit on 2 lines at titleSmallSize; the editors stop typing past it; the sermon-header type uses 120 (Q32 A, Q35 A; Added 2026-12-12, u3-layout functional-design). A missing value stops Make slides with no slides made and "A setting is missing from the shared library. Ask the developer." (BR8.4, Q37, Q39).
+        description: The most characters a title of this type may have, the hymn counter not counted, set so the widest capitals fit on 2 lines at the small size (titleSmallScale; Changed 2026-12-19, u3-layout code-generation, Step 14 Q13); the editors stop typing past it; the sermon-header type uses 120 (Q32 A, Q35 A; Added 2026-12-12, u3-layout functional-design). A missing value stops Make slides with no slides made and "A setting is missing from the shared library. Ask the developer." (BR8.4, Q37, Q39).
+      - name: titleSmallScale
+        type: number
+        required: for every type whose title is measured, which is every type with a {Title} but sermon-header, whose title never uses it (Q35 A)
+        min: above 0
+        max: 1
+        description: The scale of the small size for a title written on 2 lines; the small size is the {Title} box's own template size times this value, rounded down to a whole point. Set by the developer per type; 0.8 to start for every type (72 pt gives 57, 45 gives 36, 40 gives 32). A value not above 0 or above 1 makes slide-types.yaml malformed; a missing value stops Make slides with no slides made and "A setting is missing from the shared library. Ask the developer." (BR8.4) (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces layout.yaml titleSmallSize, Q34 A and Q43 C).
     constraints:
       - reference-passage is new (FQ14 A). Its rows have no editable title; the preset row's title field holds the row label only (review-01 Assumption 1).
       - bible-passage, reference-titled-passage and chinese-monthly-scripture use autoppt:title-text 2; sermon-header alone uses autoppt:title-text 13 (FQ12 A, FQ16 A).
@@ -302,7 +304,7 @@ entities:
       - name: titleSize
         type: number (points)
         required: false
-        description: Set only when a title, on any slide type, is written on 2 lines at titleSmallSize (BR6.2; Changed 2026-12-12, Q30, Q34 A).
+        description: Set only when a title, on any slide type, is written on 2 lines, at the small size, the {Title} box's template size times the type's titleSmallScale, rounded down (BR6.2; Changed 2026-12-12, Q30, Q34 A; Changed 2026-12-19, u3-layout code-generation, Step 14 Q13).
       - name: textBoxTopShift
         type: number (points)
         required: false
@@ -373,7 +375,7 @@ entities:
 
 ## Summary
 
-- **Configuration:** `LayoutSettings` gains `verseTextStart` and `titleSmallSize`. No layout or font setting has a fallback: each is required for the slide types it applies to (Q38 C). U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
+- **Configuration:** `LayoutSettings` gains `verseTextStart`; `SlideType` gains `titleMaxLength` and `titleSmallScale` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; was `LayoutSettings.titleSmallSize`). No layout or font setting has a fallback: each is required for the slide types it applies to (Q38 C). U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
 - **Passages:** a `PassageRow` has pieces, each piece is split into `ChapterRun`s, and each `ChapterRun` holds `Verse`s. A `ChapterRun`'s `referenceText` always gives the full chapter and verses, or ESV's own reference for a piece that is not continuous. It is used in the reference line, or as the slide title for a reference-titled row. One `VerseStart` per row lines up every verse.
 - **Hymns:** a `HymnRow` holds its blocks as written, in file order (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6), and its number of title lines (1 or 2), decided before layout. The `BackgroundPool` starts empty on every run.
 - **Text:** a `TextItem` holds plain, bullet and numbered `TextParagraph`s with their list, nesting level, written number and shown number.

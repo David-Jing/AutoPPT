@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -106,7 +107,8 @@ public final class Configuration {
                 text(node, "layoutKind"),
                 optionalText(node, "editor"),
                 optionalText(node, "defaultTitle"),
-                optionalWholeNumber(node, "titleMaxLength")));
+                optionalWholeNumber(node, "titleMaxLength"),
+                optionalScale(node, "titleSmallScale")));
       } catch (IllegalArgumentException e) {
         throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE", e);
       }
@@ -124,6 +126,18 @@ public final class Configuration {
       throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE");
     }
     return OptionalInt.of(value.asInt());
+  }
+
+  /** A number, or nothing when absent; anything else makes the slide type malformed. */
+  private static OptionalDouble optionalScale(JsonNode node, String field) throws PortFailure {
+    JsonNode value = node.get(field);
+    if (value == null || value.isNull()) {
+      return OptionalDouble.empty();
+    }
+    if (!value.isNumber()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE");
+    }
+    return OptionalDouble.of(value.asDouble());
   }
 
   private static Preset preset(JsonNode root, Set<String> keys) throws PortFailure {
@@ -154,7 +168,6 @@ public final class Configuration {
           optionalNumber(root, "sideInset"),
           optionalNumber(root, "referenceRightIndent"),
           optionalNumber(root, "verseTextStart"),
-          optionalNumber(root, "titleSmallSize"),
           optionalNumber(root, "hymnSplitFrom"),
           optionalNumber(root, "hymnSplitTo"),
           optionalText(root, "emptyRoleText"));

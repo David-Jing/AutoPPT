@@ -351,7 +351,7 @@ How each caller turns a kind into what the user sees (Changed 2026-12-06 (S8 dro
 
 ```java
 public interface RunListener {
-  void rowStarted(RowId row);
+  void rowStarted(RowId row);              // when work on the row begins, before its passage is fetched and it is laid out, as U2 did (Changed 2026-12-19, u3-layout code-generation, Step 11 Q14)
   void rowDone(RowId row);
   void rowProblem(RowId row, String plainReason);
   void rowSkipped(RowId row);              // after the run has stopped, or when another row is a Problem (FR12.3; Changed 2026-12-19, u3-layout code-generation, Step 11 Q11)
@@ -368,7 +368,7 @@ public record RunOutcome(
 }
 ```
 
-Rules (Changed 2026-12-06, all or nothing): the count shown equals the rows no longer waiting or in progress over all rows. A run that is STOPPED reports `rowSkipped` for every row not yet done, and has no link. A run that FINISHED with a link has every row Done, the Chinese Monthly Scripture row To do in Google Slides (Changed 2026-12-19, u3-layout code-generation, Step 11 Q12). A run where a row could not be made before the copy reports `rowProblem` for each such row and `rowSkipped` for every row that checked out fine, and ends `FINISHED` with no link: no PPT was made (Changed 2026-12-19, u3-layout code-generation, Step 11 Q11). In a FINISHED run with a link, the Chinese Monthly Scripture row gets `rowToDoInGoogleSlides` with "add the Chinese verse picture to slide N", N being its slide's number in the finished PPT, as its one final event in place of `rowDone`; the progress view only shows it (Changed 2026-12-19, u3-layout code-generation, Step 11 Q12). A STOPPED run is never marked finished. `tryAgain` is true for "Couldn't make the slides. Try again. If it keeps happening, contact the developer." and for "Ask the developer for a new setup file."; Try again is the same as pressing Make slides. Only a FINISHED run with a link moves last week's PPT to the Trash (FR12.4).
+Rules (Changed 2026-12-06, all or nothing): the count shown equals the rows no longer waiting or in progress over all rows. Each row gets `rowStarted` once, when work on it begins (before its passage is fetched and it is laid out), so the progress view shows activity from the start; a row that then ends Problem or Skipped shows started, then its final state (Changed 2026-12-19, u3-layout code-generation, Step 11 Q14). A run that is STOPPED reports `rowSkipped` for every row not yet done, and has no link. A run that FINISHED with a link has every row Done, the Chinese Monthly Scripture row To do in Google Slides (Changed 2026-12-19, u3-layout code-generation, Step 11 Q12). A run where a row could not be made before the copy reports `rowProblem` for each such row and `rowSkipped` for every row that checked out fine, and ends `FINISHED` with no link: no PPT was made (Changed 2026-12-19, u3-layout code-generation, Step 11 Q11). In a FINISHED run with a link, the Chinese Monthly Scripture row gets `rowToDoInGoogleSlides` with "add the Chinese verse picture to slide N", N being its slide's number in the finished PPT, as its one final event in place of `rowDone`; the progress view only shows it (Changed 2026-12-19, u3-layout code-generation, Step 11 Q12). A STOPPED run is never marked finished. `tryAgain` is true for "Couldn't make the slides. Try again. If it keeps happening, contact the developer." and for "Ask the developer for a new setup file."; Try again is the same as pressing Make slides. Only a FINISHED run with a link moves last week's PPT to the Trash (FR12.4).
 
 ## C4. `SlidePlan` (U2 freezes the closed shape)
 
@@ -475,6 +475,13 @@ config:
         layoutKind: passage    # passage | reference-passage | hymn | text-blocks | quote | header | static | schedule | title-only (reference-passage added 2026-12-08, u3-layout functional-design)
         editor: passage        # passage | reference-passage | hymn | text-blocks | quote | schedule | header | title-only
         defaultTitle: null
+      - key: bible-passage     # a type with a {Title} (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13: example added)
+        tag: "autoppt:title-text 2"
+        layoutKind: passage
+        editor: passage
+        defaultTitle: null
+        titleMaxLength: 40     # required on every type with a {Title}
+        titleSmallScale: 0.8   # required on every type whose title is measured: above 0, at most 1
       - key: lords-prayer      # a static type that spans several template slides
         tags: ["autoppt:static lords-prayer 1", "autoppt:static lords-prayer 2"]   # ordered; used instead of tag
         layoutKind: static
@@ -492,8 +499,8 @@ config:
     emptyRoleText: "N/A"     # required for the schedule type, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C)
     referenceRightIndent: 18   # required for passage and quote types, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C; was 18 when absent): the reference line's and the Spiritual Wisdom source line's distance from the right edge, written as their indentEnd
     verseTextStart: 0          # required for passage types, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C): points from the inside of the box padding to the first word of each verse; the app uses the larger of this and the row's widest raised verse number plus one normal space
-    titleSmallSize: 32         # example value; required for every type with a {Title} but sermon-header, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q34 A, Q38 C; renamed from hymnTitleSmallSize): the smaller font size, in points, for any title written on 2 lines
-    # slide-types.yaml: each type with a {Title} must set titleMaxLength (the hymn counter is not counted; sermon-header uses 120); a U3 build checks it, with every other setting the service's slide types need, at Make slides; a missing one makes no slides and shows "A setting is missing from the shared library. Ask the developer." (u3-layout Q37, Q38 C, Q39) (Changed 2026-12-12, u3-layout functional-design, u3-layout Q32 A, Q35 A)
+    # no small title size here: each slide type sets its own titleSmallScale in slide-types.yaml (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; titleSmallSize removed)
+    # slide-types.yaml: each type with a {Title} must set titleMaxLength (the hymn counter is not counted; sermon-header uses 120), and each type whose title is measured (a {Title}, not sermon-header) must set titleSmallScale, a number above 0 and at most 1 (0.8 to start): a 2-line title is written at the {Title} box's own template size times it, rounded down to a whole point (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13); a U3 build checks it, with every other setting the service's slide types need, at Make slides; a missing one makes no slides and shows "A setting is missing from the shared library. Ask the developer." (u3-layout Q37, Q38 C, Q39) (Changed 2026-12-12, u3-layout functional-design, u3-layout Q32 A, Q35 A)
     sourceIndent: 0            # kept (Changed 2026-12-09, u3-layout functional-design): U3 and later builds ignore it, but the U2 build fails to load layout.yaml without it, so AutoPPTData keeps it until every user runs a U3 build
     # A missing layout.yaml or fonts.yaml value no longer fails the load; MakeSlidesRun reports it at Make slides through U3's settings check (Changed 2026-12-12, u3-layout functional-design, u3-layout Q47)
   fonts.yaml:

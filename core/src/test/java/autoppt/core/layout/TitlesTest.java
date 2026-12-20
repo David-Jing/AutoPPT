@@ -14,24 +14,27 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * The title rules (plan Step 7; BR6.1, BR6.2, Q1 C): capitals with {@code Locale.ROOT}; one line at
- * the template size, else two at titleSmallSize, else cut at a whole word with "…". Only the width
- * is measured, with sideInset and widthScale. The sermon title is never measured.
+ * The title rules (plan Step 7; BR6.1, BR6.2, Q1 C, Q13): capitals with {@code Locale.ROOT}; one
+ * line at the template size, else two at the small size (the {Title} box's size times the type's
+ * titleSmallScale, rounded down), else cut at a whole word with "…". Only the width is measured,
+ * with sideInset and widthScale. The sermon title is never measured.
  */
 class TitlesTest {
 
   private static final String FAMILY = TextMeasurer.BUNDLED_FAMILY;
   private static final double SIZE = 40;
+  private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
   private static final double SMALL = 32;
   private static final String TAG = "autoppt:title-text 2";
 
   private final TextMeasurer measurer = TextMeasurer.bundled();
 
-  private static LayoutSettings settings(double sideInset, Optional<Double> titleSmallSize) {
+  private static LayoutSettings settings(double sideInset) {
     return new LayoutSettings(
         Optional.empty(),
         Optional.empty(),
@@ -40,7 +43,6 @@ class TitlesTest {
         Optional.of(sideInset),
         Optional.empty(),
         Optional.empty(),
-        titleSmallSize,
         Optional.empty(),
         Optional.empty(),
         Optional.empty());
@@ -53,14 +55,18 @@ class TitlesTest {
   }
 
   private Titles titles() {
-    return new Titles(measurer, settings(0, Optional.of(SMALL)), fonts(1.0));
+    return new Titles(measurer, settings(0), fonts(1.0));
   }
 
   /** A slide whose {Title} box is {@code width} wide, at the template size; no height is needed. */
   private static TemplateSlide slide(String tag, double width) {
+    return slide(tag, width, SIZE);
+  }
+
+  private static TemplateSlide slide(String tag, double width, double size) {
     Placeholder title =
         new Placeholder(
-            "{Title}", Optional.of(new BoxSize(width, 1, SIZE)), Optional.of("Century Gothic"));
+            "{Title}", Optional.of(new BoxSize(width, 1, size)), Optional.of("Century Gothic"));
     return new TemplateSlide("s", List.of(tag), List.of(title), Set.of());
   }
 
@@ -70,7 +76,8 @@ class TitlesTest {
 
   @Test
   void aTitleThatFitsOnOneLineIsInCapitalsAtTheTemplateSize() throws LayoutException {
-    Title title = titles().fit("Monthly Scripture", slide(TAG, width("MONTHLY SCRIPTURE", SIZE)));
+    Title title =
+        titles().fit("Monthly Scripture", SCALE, slide(TAG, width("MONTHLY SCRIPTURE", SIZE)));
 
     assertThat(title.text()).isEqualTo("MONTHLY SCRIPTURE");
     assertThat(title.size()).isEmpty();
@@ -82,10 +89,28 @@ class TitlesTest {
     double box = Math.max(width("BIBLE VERSE", SMALL), width("MEMORIZATION", SMALL)) + 1;
     assertThat(box).isLessThan(width(text, SIZE));
 
-    Title title = titles().fit("Bible Verse Memorization", slide(TAG, box));
+    Title title = titles().fit("Bible Verse Memorization", SCALE, slide(TAG, box));
 
     assertThat(title.text()).isEqualTo(text);
     assertThat(title.size()).hasValue(SMALL);
+  }
+
+  @Test
+  void theSmallSizeIsTheBoxsOwnSizeTimesTheScaleRoundedDownToAWholePoint() throws LayoutException {
+    // Q13: the template's {Title} sizes differ by slide (72, 45 and 40 pt).
+    String text = "SUNDAY WORSHIP SERVICE";
+
+    assertThat(titles().fit(text, SCALE, slide(TAG, width("SUNDAY WORSHIP", 72), 72)).size())
+        .hasValue(57);
+    assertThat(titles().fit(text, SCALE, slide(TAG, width("SUNDAY WORSHIP", 45), 45)).size())
+        .hasValue(36);
+    assertThat(titles().fit(text, SCALE, slide(TAG, width("SUNDAY WORSHIP", 40), 40)).size())
+        .hasValue(32);
+    assertThat(
+            titles()
+                .fit(text, OptionalDouble.of(0.75), slide(TAG, width("SUNDAY WORSHIP", 45), 45))
+                .size())
+        .hasValue(33);
   }
 
   @Test
@@ -94,7 +119,7 @@ class TitlesTest {
 
     String full = "ONE TWO THREE FOUR FIVE SIX";
 
-    Title title = titles().fit("one two three four five six", slide(TAG, box));
+    Title title = titles().fit("one two three four five six", SCALE, slide(TAG, box));
 
     assertThat(title.text()).endsWith("\u2026");
     assertThat(title.size()).hasValue(SMALL);
@@ -112,7 +137,7 @@ class TitlesTest {
   void aSingleWordTooWideForTwoLinesIsCutInsideTheWord() throws LayoutException {
     double box = width("ABCD", SMALL) + 1;
 
-    Title title = titles().fit("abcdefghijklmnop", slide(TAG, box));
+    Title title = titles().fit("abcdefghijklmnop", SCALE, slide(TAG, box));
 
     assertThat(title.text()).endsWith("\u2026").startsWith("ABC");
     assertThat(measurer.wrap(FAMILY, title.text(), SMALL, box)).hasSizeLessThanOrEqualTo(2);
@@ -122,10 +147,10 @@ class TitlesTest {
   void textWithNoUpperCaseAndDigitsAreUnchanged() throws LayoutException {
     TemplateSlide wide = slide(TAG, 2000);
 
-    assertThat(titles().fit("\u672C\u6708\u91D1\u53E5", wide).text())
+    assertThat(titles().fit("\u672C\u6708\u91D1\u53E5", SCALE, wide).text())
         .isEqualTo("\u672C\u6708\u91D1\u53E5");
-    assertThat(titles().fit("2026", wide).text()).isEqualTo("2026");
-    assertThat(titles().fit("", wide)).isEqualTo(new Title("", java.util.OptionalDouble.empty()));
+    assertThat(titles().fit("2026", SCALE, wide).text()).isEqualTo("2026");
+    assertThat(titles().fit("", SCALE, wide)).isEqualTo(new Title("", OptionalDouble.empty()));
   }
 
   @Test
@@ -134,7 +159,7 @@ class TitlesTest {
     try {
       Locale.setDefault(Locale.forLanguageTag("tr-TR"));
 
-      assertThat(titles().fit("prayer of confession", slide(TAG, 2000)).text())
+      assertThat(titles().fit("prayer of confession", SCALE, slide(TAG, 2000)).text())
           .isEqualTo("PRAYER OF CONFESSION");
     } finally {
       Locale.setDefault(before);
@@ -146,11 +171,9 @@ class TitlesTest {
     String text = "MONTHLY SCRIPTURE";
     TemplateSlide exact = slide(TAG, width(text, SIZE) + 2);
 
-    Title plain = titles().fit(text, exact);
-    Title inset =
-        new Titles(measurer, settings(5, Optional.of(SMALL)), fonts(1.0)).fit(text, exact);
-    Title scaled =
-        new Titles(measurer, settings(0, Optional.of(SMALL)), fonts(1.1)).fit(text, exact);
+    Title plain = titles().fit(text, SCALE, exact);
+    Title inset = new Titles(measurer, settings(5), fonts(1.0)).fit(text, SCALE, exact);
+    Title scaled = new Titles(measurer, settings(0), fonts(1.1)).fit(text, SCALE, exact);
 
     assertThat(plain.size()).isEmpty();
     assertThat(inset.size()).hasValue(SMALL);
@@ -161,7 +184,7 @@ class TitlesTest {
   void theSermonTitleIsNeverMeasuredSoItIsNeitherSmallNorCut() throws LayoutException {
     String sermon = "the long sermon title that would never fit in a narrow box on two lines";
 
-    Title title = titles().fit(sermon, slide("autoppt:title-text 13", 50));
+    Title title = titles().fit(sermon, OptionalDouble.empty(), slide("autoppt:title-text 13", 50));
 
     assertThat(title.text()).isEqualTo(sermon.toUpperCase(Locale.ROOT));
     assertThat(title.size()).isEmpty();
@@ -172,30 +195,39 @@ class TitlesTest {
     String text = "AMAZING GRACE";
     TemplateSlide exact = slide(TAG, width(text, SIZE) + 1);
 
-    Title bare = titles().fit("Amazing Grace", exact);
-    Title counted = titles().fit("Amazing Grace", " (9/9)", exact);
+    Title bare = titles().fit("Amazing Grace", SCALE, exact);
+    Title counted = titles().fit("Amazing Grace", " (9/9)", SCALE, exact);
 
-    assertThat(bare).isEqualTo(new Title(text, java.util.OptionalDouble.empty()));
-    assertThat(counted).isEqualTo(new Title(text, java.util.OptionalDouble.of(SMALL)));
+    assertThat(bare).isEqualTo(new Title(text, OptionalDouble.empty()));
+    assertThat(counted).isEqualTo(new Title(text, OptionalDouble.of(SMALL)));
   }
 
   @Test
-  void aTwoLineTitleWithNoSmallSizeOrNoTitleBoxCannotBeMeasured() {
-    Titles noSmall = new Titles(measurer, settings(0, Optional.empty()), fonts(1.0));
+  void aTwoLineTitleWithNoSmallScaleOrNoTitleBoxCannotBeMeasured() {
     TemplateSlide noTitle = new TemplateSlide("s", List.of(TAG), List.of(), Set.of());
 
-    assertThatThrownBy(() -> noSmall.fit("a long title here", slide(TAG, 60)))
+    assertThatThrownBy(
+            () -> titles().fit("a long title here", OptionalDouble.empty(), slide(TAG, 60)))
         .isInstanceOfSatisfying(
             LayoutException.class,
             e -> {
               assertThat(e.reason()).isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
-              assertThat(e.detail()).isEqualTo("missing=titleSmallSize");
+              assertThat(e.detail()).isEqualTo("missing=titleSmallScale");
             })
         .hasMessage("Couldn't measure the slide. Ask the developer.");
-    assertThatThrownBy(() -> titles().fit("x", noTitle))
+    assertThatThrownBy(() -> titles().fit("x", SCALE, noTitle))
         .isInstanceOfSatisfying(
             LayoutException.class,
             e ->
                 assertThat(e.reason()).isEqualTo(LayoutException.Reason.TITLE_PLACEHOLDER_MISSING));
+  }
+
+  @Test
+  void aScaleSoSmallThatTheSizeRoundsDownToNothingCannotBeMeasured() {
+    assertThatThrownBy(
+            () -> titles().fit("a long title here", OptionalDouble.of(0.01), slide(TAG, 60)))
+        .isInstanceOfSatisfying(
+            LayoutException.class,
+            e -> assertThat(e.reason()).isEqualTo(LayoutException.Reason.BOX_TOO_SMALL));
   }
 }

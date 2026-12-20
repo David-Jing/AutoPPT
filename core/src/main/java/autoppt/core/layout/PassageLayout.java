@@ -43,7 +43,7 @@ import java.util.OptionalInt;
  * on every slide (none when there is no title: the Opening Passage); a {@code reference-passage}
  * row has no reference line and is titled per chapter with its reference. A piece whose verses the
  * ESV all omits stops the row (BR2.8). Each title is fitted once per chapter by the title rules
- * ({@link Titles}): one line at the template size, else 2 at titleSmallSize (set as the slide's
+ * ({@link Titles}): one line at the template size, else 2 at the small size (set as the slide's
  * {@code titleSize}), else cut with "…"; {Text} never moves.
  *
  * <p>The {Text} box's width, height and font size come from the template; text is measured with the
@@ -61,7 +61,7 @@ public final class PassageLayout {
   /** The placeholder the title goes into. */
   public static final String TITLE = "{Title}";
 
-  private static final String DASH = "\u2014";
+  private static final String DASH = SlideText.REFERENCE_DASH;
 
   private final TextMeasurer measurer;
   private final LayoutSettings settings;
@@ -103,6 +103,7 @@ public final class PassageLayout {
    * @param title the row's title as typed, fitted and written on every slide of a {@code passage}
    *     row; empty for a row with no title (the Opening Passage); not used for a {@code
    *     reference-passage} row
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines (Q13)
    * @throws LayoutException with the plain reason when a piece's verses are all omitted or the
    *     slide cannot be measured
    */
@@ -111,6 +112,7 @@ public final class PassageLayout {
       LayoutKind kind,
       String tag,
       Optional<String> title,
+      OptionalDouble titleSmallScale,
       List<Passage> pieces,
       TemplateInfo template)
       throws LayoutException {
@@ -139,7 +141,7 @@ public final class PassageLayout {
         // The title is fitted once per chapter and is the same on each of its slides (BR6.2).
         Optional<Titles.Title> slideTitle =
             typed.isPresent()
-                ? Optional.of(titles.fit(typed.get(), templateSlide))
+                ? Optional.of(titles.fit(typed.get(), titleSmallScale, templateSlide))
                 : Optional.empty();
         List<Block> blocks = blocks(chapters.get(i), box);
         if (kind == LayoutKind.PASSAGE) {

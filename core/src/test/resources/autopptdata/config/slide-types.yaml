@@ -4,6 +4,11 @@
 # The key is the identity of a type. Presets and the service file store the key.
 # Several types may share one layout tag. A static type that spans several template slides
 # lists its tags in order under "tags"; every other type has one "tag".
+# Every type with a {Title} has titleMaxLength: the most characters its title may have (the
+# hymn counter not counted). Every one of them but sermon-header also has titleSmallScale: a
+# title too long for one line is written on 2 lines at its {Title} box's size times this,
+# rounded down to a whole point (0.8 turns 72 pt into 57, 45 into 36 and 40 into 32).
+# The titleMaxLength values other than sermon-header's 120 are working values for now.
 # Read-only in the app. The developer edits this file.
 schemaVersion: 1
 types:
@@ -17,6 +22,8 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: null # each preset row gives its own title
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   # Changed 2026-12-08 (u3-layout functional-design): Call to Worship and Sermon Passage.
   # Each chapter's slides are titled with its reference and have no reference line;
   # the preset row's title is the row label in the slide list only.
@@ -25,56 +32,77 @@ types:
     layoutKind: reference-passage
     editor: reference-passage
     defaultTitle: null
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: offering
     tag: "autoppt:offering"
     layoutKind: passage
     editor: passage
     defaultTitle: "Offering" # Changed 2026-12-08: the template's Offering slide has a {Title} placeholder
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: sunday-service-header
     tag: "autoppt:title-text 1"
     layoutKind: header
     editor: header
     defaultTitle: null
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: worship-header
     tag: "autoppt:title-text 1"
     layoutKind: header
     editor: header
     defaultTitle: null
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: sermon-header
     tag: "autoppt:title-text 13" # Changed 2026-12-08: sermon title in {Title}, speaker in {Text}, no date
     layoutKind: header
     editor: header # with speaker
     defaultTitle: null
+    titleMaxLength: 120 # written at the template size on as many lines as it needs
   - key: announcements
     tag: "autoppt:title-text 3"
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: "Announcements"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: supplications
     tag: "autoppt:title-text 3"
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: "Supplications"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: catechism
     tag: "autoppt:title-text 4"
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: null # each preset row gives its own title
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: spiritual-wisdom
     tag: "autoppt:title-text 5"
     layoutKind: quote
     editor: quote
     defaultTitle: "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: chinese-monthly-scripture
     tag: "autoppt:title-text 2" # Changed 2026-12-08: was title-text 13; the title-only type is removed
     layoutKind: title-only
     editor: title-only
     defaultTitle: "本月金句"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: hymn
     tag: "autoppt:hymn-background" # the pool, the one tag that may repeat in the template
     layoutKind: hymn
     editor: hymn
     defaultTitle: null
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   - key: next-week-schedule
     tag: "autoppt:schedule"
     layoutKind: schedule

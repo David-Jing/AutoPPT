@@ -103,10 +103,10 @@ Example: "Genesis 1-2" on a Monthly Scripture row gives slides titled MONTHLY SC
 
 1. Take the blocks in file order, as written: the hymn file holds the lyrics as pasted, blocks separated by one or more blank lines, with no headers and no arrangement (BR4.3; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 2. Split every lyric line too wide for the box (BR4.2).
-3. Decide the title's size and lines once (BR4.5, BR6.2): measure the title in capitals followed by " (9/9)". It either fits on one line at the template size, or it is written on 2 lines at `titleSmallSize`. On 2 lines, the top of `{Text}` moves down by one title line, at the size the title is written in, for every slide of the hymn; its bottom stays where it is. There is no second measuring (Changed 2026-12-12, u3-layout functional-design, Q30: at most 2 lines, replacing Q25).
+3. Decide the title's size and lines once (BR4.5, BR6.2): measure the title in capitals followed by " (9/9)". It either fits on one line at the template size, or it is written on 2 lines at the small size: the `{Title}` box's own template size times the hymn type's `titleSmallScale`, rounded down to a whole point (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13). On 2 lines, the top of `{Text}` moves down by one title line, at the size the title is written in, for every slide of the hymn; its bottom stays where it is. There is no second measuring (Changed 2026-12-12, u3-layout functional-design, Q30: at most 2 lines, replacing Q25).
 4. Paginate once with W3 against that box, units = whole blocks, with a block taller than a slide split evenly first (BR4.1).
 
-Worked case: a `{Title}` box that holds 30 capital characters on one line at the template size, and the title "O LOVE THAT WILL NOT LET ME GO" (30 characters). Measured with " (9/9)" it is 36 characters, so it is written on 2 lines at `titleSmallSize`; `{Text}` loses one title line (at the small size) from its top on every slide, and the hymn is laid out once against that box. If it turns out to need 10 slides, "(10/10)" is one character wider than measured; this is accepted.
+Worked case: a `{Title}` box that holds 30 capital characters on one line at the template size, and the title "O LOVE THAT WILL NOT LET ME GO" (30 characters). Measured with " (9/9)" it is 36 characters, so it is written on 2 lines at the small size (a 40 pt box at `titleSmallScale` 0.8 gives 32 pt; Changed 2026-12-19, u3-layout code-generation, Step 14 Q13); `{Text}` loses one title line (at the small size) from its top on every slide, and the hymn is laid out once against that box. If it turns out to need 10 slides, "(10/10)" is one character wider than measured; this is accepted.
 5. Write "TITLE (n/N)" or the bare title (BR4.4), and pick one background for all the hymn's slides (BR4.6).
 
 ### W3. Paginating and balancing (Paginator)
@@ -178,11 +178,11 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 - A numbered item split across slides: no number on the second slide, the same indent (BR5.2).
 - Two paragraphs that each fit on an empty slide: each moves whole; a paragraph taller than a slide is split at sentences into even parts, and a sentence taller than a slide at a word (BR5.1; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
 - A template with no hymn background slide: the hymn row cannot be made (BR4.6, BR8.2).
-- A hymn title on 2 lines: written at `titleSmallSize`, and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
+- A hymn title on 2 lines: written at the small size (the box's template size times the hymn type's `titleSmallScale`, rounded down; Changed 2026-12-19, u3-layout code-generation, Step 14 Q13), and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
 - A 2-line title on any other slide type: written at the small size, and `{Text}` does not move (BR6.2).
 - "Matthew 18", where the ESV omits verse 11 (verified by the developer): ESV parses one range, so the piece is continuous; the reference line is "—Matthew 18:1–35" and a reference title MATTHEW 18:1-35 (BR2.7, Q28). The same holds for every verse the ESV omits.
 - "Matthew 18:11" alone: ESV returns 18:10 and 18:12, and the parsed range holds no returned verse; the row is Problem "The ESV leaves out 'Matthew 18:11'. Choose another verse." and no PPT is made (BR2.8, Q36 A).
-- A library hymn title that does not fit on 2 lines at `titleSmallSize`: cut in the title text at the last whole word that fits, and the counter follows the "…" ("LONG TITLE… (2/5)") (BR6.2, BR4.5, Q33 A, Q45).
+- A library hymn title that does not fit on 2 lines at the small size: cut in the title text at the last whole word that fits, and the counter follows the "…" ("LONG TITLE… (2/5)") (BR6.2, BR4.5, Q33 A, Q45).
 - A sermon title of 120 characters: at the template size on as many lines as it needs; nothing moves (BR6.2, Q35 A).
 - "Genesis 1:30-2:3, 5": ESV parses two ranges; chapter 1 ends "—Genesis 1:30–31" and chapter 2 ends "—Genesis 2:1–3, 5"; as reference titles, GENESIS 1:30-31 then GENESIS 2:1-3, 5 (BR2.7, Q26, Q28).
 - A wrapped bullet item: its lines are measured at its indentStart, the glyph width plus one normal space (BR5.3).
@@ -250,7 +250,40 @@ Change the `chinese-monthly-scripture` tag, and delete the whole `title-only` en
     defaultTitle: "本月金句"
 ```
 
-Every slide type that writes a `{Title}` must get `titleMaxLength` before a U3 build is used (Q32 A, Q37): `bible-passage`, `reference-titled-passage`, `offering`, `sunday-service-header`, `worship-header`, `sermon-header` (120, Q35 A), `announcements`, `supplications`, `catechism`, `spiritual-wisdom`, `chinese-monthly-scripture` and `hymn`. The developer sets each value so the widest capitals fit on 2 lines at `titleSmallSize` in its box. A U3 build with any of them missing makes no slides and shows "A setting is missing from the shared library. Ask the developer." (BR8.4). The U2 build ignores keys it does not know, so the values can be added now (Changed 2026-12-12, u3-layout functional-design).
+Every slide type that writes a `{Title}` must get `titleMaxLength` before a U3 build is used (Q32 A, Q37), and every one of them but `sermon-header` must also get `titleSmallScale` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13). A title too long for one line is written on 2 lines at its `{Title}` box's own template size times `titleSmallScale`, rounded down to a whole point; 0.8 is the starting value for every type (the template's 72 pt header title gives 57, the 45 pt titles give 36, the 40 pt titles give 32). Set each `titleMaxLength` so the widest capitals fit on 2 lines at that small size in its box; the 40s below are working values, the same as in this project's test copy. A U3 build with any of them missing makes no slides and shows "A setting is missing from the shared library. Ask the developer." (BR8.4). The U2 build ignores keys it does not know, so the values can be added now (Changed 2026-12-12, u3-layout functional-design).
+
+Add these lines under each type, after its `defaultTitle` line, indented like it (4 spaces):
+
+| Type | Lines to add |
+|---|---|
+| `bible-passage`, `reference-titled-passage`, `offering`, `sunday-service-header`, `worship-header`, `announcements`, `supplications`, `catechism`, `spiritual-wisdom`, `chinese-monthly-scripture`, `hymn` | `titleMaxLength: 40` and `titleSmallScale: 0.8` |
+| `sermon-header` | `titleMaxLength: 120 # written at the template size on as many lines as it needs` |
+
+For example:
+
+```yaml
+  - key: bible-passage
+    tag: "autoppt:title-text 2"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: null # each preset row gives its own title
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+```
+
+`opening-passage` (no `{Title}`), `next-week-schedule` and the static types get neither. Then add these comment lines to the file's header comment, just above `# Read-only in the app. The developer edits this file.`:
+
+```yaml
+# Every type with a {Title} has titleMaxLength: the most characters its title may have (the
+# hymn counter not counted). Every one of them but sermon-header also has titleSmallScale: a
+# title too long for one line is written on 2 lines at its {Title} box's size times this,
+# rounded down to a whole point (0.8 turns 72 pt into 57, 45 into 36 and 40 into 32).
+# The titleMaxLength values other than sermon-header's 120 are working values for now.
+```
+
+The finished file is the same as this project's `core/src/test/resources/autopptdata/config/slide-types.yaml`, byte for byte.
+
+Hymns (Q6): a hymn file has no block headers such as `[v1]` and no `arrangement`; the blocks are separated by blank lines, in the order sung. Nothing in `config/` mentions either, so no config line changes for it (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
 ### `config/presets/normal.yaml`
 
@@ -290,12 +323,23 @@ No setting has a fallback any more (Q38 C): every setting a slide type uses must
 | `referenceRightIndent` | layout.yaml | passage types, quote | (unchanged) | 36, present (the old fallback was 18) |
 | `emptyRoleText` | layout.yaml | schedule | (unchanged) | "N/A", present |
 | `verseTextStart` | layout.yaml | passage, reference-passage | 0 (gives the old behaviour: the measured number width alone) | missing: add |
-| `titleSmallSize` | layout.yaml | every type with a `{Title}` but sermon-header | 80% of the template's `{Title}` font size, rounded down to a whole point; U3's Code Generation reads it from the template and writes the number here (Q43 C) | missing: add |
+| `titleSmallScale` | slide-types.yaml, per type | every type with a `{Title}` but sermon-header | 0.8 for every type to start; your value per type, above 0 and at most 1 (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces `titleSmallSize` in layout.yaml) | missing: add |
 | `lineHeight` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.23, present for both fonts |
 | `widthScale` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds and every type whose title is measured (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.0, present for both fonts |
-| `titleMaxLength` | slide-types.yaml, per type | every type with a `{Title}` | your value per type; 120 for sermon-header | missing: add |
+| `titleMaxLength` | slide-types.yaml, per type | every type with a `{Title}` | your value per type; 120 for sermon-header (40 for the rest as working values) | missing: add |
 
-Lines to add to `config/layout.yaml`:
+In `config/layout.yaml` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13: there is no small title size line, and these are the exact lines):
+
+1. Replace the comment `# Space between two verses, and before the reference line.` with `# Space between two verses, and above the reference line. Passages only.`
+2. Replace the comment `# Indent of a quote's source line (used by later slide types).` with `# Not used by the app any more; kept because older app versions fail to start without it.` Keep `sourceIndent: 6` below it.
+3. Replace the comment `# Gap between the reference line (for example "—Psalm 23") and the right edge of the box.` with these two lines:
+
+```yaml
+# Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6")
+# and the Spiritual Wisdom source line.
+```
+
+4. Replace the last line, `# Not set: sideInset, taken off each side of the box width (7.2 pt when left out).`, with these lines:
 
 ```yaml
 # Slides' inner padding on each side of a text box, in points (spike S1).
@@ -305,10 +349,6 @@ sideInset: 7.2
 # The app uses this or the widest raised verse number plus one space, whichever is larger.
 # 0 uses the measured number width alone.
 verseTextStart: 0
-
-# The smaller size, in points, for any title written on 2 lines (not the sermon title).
-# 80% of the template's {Title} size, rounded down; U3's Code Generation fills in the number.
-titleSmallSize: <filled in by U3's Code Generation>
 
 # Space between hymn blocks that share a slide.
 blockGap: 12
@@ -323,7 +363,16 @@ hymnSplitFrom: 0.4
 hymnSplitTo: 0.8
 ```
 
-Change the `referenceRightIndent` comment to "Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6") and the Spiritual Wisdom source line." In `config/fonts.yaml`, change the `widthScale` comment from "(1.0 when left out)" to say it is required (Changed 2026-12-12, u3-layout functional-design, Q38 C). The test copies in this project get the same lines in U3's Code Generation. Change the `verseGap` comment to say it is the gap between verses and above the reference line only (Changed 2026-12-12, u3-layout functional-design, Q40 A, Q41 A, Q43 C).
+The finished `layout.yaml` is the same as this project's `core/src/test/resources/autopptdata/config/layout.yaml`, byte for byte (Changed 2026-12-12, u3-layout functional-design, Q40 A, Q41 A, Q43 C; Changed 2026-12-19, u3-layout code-generation, Step 14 Q13).
+
+In `config/fonts.yaml`, replace the line `#   widthScale: multiplies the measured text width (1.0 when left out).` with these two lines (Q38 C):
+
+```yaml
+#   widthScale: multiplies the measured text width.
+# Both are required for every font above: a missing one makes no slides.
+```
+
+The finished `fonts.yaml` is the same as this project's test copy, and so is `presets/normal.yaml` after the changes above (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13).
 
 ## Entity relationships (derived from entities.md)
 
@@ -383,7 +432,7 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] U3 writes each bullet paragraph's indents itself: the bullet glyph's width plus one normal space per level (Q29; BR5.3).
 - [decided] The title limit is `titleMaxLength`, required on every slide type with a `{Title}` in `slide-types.yaml`, the hymn counter not counted (Q32 A, Q37).
 - [decided] The editors stop typing past it; at layout a title over 2 lines is cut at the last whole word with "…" and the row is still made (Q33 A).
-- [decided] `titleSmallSize` in `layout.yaml`, one value for every `{Title}` box, renamed from `hymnTitleSmallSize`; required, with no fallback (Q34 A, Q38 C).
+- [decided] The small title size is the `{Title}` box's own template size times the slide type's `titleSmallScale` in `slide-types.yaml` (above 0, at most 1), rounded down to a whole point; required, with no fallback, on every type whose title is measured (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces Q34 A's one `titleSmallSize` in `layout.yaml`, because the template's `{Title}` sizes differ by slide: 72, 45 and 40 pt).
 - [decided] The sermon title's limit is 120 characters; it is written at the template size on as many lines as it needs, never at the small size, and nothing else moves (Q35 A).
 - [decided] The ESV omits some verses (Matthew 18:11, Acts 8:37 and others); the developer verified that a request for "Matthew 18:11" returns 18:10 and 18:12. Continuity comes from ESV's parsed ranges for every omitted verse, never from gaps in returned verse numbers (Q28; BR2.7).
 - [decided] A request whose verses the ESV all omits stops its row: "The ESV leaves out '<reference>'. Choose another verse." (Q36 A; BR2.8).
@@ -393,9 +442,9 @@ Text version: a slide type types each passage row; a row has pieces, each split 
 - [decided] The hymn split range is two settings, `hymnSplitFrom` 0.4 and `hymnSplitTo` 0.8, required for the hymn type (Q40 A; BR4.2).
 - [decided] Hymn blocks use `blockGap` and text paragraphs `paragraphGap`, each 12; `verseGap` is for passages only (Q41 A; BR4.1, BR5.1, BR5.5).
 - [decided] The space after a verse number, list number or bullet stays one normal space, following each box's font and size (Q42 A).
-- [decided] `titleSmallSize` starts at 80% of the template's `{Title}` font size, rounded down to a whole point; U3's Code Generation reads it from the template and writes it into the AutoPPTData notes (Q43 C).
+- [decided] `titleSmallScale` starts at 0.8 on every type whose title is measured, and the developer sets each type's value: a 72 pt header title gives 57, 45 gives 36, 40 gives 32 (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces Q43 C's 80% `titleSmallSize`).
 - [decided] A hymn's blocks in file order (FR6.6; there is no arrangement, Changed 2026-12-19, u3-layout code-generation, Step 8 Q6) and line spacing from the template (Google's rule) are not settings (Q44).
 - [decided] A piece that crosses chapters with a gap in one of them gives each chapter its own slides and reference; the chapter with the gap uses the list form, "Genesis 2:1-3, 5" (Q26; BR2.7).
 - [decided] Reference lines keep the en dash ("—Genesis 1:30–31", "—John 3:16–18"); titles keep the hyphen ("GENESIS 1:1-31") (Q27; BR2.7).
-- Open: the values of `verseTextStart` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns; every one is required, with no fallback, and `titleSmallSize` starts at 80% of the template's `{Title}` size (Q38 C, Q43 C).
+- Open: the values of `verseTextStart` and each type's `titleMaxLength`, which the developer sets after S2 and the first real hymns; every one is required, with no fallback, and each type's `titleSmallScale` starts at 0.8 (Q38 C; Changed 2026-12-19, u3-layout code-generation, Step 14 Q13).
 - Open: the U3 slide samples for the U1 recheck of the S1 values (U1 BR1.5) are the W6 PPT and the first real hymns and announcements.

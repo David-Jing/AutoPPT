@@ -50,6 +50,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Random;
 import java.util.Set;
@@ -92,7 +93,6 @@ class MakeSlidesRunTest {
           Optional.of(0.0),
           Optional.of(18.0),
           Optional.of(0.0),
-          Optional.of(32.0),
           Optional.of(0.4),
           Optional.of(0.8),
           Optional.of("N/A"));
@@ -104,7 +104,13 @@ class MakeSlidesRunTest {
 
   private static SlideType type(String key, String tag, String kind) {
     return new SlideType(
-        key, List.of(tag), kind, Optional.empty(), Optional.empty(), OptionalInt.of(40));
+        key,
+        List.of(tag),
+        kind,
+        Optional.empty(),
+        Optional.empty(),
+        OptionalInt.of(40),
+        OptionalDouble.of(0.8));
   }
 
   /** One slide type of each layout kind (contract C7). */
@@ -229,7 +235,8 @@ class MakeSlidesRunTest {
 
     assertThat(slides.calls()).containsExactly("checkAccess", "read");
     assertThat(listener.events())
-        .containsExactly("problem r1 We couldn't find 'Hezekiah 1:1'", "ended FINISHED");
+        .containsExactly(
+            "started r1", "problem r1 We couldn't find 'Hezekiah 1:1'", "ended FINISHED");
     assertThat(listener.outcome().link()).isEmpty();
   }
 
@@ -329,7 +336,7 @@ class MakeSlidesRunTest {
     assertThatCode(() -> runWith(broken, slides).run(request("John 8:12"), listener))
         .doesNotThrowAnyException();
 
-    assertThat(listener.events()).containsExactly("skipped r1", "ended STOPPED");
+    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
     assertThat(listener.outcome().stopReason()).contains(Kind.Unexpected);
     assertThat(listener.outcome().notices()).containsExactly(UNEXPECTED);
     assertThat(slides.calls()).doesNotContain("copyTemplate");
@@ -494,7 +501,8 @@ class MakeSlidesRunTest {
     run("John 8:12");
 
     assertThat(slides.calls()).containsExactly("checkAccess", "read");
-    assertThat(listener.events()).containsExactly("problem r1 " + NEW_SETUP_FILE, "ended FINISHED");
+    assertThat(listener.events())
+        .containsExactly("started r1", "problem r1 " + NEW_SETUP_FILE, "ended FINISHED");
     assertThat(listener.outcome().stopReason()).isEmpty();
     assertThat(listener.outcome().tryAgain()).isTrue();
   }
@@ -562,7 +570,9 @@ class MakeSlidesRunTest {
     assertThat(google.calls()).containsExactly("checkAccess", "read");
     assertThat(listener.events())
         .containsExactly(
-            "problem r1 Couldn't measure the slide. Ask the developer.", "ended FINISHED");
+            "started r1",
+            "problem r1 Couldn't measure the slide. Ask the developer.",
+            "ended FINISHED");
   }
 
   // Log lines (FR15.4 as changed 2026-12-05): the reference the user typed may be logged; the
@@ -660,12 +670,13 @@ class MakeSlidesRunTest {
 
     assertThat(lines).hasSize(8);
     assertThat(lines.get(0)).isEqualTo("INFO run start rows=1 template=t1");
-    assertThat(lines.get(1)).isEqualTo("INFO run passage row=\"r1\" ref=\"John 8:12\" ok");
-    assertThat(lines.get(2)).isEqualTo("INFO run passage row=\"r1\" ref=\"Ps 23:1\" ok");
-    assertThat(lines.get(3))
+    // The row starts before its passage is fetched (Q14).
+    assertThat(lines.get(1)).isEqualTo("INFO run row start row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
+    assertThat(lines.get(2)).isEqualTo("INFO run passage row=\"r1\" ref=\"John 8:12\" ok");
+    assertThat(lines.get(3)).isEqualTo("INFO run passage row=\"r1\" ref=\"Ps 23:1\" ok");
+    assertThat(lines.get(4))
         .matches(
             "INFO run layout row=\"r1\" ref=\"John 8:12; Ps 23:1\" type=bible-passage slides=\\d+");
-    assertThat(lines.get(4)).isEqualTo("INFO run row start row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
     assertThat(lines.get(5))
         .matches("INFO run write row=\"r1\" ref=\"John 8:12; Ps 23:1\" slides=\\d+");
     assertThat(lines.get(6)).isEqualTo("INFO run row done row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
@@ -932,7 +943,10 @@ class MakeSlidesRunTest {
     assertThat(slides.calls()).containsExactly("checkAccess", "read");
     assertThat(listener.events())
         .containsExactly(
+            "started r1",
+            "started r2",
             "problem r2 We couldn't find 'Hezekiah 1:1'",
+            "started r3",
             "skipped r1",
             "skipped r3",
             "ended FINISHED");
@@ -950,7 +964,6 @@ class MakeSlidesRunTest {
             Optional.of(0.0),
             Optional.of(18.0),
             Optional.of(0.0),
-            Optional.of(32.0),
             Optional.of(0.4),
             Optional.of(0.8),
             Optional.of("N/A"));
@@ -1014,6 +1027,7 @@ class MakeSlidesRunTest {
 
     assertThat(listener.events())
         .containsExactly(
+            "started r1",
             "problem r1 The ESV leaves out 'Matthew 18:11'. Choose another verse.",
             "ended FINISHED");
     assertThat(lines)

@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.random.RandomGenerator;
@@ -38,8 +39,8 @@ import java.util.random.RandomGenerator;
  *       the space nearest the middle, until every part fits; a word too wide is broken at a
  *       character boundary. A line that fits stays whole.
  *   <li>The title is fitted once with " (9/9)" after it ({@link Titles}). On 2 lines it is written
- *       at titleSmallSize, and the top of {Text} moves down one title line at that size on every
- *       slide, its bottom staying put.
+ *       at the small size (the box's size times the type's titleSmallScale), and the top of {Text}
+ *       moves down one title line at that size on every slide, its bottom staying put.
  *   <li>The blocks are paginated once against that box, separated by blockGap; a block taller than
  *       an empty slide is first split into the fewest parts that fit, whose line counts differ by
  *       at most one.
@@ -59,7 +60,7 @@ public final class HymnLayout {
   public static final String TITLE = "{Title}";
 
   /** What the title is measured with, whatever the hymn's slide count turns out to be (BR4.5). */
-  private static final String MEASURED_COUNTER = " (9/9)";
+  private static final String MEASURED_COUNTER = SlideText.MEASURED_HYMN_COUNTER;
 
   private static final String PUNCTUATION = ",;!.";
 
@@ -88,10 +89,12 @@ public final class HymnLayout {
    * The hymn's slides.
    *
    * @param tag the hymn slide type's tag, "autoppt:hymn-background"
+   * @param titleSmallScale the hymn slide type's titleSmallScale, used for a title on 2 lines (Q13)
    * @throws LayoutException with the plain reason when the slide cannot be measured or the template
    *     has no hymn background
    */
-  public PlannedRow layout(RowId row, String tag, Hymn hymn, TemplateInfo template)
+  public PlannedRow layout(
+      RowId row, String tag, OptionalDouble titleSmallScale, Hymn hymn, TemplateInfo template)
       throws LayoutException {
     TemplateSlide slide =
         template
@@ -118,7 +121,8 @@ public final class HymnLayout {
     double splitTo = layoutValue(settings.hymnSplitTo(), "hymnSplitTo");
 
     Titles.Title title =
-        new Titles(measurer, settings, fonts).fit(hymn.title(), MEASURED_COUNTER, slide);
+        new Titles(measurer, settings, fonts)
+            .fit(hymn.title(), MEASURED_COUNTER, titleSmallScale, slide);
     double shift = title.size().isPresent() ? titleLine(slide, title.size().getAsDouble()) : 0;
 
     double line = lineHeight * size.fontSizePt() * text.lineSpacingPercent() / 100;
@@ -144,7 +148,7 @@ public final class HymnLayout {
     int background = pick(template.hymnBackgrounds());
     List<PlannedSlide> slides = new ArrayList<>();
     for (int n = 1; n <= pages.size(); n++) {
-      String counter = pages.size() == 1 ? "" : " (" + n + "/" + pages.size() + ")";
+      String counter = pages.size() == 1 ? "" : SlideText.hymnCounter(n, pages.size());
       slides.add(slide(tag, title, counter, pages.get(n - 1), background, shift, blockGap));
     }
     return new PlannedRow(row, slides);

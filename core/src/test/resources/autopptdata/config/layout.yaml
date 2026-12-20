@@ -3,7 +3,7 @@
 # To try changes before committing, see docs/layout-calibration.md in the AutoPPT project.
 schemaVersion: 1
 
-# Space between two verses, and before the reference line.
+# Space between two verses, and above the reference line. Passages only.
 verseGap: 12
 
 # Taken off the text box height before the app decides how much fits on a slide.
@@ -11,13 +11,32 @@ verseGap: 12
 # 0 works because the font line height in fonts.yaml already measures lines a little tall.
 safetyMargin: 0
 
-# Indent of a quote's source line (used by later slide types).
+# Not used by the app any more; kept because older app versions fail to start without it.
 sourceIndent: 6
 
-# Gap between the reference line (for example "—Psalm 23") and the right edge of the box.
+# Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6")
+# and the Spiritual Wisdom source line.
 referenceRightIndent: 36
 
 # Text shown for an empty role on the schedule slide.
 emptyRoleText: "N/A"
 
-# Not set: sideInset, taken off each side of the box width (7.2 pt when left out).
+# Slides' inner padding on each side of a text box, in points (spike S1).
+sideInset: 7.2
+
+# Points from the inside of the box padding to the first word of each verse.
+# The app uses this or the widest raised verse number plus one space, whichever is larger.
+# 0 uses the measured number width alone.
+verseTextStart: 0
+
+# Space between hymn blocks that share a slide.
+blockGap: 12
+
+# Space between paragraphs and list items in announcements, supplications, catechism
+# and quotes, and above the Spiritual Wisdom source line.
+paragraphGap: 12
+
+# A lyric line too wide for the box is split at punctuation between these fractions
+# of its length, otherwise at the space nearest the middle.
+hymnSplitFrom: 0.4
+hymnSplitTo: 0.8

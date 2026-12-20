@@ -10,7 +10,8 @@ fonts:
 
 # How each font renders in Google Slides compared with its measurement font.
 #   lineHeight: line height as a multiple of the font size (replaces the measurement font's own).
-#   widthScale: multiplies the measured text width (1.0 when left out).
+#   widthScale: multiplies the measured text width.
+# Both are required for every font above: a missing one makes no slides.
 metrics:
   "Century Gothic":
     lineHeight: 1.23

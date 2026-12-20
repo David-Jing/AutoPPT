@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import org.slf4j.Logger;
@@ -293,10 +294,14 @@ public final class MakeSlidesRun {
   private Optional<Prepared> prepare(
       Row row, ServiceDate date, TemplateInfo template, RunListener listener, Attempt attempt)
       throws Stop {
+    // Work on the row begins: the progress view shows it from here (Q14).
+    log.accept(Level.INFO, "run row start " + rowRef(row));
+    safely(() -> listener.rowStarted(row.id()));
     // The settings check has already found the type and its kind.
     SlideType type = config.slideType(row.slideType()).orElseThrow();
     LayoutKind kind = LayoutKind.of(type.layoutKind()).orElseThrow();
     String tag = type.tags().getFirst();
+    OptionalDouble scale = type.titleSmallScale();
     List<Passage> pieces = List.of();
     if (kind == LayoutKind.PASSAGE || kind == LayoutKind.REFERENCE_PASSAGE) {
       Optional<List<Passage>> fetched = fetch(row, listener, attempt);
@@ -310,17 +315,19 @@ public final class MakeSlidesRun {
           switch (kind) {
             case PASSAGE, REFERENCE_PASSAGE ->
                 passageLayout.layout(
-                    row.id(), kind, tag, titleOf(row, tag, template), pieces, template);
-            case HYMN -> hymnLayout.layout(row.id(), tag, row.hymn().orElseThrow(), template);
+                    row.id(), kind, tag, titleOf(row, tag, template), scale, pieces, template);
+            case HYMN ->
+                hymnLayout.layout(row.id(), tag, scale, row.hymn().orElseThrow(), template);
             case TEXT_BLOCKS, QUOTE ->
                 textBlockLayout.layout(
-                    row.id(), kind, tag, row.title(), row.text(), sourceOf(row), template);
+                    row.id(), kind, tag, row.title(), scale, row.text(), sourceOf(row), template);
             case HEADER, SCHEDULE, TITLE_ONLY, STATIC ->
                 simpleSlideLayout.layout(
                     row.id(),
                     kind,
                     type.tags(),
                     row.title(),
+                    scale,
                     row.speaker(),
                     row.roles(),
                     date,
@@ -397,8 +404,6 @@ public final class MakeSlidesRun {
       clearNotes(copy);
       List<SlideRef> written = new ArrayList<>();
       for (Prepared prepared : attempt.prepared) {
-        log.accept(Level.INFO, "run row start " + rowRef(prepared.row()));
-        safely(() -> listener.rowStarted(prepared.row().id()));
         written.addAll(write(prepared, copy));
       }
       writer.finish(copy, written);

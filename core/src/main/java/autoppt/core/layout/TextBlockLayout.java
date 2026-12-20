@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import org.commonmark.node.Block;
 import org.commonmark.node.Code;
@@ -80,7 +81,7 @@ public final class TextBlockLayout {
   public static final String TITLE = "{Title}";
 
   /** What a quote's source line starts with (BR5.5). */
-  static final String SOURCE_DASH = "\u2014 ";
+  static final String SOURCE_DASH = SlideText.SOURCE_DASH;
 
   /** A line break inside a paragraph, as Google Slides writes one. */
   static final char LINE_BREAK = '\u000b';
@@ -155,6 +156,7 @@ public final class TextBlockLayout {
    *
    * @param kind {@link LayoutKind#TEXT_BLOCKS} or {@link LayoutKind#QUOTE}
    * @param title the row's title as typed, on every slide
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines (Q13)
    * @param source a quote's source; not used for {@code text-blocks}
    * @throws LayoutException with the plain reason when the slide cannot be measured
    */
@@ -163,6 +165,7 @@ public final class TextBlockLayout {
       LayoutKind kind,
       String tag,
       String title,
+      OptionalDouble titleSmallScale,
       String markdown,
       Optional<String> source,
       TemplateInfo template)
@@ -219,7 +222,7 @@ public final class TextBlockLayout {
         units.isEmpty()
             ? List.of(new Page(List.of()))
             : new Paginator(line, gap, capacity).paginate(units);
-    Titles.Title fitted = new Titles(measurer, settings, fonts).fit(title, slide);
+    Titles.Title fitted = new Titles(measurer, settings, fonts).fit(title, titleSmallScale, slide);
     Map<Part, Integer> used = new IdentityHashMap<>();
     List<PlannedSlide> slides = new ArrayList<>();
     for (Page page : pages) {

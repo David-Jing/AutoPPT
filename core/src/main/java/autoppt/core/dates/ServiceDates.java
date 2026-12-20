@@ -1,5 +1,6 @@
 package autoppt.core.dates;
 
+import autoppt.core.layout.SlideText;
 import autoppt.core.model.Style;
 import autoppt.core.model.StyledRange;
 import java.time.Clock;
@@ -58,13 +59,13 @@ public final class ServiceDates {
 
   private static String ending(int day) {
     if (day >= 11 && day <= 13) {
-      return "th";
+      return SlideText.TH;
     }
     return switch (day % 10) {
-      case 1 -> "st";
-      case 2 -> "nd";
-      case 3 -> "rd";
-      default -> "th";
+      case 1 -> SlideText.ST;
+      case 2 -> SlideText.ND;
+      case 3 -> SlideText.RD;
+      default -> SlideText.TH;
     };
   }
 }

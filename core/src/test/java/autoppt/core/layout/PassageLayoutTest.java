@@ -72,7 +72,6 @@ class PassageLayoutTest {
         Optional.of(sideInset),
         Optional.of(referenceRightIndent),
         Optional.of(verseTextStart),
-        Optional.of(TITLE_SMALL),
         Optional.empty(),
         Optional.empty(),
         Optional.empty());
@@ -104,6 +103,9 @@ class PassageLayoutTest {
 
   private static final double TITLE_SIZE = 40;
   private static final double TITLE_SMALL = 32;
+
+  /** The passage type's titleSmallScale (Q13): 40 pt times 0.8 gives TITLE_SMALL. */
+  private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
 
   private static final Pattern REFERENCE = Pattern.compile("(.+) (\\d+):(\\d+)(?:-(\\d+))?");
 
@@ -141,19 +143,19 @@ class PassageLayoutTest {
 
   private PlannedRow layout(TemplateInfo template, Passage... pieces) throws LayoutException {
     return new PassageLayout(measurer, settings, fonts)
-        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), List.of(pieces), template);
+        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), SCALE, List.of(pieces), template);
   }
 
   private PlannedRow layout(LayoutKind kind, Optional<String> title, Passage... pieces)
       throws LayoutException {
     return new PassageLayout(measurer, settings, fonts)
-        .layout(ROW, kind, TAG, title, List.of(pieces), templateHolding(40));
+        .layout(ROW, kind, TAG, title, SCALE, List.of(pieces), templateHolding(40));
   }
 
   private PlannedRow layoutWith(LayoutSettings values, TemplateInfo template, Passage... pieces)
       throws LayoutException {
     return new PassageLayout(measurer, values, fonts)
-        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), List.of(pieces), template);
+        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), SCALE, List.of(pieces), template);
   }
 
   private static String text(PlannedSlide slide) {
@@ -350,6 +352,7 @@ class PassageLayoutTest {
                         LayoutKind.PASSAGE,
                         tag,
                         Optional.empty(),
+                        SCALE,
                         List.of(passage("John 3:16", "For God so loved")),
                         template))
         .isInstanceOfSatisfying(LayoutException.class, e -> thrown[0] = e)
@@ -415,7 +418,6 @@ class PassageLayoutTest {
             Optional.empty(),
             Optional.empty(),
             Optional.empty(),
-            Optional.empty(),
             Optional.empty());
 
     LayoutException noLayout =
@@ -464,7 +466,6 @@ class PassageLayoutTest {
             Optional.empty(),
             Optional.empty(),
             Optional.empty(),
-            Optional.empty(),
             Optional.empty());
 
     LayoutException e = assertLayoutFails(new PassageLayout(measurer, noStart, fonts), template);
@@ -482,6 +483,7 @@ class PassageLayoutTest {
                     LayoutKind.PASSAGE,
                     TAG,
                     Optional.empty(),
+                    SCALE,
                     List.of(passage("John 3:16", "For God")),
                     template))
         .isInstanceOfSatisfying(LayoutException.class, e -> thrown[0] = e);
@@ -596,7 +598,7 @@ class PassageLayoutTest {
   private PlannedRow layoutWithFonts(FontMap map, TemplateInfo template, Passage piece)
       throws LayoutException {
     return new PassageLayout(measurer, settings, map)
-        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), List.of(piece), template);
+        .layout(ROW, LayoutKind.PASSAGE, TAG, Optional.empty(), SCALE, List.of(piece), template);
   }
 
   @Test
@@ -971,7 +973,7 @@ class PassageLayoutTest {
             new Placeholder("{Text}", Optional.of(new BoxSize(WIDTH, 40 * line, SIZE)), GOTHIC),
             titleWidth);
     return new PassageLayout(measurer, settings, fonts)
-        .layout(ROW, kind, TAG, title, List.of(pieces), template);
+        .layout(ROW, kind, TAG, title, SCALE, List.of(pieces), template);
   }
 
   @Test

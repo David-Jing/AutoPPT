@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Random;
 import java.util.Set;
@@ -40,6 +41,10 @@ class HymnLayoutTest {
   private static final double SIZE = 28;
   private static final double TITLE_SIZE = 40;
   private static final double SMALL = 32;
+
+  /** The hymn type's titleSmallScale (Q13): 40 pt times 0.8 gives SMALL. */
+  private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
+
   private static final double LINE_HEIGHT = 1.25;
   private static final double LINE = LINE_HEIGHT * SIZE;
   private static final double WIDE = 2000;
@@ -56,7 +61,6 @@ class HymnLayoutTest {
         Optional.of(0.0),
         Optional.empty(),
         Optional.empty(),
-        Optional.of(SMALL),
         Optional.of(0.4),
         Optional.of(0.8),
         Optional.empty());
@@ -115,7 +119,8 @@ class HymnLayoutTest {
   void aOneSlideHymnShowsTheBareTitleInCapitalsAndOneBackground() throws LayoutException {
     PlannedRow row =
         layout(1)
-            .layout(ROW, TAG, hymn("Amazing Grace", block("a", "b")), template(WIDE, 10, WIDE));
+            .layout(
+                ROW, TAG, SCALE, hymn("Amazing Grace", block("a", "b")), template(WIDE, 10, WIDE));
 
     assertThat(row.slides()).hasSize(1);
     PlannedSlide slide = row.slides().getFirst();
@@ -137,7 +142,7 @@ class HymnLayoutTest {
     // Four lines fit the {Text} box, but not once it loses one 40 pt title line.
     Hymn hymn = hymn("O Love That Will Not Let Me Go", block("a", "b"), block("c", "d"));
 
-    PlannedRow row = layout(1).layout(ROW, TAG, hymn, template(WIDE, 4, titleBox));
+    PlannedRow row = layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 4, titleBox));
 
     assertThat(row.slides())
         .extracting(HymnLayoutTest::title)
@@ -155,7 +160,7 @@ class HymnLayoutTest {
     Hymn hymn = hymn("Long title that goes on and on", block("a", "b"), block("c", "d"));
 
     // Four lines, less one 40 pt title line, hold two lines: two slides.
-    PlannedRow row = layout(1).layout(ROW, TAG, hymn, template(WIDE, 4, titleBox));
+    PlannedRow row = layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 4, titleBox));
 
     String first = title(row.slides().getFirst());
     assertThat(first).endsWith("\u2026 (1/2)").startsWith("LONG");
@@ -168,7 +173,7 @@ class HymnLayoutTest {
   void blocksAreShownInFileOrderAndAChorusWrittenTwiceIsShownTwice() throws LayoutException {
     Hymn hymn = hymn("H", block("love"), block("joy (x2)"), block("peace"), block("joy (x2)"));
 
-    PlannedRow row = layout(1).layout(ROW, TAG, hymn, template(WIDE, 10, WIDE));
+    PlannedRow row = layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 10, WIDE));
 
     assertThat(text(row.slides().getFirst())).isEqualTo("love\njoy (x2)\npeace\njoy (x2)");
   }
@@ -179,7 +184,7 @@ class HymnLayoutTest {
     Hymn hymn = hymn("H", block("a", "b"), block("c"));
 
     PlannedSlide slide =
-        gapped.layout(ROW, TAG, hymn, template(WIDE, 10, WIDE)).slides().getFirst();
+        gapped.layout(ROW, TAG, SCALE, hymn, template(WIDE, 10, WIDE)).slides().getFirst();
 
     assertThat(text(slide)).isEqualTo("a\nb\nc");
     assertThat(slide.styledRanges())
@@ -191,7 +196,7 @@ class HymnLayoutTest {
     HymnLayout gapped = new HymnLayout(measurer, settings(10), FONTS, new Random(1));
     Hymn hymn = hymn("H", block("a", "b"), block("c", "d"));
 
-    PlannedRow row = gapped.layout(ROW, TAG, hymn, template(WIDE, 4, WIDE));
+    PlannedRow row = gapped.layout(ROW, TAG, SCALE, hymn, template(WIDE, 4, WIDE));
 
     assertThat(row.slides()).extracting(HymnLayoutTest::text).containsExactly("a\nb", "c\nd");
   }
@@ -203,7 +208,8 @@ class HymnLayoutTest {
       lines[i] = "l" + i;
     }
 
-    PlannedRow row = layout(1).layout(ROW, TAG, hymn("H", block(lines)), template(WIDE, 4, WIDE));
+    PlannedRow row =
+        layout(1).layout(ROW, TAG, SCALE, hymn("H", block(lines)), template(WIDE, 4, WIDE));
 
     assertThat(row.slides())
         .extracting(HymnLayoutTest::text)
@@ -221,7 +227,7 @@ class HymnLayoutTest {
 
     PlannedSlide slide =
         layout(1)
-            .layout(ROW, TAG, hymn("H", block(line)), template(box, 10, WIDE))
+            .layout(ROW, TAG, SCALE, hymn("H", block(line)), template(box, 10, WIDE))
             .slides()
             .getFirst();
 
@@ -238,7 +244,7 @@ class HymnLayoutTest {
 
     PlannedSlide slide =
         layout(1)
-            .layout(ROW, TAG, hymn("H", block(line, fits)), template(box, 10, WIDE))
+            .layout(ROW, TAG, SCALE, hymn("H", block(line, fits)), template(box, 10, WIDE))
             .slides()
             .getFirst();
 
@@ -256,14 +262,14 @@ class HymnLayoutTest {
 
     for (int i = 0; i < 5; i++) {
       Hymn hymn = hymn("H" + i, block("a", "b"), block("c", "d"));
-      PlannedRow row = run.layout(ROW, TAG, hymn, template);
+      PlannedRow row = run.layout(ROW, TAG, SCALE, hymn, template);
       assertThat(row.slides()).hasSize(2);
       OptionalInt shared = row.slides().getFirst().backgroundIndex();
       assertThat(row.slides()).allMatch(slide -> slide.backgroundIndex().equals(shared));
       picks.add(shared.getAsInt());
       again.add(
           sameSeed
-              .layout(ROW, TAG, hymn, template)
+              .layout(ROW, TAG, SCALE, hymn, template)
               .slides()
               .getFirst()
               .backgroundIndex()
@@ -279,7 +285,7 @@ class HymnLayoutTest {
   void aTemplateWithNoHymnBackgroundCannotMakeTheHymnRow() {
     Hymn hymn = hymn("H", block("a"));
 
-    assertThatThrownBy(() -> layout(1).layout(ROW, TAG, hymn, template(WIDE, 4, WIDE, 0)))
+    assertThatThrownBy(() -> layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 4, WIDE, 0)))
         .isInstanceOfSatisfying(
             LayoutException.class,
             e -> assertThat(e.reason()).isEqualTo(LayoutException.Reason.HYMN_BACKGROUND_MISSING))

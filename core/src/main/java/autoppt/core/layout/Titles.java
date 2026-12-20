@@ -16,9 +16,11 @@ import java.util.OptionalDouble;
  * Locale.ROOT} so the computer's language never changes it. It is then measured against the slide's
  * {Title} box by width only (Q1 C): the box width less {@code sideInset} on each side, with
  * measured widths multiplied by the font's {@code widthScale}; no box height is used. It is written
- * on one line at the template size when it fits there, else on 2 lines at {@code titleSmallSize},
- * else on 2 lines at that size, cut at the last whole word that fits, with "…". The Sermon Header's
- * title is never measured: template size, as many lines as it needs (Q35 A).
+ * on one line at the template size when it fits there, else on 2 lines at the small size, else on 2
+ * lines at that size, cut at the last whole word that fits, with "…". The small size is the {Title}
+ * box's own template size times the slide type's {@code titleSmallScale}, rounded down to a whole
+ * point (U3 Q13). The Sermon Header's title is never measured: template size, as many lines as it
+ * needs (Q35 A).
  */
 final class Titles {
 
@@ -26,7 +28,7 @@ final class Titles {
   static final String SERMON_HEADER_TAG = "autoppt:title-text 13";
 
   private static final String TITLE = "{Title}";
-  private static final String ELLIPSIS = "\u2026";
+  private static final String ELLIPSIS = SlideText.ELLIPSIS;
 
   /**
    * A title as written: the text, and the small size when it is on 2 lines.
@@ -51,16 +53,17 @@ final class Titles {
    * @throws LayoutException when the title must be measured and the {Title} box, its font or a
    *     setting it needs is missing
    */
-  Title fit(String typed, TemplateSlide slide) throws LayoutException {
-    return fit(typed, "", slide);
+  Title fit(String typed, OptionalDouble smallScale, TemplateSlide slide) throws LayoutException {
+    return fit(typed, "", smallScale, slide);
   }
 
   /**
-   * As {@link #fit(String, TemplateSlide)}, measuring the title with {@code counter} after it (a
-   * hymn's " (9/9)", BR4.5). The counter is not part of the returned text: the caller writes the
-   * real one after it, so a cut title reads "LONG TITLE… (2/5)" (Q45).
+   * As {@link #fit(String, OptionalDouble, TemplateSlide)}, measuring the title with {@code
+   * counter} after it (a hymn's " (9/9)", BR4.5). The counter is not part of the returned text: the
+   * caller writes the real one after it, so a cut title reads "LONG TITLE… (2/5)" (Q45).
    */
-  Title fit(String typed, String counter, TemplateSlide slide) throws LayoutException {
+  Title fit(String typed, String counter, OptionalDouble smallScale, TemplateSlide slide)
+      throws LayoutException {
     String text = typed.strip().toUpperCase(Locale.ROOT);
     if (text.isEmpty() || slide.tags().contains(SERMON_HEADER_TAG)) {
       return new Title(text, OptionalDouble.empty());
@@ -79,10 +82,7 @@ final class Titles {
     if (lines(family, text + counter, box.fontSizePt(), width) == 1) {
       return new Title(text, OptionalDouble.empty());
     }
-    double small =
-        settings
-            .titleSmallSize()
-            .orElseThrow(() -> cannotMeasure(Reason.BOX_SIZE_MISSING, "missing=titleSmallSize"));
+    double small = smallSize(box, smallScale);
     if (lines(family, text + counter, small, width) <= 2) {
       return new Title(text, OptionalDouble.of(small));
     }
@@ -111,6 +111,22 @@ final class Titles {
       }
     }
     return ELLIPSIS;
+  }
+
+  /**
+   * The box's template size times the scale, rounded down to a whole point (Q13). The tiny amount
+   * added before rounding keeps a product such as 0.29 times 100 from landing just below 29.
+   */
+  private static double smallSize(BoxSize box, OptionalDouble smallScale) throws LayoutException {
+    double scale =
+        smallScale.orElseThrow(
+            () -> cannotMeasure(Reason.BOX_SIZE_MISSING, "missing=titleSmallScale"));
+    double small = Math.floor(box.fontSizePt() * scale + 1e-9);
+    if (small < 1) {
+      throw cannotMeasure(
+          Reason.BOX_TOO_SMALL, "placeholder=" + TITLE + " titleSmallScale=" + scale);
+    }
+    return small;
   }
 
   private int lines(String family, String text, double size, double width) {

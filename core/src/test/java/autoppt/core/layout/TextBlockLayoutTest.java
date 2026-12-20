@@ -19,6 +19,7 @@ import autoppt.core.model.TemplateSlide;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +33,7 @@ class TextBlockLayoutTest {
   private static final String TAG = "autoppt:title-text 3";
   private static final String FAMILY = TextMeasurer.BUNDLED_FAMILY;
   private static final RowId ROW = new RowId("t1");
+  private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
   private static final double SIZE = 28;
   private static final double LINE_HEIGHT = 1.25;
   private static final double LINE = LINE_HEIGHT * SIZE;
@@ -58,7 +60,6 @@ class TextBlockLayoutTest {
         Optional.of(0.0),
         Optional.of(18.0),
         Optional.empty(),
-        Optional.of(32.0),
         Optional.empty(),
         Optional.empty(),
         Optional.empty());
@@ -80,6 +81,7 @@ class TextBlockLayoutTest {
             LayoutKind.TEXT_BLOCKS,
             TAG,
             "Announcements",
+            SCALE,
             markdown,
             Optional.empty(),
             template(width, lines));
@@ -93,6 +95,7 @@ class TextBlockLayoutTest {
             LayoutKind.QUOTE,
             TAG,
             "Spiritual Wisdom",
+            SCALE,
             markdown,
             Optional.of(source),
             template(width, lines));
@@ -317,6 +320,7 @@ class TextBlockLayoutTest {
                     LayoutKind.TEXT_BLOCKS,
                     TAG,
                     "A",
+                    SCALE,
                     "x",
                     Optional.empty(),
                     template(WIDE, 4)))

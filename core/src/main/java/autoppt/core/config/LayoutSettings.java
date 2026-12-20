@@ -7,7 +7,8 @@ import java.util.Optional;
  * The values of layout.yaml (contract C7, entities.md LayoutSettings), in points unless said
  * otherwise. Every value is optional when read and has no fallback (BR8.1): an absent value is
  * empty here, and {@link SettingsCheck} reports it at Make slides for the slide types that need it.
- * layout.yaml's {@code sourceIndent} is no longer read.
+ * layout.yaml's {@code sourceIndent} is no longer read. There is no small title size here: each
+ * slide type has its {@code titleSmallScale} (U3 Q13).
  *
  * @param verseGap the space above each verse after the first and above the reference line
  * @param blockGap the space between hymn blocks that share a slide
@@ -18,7 +19,6 @@ import java.util.Optional;
  * @param referenceRightIndent the end indent of the passage reference line and the quote's source
  *     line, written as its paragraph's indentEnd and taken off its wrap width
  * @param verseTextStart the distance from the inside of the box padding to each verse's first word
- * @param titleSmallSize the font size of a title written on 2 lines; at least 1
  * @param hymnSplitFrom the start of the range, as a fraction of a lyric line's length, where a line
  *     too wide is split at punctuation; 0 to 1
  * @param hymnSplitTo the end of that range; 0 to 1, and not below {@code hymnSplitFrom}
@@ -32,7 +32,6 @@ public record LayoutSettings(
     Optional<Double> sideInset,
     Optional<Double> referenceRightIndent,
     Optional<Double> verseTextStart,
-    Optional<Double> titleSmallSize,
     Optional<Double> hymnSplitFrom,
     Optional<Double> hymnSplitTo,
     Optional<String> emptyRoleText) {
@@ -45,7 +44,6 @@ public record LayoutSettings(
     atLeast(sideInset, 0, "sideInset");
     atLeast(referenceRightIndent, 0, "referenceRightIndent");
     atLeast(verseTextStart, 0, "verseTextStart");
-    atLeast(titleSmallSize, 1, "titleSmallSize");
     fraction(hymnSplitFrom, "hymnSplitFrom");
     fraction(hymnSplitTo, "hymnSplitTo");
     if (hymnSplitFrom.isPresent()

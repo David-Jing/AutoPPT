@@ -120,7 +120,6 @@ class ConfigurationTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
-                Optional.empty(),
                 Optional.empty()));
   }
 
@@ -129,7 +128,7 @@ class ConfigurationTest {
     String all =
         LAYOUT
             + "blockGap: 5\nparagraphGap: 6\nsideInset: 7.2\nreferenceRightIndent: 36\n"
-            + "verseTextStart: 0\ntitleSmallSize: 32\nhymnSplitFrom: 0.4\nhymnSplitTo: 0.8\n";
+            + "verseTextStart: 0\nhymnSplitFrom: 0.4\nhymnSplitTo: 0.8\n";
 
     LayoutSettings layout =
         new Configuration(library().withFile(file(Configuration.LAYOUT, all))).load().layout();
@@ -144,7 +143,6 @@ class ConfigurationTest {
                 Optional.of(7.2),
                 Optional.of(36.0),
                 Optional.of(0.0),
-                Optional.of(32.0),
                 Optional.of(0.4),
                 Optional.of(0.8),
                 Optional.of("N/A")));
@@ -160,7 +158,6 @@ class ConfigurationTest {
             "sideInset: [1]\n",
             "referenceRightIndent: -1\n",
             "verseTextStart: -2\n",
-            "titleSmallSize: 0\n",
             "hymnSplitFrom: -0.1\n",
             "hymnSplitTo: 1.2\n",
             "hymnSplitFrom: 0.9\nhymnSplitTo: 0.5\n")) {
@@ -194,6 +191,40 @@ class ConfigurationTest {
 
     assertThat(config.slideType("bible-passage").orElseThrow().titleMaxLength()).hasValue(40);
     assertThat(config.slideType("lords-prayer").orElseThrow().titleMaxLength()).isEmpty();
+  }
+
+  @Test
+  void titleSmallScaleIsReadWhenGivenAndMissingOtherwise() throws PortFailure {
+    for (String given : List.of("0.8", "1", "0.05")) {
+      String types =
+          TYPES.replace("    defaultTitle: null\n", "    titleSmallScale: " + given + "\n");
+      ConfigurationSnapshot config =
+          new Configuration(library().withFile(file(Configuration.SLIDE_TYPES, types))).load();
+
+      assertThat(config.slideType("bible-passage").orElseThrow().titleSmallScale())
+          .as(given)
+          .hasValue(Double.parseDouble(given));
+    }
+    ConfigurationSnapshot plain = new Configuration(library()).load();
+    assertThat(plain.slideType("bible-passage").orElseThrow().titleSmallScale()).isEmpty();
+  }
+
+  @Test
+  void aTitleSmallScaleNotAboveZeroOrAboveOneOrNotANumberIsMalformed() {
+    for (String bad : List.of("0", "-0.2", "1.01", "2", "small")) {
+      String types =
+          TYPES.replace("    defaultTitle: null\n", "    titleSmallScale: " + bad + "\n");
+      FakeLibrarySync library = library().withFile(file(Configuration.SLIDE_TYPES, types));
+
+      assertThatThrownBy(() -> new Configuration(library).load())
+          .as(bad)
+          .isInstanceOfSatisfying(
+              PortFailure.class,
+              f -> {
+                assertThat(f.kind()).isEqualTo(Kind.Malformed);
+                assertThat(f.code()).isEqualTo("CONFIG_BAD_SLIDE_TYPE");
+              });
+    }
   }
 
   @Test

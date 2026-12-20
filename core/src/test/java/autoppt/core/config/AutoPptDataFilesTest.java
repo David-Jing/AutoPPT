@@ -24,8 +24,10 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The initial AutoPPTData configuration files parse (plan Step 11). The files under {@code
- * src/test/resources/autopptdata/} are byte-identical copies of the files in the AutoPPTData
- * repository's {@code config/} folder.
+ * src/test/resources/autopptdata/} are meant to be byte-identical copies of the files in the
+ * AutoPPTData repository's {@code config/} folder. That is untrue until the developer applies U3's
+ * changes (functional-spec "The AutoPPTData changes") to AutoPPTData: these copies already have
+ * them (U3 plan Step 14).
  */
 @U2
 class AutoPptDataFilesTest {
@@ -159,29 +161,48 @@ class AutoPptDataFilesTest {
     Set<String> keys = config.slideTypes().stream().map(SlideType::key).collect(Collectors.toSet());
     assertThat(config.normalPreset().rows()).extracting(PresetRow::type).allMatch(keys::contains);
 
-    // Every layout kind is one the app knows, and the settings still to add before a U3 build
-    // is used are exactly the new ones of functional-spec "The AutoPPTData changes" (plan Step 14
-    // adds them to these copies, and then nothing is missing).
-    List<SettingsCheck.Missing> missing = SettingsCheck.missing(config, config.slideTypes());
+    // Every layout kind is one the app knows, and every setting a U3 build needs is there (plan
+    // Step 14 added the lines of functional-spec "The AutoPPTData changes" to these copies).
     assertThat(config.slideTypes())
         .extracting(SlideType::layoutKind)
         .allMatch(kind -> LayoutKind.of(kind).isPresent());
-    assertThat(missing)
-        .extracting(SettingsCheck.Missing::key)
-        .containsOnly(
-            "titleMaxLength",
-            "titleSmallSize",
-            "sideInset",
-            "verseTextStart",
-            "blockGap",
-            "paragraphGap",
-            "hymnSplitFrom",
-            "hymnSplitTo");
+    assertThat(SettingsCheck.missing(config, config.slideTypes())).isEmpty();
 
     assertThat(resource("config/README.md"))
         .contains("`hymns/`", "`config/`", "5-minute time limit", "no size limit")
         .doesNotContain("50 MB")
         .contains("app.yaml", "slide-types.yaml", "presets/normal.yaml", "layout.yaml")
         .contains("fonts.yaml");
+  }
+
+  @Test
+  void everyMeasuredTitleStartsAtTheScaleOf0Point8AndTheSermonTitleAt120Characters()
+      throws PortFailure {
+    ConfigurationSnapshot config = load();
+
+    // Q13: every type with a {Title} but sermon-header; the opening passage has no {Title}.
+    List<String> measured =
+        List.of(
+            "bible-passage",
+            "reference-titled-passage",
+            "offering",
+            "sunday-service-header",
+            "worship-header",
+            "announcements",
+            "supplications",
+            "catechism",
+            "spiritual-wisdom",
+            "chinese-monthly-scripture",
+            "hymn");
+    for (SlideType type : config.slideTypes()) {
+      if (measured.contains(type.key())) {
+        assertThat(type.titleSmallScale()).as(type.key()).hasValue(0.8);
+        assertThat(type.titleMaxLength()).as(type.key()).isPresent();
+      } else {
+        assertThat(type.titleSmallScale()).as(type.key()).isEmpty();
+      }
+    }
+    assertThat(config.slideType("sermon-header").orElseThrow().titleMaxLength()).hasValue(120);
+    assertThat(config.slideType("opening-passage").orElseThrow().titleMaxLength()).isEmpty();
   }
 }

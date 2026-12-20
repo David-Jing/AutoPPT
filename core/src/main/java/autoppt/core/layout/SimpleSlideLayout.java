@@ -62,6 +62,8 @@ public final class SimpleSlideLayout {
    * @param kind {@code HEADER}, {@code SCHEDULE}, {@code TITLE_ONLY} or {@code STATIC}
    * @param tags the slide type's tags; a static type may have several, the others one
    * @param title the row's title as typed; not used for {@code SCHEDULE} and {@code STATIC}
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines (Q13);
+   *     empty for a type whose title is never measured
    * @param speaker the Sermon Header's speaker; not used for the other kinds
    * @param roles each role's name by its placeholder key; used for {@code SCHEDULE} only
    * @throws LayoutException with the plain reason when a title cannot be measured or a setting is
@@ -72,6 +74,7 @@ public final class SimpleSlideLayout {
       LayoutKind kind,
       List<String> tags,
       String title,
+      OptionalDouble titleSmallScale,
       String speaker,
       Map<String, String> roles,
       ServiceDate date,
@@ -79,9 +82,10 @@ public final class SimpleSlideLayout {
       throws LayoutException {
     List<PlannedSlide> slides =
         switch (kind) {
-          case HEADER -> List.of(header(tags.getFirst(), title, speaker, date, template));
+          case HEADER ->
+              List.of(header(tags.getFirst(), title, titleSmallScale, speaker, date, template));
           case SCHEDULE -> List.of(schedule(tags.getFirst(), roles, date, template));
-          case TITLE_ONLY -> List.of(titleOnly(tags.getFirst(), title, template));
+          case TITLE_ONLY -> List.of(titleOnly(tags.getFirst(), title, titleSmallScale, template));
           case STATIC -> tags.stream().map(SimpleSlideLayout::copied).toList();
           case PASSAGE, REFERENCE_PASSAGE, HYMN, TEXT_BLOCKS, QUOTE ->
               throw new IllegalArgumentException("not a simple slide kind: " + kind);
@@ -90,9 +94,14 @@ public final class SimpleSlideLayout {
   }
 
   private PlannedSlide header(
-      String tag, String title, String speaker, ServiceDate date, TemplateInfo template)
+      String tag,
+      String title,
+      OptionalDouble titleSmallScale,
+      String speaker,
+      ServiceDate date,
+      TemplateInfo template)
       throws LayoutException {
-    Titles.Title fitted = titles.fit(title, slide(tag, template));
+    Titles.Title fitted = titles.fit(title, titleSmallScale, slide(tag, template));
     if (tag.equals(Titles.SERMON_HEADER_TAG)) {
       return planned(tag, Map.of(TITLE, fitted.text(), TEXT, speaker), List.of(), "", fitted);
     }
@@ -119,9 +128,10 @@ public final class SimpleSlideLayout {
     return planned(tag, replacements, List.of(ending), "", noTitle());
   }
 
-  private PlannedSlide titleOnly(String tag, String title, TemplateInfo template)
+  private PlannedSlide titleOnly(
+      String tag, String title, OptionalDouble titleSmallScale, TemplateInfo template)
       throws LayoutException {
-    Titles.Title fitted = titles.fit(title, slide(tag, template));
+    Titles.Title fitted = titles.fit(title, titleSmallScale, slide(tag, template));
     return planned(
         tag, Map.of(TITLE, fitted.text(), TEXT, ""), List.of(), CHINESE_REMINDER, fitted);
   }
