@@ -68,11 +68,13 @@ public final class SettingsCheck {
     switch (kind) {
       case PASSAGE -> {
         need(missing, type, "verseTextStart", layout.verseTextStart());
+        need(missing, type, "verseNumberScale", layout.verseNumberScale());
         need(missing, type, "referenceRightIndent", layout.referenceRightIndent());
         need(missing, type, "verseGap", layout.verseGap());
       }
       case REFERENCE_PASSAGE -> {
         need(missing, type, "verseTextStart", layout.verseTextStart());
+        need(missing, type, "verseNumberScale", layout.verseNumberScale());
         need(missing, type, "verseGap", layout.verseGap());
       }
       case HYMN -> {

@@ -94,6 +94,7 @@ class SettingsCheckTest {
       sideInset: 7.2
       referenceRightIndent: 36
       verseTextStart: 0.5
+      verseNumberScale: 0.65
       hymnSplitFrom: 0.4
       hymnSplitTo: 0.8
       emptyRoleText: "N/A"
@@ -181,6 +182,8 @@ class SettingsCheckTest {
                 required("bible-passage", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.81"),
                 required("bible-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
                 required(
+                    "bible-passage", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
+                required(
                     "bible-passage",
                     LAYOUT_FILE,
                     "referenceRightIndent",
@@ -189,6 +192,8 @@ class SettingsCheckTest {
             paged("bible-passage"),
             Stream.of(
                 required("opening-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
+                required(
+                    "opening-passage", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
                 required(
                     "opening-passage",
                     LAYOUT_FILE,
@@ -209,6 +214,11 @@ class SettingsCheckTest {
                     LAYOUT_FILE,
                     "verseTextStart",
                     "verseTextStart: 0.5"),
+                required(
+                    "reference-titled-passage",
+                    LAYOUT_FILE,
+                    "verseNumberScale",
+                    "verseNumberScale: 0.65"),
                 required("reference-titled-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
             paged("reference-titled-passage"),
             Stream.of(

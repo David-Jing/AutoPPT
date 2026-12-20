@@ -333,7 +333,7 @@ components:
             relationship: "each default row names one slide type"
       - name: LayoutSettings
         identifier: layoutKey
-        attributes: [verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, sideInset, emptyRoleText, referenceRightIndent, verseTextStart] # Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent. Changed 2026-12-12, u3-layout functional-design: blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo and sideInset listed; every value required, no fallback. Changed 2026-12-19, u3-layout code-generation, Step 14 Q13: titleSmallSize removed; each slide type sets titleSmallScale
+        attributes: [verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, sideInset, emptyRoleText, referenceRightIndent, verseTextStart, verseNumberScale] # Changed 2026-12-19, u3-layout code-generation, Step 15 Q20: verseNumberScale added. Changed 2026-12-08, u3-layout functional-design: sourceIndent removed; the source line uses referenceRightIndent. Changed 2026-12-12, u3-layout functional-design: blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo and sideInset listed; every value required, no fallback. Changed 2026-12-19, u3-layout code-generation, Step 14 Q13: titleSmallSize removed; each slide type sets titleSmallScale
       - name: FontMap
         identifier: templateFont
         attributes: [templateFont, measurementFont]
@@ -976,7 +976,7 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | LibraryFile | LibrarySync | path | path, sha, schemaVersion | none |
 | SlideType | Configuration | tag | tag, layoutKind, editor, defaultTitle, titleMaxLength, titleSmallScale (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13) | none |
 | Preset | Configuration | presetName | presetName, defaultRows | SlideType (Configuration) |
-| LayoutSettings | Configuration | layoutKey | verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, sideInset, emptyRoleText, referenceRightIndent, verseTextStart (Changed 2026-12-08 and 2026-12-12, u3-layout functional-design; titleSmallSize removed, Changed 2026-12-19, u3-layout code-generation, Step 14 Q13) | none |
+| LayoutSettings | Configuration | layoutKey | verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, sideInset, emptyRoleText, referenceRightIndent, verseTextStart, verseNumberScale (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20) (Changed 2026-12-08 and 2026-12-12, u3-layout functional-design; titleSmallSize removed, Changed 2026-12-19, u3-layout code-generation, Step 14 Q13) | none |
 | FontMap | Configuration | templateFont | templateFont, measurementFont | none |
 | TemplateInfo | TemplateReader | presentationId | presentationId, slideTags, placeholders, fontsInUse, scheduleRoles | none |
 | Service | ServiceBuilder | serviceId | serviceDate, rows (no presetName since 2026-12-04; table fixed 2026-12-05, A-10) | none |

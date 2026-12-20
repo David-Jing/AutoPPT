@@ -191,11 +191,13 @@ public final class PassageLayout {
     double referenceRightIndent =
         layoutValue(settings.referenceRightIndent(), "referenceRightIndent");
     double verseTextStart = layoutValue(settings.verseTextStart(), "verseTextStart");
+    double verseNumberScale = layoutValue(settings.verseNumberScale(), "verseNumberScale");
     double spacing = text.lineSpacingPercent();
     double single = lineHeight * size.fontSizePt();
     double line = single * spacing / 100;
     double capacity = size.heightPt() - safetyMargin;
-    // BR1.3: the widest number of the whole row plus one normal space, or verseTextStart.
+    // BR1.3: the widest number of the whole row, as it is drawn raised (its width at the body size
+    // times verseNumberScale, Q20), plus one normal space, or verseTextStart.
     double widestNumber = 0;
     for (Passage piece : pieces) {
       for (Verse verse : piece.verses()) {
@@ -204,7 +206,7 @@ public final class PassageLayout {
       }
     }
     double space = measurer.width(family, " ", size.fontSizePt());
-    double start = Math.max(verseTextStart, (widestNumber + space) * widthScale);
+    double start = Math.max(verseTextStart, (widestNumber * verseNumberScale + space) * widthScale);
     // Measured widths times the width scale fit the box when the unscaled ones fit these widths.
     double wrapWidth = (size.widthPt() - 2 * sideInset) / widthScale;
     double verseWidth = wrapWidth - start / widthScale;

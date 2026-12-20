@@ -19,6 +19,8 @@ import java.util.Optional;
  * @param referenceRightIndent the end indent of the passage reference line and the quote's source
  *     line, written as its paragraph's indentEnd and taken off its wrap width
  * @param verseTextStart the distance from the inside of the box padding to each verse's first word
+ * @param verseNumberScale the width of a raised verse number as a fraction of its width at the body
+ *     size, because Slides draws a superscript smaller; above 0 and at most 1 (U3 Q20)
  * @param hymnSplitFrom the start of the range, as a fraction of a lyric line's length, where a line
  *     too wide is split at punctuation; 0 to 1
  * @param hymnSplitTo the end of that range; 0 to 1, and not below {@code hymnSplitFrom}
@@ -32,6 +34,7 @@ public record LayoutSettings(
     Optional<Double> sideInset,
     Optional<Double> referenceRightIndent,
     Optional<Double> verseTextStart,
+    Optional<Double> verseNumberScale,
     Optional<Double> hymnSplitFrom,
     Optional<Double> hymnSplitTo,
     Optional<String> emptyRoleText) {
@@ -44,6 +47,11 @@ public record LayoutSettings(
     atLeast(sideInset, 0, "sideInset");
     atLeast(referenceRightIndent, 0, "referenceRightIndent");
     atLeast(verseTextStart, 0, "verseTextStart");
+    Objects.requireNonNull(verseNumberScale, "verseNumberScale");
+    if (verseNumberScale.isPresent()
+        && !(verseNumberScale.get() > 0 && verseNumberScale.get() <= 1)) {
+      throw new IllegalArgumentException("verseNumberScale must be above 0 and at most 1");
+    }
     fraction(hymnSplitFrom, "hymnSplitFrom");
     fraction(hymnSplitTo, "hymnSplitTo");
     if (hymnSplitFrom.isPresent()

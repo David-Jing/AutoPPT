@@ -168,6 +168,7 @@ public final class Configuration {
           optionalNumber(root, "sideInset"),
           optionalNumber(root, "referenceRightIndent"),
           optionalNumber(root, "verseTextStart"),
+          optionalNumber(root, "verseNumberScale"),
           optionalNumber(root, "hymnSplitFrom"),
           optionalNumber(root, "hymnSplitTo"),
           optionalText(root, "emptyRoleText"));

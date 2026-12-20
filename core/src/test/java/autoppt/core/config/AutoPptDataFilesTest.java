@@ -147,6 +147,7 @@ class AutoPptDataFilesTest {
     assertThat(config.layout().verseGap()).isPresent();
     assertThat(config.layout().safetyMargin()).isPresent();
     assertThat(config.layout().referenceRightIndent()).isPresent();
+    assertThat(config.layout().verseNumberScale()).hasValue(0.65);
     assertThat(config.layout().emptyRoleText()).isPresent();
     for (String font : List.of("Century Gothic", "Century Gothic Bold")) {
       assertThat(config.fonts().metrics(font).lineHeight()).as(font).isPresent();
@@ -219,7 +220,9 @@ class AutoPptDataFilesTest {
             "hymn");
     for (SlideType type : config.slideTypes()) {
       if (measured.contains(type.key())) {
-        assertThat(type.titleSmallScale()).as(type.key()).hasValue(0.8);
+        // Q20: the Spiritual Wisdom title is not shrunk on 2 lines.
+        double scale = type.key().equals("spiritual-wisdom") ? 1.0 : 0.8;
+        assertThat(type.titleSmallScale()).as(type.key()).hasValue(scale);
         assertThat(type.titleMaxLength()).as(type.key()).isPresent();
       } else {
         assertThat(type.titleSmallScale()).as(type.key()).isEmpty();

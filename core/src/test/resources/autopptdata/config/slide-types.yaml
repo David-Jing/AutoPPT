@@ -99,7 +99,7 @@ types:
     editor: quote
     defaultTitle: "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
     titleMaxLength: 40
-    titleSmallScale: 0.8
+    titleSmallScale: 1.0 # Changed 2026-12-19 (Q20): a 2-line title keeps the template size
   - key: chinese-monthly-scripture
     tag: "autoppt:title-text 2" # Changed 2026-12-08: was title-text 13; the title-only type is removed
     layoutKind: title-only

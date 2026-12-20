@@ -29,6 +29,11 @@ sideInset: 7.2
 # 0 uses the measured number width alone.
 verseTextStart: 0
 
+# The width of a raised verse number as a fraction of its width at the body size: Google
+# Slides draws a raised number smaller, so the verse text starts closer to it.
+# 0.65 is a working value, to be tuned after the next real run (spike S2).
+verseNumberScale: 0.65
+
 # Space between hymn blocks that share a slide.
 blockGap: 12
 

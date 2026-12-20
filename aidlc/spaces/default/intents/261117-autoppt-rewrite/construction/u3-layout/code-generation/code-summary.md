@@ -60,9 +60,9 @@ Readings made during the build, confirmed by David or the orchestrator, or left 
 
 Nothing under `/Users/david/Documents/AutoPPTData` was edited. The exact lines are in `functional-design/functional-spec.md`, "The AutoPPTData changes". After them, each file is byte-identical to this project's copy in `core/src/test/resources/autopptdata/config/`:
 
-1. `config/slide-types.yaml` (the whole file is given in the spec): add `reference-titled-passage` and `prayer-of-confession` (on `autoppt:title-text 5`, Q19); move `announcements`, `supplications` and `spiritual-wisdom` to `autoppt:title-text 2` (Q18); give `offering` the default title "Offering"; change the `sermon-header` tag to `autoppt:title-text 13` and the `chinese-monthly-scripture` tag to `autoppt:title-text 2`; delete the `title-only` type; add `titleMaxLength` to every type with a `{Title}` (sermon-header 120, 40 for the rest as working values) and `titleSmallScale: 0.8` to every one of them but sermon-header; add the header comment.
+1. `config/slide-types.yaml` (the whole file is given in the spec): add `reference-titled-passage` and `prayer-of-confession` (on `autoppt:title-text 5`, Q19); move `announcements`, `supplications` and `spiritual-wisdom` to `autoppt:title-text 2` (Q18); give `offering` the default title "Offering"; change the `sermon-header` tag to `autoppt:title-text 13` and the `chinese-monthly-scripture` tag to `autoppt:title-text 2`; delete the `title-only` type; add `titleMaxLength` to every type with a `{Title}` (sermon-header 120, 40 for the rest as working values) and `titleSmallScale: 0.8` to every one of them but sermon-header (`spiritual-wisdom` gets `1.0`, Q20); add the header comment.
 2. `config/presets/normal.yaml` (the whole file is given in the spec): the comment, and five rows (rows 6 and 8 retitled, rows 12 and 19 to `reference-titled-passage`, row 16 Prayer of Confession to `prayer-of-confession`, Q19).
-3. `config/layout.yaml`: the comment changes, and add `sideInset`, `verseTextStart`, `blockGap`, `paragraphGap`, `hymnSplitFrom` and `hymnSplitTo`. Keep `sourceIndent`.
+3. `config/layout.yaml`: the comment changes, and add `sideInset`, `verseTextStart`, `verseNumberScale` (0.65, Q20), `blockGap`, `paragraphGap`, `hymnSplitFrom` and `hymnSplitTo`. Keep `sourceIndent`.
 4. `config/fonts.yaml`: the `widthScale` comment.
 
 Until they are applied, a U3 build makes no slides ("A setting is missing from the shared library. Ask the developer."), and `AutoPptDataFilesTest`'s statement that the test copies match AutoPPTData is untrue. The U2 build ignores the new keys, so they can be applied at any time. The `titleMaxLength` 40s and every `titleSmallScale` 0.8 are starting values for the developer to set.
@@ -109,7 +109,13 @@ After you have committed the AutoPPTData changes, `./gradlew --no-daemon :app:ru
 - Source line: "— Martin Luther King Jr." is the last paragraph of the last Spiritual Wisdom slide, right-aligned and kept in from the right edge, and not alone on a slide.
 - Titles: every slide title is in capitals ("ANNOUNCEMENTS", "SPIRITUAL WISDOM AND PROFOUND SAYINGS"); a title too long for one line is on 2 lines at the smaller size.
 
-**Result:** (to be filled in after the developer's run: pass or fail, and the PPT used)
+**Result:**
+
+- First run (old tags): the formatting passed, but the slide types pointed at the wrong template layouts; fixed by Q18 and Q19.
+- Second run (2026-12-19, the new tags): **passed for formatting** on the new tags, except two points, both fixed (Q20, plan "Decisions"): line distribution good, hanging indent on the new line even, everything else good. The two points:
+  1. The `SPIRITUAL WISDOM AND PROFOUND SAYINGS` title should not shrink on 2 lines: `spiritual-wisdom` now has `titleSmallScale: 1.0`.
+  2. The gap between the verse number and its first word was a bit too far, even with a 3-digit number. The layout measured the number at the full body size, but it is written raised, which Slides draws smaller. The new `layout.yaml` setting `verseNumberScale` (0.65, a working value) scales it.
+- Still to do: David checks the verse gap once more with the same command, and tunes `verseNumberScale` if needed.
 
 ## Open
 

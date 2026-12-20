@@ -55,7 +55,13 @@ entities:
         type: number (points)
         required: for passage and reference-passage types
         min: 0
-        description: Distance from the inside of the box padding to the first word of each verse (Q4 A). One value for every passage slide type (Q5 A). The verse start is max(this, the widest raised number in the row plus one normal space) (Q6 B, FQ7 X); 0 gives the measured width alone (Q38 C).
+        description: Distance from the inside of the box padding to the first word of each verse (Q4 A). One value for every passage slide type (Q5 A). The verse start is max(this, the widest verse number in the row times verseNumberScale, plus one normal space) (Q6 B, FQ7 X; Changed 2026-12-19, u3-layout code-generation, Step 15 Q20); 0 gives the measured width alone (Q38 C).
+      - name: verseNumberScale
+        type: number
+        required: for passage and reference-passage types
+        min: above 0
+        max: 1
+        description: The width of a raised verse number as a fraction of its width at the body size, because Slides draws a superscript smaller than the body text. No fallback; 0.65 is a working value the developer tunes after S2 (Added 2026-12-19, u3-layout code-generation, Step 15 Q20).
       - name: emptyRoleText
         type: string
         required: for the schedule type
@@ -210,7 +216,7 @@ entities:
       - name: start
         type: number (points)
         required: true
-        description: max(widestNumberWidth, verseTextStart); a verseTextStart of 0 gives the measured width alone (Changed 2026-12-12, u3-layout functional-design, Q38 C).
+        description: max(widestNumberWidth times verseNumberScale plus one space, verseTextStart); a verseTextStart of 0 gives the measured width alone (Changed 2026-12-12, u3-layout functional-design, Q38 C; Changed 2026-12-19, u3-layout code-generation, Step 15 Q20).
 
   - name: HymnRow
     description: One hymn row - the hymn's title and its blocks in file order, the sung order (FR6.6; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
@@ -375,7 +381,7 @@ entities:
 
 ## Summary
 
-- **Configuration:** `LayoutSettings` gains `verseTextStart`; `SlideType` gains `titleMaxLength` and `titleSmallScale` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; was `LayoutSettings.titleSmallSize`). No layout or font setting has a fallback: each is required for the slide types it applies to (Q38 C). U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
+- **Configuration:** `LayoutSettings` gains `verseTextStart` and `verseNumberScale` (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20); `SlideType` gains `titleMaxLength` and `titleSmallScale` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; was `LayoutSettings.titleSmallSize`). No layout or font setting has a fallback: each is required for the slide types it applies to (Q38 C). U3 does not read `sourceIndent`, which AutoPPTData keeps until every user runs a U3 build. `SlideType` gains the `reference-passage` layout kind, and the rules key on the layout kind.
 - **Passages:** a `PassageRow` has pieces, each piece is split into `ChapterRun`s, and each `ChapterRun` holds `Verse`s. A `ChapterRun`'s `referenceText` always gives the full chapter and verses, or ESV's own reference for a piece that is not continuous. It is used in the reference line, or as the slide title for a reference-titled row. One `VerseStart` per row lines up every verse.
 - **Hymns:** a `HymnRow` holds its blocks as written, in file order (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6), and its number of title lines (1 or 2), decided before layout. The `BackgroundPool` starts empty on every run.
 - **Text:** a `TextItem` holds plain, bullet and numbered `TextParagraph`s with their list, nesting level, written number and shown number.

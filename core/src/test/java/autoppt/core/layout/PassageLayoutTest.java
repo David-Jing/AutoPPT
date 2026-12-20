@@ -46,6 +46,9 @@ class PassageLayoutTest {
    */
   private static final double LINE_HEIGHT = 1.25;
 
+  /** layout.yaml's verseNumberScale in these tests: a raised number's width over its full one. */
+  private static final double NUMBER_SCALE = 0.65;
+
   private final TextMeasurer measurer = TextMeasurer.bundled();
   private final double line = LINE_HEIGHT * SIZE;
   private final LayoutSettings settings = settings(0, 0, 0, 18);
@@ -72,6 +75,7 @@ class PassageLayoutTest {
         Optional.of(sideInset),
         Optional.of(referenceRightIndent),
         Optional.of(verseTextStart),
+        Optional.of(NUMBER_SCALE),
         Optional.empty(),
         Optional.empty(),
         Optional.empty());
@@ -166,9 +170,12 @@ class PassageLayoutTest {
     return slide.replacements().get("{Title}");
   }
 
-  /** The verse start for a row whose widest number is {@code number}: its width and a space. */
+  /**
+   * The verse start for a row whose widest number is {@code number}: its raised width (its width at
+   * the body size times verseNumberScale) and a space (BR1.3, Q20).
+   */
   private double start(String number) {
-    return measurer.width(FAMILY, number, SIZE) + measurer.width(FAMILY, " ", SIZE);
+    return measurer.width(FAMILY, number, SIZE) * NUMBER_SCALE + measurer.width(FAMILY, " ", SIZE);
   }
 
   /**
@@ -418,6 +425,7 @@ class PassageLayoutTest {
             Optional.empty(),
             Optional.empty(),
             Optional.empty(),
+            Optional.empty(),
             Optional.empty());
 
     LayoutException noLayout =
@@ -464,6 +472,7 @@ class PassageLayoutTest {
             Optional.of(0.0),
             Optional.of(18.0),
             Optional.empty(),
+            Optional.of(NUMBER_SCALE),
             Optional.empty(),
             Optional.empty(),
             Optional.empty());
@@ -472,6 +481,29 @@ class PassageLayoutTest {
 
     assertThat(e.reason()).isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
     assertThat(e.detail()).isEqualTo("missing=verseTextStart");
+  }
+
+  @Test
+  void aMissingVerseNumberScaleCannotBeMeasured() {
+    TemplateInfo template = withText(Optional.of(new BoxSize(WIDTH, 4 * line, SIZE)), GOTHIC);
+    LayoutSettings noScale =
+        new LayoutSettings(
+            Optional.of(0.0),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.of(0.0),
+            Optional.of(0.0),
+            Optional.of(18.0),
+            Optional.of(0.0),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty());
+
+    LayoutException e = assertLayoutFails(new PassageLayout(measurer, noScale, fonts), template);
+
+    assertThat(e.reason()).isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
+    assertThat(e.detail()).isEqualTo("missing=verseNumberScale");
   }
 
   private static LayoutException assertLayoutFails(PassageLayout layout, TemplateInfo template) {
@@ -800,6 +832,47 @@ class PassageLayoutTest {
           .contains(new StyledRange("{Text}", 0, end, new Style.HangingIndent(start, 0)));
     }
     assertThat(text(row.slides().getLast())).startsWith("1\tc\n");
+  }
+
+  @Test
+  void theVerseStartIsTheRaisedNumberWidthTimesTheScalePlusOneSpace() throws LayoutException {
+    // Q20: the number is written raised, which Google draws smaller than the body size.
+    double number = measurer.width(FAMILY, "176", SIZE);
+    double space = measurer.width(FAMILY, " ", SIZE);
+    Passage verse =
+        new Passage(
+            "Ps 119:176",
+            "Psalm 119:176",
+            List.of(range(19, 119, 176, 119, 176)),
+            List.of(new Verse(119, 176, "b")));
+
+    for (double scale : List.of(0.65, 0.5, 1.0)) {
+      LayoutSettings values =
+          new LayoutSettings(
+              Optional.of(0.0),
+              Optional.empty(),
+              Optional.empty(),
+              Optional.of(0.0),
+              Optional.of(0.0),
+              Optional.of(18.0),
+              Optional.of(0.0),
+              Optional.of(scale),
+              Optional.empty(),
+              Optional.empty(),
+              Optional.empty());
+
+      PlannedSlide slide = layoutWith(values, templateHolding(10), verse).slides().getFirst();
+
+      String text = text(slide);
+      assertThat(slide.styledRanges())
+          .as("scale %s", scale)
+          .contains(
+              new StyledRange(
+                  "{Text}",
+                  0,
+                  text.indexOf('\n'),
+                  new Style.HangingIndent(number * scale + space, 0)));
+    }
   }
 
   @Test

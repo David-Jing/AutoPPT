@@ -62,6 +62,7 @@ class TextBlockLayoutTest {
         Optional.empty(),
         Optional.empty(),
         Optional.empty(),
+        Optional.empty(),
         Optional.empty());
   }
 

@@ -7,8 +7,8 @@
         "kind": "managed",
         "path": "documents/high-level-design.md"
       },
-      "sha256": "011b3ce7fd32906a72b3e4840e2b100e2b8c073b9d751cfc1db60cb682ab26bf",
-      "bytes": 86399,
+      "sha256": "0634084ed8484f8d3a67737bba4fe23c5b4073d1ca440b280c811d032164d8e8",
+      "bytes": 86696,
       "indexed_at": "2026-11-17T02:26:00.972Z",
       "extraction": {
         "state": "extracted",
@@ -16,15 +16,15 @@
           "name": "builtin-text",
           "version": "1"
         },
-        "chars": 84274,
+        "chars": 84571,
         "truncated": false,
-        "source_revision": "011b3ce7fd32906a72b3e4840e2b100e2b8c073b9d751cfc1db60cb682ab26bf"
+        "source_revision": "0634084ed8484f8d3a67737bba4fe23c5b4073d1ca440b280c811d032164d8e8"
       },
       "summary": {
         "state": "absent"
       },
       "content": "documentkb/01a1e753-568e-78ac-a57a-07984d7d0fe2/content.md",
-      "content_sha256": "011b3ce7fd32906a72b3e4840e2b100e2b8c073b9d751cfc1db60cb682ab26bf"
+      "content_sha256": "0634084ed8484f8d3a67737bba4fe23c5b4073d1ca440b280c811d032164d8e8"
     }
   ]
 }

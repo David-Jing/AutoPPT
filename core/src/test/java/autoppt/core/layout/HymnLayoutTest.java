@@ -61,6 +61,7 @@ class HymnLayoutTest {
         Optional.of(0.0),
         Optional.empty(),
         Optional.empty(),
+        Optional.empty(),
         Optional.of(0.4),
         Optional.of(0.8),
         Optional.empty());

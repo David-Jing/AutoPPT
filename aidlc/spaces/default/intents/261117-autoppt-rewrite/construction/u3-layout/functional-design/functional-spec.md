@@ -90,7 +90,7 @@ Text version: every run starts with no background used (Q16 A). Each hymn picks 
 
 1. Split the field at semicolons into pieces; each piece has been fetched as one ESV query (FR5.3).
 2. Split each piece into `ChapterRun`s at each change of chapter (BR2.3). The chapter is each verse's own, from the ESV verse id (Q28; Changed 2026-12-12).
-3. Measure every verse number of the whole row as raised text at the body size; compute `VerseStart.start` (BR1.3).
+3. Measure every verse number of the whole row at the body size, times `verseNumberScale` for its raised drawing; compute `VerseStart.start` (BR1.3; Changed 2026-12-19, u3-layout code-generation, Step 15 Q20).
 4. Build each verse paragraph: number, tab, flattened text; superscript on the number; `indentStart = start`, `indentFirstLine = 0`; `spaceAbove = verseGap` except the first on a slide (BR1.4, BR2.1). Only Google's hanging indent lines up the continuation lines; no spaces, line breaks or padding are inserted (BR1.2; Changed 2026-12-12, u3-layout functional-design, Q50).
 5. Work out each `ChapterRun`'s `referenceText` (BR2.7): ESV's own reference for a piece within one chapter that is not continuous, otherwise the full chapter and verses. Continuity and the list form come from ESV's parsed ranges, never from gaps in the returned verse numbers (Q28; Changed 2026-12-12).
 6. For a row of layout kind `passage` (Bible Passage, Opening Passage, Offering), add the chapter's reference paragraph at the end of each `ChapterRun`, right-aligned with `indentEnd = referenceRightIndent` (BR2.4).
@@ -218,7 +218,7 @@ Replace the whole file with the lines at the end of this section (Changed 2026-1
 
 Every slide type that writes a `{Title}` must get `titleMaxLength` before a U3 build is used (Q32 A, Q37), and every one of them but `sermon-header` must also get `titleSmallScale` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13). A title too long for one line is written on 2 lines at its `{Title}` box's own template size times `titleSmallScale`, rounded down to a whole point; 0.8 is the starting value for every type (the template's 72 pt header title gives 57, the 45 pt titles give 36, the 40 pt titles give 32). Set each `titleMaxLength` so the widest capitals fit on 2 lines at that small size in its box; the 40s below are working values, the same as in this project's test copy. A U3 build with any of them missing makes no slides and shows "A setting is missing from the shared library. Ask the developer." (BR8.4). The U2 build ignores keys it does not know, so the values can be added now (Changed 2026-12-12, u3-layout functional-design).
 
-`titleMaxLength: 40` and `titleSmallScale: 0.8` go on every type with a `{Title}` but `sermon-header`, which gets `titleMaxLength: 120` only; `opening-passage` (no `{Title}`), `next-week-schedule` and the static types get neither.
+`titleMaxLength: 40` and `titleSmallScale: 0.8` go on every type with a `{Title}` but `sermon-header`, which gets `titleMaxLength: 120` only, and `spiritual-wisdom`, whose `titleSmallScale` is `1.0` so a 2-line title keeps the template size (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20); `opening-passage` (no `{Title}`), `next-week-schedule` and the static types get neither.
 
 The whole file, the same as this project's `core/src/test/resources/autopptdata/config/slide-types.yaml`, byte for byte (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19):
 
@@ -324,7 +324,7 @@ types:
     editor: quote
     defaultTitle: "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
     titleMaxLength: 40
-    titleSmallScale: 0.8
+    titleSmallScale: 1.0 # Changed 2026-12-19 (Q20): a 2-line title keeps the template size
   - key: chinese-monthly-scripture
     tag: "autoppt:title-text 2" # Changed 2026-12-08: was title-text 13; the title-only type is removed
     layoutKind: title-only
@@ -463,7 +463,8 @@ No setting has a fallback any more (Q38 C): every setting a slide type uses must
 | `referenceRightIndent` | layout.yaml | passage types, quote | (unchanged) | 36, present (the old fallback was 18) |
 | `emptyRoleText` | layout.yaml | schedule | (unchanged) | "N/A", present |
 | `verseTextStart` | layout.yaml | passage, reference-passage | 0 (gives the old behaviour: the measured number width alone) | missing: add |
-| `titleSmallScale` | slide-types.yaml, per type | every type with a `{Title}` but sermon-header | 0.8 for every type to start; your value per type, above 0 and at most 1 (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces `titleSmallSize` in layout.yaml) | missing: add |
+| `verseNumberScale` | layout.yaml | passage, reference-passage | 0.65, a working value to tune after the next S2 run; above 0, at most 1 (Added 2026-12-19, u3-layout code-generation, Step 15 Q20) | missing: add |
+| `titleSmallScale` | slide-types.yaml, per type | every type with a `{Title}` but sermon-header | 0.8 for every type to start, 1.0 for spiritual-wisdom (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20); your value per type, above 0 and at most 1 (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces `titleSmallSize` in layout.yaml) | missing: add |
 | `lineHeight` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.23, present for both fonts |
 | `widthScale` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds and every type whose title is measured (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.0, present for both fonts |
 | `titleMaxLength` | slide-types.yaml, per type | every type with a `{Title}` | your value per type; 120 for sermon-header (40 for the rest as working values) | missing: add |
@@ -489,6 +490,11 @@ sideInset: 7.2
 # The app uses this or the widest raised verse number plus one space, whichever is larger.
 # 0 uses the measured number width alone.
 verseTextStart: 0
+
+# The width of a raised verse number as a fraction of its width at the body size: Google
+# Slides draws a raised number smaller, so the verse text starts closer to it.
+# 0.65 is a working value, to be tuned after the next real run (spike S2).
+verseNumberScale: 0.65
 
 # Space between hymn blocks that share a slide.
 blockGap: 12
