@@ -112,7 +112,7 @@ Worked case: a `{Title}` box that holds 30 capital characters on one line at the
 ### W3. Paginating and balancing (Paginator)
 
 1. Measure each unit's height in lines with the measurement font and kerning, against the box width less padding and indents (the verse start, numbered and bullet indents of BR1.3, BR5.2 and BR5.3), and the box height less `safetyMargin` (S1 values).
-2. Fill: place units in order until the next does not fit, then start a new slide (BR3.1). A unit taller than an empty slide is split as its caller says (a verse at a line, a block evenly, a sentence at a word). Before the fill, a unit followed by a keep-with-previous unit (the reference or source line) that does not fit with it on an empty slide is split at a line: its last part takes as many of its last lines as fit on one slide with the keep-with-previous unit, gap included, and the rest stays before it (BR2.2, BR3.2; Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
+2. Fill: place units in order until the next does not fit, then start a new slide (BR3.1). A unit taller than an empty slide is split as its caller says (a verse at a line, a block evenly, a paragraph at sentences into even parts and a sentence at a word; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7). Before the fill, a unit followed by a keep-with-previous unit (the reference or source line) that does not fit with it on an empty slide is split at a line: its last part takes as many of its last lines as fit on one slide with the keep-with-previous unit, gap included, and the rest stays before it (BR2.2, BR3.2; Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
 3. Balance: among every way to cut the units in order into the fill's slide count, where every slide fits, choose the one with the smallest sum of squared line counts; on a tie the earlier slides are the fuller ones. No cut ever falls between a keep-with-previous unit and the unit before it (BR3.2). The slide count never grows (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3; Step 5 Q4).
 4. Return the slides with their units. Tests check: the fewest slides, no overflow, and that no other valid split into the same number of slides has a smaller sum of squared line counts, by brute force on small rows (FR5.7; Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
 
@@ -131,10 +131,10 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 
 ### W4. Laying out a text item (TextBlockLayout)
 
-1. Parse the CommonMark; render bold, italic, bullet and numbered lists, line breaks and links; anything else becomes plain text with the FR9.2 warning (BR5.4).
+1. Parse the CommonMark; render bold, italic, bullet and numbered lists, line breaks and links; anything else becomes plain text, with no warning at Make slides (the editor warns while the user types) (BR5.4; Changed 2026-12-19, u3-layout code-generation, Step 9 Q8).
 2. Number every ordered list by BR5.2, before pagination, so the numbers carry on across slides. A nested list's indent starts at its parent item's text start, and a numbered item hangs at the width of the widest number in its list plus one normal space, where the tab stops (Q24). An item split across slides shows no number on the next slide and keeps its indent (Changed 2026-12-09, u3-layout functional-design, review-01 R-03 and R-10). A bullet item hangs at its level's bullet glyph width plus one normal space, and U3 writes that indent after the bullets are created (BR5.3; Changed 2026-12-12, Q29).
-3. Split paragraphs into sentences with Java's English sentence breaker (BR5.1).
-4. Paginate with W3, units = whole sentences, with the title repeated on every slide.
+3. Measure each paragraph (a list item counts as one). A paragraph taller than an empty slide is split with Java's English sentence breaker into the fewest parts that each fit, as even as possible, each part one paragraph with its sentences joined as written; a sentence taller than a slide is split at a word (BR5.1, BR5.6; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
+4. Paginate with W3, units = whole paragraphs or parts, `paragraphGap` between them, with the title repeated on every slide (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
 5. For Spiritual Wisdom, add the source line last, right-aligned (BR5.5).
 
 ### W5. Simple slides (SimpleSlideLayout) and dates (ServiceDates)
@@ -164,7 +164,7 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 | A request whose verses the ESV all omits ("Matthew 18:11") | ESV returns the neighbours (18:10 and 18:12); the row is Problem "The ESV leaves out 'Matthew 18:11'. Choose another verse." and no PPT is made (BR2.8, Q36 A) |
 | A setting a slide type in the service needs is missing (for example `titleMaxLength`, `verseTextStart`, `sideInset`) | Make slides makes no slides and shows "A setting is missing from the shared library. Ask the developer."; the log names the file, the type and the missing key (BR8.4; Changed 2026-12-12, u3-layout functional-design, Q38 C, Q39) |
 | The template has no hymn background slide | The hymn row cannot be made, as BR8.2 says; Check template reports it (FR13.4) |
-| Unsupported Markdown | Plain text with a warning, and the row is still made (BR5.4) |
+| Unsupported Markdown | Plain text, and the row is still made; Make slides shows and logs no warning, the editor (U4) warns while typing (BR5.4; Changed 2026-12-19, u3-layout code-generation, Step 9 Q8) |
 | A word wider than a line | Broken at a character boundary (BR5.6) |
 
 ## Corner sweep
@@ -176,6 +176,7 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 - A Bible Passage row whose title was cleared: every slide has an empty title, and each chapter still ends with its reference line (BR2.5).
 - A reference line or source line on a balanced chapter: it counts in the last slide's lines, stays there and never starts a slide on its own. A last verse that fits a slide alone but not with the reference line is split at a line, its last lines sharing the slide with the reference line and carrying no verse number (BR2.2, BR3.2; Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
 - A numbered item split across slides: no number on the second slide, the same indent (BR5.2).
+- Two paragraphs that each fit on an empty slide: each moves whole; a paragraph taller than a slide is split at sentences into even parts, and a sentence taller than a slide at a word (BR5.1; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
 - A template with no hymn background slide: the hymn row cannot be made (BR4.6, BR8.2).
 - A hymn title on 2 lines: written at `titleSmallSize`, and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
 - A 2-line title on any other slide type: written at the small size, and `{Text}` does not move (BR6.2).

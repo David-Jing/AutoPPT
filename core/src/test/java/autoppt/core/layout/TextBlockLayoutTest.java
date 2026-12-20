@@ -1,0 +1,310 @@
+package autoppt.core.layout;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import autoppt.core.config.FontMap;
+import autoppt.core.config.FontMetrics;
+import autoppt.core.config.LayoutKind;
+import autoppt.core.config.LayoutSettings;
+import autoppt.core.model.BoxSize;
+import autoppt.core.model.Placeholder;
+import autoppt.core.model.PlannedRow;
+import autoppt.core.model.PlannedSlide;
+import autoppt.core.model.RowId;
+import autoppt.core.model.Style;
+import autoppt.core.model.StyledRange;
+import autoppt.core.model.TemplateInfo;
+import autoppt.core.model.TemplateSlide;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The text-block layout (plan Step 9; W4, BR5.1 to BR5.6, Q7 B, Q8 B): whole paragraphs as units, a
+ * paragraph taller than a slide split at sentences into even parts, plain-text numbers, Google's
+ * bullets with U3's indents, unsupported Markdown as plain text, and the quote's source line last.
+ */
+class TextBlockLayoutTest {
+
+  private static final String TAG = "autoppt:title-text 3";
+  private static final String FAMILY = TextMeasurer.BUNDLED_FAMILY;
+  private static final RowId ROW = new RowId("t1");
+  private static final double SIZE = 28;
+  private static final double LINE_HEIGHT = 1.25;
+  private static final double LINE = LINE_HEIGHT * SIZE;
+  private static final double WIDE = 2000;
+  private static final Optional<String> GOTHIC = Optional.of("Century Gothic");
+
+  private static final FontMap FONTS =
+      new FontMap(
+          Map.of(
+              "Century Gothic", TextMeasurer.BUNDLED_FAMILY,
+              "Century Gothic Bold", TextMeasurer.BUNDLED_BOLD_FAMILY),
+          Map.of(
+              "Century Gothic", new FontMetrics(Optional.of(LINE_HEIGHT), Optional.of(1.0)),
+              "Century Gothic Bold", new FontMetrics(Optional.of(LINE_HEIGHT), Optional.of(1.0))));
+
+  private final TextMeasurer measurer = TextMeasurer.bundled();
+
+  private static LayoutSettings settings(Optional<Double> paragraphGap) {
+    return new LayoutSettings(
+        Optional.empty(),
+        Optional.empty(),
+        paragraphGap,
+        Optional.of(0.0),
+        Optional.of(0.0),
+        Optional.of(18.0),
+        Optional.empty(),
+        Optional.of(32.0),
+        Optional.empty(),
+        Optional.empty(),
+        Optional.empty());
+  }
+
+  /** A template whose {Text} box is {@code width} wide and holds {@code lines} lines. */
+  private static TemplateInfo template(double width, int lines) {
+    Placeholder text =
+        new Placeholder("{Text}", Optional.of(new BoxSize(width, lines * LINE, SIZE)), GOTHIC);
+    Placeholder title = new Placeholder("{Title}", Optional.of(new BoxSize(WIDE, 60, 40)), GOTHIC);
+    TemplateSlide slide = new TemplateSlide("s3", List.of(TAG), List.of(text, title), Set.of());
+    return new TemplateInfo("t", List.of(slide), List.of(), List.of());
+  }
+
+  private PlannedRow announcement(String markdown, double width, int lines) throws LayoutException {
+    return new TextBlockLayout(measurer, settings(Optional.of(0.0)), FONTS)
+        .layout(
+            ROW,
+            LayoutKind.TEXT_BLOCKS,
+            TAG,
+            "Announcements",
+            markdown,
+            Optional.empty(),
+            template(width, lines));
+  }
+
+  private PlannedRow quote(String markdown, String source, double gap, double width, int lines)
+      throws LayoutException {
+    return new TextBlockLayout(measurer, settings(Optional.of(gap)), FONTS)
+        .layout(
+            ROW,
+            LayoutKind.QUOTE,
+            TAG,
+            "Spiritual Wisdom",
+            markdown,
+            Optional.of(source),
+            template(width, lines));
+  }
+
+  private static List<String> texts(PlannedRow row) {
+    return row.slides().stream().map(s -> s.replacements().get("{Text}")).toList();
+  }
+
+  private double width(String text) {
+    return measurer.width(FAMILY, text, SIZE);
+  }
+
+  /** A width that holds "Aaaa bbbb." or "Cccc dddd." on a line, but not two sentences. */
+  private double twoWords() {
+    double w = Math.max(width("Aaaa bbbb."), width("Cccc dddd."));
+    w = Math.max(w, Math.max(width("Eeee ffff."), width("Gggg hhhh."))) + 1;
+    assertThat(measurer.wrap(FAMILY, "Aaaa bbbb. Cccc dddd.", SIZE, w)).hasSize(2);
+    return w;
+  }
+
+  private double space() {
+    return width(" ");
+  }
+
+  @Test
+  void twoParagraphsThatEachFitMoveWholeAndTheTitleRepeatsInCapitals() throws LayoutException {
+    PlannedRow row = announcement("Aaaa bbbb. Cccc dddd.\n\nEeee ffff. Gggg hhhh.", twoWords(), 3);
+
+    assertThat(texts(row)).containsExactly("Aaaa bbbb. Cccc dddd.", "Eeee ffff. Gggg hhhh.");
+    assertThat(row.slides())
+        .extracting(s -> s.replacements().get("{Title}"))
+        .containsOnly("ANNOUNCEMENTS");
+  }
+
+  @Test
+  void aParagraphTallerThanASlideIsSplitAtSentencesIntoEvenParts() throws LayoutException {
+    PlannedRow row = announcement("Aaaa bbbb. Cccc dddd. Eeee ffff. Gggg hhhh.", twoWords(), 3);
+
+    assertThat(texts(row)).containsExactly("Aaaa bbbb. Cccc dddd.", "Eeee ffff. Gggg hhhh.");
+  }
+
+  @Test
+  void aSentenceTallerThanASlideIsSplitAtAWord() throws LayoutException {
+    String sentence = "Aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj";
+    double w = twoWords();
+
+    PlannedRow row = announcement(sentence, w, 2);
+
+    assertThat(row.slides()).hasSizeGreaterThan(1);
+    for (String text : texts(row)) {
+      assertThat(measurer.wrap(FAMILY, text, SIZE, w)).hasSizeLessThanOrEqualTo(2);
+    }
+    assertThat(String.join(" ", texts(row))).isEqualTo(sentence);
+  }
+
+  @Test
+  void aNumberedItemSplitAcrossSlidesShowsNoNumberOnTheNextSlide() throws LayoutException {
+    double start = width("1.") + space();
+
+    PlannedRow row =
+        announcement("1. Aaaa bbbb. Cccc dddd. Eeee ffff. Gggg hhhh.", start + twoWords(), 3);
+
+    assertThat(texts(row)).containsExactly("1.\tAaaa bbbb. Cccc dddd.", "Eeee ffff. Gggg hhhh.");
+    PlannedSlide first = row.slides().get(0);
+    PlannedSlide second = row.slides().get(1);
+    assertThat(first.styledRanges())
+        .contains(new StyledRange("{Text}", 0, 24, new Style.HangingIndent(start, 0)));
+    assertThat(second.styledRanges())
+        .contains(new StyledRange("{Text}", 0, 21, new Style.HangingIndent(start, start)));
+  }
+
+  @Test
+  void aListWrittenOneOneOneCountsUpAndCarriesOnAcrossSlides() throws LayoutException {
+    PlannedRow row = announcement("1. a\n1. b\n1. c", WIDE, 2);
+
+    assertThat(texts(row)).containsExactly("1.\ta\n2.\tb", "3.\tc");
+  }
+
+  @Test
+  void numbersWrittenThreeFiveSevenAreShownAsWritten() throws LayoutException {
+    assertThat(texts(announcement("3. a\n5. b\n7. c", WIDE, 10)))
+        .containsExactly("3.\ta\n5.\tb\n7.\tc");
+  }
+
+  @Test
+  void everyItemHangsAtTheWidestNumberOfItsListPlusASpace() throws LayoutException {
+    double start = Math.max(width("9."), width("10.")) + space();
+
+    PlannedSlide slide = announcement("9. a\n10. b", WIDE, 10).slides().getFirst();
+
+    assertThat(slide.replacements().get("{Text}")).isEqualTo("9.\ta\n10.\tb");
+    assertThat(slide.styledRanges())
+        .contains(
+            new StyledRange("{Text}", 0, 4, new Style.HangingIndent(start, 0)),
+            new StyledRange("{Text}", 5, 10, new Style.HangingIndent(start, 0)));
+  }
+
+  @Test
+  void aNestedBulletHasOneTabAndStartsAtItsParentsText() throws LayoutException {
+    double parent = width("1.") + space();
+    double nested = parent + width("\u25CB") + space();
+
+    PlannedSlide slide = announcement("1. a\n   - b", WIDE, 10).slides().getFirst();
+
+    assertThat(slide.replacements().get("{Text}")).isEqualTo("1.\ta\n\tb");
+    assertThat(slide.styledRanges())
+        .contains(
+            new StyledRange("{Text}", 0, 4, new Style.HangingIndent(parent, 0)),
+            new StyledRange("{Text}", 5, 7, new Style.BulletList(1, nested, parent)));
+  }
+
+  @Test
+  void aWrappedBulletIsMeasuredAtItsIndent() throws LayoutException {
+    String item = "Aaaa bbbb cccc";
+    double glyph = width("\u25CF") + space();
+
+    PlannedRow row = announcement("- " + item + "\n\nx", width(item) + 1, 2);
+
+    assertThat(texts(row)).containsExactly(item, "x");
+    assertThat(row.slides().getFirst().styledRanges())
+        .contains(new StyledRange("{Text}", 0, item.length(), new Style.BulletList(0, glyph, 0)));
+  }
+
+  @Test
+  void unsupportedMarkdownIsWrittenAsPlainTextAndNothingElse() throws LayoutException {
+    PlannedSlide slide =
+        announcement("# A **b**\n\n```\ncode line\n```\n\n> quoted *text*", WIDE, 10)
+            .slides()
+            .getFirst();
+
+    assertThat(slide.replacements().get("{Text}")).isEqualTo("A b\ncode line\nquoted text");
+    assertThat(slide.styledRanges())
+        .noneMatch(r -> r.style() instanceof Style.Bold || r.style() instanceof Style.Italic);
+  }
+
+  @Test
+  void boldItalicAndLinksAreKeptOnTheCharactersTheyCover() throws LayoutException {
+    PlannedSlide slide =
+        announcement("Come **now** and *see* [here](https://example.org).", WIDE, 10)
+            .slides()
+            .getFirst();
+
+    assertThat(slide.replacements().get("{Text}")).isEqualTo("Come now and see here.");
+    assertThat(slide.styledRanges())
+        .contains(
+            new StyledRange("{Text}", 5, 8, new Style.Bold()),
+            new StyledRange("{Text}", 13, 16, new Style.Italic()),
+            new StyledRange("{Text}", 17, 21, new Style.Link("https://example.org")));
+  }
+
+  @Test
+  void aSoftLineBreakIsASpaceAndAHardOneALineBreak() throws LayoutException {
+    assertThat(texts(announcement("a\nb  \nc", WIDE, 10))).containsExactly("a b\u000bc");
+  }
+
+  @Test
+  void aWordWiderThanTheBoxIsBrokenAtACharacterBoundary() throws LayoutException {
+    String word = "Mahershalalhashbazmahershalalhashbazxxxx";
+
+    PlannedRow row = announcement(word, 80, 2);
+
+    assertThat(String.join("", texts(row))).isEqualTo(word);
+    for (String text : texts(row)) {
+      assertThat(measurer.wrap(FAMILY, text, SIZE, 80)).hasSizeLessThanOrEqualTo(2);
+    }
+  }
+
+  @Test
+  void emojiAndRightToLeftTextAreKeptAsWritten() throws LayoutException {
+    String text = "Hello \uD83D\uDE00 \u05E9\u05DC\u05D5\u05DD";
+
+    assertThat(texts(announcement(text, WIDE, 10))).containsExactly(text);
+  }
+
+  @Test
+  void theQuotesSourceLineComesLastAlignedToTheEndWithTheGapAbove() throws LayoutException {
+    PlannedSlide slide =
+        quote("Be humble.\n\nBe kind.", "Thomas Kempis", 6, WIDE, 10).slides().getFirst();
+
+    String text = "Be humble.\nBe kind.\n\u2014 Thomas Kempis";
+    assertThat(slide.replacements().get("{Text}")).isEqualTo(text);
+    int source = text.indexOf('\u2014');
+    assertThat(slide.styledRanges())
+        .contains(
+            new StyledRange("{Text}", source, text.length(), new Style.AlignEnd(18)),
+            new StyledRange("{Text}", source, text.length(), new Style.SpaceAbove(6)));
+  }
+
+  @Test
+  void theSourceLineNeverStartsASlideSoTheLastLinesOfTheParagraphGoWithIt() throws LayoutException {
+    PlannedRow row = quote("Aaaa bbbb. Cccc dddd.", "S", 0, twoWords(), 2);
+
+    assertThat(texts(row)).containsExactly("Aaaa bbbb.", "Cccc dddd.\n\u2014 S");
+  }
+
+  @Test
+  void aMissingParagraphGapCannotBeMeasured() {
+    TextBlockLayout layout = new TextBlockLayout(measurer, settings(Optional.empty()), FONTS);
+
+    assertThatThrownBy(
+            () ->
+                layout.layout(
+                    ROW,
+                    LayoutKind.TEXT_BLOCKS,
+                    TAG,
+                    "A",
+                    "x",
+                    Optional.empty(),
+                    template(WIDE, 4)))
+        .isInstanceOfSatisfying(
+            LayoutException.class, e -> assertThat(e.detail()).isEqualTo("missing=paragraphGap"))
+        .hasMessage("Couldn't measure the slide. Ask the developer.");
+  }
+}

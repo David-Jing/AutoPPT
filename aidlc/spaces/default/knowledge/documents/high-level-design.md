@@ -96,7 +96,7 @@ The rewrite replaces the legacy Python console app, which was driven by a hand-e
 | 15 | "SPIRITUAL WISDOM AND PROFOUND SAYINGS": quote paragraphs, then the source ("— Imitation of Christ by Thomas Kempis") pushed to the right. It can run over several slides. It is missing from the 4 Oct PPT by mistake. | **Spiritual Wisdom** (F5a) |
 
 Other conventions taken from the PPTs:
-- long announcements continue on a second slide at a sentence boundary;
+- long announcements continue on a second slide between whole paragraphs, a paragraph taller than a slide at a sentence boundary (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7);
 - Psalm poetry is flattened (D3);
 - empty schedule roles print "N/A";
 - a hymn's slide count covers all its slides. In the 4 Oct PPT, "HE WILL HOLD ME FAST (1/1)" on five slides was a manual error; it should read (1/5)…(5/5) (H5). A one-slide hymn has no counter.
@@ -299,8 +299,8 @@ The main window is a master–detail view. The left side lists the service's sli
 - Overflow continues on the next slide (T1).
 
 ### F5. Announcements and supplications (M)
-- Ordered text blocks, one per item. Supported formatting: bold, italic, bullet and numbered lists, line breaks and links, stored as CommonMark. Underline is not offered, because CommonMark has no syntax for it. Anything else is shown as plain text, with a warning.
-- **Announcements**: one per slide. A long one continues onto another slide with the same title, split at the last sentence that fits, otherwise at a word.
+- Ordered text blocks, one per item. Supported formatting: bold, italic, bullet and numbered lists, line breaks and links, stored as CommonMark. Underline is not offered, because CommonMark has no syntax for it. Anything else is shown on the slide as plain text, and the editor warns about it while the user types (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8).
+- **Announcements**: one per slide. A long one continues onto another slide with the same title, split between whole paragraphs; a paragraph taller than a slide is split at sentences into even parts, otherwise at a word (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
 - **Supplications**: numbered items on as few slides as possible.
 
 ### F5a. Spiritual Wisdom (M)
@@ -440,7 +440,7 @@ The setup screens appear only on first start, or when the saved keys are missing
 - H6. Each hymn gets one background, chosen at random and shared by all its slides. No background repeats within a service until every one in the pool has been used; after that, picks start again from the full pool.
 
 **Text blocks** (announcements, supplications, catechism, Spiritual Wisdom)
-- T1. A gap separates paragraphs. Overflow continues on the next slide at a sentence boundary, otherwise at a word, and the title repeats.
+- T1. A gap separates paragraphs. Overflow continues on the next slide between whole paragraphs; only a paragraph taller than a slide is split, at sentence boundaries, otherwise at a word, and the title repeats (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
 - T2. Bullets use Google's bullets. Every numbered list is written as plain-text numbers with a hanging indent, so numbering carries on across slides; each item keeps the number written before it, except that a list of all-equal numbers counts up (Changed 2026-12-08, u3-layout functional-design).
 - T3. The Spiritual Wisdom source line comes last, aligned to the right and kept `referenceRightIndent` from the right edge, like the reference line (F5a; Changed 2026-12-08, u3-layout functional-design).
 

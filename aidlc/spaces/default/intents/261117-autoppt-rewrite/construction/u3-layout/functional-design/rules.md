@@ -117,7 +117,7 @@ rules:
     category: calculation
     applies_to: ChapterRun, HymnRow, TextItem
     trigger: Content that needs more than one slide is laid out.
-    logic: Units (whole verses, whole hymn blocks, whole sentences) are placed in order on a slide until the next does not fit, then a new slide starts; the result fixes the slide count, which balancing never raises.
+    logic: Units (whole verses, whole hymn blocks, whole paragraphs; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7) are placed in order on a slide until the next does not fit, then a new slide starts; the result fixes the slide count, which balancing never raises.
     violation: More slides than needed.
     source: FR5.7, FR6.2, FR9.3
 
@@ -194,12 +194,12 @@ rules:
     source: FR6.7
 
   - id: BR5.1
-    statement: Text paragraphs are separated by paragraphGap (Changed 2026-12-12, u3-layout functional-design, Q41 A), and overflow continues on the next slide at a sentence boundary, otherwise at a word, with the title repeated.
+    statement: Text paragraphs are separated by paragraphGap (Changed 2026-12-12, u3-layout functional-design, Q41 A), and overflow continues on the next slide between whole paragraphs; only a paragraph taller than a slide is split, at sentence boundaries, otherwise at a word, with the title repeated (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
     category: constraint
     applies_to: TextItem
     trigger: A text item does not fit on one slide.
-    logic: Sentence boundaries are those of Java's built-in sentence breaker for the English locale, as it is; the units moved by BR3.2 are whole sentences; IF one sentence is taller than a slide THEN it is split at the last word that fits. Every slide of the item gets the item's title.
-    violation: A sentence is split when it would have fitted whole.
+    logic: The units of BR3.1 and BR3.2 are whole paragraphs, a list item counting as a paragraph, with paragraphGap between them. IF a paragraph is taller than an empty slide THEN it is split at sentence boundaries (Java's built-in sentence breaker for the English locale, as it is) into the fewest parts that each fit, as even as possible, like a hymn block split evenly; each part is measured and written as one paragraph, its sentences joined as written; IF one sentence is taller than a slide THEN it is split at a word (BR5.6). Every slide of the item gets the item's title (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
+    violation: A paragraph is split when it would have fitted whole on an empty slide (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
     source: FR9.3, FR9.4, FR9.5 (Q13 B)
 
   - id: BR5.2
@@ -221,11 +221,11 @@ rules:
     source: FR9.6 (Q29; Changed 2026-12-12, u3-layout functional-design)
 
   - id: BR5.4
-    statement: Only bold, italic, bullet and numbered lists, line breaks and links are rendered; any other CommonMark shows as plain text with a warning.
+    statement: Only bold, italic, bullet and numbered lists, line breaks and links are rendered; any other CommonMark shows as plain text (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8).
     category: validation
     applies_to: TextItem
     trigger: A text item is parsed.
-    logic: IF the item holds a table, heading, image, code block or other unsupported node THEN that node is written as its plain text and the row gets the warning of FR9.2.
+    logic: IF the item holds a table, heading, image, code block or other unsupported node THEN that node is written as its plain text and nothing else happens: Make slides shows no warning and logs none; the editor (U4) warns while the user types (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8).
     violation: Markdown syntax shows on a slide with no warning.
     source: FR9.2
 
@@ -390,10 +390,10 @@ rules:
 | BR4.5 | Hymn title decided once, measured with "(9/9)"; on 2 lines, the top of {Text} moves down one title line. |
 | BR4.6 | One random background per hymn, no repeat until the pool is used; each run picks again. |
 | BR4.7 | No credits. |
-| BR5.1 | Text overflows at English sentence boundaries, else at a word; title repeated. |
+| BR5.1 | Text moves in whole paragraphs; only a paragraph taller than a slide splits, at English sentence boundaries into even parts, else at a word; title repeated (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7). |
 | BR5.2 | Numbered lists are plain-text numbers that keep written numbers, carry on across slides, and hang at the widest number plus one normal space, where the tab stops; nested lists start at the parent's text. |
 | BR5.3 | Bullets are Google's bullets; U3 writes their indents: glyph width plus one normal space per level. |
-| BR5.4 | Unsupported Markdown shows as plain text with a warning. |
+| BR5.4 | Unsupported Markdown shows as plain text; no warning at Make slides, the editor warns (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8). |
 | BR5.5 | Source line last, "— ", right-aligned with `referenceRightIndent`. |
 | BR5.6 | Odd text never overflows. |
 | BR6.1 | Every title in capitals; 本月金句 unchanged; body text, dates and speakers unchanged. |

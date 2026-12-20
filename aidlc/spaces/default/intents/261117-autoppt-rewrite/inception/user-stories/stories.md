@@ -214,13 +214,13 @@ As a Developer, I want a one-time tool that builds the first shared library from
 ### US9.1 Write announcements and supplications
 As an Operator, I want to write each announcement or supplication as its own block with simple formatting, so that I do not use another tool. Priority: Must Have. Requirements: FR9.1, FR9.2.
 - AC9.1.1 Given the editor, When I use the buttons, Then I can add, remove and reorder blocks and use bold, italic, bullet list, numbered list and link.
-- AC9.1.2 Given I paste something the app cannot render, such as a table, When I save, Then it shows as plain text with a warning, and underline is not offered.
+- AC9.1.2 Given I paste something the app cannot render, such as a table, When I type it, Then the editor shows a warning, the slide shows it as plain text, and underline is not offered (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8).
 
 ### US9.2 Text that continues across slides
 As an Operator, I want long announcements to continue on another slide sensibly, so that no sentence is cut. Priority: Must Have. Requirements: FR9.3, FR9.6, FR5.7.
-- AC9.2.1 Given a long announcement, When the PPT is made, Then it continues on another slide with the same title, split at a sentence boundary and otherwise at a word, balanced with the FR5.7 heuristic (Changed 2026-12-08, u3-layout functional-design).
+- AC9.2.1 Given a long announcement, When the PPT is made, Then it continues on another slide with the same title, split between whole paragraphs, a paragraph taller than a slide split at sentence boundaries and a sentence taller than a slide at a word, balanced as FR5.7 says (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
 - AC9.2.2 Given supplications, When the PPT is made, Then they are numbered items on as few slides as possible, the numbers are plain text that carry on across slides (items 4 and 5 on a second slide show 4 and 5), and bullets use the slides' own bullets (Changed 2026-12-08, u3-layout functional-design).
-- AC9.2.3 Given text that needs several slides, When the PPT is made, Then it uses the fewest slides, keeps whole sentences together where they fit, aims for slides that differ by at most 2 lines, and no other split of whole sentences into the same number of slides that fit has a smaller sum of squared line counts (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3).
+- AC9.2.3 Given text that needs several slides, When the PPT is made, Then it uses the fewest slides, keeps whole paragraphs together where they fit, aims for slides that differ by at most 2 lines, and no other split of whole paragraphs into the same number of slides that fit has a smaller sum of squared line counts (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
 
 ### US9.3 Catechism
 As an Operator, I want to write the catechism title and answer myself, so that any catechism can be used. Priority: Must Have. Requirements: FR9.4.
