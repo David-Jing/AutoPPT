@@ -13,13 +13,16 @@ import autoppt.core.ports.TemplateCopyPort;
 import autoppt.google.PresentationReading.Shape;
 import autoppt.google.PresentationReading.SlideView;
 import com.google.api.services.drive.model.File;
+import com.google.api.services.slides.v1.model.AffineTransform;
 import com.google.api.services.slides.v1.model.BatchUpdatePresentationRequest;
 import com.google.api.services.slides.v1.model.CreateParagraphBulletsRequest;
 import com.google.api.services.slides.v1.model.DeleteObjectRequest;
 import com.google.api.services.slides.v1.model.DeleteTextRequest;
 import com.google.api.services.slides.v1.model.Dimension;
 import com.google.api.services.slides.v1.model.DuplicateObjectRequest;
+import com.google.api.services.slides.v1.model.InsertTextRequest;
 import com.google.api.services.slides.v1.model.Link;
+import com.google.api.services.slides.v1.model.Page;
 import com.google.api.services.slides.v1.model.ParagraphStyle;
 import com.google.api.services.slides.v1.model.Presentation;
 import com.google.api.services.slides.v1.model.Range;
@@ -27,6 +30,7 @@ import com.google.api.services.slides.v1.model.ReplaceAllTextRequest;
 import com.google.api.services.slides.v1.model.Request;
 import com.google.api.services.slides.v1.model.SubstringMatchCriteria;
 import com.google.api.services.slides.v1.model.TextStyle;
+import com.google.api.services.slides.v1.model.UpdatePageElementTransformRequest;
 import com.google.api.services.slides.v1.model.UpdateParagraphStyleRequest;
 import com.google.api.services.slides.v1.model.UpdateSlidesPositionRequest;
 import com.google.api.services.slides.v1.model.UpdateTextStyleRequest;
@@ -35,6 +39,7 @@ import jakarta.inject.Singleton;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,9 +58,13 @@ import java.util.regex.Pattern;
  *   <li>{@link #writeRow}: one atomic {@code batchUpdate}: for each planned slide a {@code
  *       duplicateObject} whose {@code objectIds} map the slide and every element on it, the
  *       children of groups included, to derived ids ({@link DerivedIds}); {@code replaceAllText}
- *       scoped with {@code pageObjectIds} to the new slide; text and paragraph styles on the
- *       derived shape ids. A retried write whose ids already exist fails ({@code Unexpected}), and
- *       the run moves the copy to the Trash.
+ *       scoped with {@code pageObjectIds} to the new slide; a 2-line title's size and the moved
+ *       {@code {Text}} box; text and paragraph styles on the derived shape ids, the bullets last
+ *       (security-design "How SlideWriter writes D6"). A retried write whose ids already exist
+ *       fails ({@code Unexpected}), and the run moves the copy to the Trash. After the batch, each
+ *       planned note is written into its new slide's empty speaker notes; a retry after a failed
+ *       note does not send the batch again and writes the note only where the notes are still
+ *       empty.
  *   <li>{@link #finish}: one {@code batchUpdate}: one {@code updateSlidesPosition} per written
  *       slide in row order, then {@code deleteObject} for each original template slide.
  *   <li>{@link #markFinished}: Drive {@code files.update} with {@code autoppt = slides}.
@@ -78,9 +87,13 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
   static final String FINISHED = "slides";
 
   private static final Pattern FILE_ID = Pattern.compile("[A-Za-z0-9_-]+");
+  private static final double EMU_PER_POINT = 12_700;
 
   private final GoogleClients clients;
   private final Map<String, List<SlideView>> copies = new ConcurrentHashMap<>();
+
+  /** The new slides of each row whose batch went through, by copy and row id. */
+  private final Map<String, List<SlideRef>> writtenRows = new ConcurrentHashMap<>();
 
   @Inject
   public SlideWriter(GoogleClients clients) {
@@ -153,16 +166,58 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
     if (slides == null) {
       throw new PortFailure(Kind.Unexpected, "SLIDES_WRITE_COPY_NOT_READY");
     }
-    List<Request> requests = new ArrayList<>();
-    List<SlideRef> refs = new ArrayList<>();
-    for (int i = 0; i < row.slides().size(); i++) {
-      refs.add(new SlideRef(addSlide(requests, slides, row, i)));
+    String rowKey = target.slidesId() + "/" + row.row().value();
+    List<SlideRef> refs = writtenRows.get(rowKey);
+    if (refs == null) {
+      List<Request> requests = new ArrayList<>();
+      List<SlideRef> made = new ArrayList<>();
+      for (int i = 0; i < row.slides().size(); i++) {
+        made.add(new SlideRef(addSlide(requests, slides, row, i)));
+      }
+      clients.run(
+          "SLIDES_WRITE",
+          () -> {
+            batchUpdate(target.slidesId(), requests);
+            return null;
+          });
+      refs = List.copyOf(made);
+      writtenRows.put(rowKey, refs);
     }
-    return clients.run(
-        "SLIDES_WRITE",
+    // The notes follow the row's batch; a retry after a failed note reaches them again (D6 item 4).
+    for (int i = 0; i < row.slides().size(); i++) {
+      String note = row.slides().get(i).notes();
+      if (!note.isEmpty()) {
+        writeNote(target, refs.get(i).objectId(), note);
+      }
+    }
+    return refs;
+  }
+
+  /**
+   * Writes the note into the new slide's empty speaker notes shape. A shape that already holds text
+   * is left as it is, so a retry writes the note once.
+   */
+  private void writeNote(SlidesFile target, String slideId, String note) throws PortFailure {
+    Page page =
+        clients.run(
+            "SLIDES_READ_NOTE",
+            () ->
+                clients.slides().presentations().pages().get(target.slidesId(), slideId).execute());
+    String notesId =
+        PresentationReading.notesObjectId(page)
+            .orElseThrow(() -> new PortFailure(Kind.Unexpected, "SLIDES_READ_NOTE_NO_NOTES"));
+    if (!PresentationReading.notesText(page, notesId).isBlank()) {
+      return;
+    }
+    Request insert =
+        new Request()
+            .setInsertText(
+                new InsertTextRequest().setObjectId(notesId).setInsertionIndex(0).setText(note));
+    clients.run(
+        "SLIDES_WRITE_NOTE",
         () -> {
-          batchUpdate(target.slidesId(), requests);
-          return List.copyOf(refs);
+          batchUpdate(target.slidesId(), List.of(insert));
+          return null;
         });
   }
 
@@ -225,15 +280,15 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
     return URI.create("https://docs.google.com/presentation/d/" + fileId + "/edit");
   }
 
-  /** Adds the requests of one planned slide and returns the new slide's id. */
+  /**
+   * Adds the requests of one planned slide and returns the new slide's id: the duplicate, the
+   * replacements, the title size and the text box shift, every style but the bullets at the planned
+   * offsets, then the bullets.
+   */
   private static String addSlide(
       List<Request> requests, List<SlideView> slides, PlannedRow row, int index)
       throws PortFailure {
     PlannedSlide planned = row.slides().get(index);
-    if (!planned.notes().isEmpty()) {
-      // The Chinese Monthly Scripture reminder is written in a later call (U3/U4, contract C10).
-      throw new PortFailure(Kind.Unexpected, "SLIDES_WRITE_NOTES_NOT_IN_U2");
-    }
     SlideView source =
         PresentationReading.sourceFor(
                 slides, planned.templateTag(), planned.backgroundIndex().orElse(-1))
@@ -260,26 +315,115 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
                       .setReplaceText(replacement.getValue())
                       .setPageObjectIds(List.of(newSlide))));
     }
+    if (planned.titleSize().isPresent()) {
+      Shape title = shapeWith(source, "{Title}");
+      requests.add(
+          text(
+              ids.get(title.objectId()),
+              new Range().setType("ALL"),
+              new TextStyle().setFontSize(points(planned.titleSize().getAsDouble())),
+              "fontSize"));
+    }
+    if (planned.textBoxTopShift() > 0) {
+      Shape box = shapeWith(source, "{Text}");
+      requests.add(
+          new Request()
+              .setUpdatePageElementTransform(
+                  new UpdatePageElementTransformRequest()
+                      .setObjectId(ids.get(box.objectId()))
+                      .setApplyMode("ABSOLUTE")
+                      .setTransform(shiftedDown(box, planned.textBoxTopShift()))));
+    }
     for (StyledRange range : planned.styledRanges()) {
-      if (range.start() == range.end()) {
+      if (range.start() == range.end() || range.style() instanceof Style.BulletList) {
         continue;
       }
-      Shape shape =
-          source
-              .shapeWith(range.placeholder())
-              .orElseThrow(
-                  () -> new PortFailure(Kind.Unexpected, "SLIDES_WRITE_PLACEHOLDER_NOT_FOUND"));
-      int offset =
-          PresentationReading.offsetAfterReplacement(
-              shape.text(), range.placeholder(), planned.replacements());
-      Range textRange =
+      Shape shape = shapeWith(source, range.placeholder());
+      requests.add(
+          styleRequest(
+              ids.get(shape.objectId()), plannedRange(shape, range, planned), range.style()));
+    }
+    // Bullets go last, from the last paragraph to the first: Google removes each bullet
+    // paragraph's leading tabs, which then moves no range still to be written (Q9 A).
+    List<StyledRange> bullets =
+        planned.styledRanges().stream()
+            .filter(range -> range.style() instanceof Style.BulletList)
+            .filter(range -> range.start() != range.end())
+            .sorted(Comparator.comparingInt(StyledRange::start).reversed())
+            .toList();
+    for (StyledRange range : bullets) {
+      Style.BulletList bullet = (Style.BulletList) range.style();
+      Shape shape = shapeWith(source, range.placeholder());
+      String shapeId = ids.get(shape.objectId());
+      Range withTabs = plannedRange(shape, range, planned);
+      requests.add(styleRequest(shapeId, withTabs, bullet));
+      // The list's own indents would replace U3's, so the level's indents follow (BR5.3).
+      Range withoutTabs =
           new Range()
               .setType("FIXED_RANGE")
-              .setStartIndex(offset + range.start())
-              .setEndIndex(offset + range.end());
-      requests.add(styleRequest(ids.get(shape.objectId()), textRange, range.style()));
+              .setStartIndex(withTabs.getStartIndex())
+              .setEndIndex(withTabs.getEndIndex() - bullet.level());
+      requests.add(
+          paragraph(
+              shapeId,
+              withoutTabs,
+              new ParagraphStyle()
+                  .setIndentStart(points(bullet.indentStart()))
+                  .setIndentFirstLine(points(bullet.indentFirstLine())),
+              "indentStart,indentFirstLine"));
     }
     return newSlide;
+  }
+
+  private static Shape shapeWith(SlideView source, String placeholder) throws PortFailure {
+    return source
+        .shapeWith(placeholder)
+        .orElseThrow(() -> new PortFailure(Kind.Unexpected, "SLIDES_WRITE_PLACEHOLDER_NOT_FOUND"));
+  }
+
+  /** The range's characters in the shape's text after the replacements. */
+  private static Range plannedRange(Shape shape, StyledRange range, PlannedSlide planned) {
+    int offset =
+        PresentationReading.offsetAfterReplacement(
+            shape.text(), range.placeholder(), planned.replacements());
+    return new Range()
+        .setType("FIXED_RANGE")
+        .setStartIndex(offset + range.start())
+        .setEndIndex(offset + range.end());
+  }
+
+  /**
+   * The box's transform with its top moved down by {@code shift} points and its bottom kept, in EMU
+   * (D6 item 3). The box is taken to be unrotated: there is no rotation check.
+   */
+  private static AffineTransform shiftedDown(Shape box, double shift) throws PortFailure {
+    if (box.size().isEmpty()
+        || box.size().get().getHeight() == null
+        || box.size().get().getHeight().getMagnitude() == null
+        || box.transform().isEmpty()) {
+      throw new PortFailure(Kind.Unexpected, "SLIDES_WRITE_TEXT_BOX_NOT_READ");
+    }
+    AffineTransform from = box.transform().get();
+    Dimension height = box.size().get().getHeight();
+    double scaleY = from.getScaleY() == null ? 1 : from.getScaleY();
+    double drawnHeight = emu(height.getMagnitude(), height.getUnit()) * scaleY;
+    double moved = shift * EMU_PER_POINT;
+    return new AffineTransform()
+        .setScaleX(from.getScaleX() == null ? 1 : from.getScaleX())
+        .setScaleY(scaleY * (drawnHeight - moved) / drawnHeight)
+        .setShearX(from.getShearX() == null ? 0 : from.getShearX())
+        .setShearY(from.getShearY() == null ? 0 : from.getShearY())
+        .setTranslateX(emu(from.getTranslateX(), from.getUnit()))
+        .setTranslateY(emu(from.getTranslateY(), from.getUnit()) + moved)
+        .setUnit("EMU");
+  }
+
+  /** A length in EMU; a missing length is 0. */
+  private static double emu(Double value, String unit) {
+    if (value == null) {
+      return 0;
+    }
+    return "PT".equals(unit) ? value * EMU_PER_POINT : value;
   }
 
   private static Request styleRequest(String shapeId, Range range, Style style) {
@@ -311,7 +455,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
               range,
               new ParagraphStyle().setSpaceAbove(points(space.points())),
               "spaceAbove");
-      // Step 12 writes the level's indents and sends the bullet requests last.
+      // Sent last, each followed by the level's indents (addSlide).
       case Style.BulletList b -> bullets(shapeId, range, "BULLET_DISC_CIRCLE_SQUARE");
     };
   }

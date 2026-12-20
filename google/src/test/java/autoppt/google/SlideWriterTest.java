@@ -2,6 +2,7 @@ package autoppt.google;
 
 import static autoppt.google.TemplateReaderTest.assertKind;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
@@ -12,6 +13,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.offset;
 
 import autoppt.core.fakes.FakeGoogleAuth;
 import autoppt.core.model.PlannedRow;
@@ -265,6 +267,287 @@ class SlideWriterTest {
         Kind.Unexpected,
         "SLIDES_WRITE_400_ID_NOT_UNIQUE");
     google.wire.verify(0, getRequestedFor(urlPathEqualTo(READ)));
+  }
+
+  private static PlannedSlide textSlide(String text, List<StyledRange> styles) {
+    return new PlannedSlide(
+        "autoppt:title-text 2",
+        OptionalInt.empty(),
+        Map.of("{Text}", text),
+        styles,
+        "",
+        OptionalDouble.empty(),
+        0);
+  }
+
+  private static PlannedSlide notedSlide(String note) {
+    return new PlannedSlide(
+        "autoppt:title-text 2",
+        OptionalInt.empty(),
+        Map.of("{Title}", "CHINESE MONTHLY SCRIPTURE", "{Text}", ""),
+        List.of(),
+        note,
+        OptionalDouble.empty(),
+        0);
+  }
+
+  private static JsonNode only(JsonNode requests, String kind) {
+    List<JsonNode> found = new ArrayList<>();
+    requests.forEach(
+        request -> {
+          if (request.has(kind)) {
+            found.add(request.get(kind));
+          }
+        });
+    assertThat(found).hasSize(1);
+    return found.getFirst();
+  }
+
+  @Test
+  void aNestedBulletIsSentAfterItsBoldAndLinkRangesWhichLandOnThePlannedCharacters()
+      throws Exception {
+    readyCopy();
+    String text = "\tGrace and peace";
+    PlannedSlide slide =
+        textSlide(
+            text,
+            List.of(
+                new StyledRange("{Text}", 0, text.length(), new Style.BulletList(1, 36, 18)),
+                new StyledRange("{Text}", 7, 10, new Style.Bold()),
+                new StyledRange("{Text}", 11, 16, new Style.Link("https://example.org"))));
+
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
+
+    JsonNode requests = batches().getFirst().get("requests");
+    assertThat(requests).hasSize(6);
+    String body = DerivedIds.derive("body1", ROW, 0);
+    JsonNode bold = requests.get(2).get("updateTextStyle");
+    assertThat(bold.at("/style/bold").asBoolean()).isTrue();
+    assertThat(bold.at("/textRange/startIndex").asInt()).isEqualTo(7);
+    assertThat(bold.at("/textRange/endIndex").asInt()).isEqualTo(10);
+    JsonNode link = requests.get(3).get("updateTextStyle");
+    assertThat(link.at("/style/link/url").asText()).isEqualTo("https://example.org");
+    assertThat(link.at("/textRange/startIndex").asInt()).isEqualTo(11);
+    assertThat(link.at("/textRange/endIndex").asInt()).isEqualTo(16);
+    JsonNode bullet = requests.get(4).get("createParagraphBullets");
+    assertThat(bullet.get("objectId").asText()).isEqualTo(body);
+    assertThat(bullet.get("bulletPreset").asText()).isEqualTo("BULLET_DISC_CIRCLE_SQUARE");
+    assertThat(bullet.at("/textRange/startIndex").asInt()).isZero();
+    assertThat(bullet.at("/textRange/endIndex").asInt()).isEqualTo(16);
+    JsonNode indent = requests.get(5).get("updateParagraphStyle");
+    assertThat(indent.get("objectId").asText()).isEqualTo(body);
+    assertThat(indent.get("fields").asText()).isEqualTo("indentStart,indentFirstLine");
+    assertThat(indent.at("/style/indentStart/magnitude").asDouble()).isEqualTo(36);
+    assertThat(indent.at("/style/indentFirstLine/magnitude").asDouble()).isEqualTo(18);
+    // The level-1 tab is gone once the bullet is made, so the indent ends one character earlier.
+    assertThat(indent.at("/textRange/startIndex").asInt()).isZero();
+    assertThat(indent.at("/textRange/endIndex").asInt()).isEqualTo(15);
+  }
+
+  @Test
+  void twoBulletParagraphsAreSentLastToFirstEachIndentEndingBeforeItsRemovedTabs()
+      throws Exception {
+    readyCopy();
+    String text = "\tOne\n\t\tTwo";
+    PlannedSlide slide =
+        textSlide(
+            text,
+            List.of(
+                new StyledRange("{Text}", 0, 4, new Style.BulletList(1, 36, 18)),
+                new StyledRange("{Text}", 5, 10, new Style.BulletList(2, 54, 36))));
+
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
+
+    JsonNode requests = batches().getFirst().get("requests");
+    assertThat(requests).hasSize(6);
+    assertThat(requests.get(2).at("/createParagraphBullets/textRange/startIndex").asInt())
+        .isEqualTo(5);
+    assertThat(requests.get(2).at("/createParagraphBullets/textRange/endIndex").asInt())
+        .isEqualTo(10);
+    assertThat(requests.get(3).at("/updateParagraphStyle/textRange/startIndex").asInt())
+        .isEqualTo(5);
+    assertThat(requests.get(3).at("/updateParagraphStyle/textRange/endIndex").asInt()).isEqualTo(8);
+    assertThat(requests.get(3).at("/updateParagraphStyle/style/indentStart/magnitude").asDouble())
+        .isEqualTo(54);
+    assertThat(requests.get(4).at("/createParagraphBullets/textRange/startIndex").asInt()).isZero();
+    assertThat(requests.get(4).at("/createParagraphBullets/textRange/endIndex").asInt())
+        .isEqualTo(4);
+    assertThat(requests.get(5).at("/updateParagraphStyle/textRange/startIndex").asInt()).isZero();
+    assertThat(requests.get(5).at("/updateParagraphStyle/textRange/endIndex").asInt()).isEqualTo(3);
+    assertThat(requests.get(5).at("/updateParagraphStyle/style/indentStart/magnitude").asDouble())
+        .isEqualTo(36);
+  }
+
+  @Test
+  void aTwoLineTitleGetsItsSmallSizeOnTheWholeNewTitleShape() throws Exception {
+    readyCopy();
+    PlannedSlide slide =
+        new PlannedSlide(
+            "autoppt:title-text 2",
+            OptionalInt.empty(),
+            Map.of("{Title}", "O LOVE THAT WILL NOT LET ME GO", "{Text}", "O Love"),
+            List.of(),
+            "",
+            OptionalDouble.of(32),
+            0);
+
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
+
+    JsonNode requests = batches().getFirst().get("requests");
+    JsonNode size = only(requests, "updateTextStyle");
+    assertThat(size.get("objectId").asText()).isEqualTo(DerivedIds.derive("title1", ROW, 0));
+    assertThat(size.at("/textRange/type").asText()).isEqualTo("ALL");
+    assertThat(size.at("/style/fontSize/magnitude").asDouble()).isEqualTo(32);
+    assertThat(size.at("/style/fontSize/unit").asText()).isEqualTo("PT");
+    assertThat(size.get("fields").asText()).isEqualTo("fontSize");
+  }
+
+  @Test
+  void aTopShiftMovesTheNewTextBoxTopDownAndKeepsItsBottomInEmu() throws Exception {
+    readyCopy();
+    PlannedSlide slide =
+        new PlannedSlide(
+            "autoppt:title-text 2",
+            OptionalInt.empty(),
+            Map.of("{Text}", "O Love"),
+            List.of(),
+            "",
+            OptionalDouble.empty(),
+            20);
+
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
+
+    JsonNode move = only(batches().getFirst().get("requests"), "updatePageElementTransform");
+    assertThat(move.get("objectId").asText()).isEqualTo(DerivedIds.derive("body1", ROW, 0));
+    assertThat(move.get("applyMode").asText()).isEqualTo("ABSOLUTE");
+    JsonNode transform = move.get("transform");
+    // body1 is 4,572,000 EMU high at scale 1; 20 pt is 254,000 EMU.
+    assertThat(transform.get("translateY").asDouble()).isEqualTo(254_000);
+    assertThat(transform.get("scaleY").asDouble())
+        .isCloseTo(4_318_000.0 / 4_572_000, offset(1e-12));
+    // The bottom stays where it was.
+    assertThat(
+            transform.get("translateY").asDouble() + 4_572_000 * transform.get("scaleY").asDouble())
+        .isCloseTo(4_572_000, offset(1e-6));
+    assertThat(transform.get("scaleX").asDouble()).isEqualTo(1);
+    assertThat(transform.get("translateX").asDouble()).isZero();
+    assertThat(transform.get("unit").asText()).isEqualTo("EMU");
+  }
+
+  private static final String NOTE = "Add the Chinese verse picture.";
+
+  private static String pagePath(int index) {
+    return READ + "/pages/" + DerivedIds.derive("s1", ROW, index);
+  }
+
+  /** A new slide as {@code presentations.pages.get} returns it, its notes shape holding text. */
+  private static String pageWithNotes(int index, String notes) {
+    return """
+        {"objectId": "%s", "slideProperties": {"notesPage": {"objectId": "np%d",
+          "notesProperties": {"speakerNotesObjectId": "nn%d"},
+          "pageElements": [{"objectId": "nn%d", "shape": {"text": {"textElements": [
+            {"textRun": {"content": "%s"}}]}}}]}}}"""
+        .formatted(DerivedIds.derive("s1", ROW, index), index, index, index, notes);
+  }
+
+  private List<JsonNode> insertTexts() {
+    List<JsonNode> inserts = new ArrayList<>();
+    for (JsonNode batch : batches()) {
+      batch
+          .get("requests")
+          .forEach(
+              request -> {
+                if (request.has("insertText")) {
+                  inserts.add(request.get("insertText"));
+                }
+              });
+    }
+    return inserts;
+  }
+
+  @Test
+  void theNoteIsWrittenIntoTheNewSlidesEmptyNotesAfterClearNotesAndTheRowsBatch() throws Exception {
+    google.wire.stubFor(get(urlPathEqualTo(READ)).willReturn(okJson(SlidesFixtures.template())));
+    google.wire.stubFor(post(urlPathEqualTo(BATCH)).willReturn(okJson("{}")));
+    google.wire.stubFor(
+        get(urlPathEqualTo(pagePath(0))).willReturn(okJson(pageWithNotes(0, "\\n"))));
+
+    writer.clearNotes(copy);
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(notedSlide(NOTE))));
+
+    List<JsonNode> sent = batches();
+    assertThat(sent).hasSize(3);
+    assertThat(sent.get(0).at("/requests/0").has("deleteText")).isTrue();
+    assertThat(sent.get(1).at("/requests/0").has("duplicateObject")).isTrue();
+    JsonNode insert = sent.get(2).at("/requests/0/insertText");
+    assertThat(insert.get("objectId").asText()).isEqualTo("nn0");
+    assertThat(insert.get("insertionIndex").asInt()).isZero();
+    assertThat(insert.get("text").asText()).isEqualTo(NOTE);
+    assertThat(sent.get(2).get("requests")).hasSize(1);
+  }
+
+  @Test
+  void onlyTheSlideWithANoteHasItsNotesReadAndWritten() throws Exception {
+    readyCopy();
+    google.wire.stubFor(
+        get(urlPathEqualTo(pagePath(1))).willReturn(okJson(pageWithNotes(1, "\\n"))));
+    PlannedSlide plain = textSlide("12 I am the light", List.of());
+
+    List<SlideRef> refs =
+        writer.writeRow(copy, new PlannedRow(ROW, List.of(plain, notedSlide(NOTE), plain)));
+
+    assertThat(refs).hasSize(3);
+    google.wire.verify(1, getRequestedFor(urlPathEqualTo(pagePath(1))));
+    google.wire.verify(0, getRequestedFor(urlPathEqualTo(pagePath(0))));
+    google.wire.verify(0, getRequestedFor(urlPathEqualTo(pagePath(2))));
+    assertThat(insertTexts())
+        .extracting(insert -> insert.get("objectId").asText())
+        .containsExactly("nn1");
+  }
+
+  @Test
+  void aRetryAfterANoteWhoseReplyWasLostSendsNeitherTheRowNorTheNoteAgain() throws Exception {
+    readyCopy();
+    google.wire.stubFor(
+        get(urlPathEqualTo(pagePath(0))).willReturn(okJson(pageWithNotes(0, "\\n"))));
+    google.wire.stubFor(
+        post(urlPathEqualTo(BATCH))
+            .withRequestBody(containing("insertText"))
+            .atPriority(1)
+            .willReturn(aResponse().withStatus(503)));
+    PlannedRow row = new PlannedRow(ROW, List.of(notedSlide(NOTE)));
+
+    assertKind(() -> writer.writeRow(copy, row), Kind.ServerBusy, "SLIDES_WRITE_NOTE_503");
+    // The note landed although its reply was lost.
+    google.wire.stubFor(
+        get(urlPathEqualTo(pagePath(0))).willReturn(okJson(pageWithNotes(0, NOTE + "\\n"))));
+    List<SlideRef> refs = writer.writeRow(copy, row);
+
+    assertThat(refs).containsExactly(new SlideRef(DerivedIds.derive("s1", ROW, 0)));
+    assertThat(insertTexts()).hasSize(1);
+    assertThat(batches())
+        .filteredOn(batch -> batch.at("/requests/0").has("duplicateObject"))
+        .hasSize(1);
+    google.wire.verify(2, getRequestedFor(urlPathEqualTo(pagePath(0))));
+  }
+
+  @Test
+  void aRetryAfterAFailedNoteWritesItOnceWithoutSendingTheRowAgain() throws Exception {
+    readyCopy();
+    google.wire.stubFor(get(urlPathEqualTo(pagePath(0))).willReturn(aResponse().withStatus(503)));
+    PlannedRow row = new PlannedRow(ROW, List.of(notedSlide(NOTE)));
+
+    assertKind(() -> writer.writeRow(copy, row), Kind.ServerBusy, "SLIDES_READ_NOTE_503");
+    google.wire.stubFor(
+        get(urlPathEqualTo(pagePath(0))).willReturn(okJson(pageWithNotes(0, "\\n"))));
+    writer.writeRow(copy, row);
+
+    assertThat(insertTexts())
+        .extracting(insert -> insert.get("text").asText())
+        .containsExactly(NOTE);
+    assertThat(batches())
+        .filteredOn(batch -> batch.at("/requests/0").has("duplicateObject"))
+        .hasSize(1);
   }
 
   private static final String TRASH = "/drive/v3/files/copy1";

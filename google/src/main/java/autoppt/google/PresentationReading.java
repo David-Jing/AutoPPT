@@ -13,6 +13,7 @@ import com.google.api.services.slides.v1.model.PageElement;
 import com.google.api.services.slides.v1.model.ParagraphMarker;
 import com.google.api.services.slides.v1.model.ParagraphStyle;
 import com.google.api.services.slides.v1.model.Presentation;
+import com.google.api.services.slides.v1.model.Size;
 import com.google.api.services.slides.v1.model.TableCell;
 import com.google.api.services.slides.v1.model.TableRow;
 import com.google.api.services.slides.v1.model.TextContent;
@@ -76,6 +77,8 @@ final class PresentationReading {
    * One text shape of a slide, with the text runs it was read from.
    *
    * @param parentObjectId the shape's parent placeholder on a layout or master, when it has one
+   * @param size the shape's size as read, before its transform's scale
+   * @param transform the shape's transform as read (scale, shear, translate and unit)
    */
   record Shape(
       String objectId,
@@ -83,7 +86,9 @@ final class PresentationReading {
       List<Run> runs,
       OptionalDouble width,
       OptionalDouble height,
-      Optional<String> parentObjectId) {}
+      Optional<String> parentObjectId,
+      Optional<Size> size,
+      Optional<AffineTransform> transform) {}
 
   /**
    * One text run: where it starts in the shape's text, its length, its own style, and the list
@@ -398,7 +403,9 @@ final class PresentationReading {
         runs,
         points(element, true),
         points(element, false),
-        parentObjectId(element));
+        parentObjectId(element),
+        Optional.ofNullable(element.getSize()),
+        Optional.ofNullable(element.getTransform()));
   }
 
   /**
@@ -521,7 +528,8 @@ final class PresentationReading {
     return Optional.empty();
   }
 
-  private static Optional<String> notesObjectId(Page slide) {
+  /** The slide's speaker notes shape, or empty when the slide has none. */
+  static Optional<String> notesObjectId(Page slide) {
     if (slide.getSlideProperties() == null || slide.getSlideProperties().getNotesPage() == null) {
       return Optional.empty();
     }
@@ -532,7 +540,8 @@ final class PresentationReading {
     return Optional.ofNullable(notes.getNotesProperties().getSpeakerNotesObjectId());
   }
 
-  private static String notesText(Page slide, String notesObjectId) {
+  /** The text of the slide's speaker notes shape; empty when the shape holds none. */
+  static String notesText(Page slide, String notesObjectId) {
     Page notes = slide.getSlideProperties().getNotesPage();
     for (PageElement element : orEmpty(notes.getPageElements())) {
       if (notesObjectId.equals(element.getObjectId()) && element.getShape() != null) {
