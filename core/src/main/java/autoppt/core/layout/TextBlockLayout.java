@@ -50,8 +50,9 @@ import org.commonmark.parser.Parser;
  *
  * <ol>
  *   <li>The CommonMark is parsed. Bold, italic, links, line breaks and bullet and numbered lists
- *       are rendered; anything else (a heading, a code block, a quote, HTML) is written as its
- *       plain text, with no warning (the editor warns while the user types).
+ *       are rendered, every single Enter being a new line within the paragraph (Q9); anything else
+ *       (a heading, a code block, a quote, HTML) is written as its plain text, with no warning (the
+ *       editor warns while the user types).
  *   <li>Each paragraph is a unit, a list item counting as one. A numbered item shows the number
  *       written before it, "n.", a tab and its text, except that a list of all-equal numbers counts
  *       up; it hangs at the list's start plus the widest "n." of the list plus one normal space. A
@@ -357,9 +358,8 @@ public final class TextBlockLayout {
         out.append(code.getLiteral());
       } else if (node instanceof HtmlInline html) {
         out.append(html.getLiteral());
-      } else if (node instanceof SoftLineBreak) {
-        out.space();
-      } else if (node instanceof HardLineBreak) {
+      } else if (node instanceof SoftLineBreak || node instanceof HardLineBreak) {
+        // Every single Enter is a new line on the slide (Q9).
         out.lineBreak();
       } else if (node instanceof StrongEmphasis) {
         int from = out.mark();

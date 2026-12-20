@@ -245,8 +245,25 @@ class TextBlockLayoutTest {
   }
 
   @Test
-  void aSoftLineBreakIsASpaceAndAHardOneALineBreak() throws LayoutException {
-    assertThat(texts(announcement("a\nb  \nc", WIDE, 10))).containsExactly("a b\u000bc");
+  void everySingleEnterIsANewLineAndABlankLineANewParagraph() throws LayoutException {
+    PlannedRow row = announcement("a\nb  \nc\n\nd", WIDE, 10);
+
+    assertThat(texts(row)).containsExactly("a\u000bb\u000bc\nd");
+  }
+
+  @Test
+  void aSingleEnterInsideANumberedOrBulletItemAlsoBreaksTheLine() throws LayoutException {
+    assertThat(texts(announcement("1. a\n   b\n2. c", WIDE, 10)))
+        .containsExactly("1.\ta\u000bb\n2.\tc");
+    assertThat(texts(announcement("- a\n  b", WIDE, 10))).containsExactly("a\u000bb");
+  }
+
+  @Test
+  void eachLineAfterAnEnterIsMeasuredSoThreeShortLinesNeedThreeLinesOfRoom()
+      throws LayoutException {
+    PlannedRow row = announcement("a\nb\nc\n\nd", WIDE, 3);
+
+    assertThat(texts(row)).containsExactly("a\u000bb\u000bc", "d");
   }
 
   @Test

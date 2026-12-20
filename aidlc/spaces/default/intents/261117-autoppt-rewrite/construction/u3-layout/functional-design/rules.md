@@ -225,7 +225,7 @@ rules:
     category: validation
     applies_to: TextItem
     trigger: A text item is parsed.
-    logic: IF the item holds a table, heading, image, code block or other unsupported node THEN that node is written as its plain text and nothing else happens: Make slides shows no warning and logs none; the editor (U4) warns while the user types (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8).
+    logic: IF the item holds a table, heading, image, code block or other unsupported node THEN that node is written as its plain text and nothing else happens: Make slides shows no warning and logs none; the editor (U4) warns while the user types (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8). Every single Enter (a CommonMark soft or hard line break) is written as a new line within the paragraph, and a blank line starts a new paragraph with paragraphGap (Changed 2026-12-19, u3-layout code-generation, Step 9 Q9).
     violation: Markdown syntax shows on a slide with no warning.
     source: FR9.2
 
