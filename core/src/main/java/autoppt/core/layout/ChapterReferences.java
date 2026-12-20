@@ -22,8 +22,9 @@ import java.util.regex.Pattern;
  * </ul>
  *
  * <p>The book is the one in ESV's reference, with "Psalms" written "Psalm", as one chapter of the
- * Psalms is named. A range that runs past a chapter ends there at the last verse ESV returned in
- * it, and one that starts before a chapter starts there at verse 1.
+ * Psalms is named. A range that runs past a chapter, or past the chapter's last verse, ends there
+ * at the last verse ESV returned in it, and one that starts before a chapter starts there at verse
+ * 1.
  */
 final class ChapterReferences {
 
@@ -52,7 +53,11 @@ final class ChapterReferences {
           continue;
         }
         int from = chapter == firstChapter ? verseOf(range.first()) : 1;
-        int to = chapter == lastChapter ? verseOf(range.last()) : verses.getLast().number();
+        // Clipped to the chapter (BR2.7): never past the last verse ESV returned in it, also when
+        // ESV parsed the range past the chapter's end ("Psalm 23:1-10" gives "Psalm 23:1-6").
+        int lastReturned = verses.getLast().number();
+        int to =
+            chapter == lastChapter ? Math.min(verseOf(range.last()), lastReturned) : lastReturned;
         parts.add(from == to ? Integer.toString(from) : from + EN_DASH + to);
       }
       if (parts.isEmpty()) {

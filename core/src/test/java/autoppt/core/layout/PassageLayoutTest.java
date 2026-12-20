@@ -770,6 +770,22 @@ class PassageLayoutTest {
   }
 
   @Test
+  void aParsedRangePastTheChaptersLastVerseIsClippedToTheLastVerseReturned()
+      throws LayoutException {
+    // ESV parses "Psalm 23:1-10" as running to verse 10, but Psalm 23 has 6 verses (BR2.7).
+    Passage psalm =
+        new Passage(
+            "Psalm 23:1-10", "Psalm 23", List.of(range(19, 23, 1, 23, 10)), verses(23, 1, 6));
+
+    PlannedRow passage = layout(templateHolding(20), psalm);
+    PlannedRow titled = layout(LayoutKind.REFERENCE_PASSAGE, Optional.empty(), psalm);
+
+    String text = text(passage.slides().getLast());
+    assertThat(text.substring(text.lastIndexOf('\n') + 1)).isEqualTo("\u2014Psalm 23:1\u20136");
+    assertThat(titled.slides()).extracting(PassageLayoutTest::title).containsOnly("PSALM 23:1-6");
+  }
+
+  @Test
   void aChapterWithOneVerseIsReferencedAsChapterAndVerseAndANumberedBookIsKept()
       throws LayoutException {
     Passage john =

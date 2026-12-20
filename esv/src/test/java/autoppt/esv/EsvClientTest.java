@@ -47,7 +47,7 @@ class EsvClientTest {
 
   private static final String JOHN_8_12 =
       """
-      {"query": "John 8:12", "canonical": "John 8:12",
+      {"query": "John 8:12", "canonical": "John 8:12", "parsed": [[43008012, 43008012]],
        "passage_meta": [{"canonical": "John 8:12", "chapter_start": [43008001, 43008059]}],
        "passages": ["[12] Again Jesus spoke to them, saying, \\u201cI am the light of the world.\\n\
       Whoever follows me will not walk in darkness, but will have the light of life.\\u201d\\n\\n"]}
@@ -389,12 +389,35 @@ class EsvClientTest {
     assertThat(badRange.code()).isEqualTo("ESV_PASSAGE_BAD_PARSED");
   }
 
+  @Test
+  void aReplyWithNoParsedRangeIsMalformedNotAVerseTheEsvLeavesOut() {
+    // Without the ranges ESV parsed, the layout would read every verse as left out (BR2.8).
+    PortFailure noParsed =
+        malformed(
+            """
+            {"query": "q", "canonical": "John 3:16",
+             "passage_meta": [{"canonical": "John 3:16", "chapter_start": [43003001, 43003036]}],
+             "passages": ["[16] For God so loved"]}
+            """);
+    PortFailure emptyParsed =
+        malformed(
+            """
+            {"query": "q", "canonical": "John 3:16", "parsed": [],
+             "passage_meta": [{"canonical": "John 3:16", "chapter_start": [43003001, 43003036]}],
+             "passages": ["[16] For God so loved"]}
+            """);
+
+    assertThat(noParsed.kind()).isEqualTo(Kind.Malformed);
+    assertThat(noParsed.code()).isEqualTo("ESV_PASSAGE_NO_PARSED");
+    assertThat(emptyParsed.code()).isEqualTo("ESV_PASSAGE_NO_PARSED");
+  }
+
   // Psalm 119's acrostic headings (manual test 2026-12-05: "Beth" ended verse 8). ESV keeps them
   // in the text with include-headings=false, each on its own line between two stanzas.
 
   private static String psalm119(String canonical, String text) {
     return """
-        {"query": "q", "canonical": "%s",
+        {"query": "q", "canonical": "%s", "parsed": [[19119001, 19119176]],
          "passage_meta": [{"canonical": "%s", "chapter_start": [19119001, 19119176]}],
          "passages": ["%s"]}
         """

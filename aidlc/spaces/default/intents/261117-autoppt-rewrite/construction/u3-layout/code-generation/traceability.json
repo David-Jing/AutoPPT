@@ -88,7 +88,7 @@
     { "id": "NFR15.1", "status": "OK", "target": "core/src/main/java/autoppt/core/layout/TextMeasurer.java" },
     { "id": "NFR16.1", "status": "OK", "target": "core/build.gradle.kts" },
     { "id": "NFR18.1", "status": "OK", "target": "core/src/main/java/autoppt/core/layout/SlideText.java" },
-    { "id": "BR1.1", "status": "GAP" },
+    { "id": "BR1.1", "status": "OK", "target": "app/src/main/java/autoppt/app/slice/S2Rows.java" },
     { "id": "BR1.2", "status": "OK", "target": "core/src/main/java/autoppt/core/layout/PassageLayout.java" },
     { "id": "BR1.3", "status": "OK", "target": "core/src/main/java/autoppt/core/layout/PassageLayout.java" },
     { "id": "BR1.4", "status": "OK", "target": "core/src/main/java/autoppt/core/layout/PassageLayout.java" },

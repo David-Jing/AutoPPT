@@ -399,8 +399,14 @@ public final class EsvClient implements BibleSource {
     return chapter;
   }
 
-  /** The verse ranges ESV parsed the query as, from {@code parsed}; none when it has none (Q28). */
+  /**
+   * The verse ranges ESV parsed the query as, from {@code parsed} (Q28). A reply with none is
+   * malformed: without them the layout would read every verse as left out (BR2.8).
+   */
   private static List<VerseRange> parsedRanges(JsonNode reply) throws PortFailure {
+    if (reply.path("parsed").isEmpty()) {
+      throw new PortFailure(Kind.Malformed, "ESV_PASSAGE_NO_PARSED");
+    }
     List<VerseRange> ranges = new ArrayList<>();
     for (JsonNode range : reply.path("parsed")) {
       int first = range.path(0).asInt(0);

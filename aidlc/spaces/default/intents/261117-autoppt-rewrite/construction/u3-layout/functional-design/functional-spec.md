@@ -463,7 +463,7 @@ No setting has a fallback any more (Q38 C): every setting a slide type uses must
 | `referenceRightIndent` | layout.yaml | passage types, quote | (unchanged) | 36, present (the old fallback was 18) |
 | `emptyRoleText` | layout.yaml | schedule | (unchanged) | "N/A", present |
 | `verseTextStart` | layout.yaml | passage, reference-passage | 0 (gives the old behaviour: the measured number width alone) | missing: add |
-| `verseNumberScale` | layout.yaml | passage, reference-passage | 0.65, a working value to tune after the next S2 run; above 0, at most 1 (Added 2026-12-19, u3-layout code-generation, Step 15 Q20) | missing: add |
+| `verseNumberScale` | layout.yaml | passage, reference-passage | 0.65, checked on real slides in spike S2; above 0, at most 1 (Added 2026-12-19, u3-layout code-generation, Step 15 Q20; Changed 2026-12-19, u3-layout code-generation, Step 15 Q21: no longer a working value) | missing: add |
 | `titleSmallScale` | slide-types.yaml, per type | every type with a `{Title}` but sermon-header | 0.8 for every type to start, 1.0 for spiritual-wisdom (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20); your value per type, above 0 and at most 1 (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces `titleSmallSize` in layout.yaml) | missing: add |
 | `lineHeight` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.23, present for both fonts |
 | `widthScale` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds and every type whose title is measured (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.0, present for both fonts |
@@ -493,7 +493,7 @@ verseTextStart: 0
 
 # The width of a raised verse number as a fraction of its width at the body size: Google
 # Slides draws a raised number smaller, so the verse text starts closer to it.
-# 0.65 is a working value, to be tuned after the next real run (spike S2).
+# 0.65 was checked on real slides in spike S2 (2026-12-19).
 verseNumberScale: 0.65
 
 # Space between hymn blocks that share a slide.
