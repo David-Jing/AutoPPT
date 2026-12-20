@@ -1,0 +1,107 @@
+# Code Summary: u3-layout
+
+U3 builds the full layout of every slide type in `core`: the balanced `Paginator`, `PassageLayout`, `HymnLayout`, `TextBlockLayout`, `SimpleSlideLayout`, the title rules (`Titles`), the dates (`ServiceDates`) and the settings check (`SettingsCheck`). `MakeSlidesRun` runs a whole service through them; `SlideWriter` writes the new formatting into Google Slides; `EsvClient` gives each verse its chapter and each passage the ranges ESV parsed. Plan Steps 1 to 14 are built and committed (the last commit is a11aee3). Step 15's spike S2 has not been run yet: it waits for the developer (see "Spike S2" below).
+
+## Files created and modified
+
+The 68 application-source paths are listed in `source-manifest.json`. By module:
+
+| Module | Created | Modified |
+|---|---|---|
+| `core` main | `config/LayoutKind`, `config/SettingsCheck`, `dates/ServiceDate`, `dates/ServiceDates`, `dates/package-info`, `layout/HymnLayout`, `layout/SimpleSlideLayout`, `layout/SlideText`, `layout/TextBlockLayout`, `layout/Titles`, `model/VerseRange` | `config/Configuration`, `config/FontMap`, `config/FontMetrics`, `config/LayoutSettings`, `config/SlideType`, `layout/ChapterReferences`, `layout/LayoutException`, `layout/Paginator`, `layout/PassageLayout`, `model/Hymn`, `model/HymnBlock`, `model/Passage`, `model/PlannedSlide`, `model/Style`, `model/Verse`, `run/MakeSlidesRun`, `run/RunRequest`, `messages.properties`, `build.gradle.kts` (commonmark-java 0.33.0), `gradle.lockfile` |
+| `core` tests | `LayoutKindTest`, `SettingsCheckTest`, `ServiceDatesTest`, `HymnLayoutTest`, `SimpleSlideLayoutTest`, `SlideTextTest`, `TextBlockLayoutTest`, `TitlesTest`, `ModelRecordsTest` | `CachesTest`, `AutoPptDataFilesTest`, `ConfigurationTest`, `DevConfigFolderTest`, `PaginatorTest`, `PassageLayoutTest`, `MakeSlidesRunTest`, `ConfigFiles` (test fixture), the test copies `layout.yaml`, `slide-types.yaml`, `fonts.yaml` |
+| `google` | none | `PresentationReading`, `SlideWriter`, `SlideWriterTest` |
+| `esv` | none | `EsvClient`, `EsvClientTest` |
+| `library` | `HymnFileTest` | `HymnFile`, `LibrarySyncTest` |
+| `app` | none | `AppModule`, `SliceViewModel`, `AppModuleTest`, `SliceViewModelTest`, `PortCallsOffUiThreadTest` |
+| all five | none | `gradle.lockfile` of `app`, `esv`, `google`, `library` (Step 1 relocked every module after adding commonmark-java) |
+
+## Key implementation decisions
+
+David's decisions Q1 to Q14 are recorded word for word in `code-generation-plan.md`, "Decisions". In short:
+
+- **Settings (Q1 C, Q13):** each setting is required only where it is used. `safetyMargin` and `lineHeight` for the five paged kinds; `sideInset` and `widthScale` for those and every type whose title is measured. The small title size is per slide type: `titleSmallScale` in `slide-types.yaml` (above 0, at most 1), times the `{Title}` box's own size, rounded down. `layout.yaml` has no `titleSmallSize`.
+- **Balancing (Q3, Q4, Q5):** fill gives the fewest slides; one dynamic-programming pass then picks the split with the smallest sum of squared line counts, earlier slides fuller on a tie. A reference or source line is never cut from the unit before it: that unit is split at a line first. When not one line fits beside the reference, it goes alone on the next slide.
+- **Hymns (Q6, Q10):** a hymn file is the lyrics as pasted, blocks split at blank lines, no headers, no `arrangement`. A hymn row carries the `Hymn` itself; the run has no library port.
+- **Text blocks (Q7 B, Q8 B, Q9):** whole paragraphs move; only a paragraph taller than a slide is split at sentences into even parts, a sentence at a word. Unsupported Markdown is written as plain text with no warning. Every single Enter is a new line.
+- **The run (Q11, Q12, Q14):** one settings check before any ESV call; a `switch` over `LayoutKind` with no default. When a row is a Problem, the rows that checked out fine are Skipped and no PPT is made. The Chinese Monthly Scripture row of a finished run is To do with "add the Chinese verse picture to slide N". `rowStarted` is sent when work on each row begins.
+- **Writing (Step 12):** title size and the hymn `{Text}` shift in the row's batch; every other style first, then the bullets from the last paragraph to the first, each with its level's indents; the speaker note after `clearNotes`, read and written only when the notes are empty.
+
+Readings made during the build, confirmed by David or the orchestrator, or left for David (see "Open"):
+
+- `RunRequest` carries the service date; `MakeSlidesRun` gets the configuration snapshot; the slice window sends the coming Sunday's date (accepted).
+- A row whose slide type is not in the shared library stops the run like a missing setting (`key="type"` in its WARN line).
+- `SlideWriter` remembers, per copy and row, the slides of each row whose batch went through, so a retry after a failed note goes straight to the note and the batch is never sent twice.
+- `EsvClient` takes each passage's first chapter from `passage_meta[i].chapter_start[0]` (the text reply has no id per verse) and later chapters from the `[c:n]` numbers. A passage with no verse id is `Malformed`.
+- The fixed slide strings are in `SlideText` (dashes, "…", the hymn counter, the date endings).
+
+## Test coverage
+
+- Full `./gradlew build --no-daemon` in the scratch copy, 2026-12-19, after commit a11aee3: passed. Spotless, compile, every module's tests, the `core` 80% line floor and the bundled-font check.
+- Tests: 602, no failures: `core` 398, `esv` 25, `google` 64, `library` 31, `app` 84.
+- `core` line coverage: 2236 of 2368 lines, 94.4% (floor 80%).
+- Test-first for every `core` rule (plan Steps 3 to 11 and 14); implement-then-test for the adapters (Steps 12 and 13), as the plan orders.
+
+## Tests written but not executed in this stage
+
+- **Spike S2** (BR1.1, FR17.1): a manual check of one real PPT in Google Slides by the developer. Not run yet; see below.
+- **The other two CI platforms:** `.github/workflows/build.yml` runs the build on `windows-2025`, `macos-15` and `macos-15-intel`. This stage ran it on this Mac only; the Windows and Intel runs happen on the next push to `main`.
+- **Real services:** the Google, ESV and library clients are tested against fakes (team.md). Only S2 and the manual check before each release use the real services.
+
+## Deviations from the plan
+
+- Step 4 also changed `EsvClient` so the build compiled (chapters counted from 1 and no parsed ranges until Step 13, both marked TODO); Step 13 removed both TODOs.
+- Step 11: `MakeSlidesRun` also stops on a row whose slide type is not in the library (not named by the plan).
+- Step 12: the "once on a retry" note needed `SlideWriter` to remember which rows' batches went through, because the run retries `writeRow` as a whole. The plan's "paced with the other writes (A-08)" has no pacer in the code, so nothing was added for it.
+- Step 13: `AppModule` already matched the plan from Step 11; only the generator was moved behind `AppModule.hymnGenerator()` for the test. The wiring test cannot see which generator a run holds.
+- Step 14: Q13 replaced the planned `titleSmallSize` line; the two planned messages already existed from Steps 6 and 11.
+
+## AutoPPTData changes the developer still has to apply
+
+Nothing under `/Users/david/Documents/AutoPPTData` was edited. The exact lines are in `functional-design/functional-spec.md`, "The AutoPPTData changes". After them, each file is byte-identical to this project's copy in `core/src/test/resources/autopptdata/config/`:
+
+1. `config/slide-types.yaml`: add `reference-titled-passage`; give `offering` the default title "Offering"; change the `sermon-header` tag to `autoppt:title-text 13` and the `chinese-monthly-scripture` tag to `autoppt:title-text 2`; delete the `title-only` type; add `titleMaxLength` to every type with a `{Title}` (sermon-header 120, 40 for the rest as working values) and `titleSmallScale: 0.8` to every one of them but sermon-header; add the header comment.
+2. `config/presets/normal.yaml`: the comment, and four rows (rows 6 and 8 retitled, rows 12 and 19 to `reference-titled-passage`).
+3. `config/layout.yaml`: the comment changes, and add `sideInset`, `verseTextStart`, `blockGap`, `paragraphGap`, `hymnSplitFrom` and `hymnSplitTo`. Keep `sourceIndent`.
+4. `config/fonts.yaml`: the `widthScale` comment.
+
+Until they are applied, a U3 build makes no slides ("A setting is missing from the shared library. Ask the developer."), and `AutoPptDataFilesTest`'s statement that the test copies match AutoPPTData is untrue. The U2 build ignores the new keys, so they can be applied at any time. The `titleMaxLength` 40s and every `titleSmallScale` 0.8 are starting values for the developer to set.
+
+## Spike S2
+
+S2 is the first real Make slides run after the hanging indent with a tab is built; the developer judges it (BR1.1). A fail is recorded and Code Generation waits for his decision, with no spacing fallback (BR1.2).
+
+**What the app can do today:** the window built in U2 has one passage field and sends one Bible Passage row with no title. It cannot make the Announcements or Spiritual Wisdom rows, so the three rows the plan names cannot be made in one PPT yet. How to run S2 is a question for the developer (see "Open").
+
+**The rows:**
+
+1. Bible Passage, passage `Psalm 119:9-10; Psalm 119:97-104`.
+2. Announcements, title `Announcements`, text (Markdown):
+
+   ```markdown
+   Welcome to everyone joining us this morning.
+
+   9. Bible study meets on Wednesday at 7:30 pm in the fellowship hall.
+   10. The church picnic is on Saturday, October 3rd, at Riverside Park. Bring a dish to share and a folding chair, and sign up at the welcome table so we know how many people are coming.
+   ```
+
+3. Spiritual Wisdom, title `Spiritual Wisdom and Profound Sayings`, text `We must accept finite disappointment, but never lose infinite hope.`, source `Martin Luther King Jr.`
+
+**What to check in Google Slides:**
+
+- Verses: each verse number is raised; the verse text starts after the number and every wrapped line of a verse lines up under its first word (the hanging indent), with no extra spaces.
+- References: Psalm 119:9-10 and Psalm 119:97-104 each start a new slide; each ends with its reference line "—Psalm 119:9–10" and "—Psalm 119:97–104", with an en dash between the verse numbers, right-aligned and kept in from the right edge; no stanza heading (Beth, Mem) appears in the text.
+- Balance: the slides of Psalm 119:97-104 hold about the same number of lines, the earlier ones a little fuller if not even, and no slide starts with the reference line on its own.
+- Numbered items: "9." and "10." line up, and both items' text starts at the same point; item 10's second line lines up under its first word, not under the number.
+- Source line: "— Martin Luther King Jr." is the last paragraph of the last Spiritual Wisdom slide, right-aligned and kept in from the right edge, and not alone on a slide.
+- Titles: every slide title is in capitals ("ANNOUNCEMENTS", "SPIRITUAL WISDOM AND PROFOUND SAYINGS"); a title too long for one line is on 2 lines at the smaller size.
+
+**Result:** (to be filled in after the developer's run: pass or fail, and the PPT used)
+
+## Open
+
+- **For the developer, before S2:** how to run S2, since the app today cannot make the three rows in one PPT (the question is in the stage report).
+- **For the developer, from Step 14 (not answered yet):**
+  - Under Q14 every row is checked before anything is written, so the rows that checked out fine are all "In progress" at once until each is written. `interaction-spec.md` and FR12.3 were changed to say so. Is that what the progress view should show?
+  - A `titleSmallScale` small enough that the title size rounds down to 0 (for example 0.01) makes the row fail to measure (`BOX_TOO_SMALL`). No decision covered this.
+- **After S2:** record the result above, tick Step 15's boxes, and set `BR1.1` in `traceability.json` (it is `GAP` until S2 passes).
