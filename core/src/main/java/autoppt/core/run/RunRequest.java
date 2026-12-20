@@ -1,21 +1,69 @@
 package autoppt.core.run;
 
+import autoppt.core.dates.ServiceDate;
+import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * One thin Make slides run: one passage row (functional-spec W6).
+ * One Make slides run: the template, the service date and every row of the service, in list order
+ * (functional-spec W6; U3 plan Step 11).
  *
  * @param templateId the template to copy
- * @param row the row's id
- * @param tag the template tag of the row's slide type
- * @param passageField the passage field as typed
+ * @param serviceDate the service's date, for the headers and next week's schedule
+ * @param rows the rows in list order; at least one
  */
-public record RunRequest(String templateId, RowId row, String tag, String passageField) {
+public record RunRequest(String templateId, ServiceDate serviceDate, List<Row> rows) {
   public RunRequest {
     Objects.requireNonNull(templateId, "templateId");
-    Objects.requireNonNull(row, "row");
-    Objects.requireNonNull(tag, "tag");
-    Objects.requireNonNull(passageField, "passageField");
+    Objects.requireNonNull(serviceDate, "serviceDate");
+    rows = List.copyOf(rows);
+    if (rows.isEmpty()) {
+      throw new IllegalArgumentException("a run needs a row");
+    }
+  }
+
+  /**
+   * One row of the service. Each field a slide type does not use is empty.
+   *
+   * @param id the row's id
+   * @param slideType the row's slide type key in slide-types.yaml
+   * @param title the title as typed; written only where the template slide has a {Title}
+   * @param passage a passage row's field as typed
+   * @param hymn a hymn row's hymn, as the operator chose it, any local edit applied (U3 Q10)
+   * @param text a text-block or quote row's Markdown
+   * @param source a quote's source; blank for none
+   * @param roles a schedule row's names by role placeholder key
+   * @param speaker a Sermon Header row's speaker
+   */
+  public record Row(
+      RowId id,
+      String slideType,
+      String title,
+      String passage,
+      Optional<Hymn> hymn,
+      String text,
+      String source,
+      Map<String, String> roles,
+      String speaker) {
+    public Row {
+      Objects.requireNonNull(id, "id");
+      Objects.requireNonNull(slideType, "slideType");
+      Objects.requireNonNull(title, "title");
+      Objects.requireNonNull(passage, "passage");
+      Objects.requireNonNull(hymn, "hymn");
+      Objects.requireNonNull(text, "text");
+      Objects.requireNonNull(source, "source");
+      roles = Map.copyOf(roles);
+      Objects.requireNonNull(speaker, "speaker");
+    }
+
+    /** A passage row: its type, its title and its passage field. */
+    public static Row passage(RowId id, String slideType, String title, String passage) {
+      return new Row(id, slideType, title, passage, Optional.empty(), "", "", Map.of(), "");
+    }
   }
 }

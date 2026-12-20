@@ -354,8 +354,8 @@ public interface RunListener {
   void rowStarted(RowId row);
   void rowDone(RowId row);
   void rowProblem(RowId row, String plainReason);
-  void rowSkipped(RowId row);              // only after the run has stopped (FR12.3)
-  void rowToDoInGoogleSlides(RowId row, String instruction);  // Chinese Monthly Scripture
+  void rowSkipped(RowId row);              // after the run has stopped, or when another row is a Problem (FR12.3; Changed 2026-12-19, u3-layout code-generation, Step 11 Q11)
+  void rowToDoInGoogleSlides(RowId row, String instruction);  // Chinese Monthly Scripture: sent by MakeSlidesRun after the PPT is finished, "add the Chinese verse picture to slide N" (FR11.2; Changed 2026-12-19, u3-layout code-generation, Step 11 Q12)
   void runEnded(RunOutcome outcome);       // FINISHED or STOPPED, with the summary
 }
 public record RunOutcome(
@@ -368,7 +368,7 @@ public record RunOutcome(
 }
 ```
 
-Rules (Changed 2026-12-06, all or nothing): the count shown equals the rows no longer waiting or in progress over all rows. A run that is STOPPED reports `rowSkipped` for every row not yet done, and has no link. A run that FINISHED with a link has every row Done. A run where a row could not be made before the copy reports `rowProblem` for each such row and ends `FINISHED` with no link: no PPT was made. A STOPPED run is never marked finished. `tryAgain` is true for "Couldn't make the slides. Try again. If it keeps happening, contact the developer." and for "Ask the developer for a new setup file."; Try again is the same as pressing Make slides. Only a FINISHED run with a link moves last week's PPT to the Trash (FR12.4).
+Rules (Changed 2026-12-06, all or nothing): the count shown equals the rows no longer waiting or in progress over all rows. A run that is STOPPED reports `rowSkipped` for every row not yet done, and has no link. A run that FINISHED with a link has every row Done, the Chinese Monthly Scripture row To do in Google Slides (Changed 2026-12-19, u3-layout code-generation, Step 11 Q12). A run where a row could not be made before the copy reports `rowProblem` for each such row and `rowSkipped` for every row that checked out fine, and ends `FINISHED` with no link: no PPT was made (Changed 2026-12-19, u3-layout code-generation, Step 11 Q11). In a FINISHED run with a link, the Chinese Monthly Scripture row gets `rowToDoInGoogleSlides` with "add the Chinese verse picture to slide N", N being its slide's number in the finished PPT, as its one final event in place of `rowDone`; the progress view only shows it (Changed 2026-12-19, u3-layout code-generation, Step 11 Q12). A STOPPED run is never marked finished. `tryAgain` is true for "Couldn't make the slides. Try again. If it keeps happening, contact the developer." and for "Ask the developer for a new setup file."; Try again is the same as pressing Make slides. Only a FINISHED run with a link moves last week's PPT to the Trash (FR12.4).
 
 ## C4. `SlidePlan` (U2 freezes the closed shape)
 

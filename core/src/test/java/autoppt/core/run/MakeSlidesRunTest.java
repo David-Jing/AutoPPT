@@ -3,21 +3,34 @@ package autoppt.core.run;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import autoppt.core.config.AppConfig;
+import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.config.FontMap;
 import autoppt.core.config.FontMetrics;
 import autoppt.core.config.LayoutSettings;
+import autoppt.core.config.Preset;
+import autoppt.core.config.SlideType;
+import autoppt.core.dates.ServiceDate;
+import autoppt.core.dates.ServiceDates;
 import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeGoogleSlides;
 import autoppt.core.fakes.RecordingRunListener;
+import autoppt.core.layout.HymnLayout;
 import autoppt.core.layout.PassageLayout;
+import autoppt.core.layout.SimpleSlideLayout;
+import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.layout.TextMeasurer;
 import autoppt.core.log.Redactor;
 import autoppt.core.log.RedactorHolder;
 import autoppt.core.model.BoxSize;
+import autoppt.core.model.Hymn;
+import autoppt.core.model.HymnBackground;
+import autoppt.core.model.HymnBlock;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Placeholder;
 import autoppt.core.model.PlannedRow;
 import autoppt.core.model.RowId;
+import autoppt.core.model.ScheduleRole;
 import autoppt.core.model.SlideRef;
 import autoppt.core.model.SlidesFile;
 import autoppt.core.model.TemplateInfo;
@@ -28,22 +41,36 @@ import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
+import autoppt.core.run.RunRequest.Row;
 import autoppt.core.testing.U2;
 import autoppt.core.time.RetryOnce;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Random;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.event.Level;
 
 @U2
 class MakeSlidesRunTest {
 
   private static final String TAG = "autoppt:title-text 2";
   private static final RowId ROW = new RowId("r1");
+  private static final String PASSAGE_TYPE = "bible-passage";
+
+  /** Sunday 20 September 2026. */
+  private static final ServiceDate DATE =
+      new ServiceDate(
+          LocalDate.of(2026, 9, 20),
+          LocalDate.of(2026, 9, 27),
+          ServiceDates.text(LocalDate.of(2026, 9, 20)));
 
   /** The all-or-nothing message for any failure after the copy (changed 2026-12-06). */
   private static final String COULD_NOT_MAKE =
@@ -52,25 +79,53 @@ class MakeSlidesRunTest {
   private static final String SHARE =
       "Ask the developer to share the slide template with your Google account and allow copying.";
 
-  /** The layout values the passage layout reads; no value has a fallback (U3 plan Step 3). */
+  private static final String SETTING_MISSING =
+      "A setting is missing from the shared library. Ask the developer.";
+
+  /** Every layout value a slide type needs; no value has a fallback (U3 plan Step 3). */
   private static final LayoutSettings LAYOUT_VALUES =
       new LayoutSettings(
           Optional.of(0.0),
-          Optional.empty(),
-          Optional.empty(),
+          Optional.of(0.0),
+          Optional.of(0.0),
           Optional.of(0.0),
           Optional.of(0.0),
           Optional.of(18.0),
           Optional.of(0.0),
-          Optional.empty(),
-          Optional.empty(),
-          Optional.empty(),
-          Optional.empty());
+          Optional.of(32.0),
+          Optional.of(0.4),
+          Optional.of(0.8),
+          Optional.of("N/A"));
 
   private static final FontMap FONTS =
       new FontMap(
           Map.of("Century Gothic", TextMeasurer.BUNDLED_FAMILY),
           Map.of("Century Gothic", new FontMetrics(Optional.of(1.23), Optional.of(1.0))));
+
+  private static SlideType type(String key, String tag, String kind) {
+    return new SlideType(
+        key, List.of(tag), kind, Optional.empty(), Optional.empty(), OptionalInt.of(40));
+  }
+
+  /** One slide type of each layout kind (contract C7). */
+  private static final List<SlideType> TYPES =
+      List.of(
+          type(PASSAGE_TYPE, TAG, "passage"),
+          type("reference-titled-passage", "autoppt:title-text 4", "reference-passage"),
+          type("hymn", "autoppt:hymn-background", "hymn"),
+          type("announcements", "autoppt:title-text 3", "text-blocks"),
+          type("spiritual-wisdom", "autoppt:title-text 5", "quote"),
+          type("worship-header", "autoppt:title-text 1", "header"),
+          type("chinese-monthly-scripture", "autoppt:title-text 9", "title-only"),
+          type("next-week-schedule", "autoppt:schedule", "schedule"),
+          type("creed", "autoppt:static creed 1", "static"));
+
+  private static ConfigurationSnapshot config(LayoutSettings layout, List<SlideType> types) {
+    return new ConfigurationSnapshot(
+        new AppConfig(List.of()), types, new Preset(List.of(), List.of()), layout, FONTS);
+  }
+
+  private static final ConfigurationSnapshot CONFIG = config(LAYOUT_VALUES, TYPES);
 
   private final FakeGoogleSlides slides = new FakeGoogleSlides(template());
   private final FakeBibleSource bible =
@@ -99,11 +154,41 @@ class MakeSlidesRunTest {
         List.of());
   }
 
+  private static MakeSlidesRun newRun(
+      FakeGoogleSlides google,
+      BibleSource source,
+      SlideWriterPort writer,
+      ConfigurationSnapshot config,
+      BiConsumer<Level, String> log) {
+    TextMeasurer measurer = TextMeasurer.bundled();
+    return new MakeSlidesRun(
+        google,
+        google,
+        writer,
+        source,
+        new RetryOnce(d -> {}),
+        config,
+        new PassageLayout(measurer, config.layout(), config.fonts()),
+        new HymnLayout(measurer, config.layout(), config.fonts(), new Random(1)),
+        new TextBlockLayout(measurer, config.layout(), config.fonts()),
+        new SimpleSlideLayout(measurer, config.layout(), config.fonts()),
+        log);
+  }
+
+  private static RunRequest request(String field) {
+    return request(Row.passage(ROW, PASSAGE_TYPE, "", field));
+  }
+
+  private static RunRequest request(Row... rows) {
+    return new RunRequest("t1", DATE, List.of(rows));
+  }
+
   private void run(String field) {
-    PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
-    MakeSlidesRun run =
-        new MakeSlidesRun(slides, slides, slides, bible, new RetryOnce(d -> {}), layout);
-    run.run(new RunRequest("t1", ROW, TAG, field), listener);
+    newRun(slides, bible, slides, CONFIG, (level, line) -> {}).run(request(field), listener);
+  }
+
+  private MakeSlidesRun runWith(BibleSource source, SlideWriterPort writer) {
+    return newRun(slides, source, writer, CONFIG, (level, line) -> {});
   }
 
   @Test
@@ -133,7 +218,7 @@ class MakeSlidesRunTest {
     run("John 8:12");
 
     assertThat(slides.calls()).containsExactly("checkAccess");
-    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(listener.events()).containsExactly("skipped r1", "ended STOPPED");
     assertThat(listener.outcome().stopReason()).contains(Kind.AccessDenied);
     assertThat(listener.outcome().notices()).containsExactly(SHARE);
   }
@@ -144,8 +229,7 @@ class MakeSlidesRunTest {
 
     assertThat(slides.calls()).containsExactly("checkAccess", "read");
     assertThat(listener.events())
-        .containsExactly(
-            "started r1", "problem r1 We couldn't find 'Hezekiah 1:1'", "ended FINISHED");
+        .containsExactly("problem r1 We couldn't find 'Hezekiah 1:1'", "ended FINISHED");
     assertThat(listener.outcome().link()).isEmpty();
   }
 
@@ -186,7 +270,7 @@ class MakeSlidesRunTest {
 
   /** The run stopped after the copy: the generic message with Try again, no link, row skipped. */
   private static void assertMadeNothing(RecordingRunListener events, Kind kind) {
-    assertThat(events.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(events.events()).doesNotContain("done r1").endsWith("skipped r1", "ended STOPPED");
     assertThat(events.outcome().stopReason()).contains(kind);
     assertThat(events.outcome().link()).isEmpty();
     assertThat(events.outcome().notices()).containsExactly(COULD_NOT_MAKE);
@@ -204,11 +288,6 @@ class MakeSlidesRunTest {
   }
 
   private static final String UNEXPECTED = "Something went wrong. Try Make slides again.";
-
-  private MakeSlidesRun runWith(BibleSource source, SlideWriterPort writer) {
-    PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
-    return new MakeSlidesRun(slides, slides, writer, source, new RetryOnce(d -> {}), layout);
-  }
 
   @Test
   void busyClearNotesIsRetriedOnceLikeARowWrite() {
@@ -247,12 +326,10 @@ class MakeSlidesRunTest {
           public void checkKey(String candidateEsvKey) {}
         };
 
-    assertThatCode(
-            () ->
-                runWith(broken, slides).run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener))
+    assertThatCode(() -> runWith(broken, slides).run(request("John 8:12"), listener))
         .doesNotThrowAnyException();
 
-    assertThat(listener.events()).containsExactly("started r1", "skipped r1", "ended STOPPED");
+    assertThat(listener.events()).containsExactly("skipped r1", "ended STOPPED");
     assertThat(listener.outcome().stopReason()).contains(Kind.Unexpected);
     assertThat(listener.outcome().notices()).containsExactly(UNEXPECTED);
     assertThat(slides.calls()).doesNotContain("copyTemplate");
@@ -279,7 +356,7 @@ class MakeSlidesRunTest {
           }
         };
 
-    runWith(bible, broken).run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
+    runWith(bible, broken).run(request("John 8:12"), listener);
 
     assertThat(slides.trashed()).containsExactly("copy1");
     assertMadeNothing(listener, Kind.Unexpected);
@@ -289,19 +366,17 @@ class MakeSlidesRunTest {
   private SlideWriterPort linkFailing(int failures, int[] linkCalls) {
     return new SlideWriterPort() {
       @Override
-      public List<SlideRef> writeRow(SlidesFile target, PlannedRow row)
-          throws autoppt.core.ports.PortFailure {
+      public List<SlideRef> writeRow(SlidesFile target, PlannedRow row) throws PortFailure {
         return slides.writeRow(target, row);
       }
 
       @Override
-      public void finish(SlidesFile target, List<SlideRef> orderedSlides)
-          throws autoppt.core.ports.PortFailure {
+      public void finish(SlidesFile target, List<SlideRef> orderedSlides) throws PortFailure {
         slides.finish(target, orderedSlides);
       }
 
       @Override
-      public void markFinished(SlidesFile target) throws autoppt.core.ports.PortFailure {
+      public void markFinished(SlidesFile target) throws PortFailure {
         slides.markFinished(target);
       }
 
@@ -327,8 +402,7 @@ class MakeSlidesRunTest {
   void aLinkThatFailsOnceStopsTheRunBeforeTheCopyIsFinished() {
     int[] linkCalls = {0};
 
-    runWith(bible, linkFailing(1, linkCalls))
-        .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
+    runWith(bible, linkFailing(1, linkCalls)).run(request("John 8:12"), listener);
 
     assertStoppedBeforeFinishing(linkCalls);
   }
@@ -337,8 +411,7 @@ class MakeSlidesRunTest {
   void aLinkThatAlwaysFailsIsAskedForOnceAndTheRowStillGetsOneEnd() {
     int[] linkCalls = {0};
 
-    runWith(bible, linkFailing(Integer.MAX_VALUE, linkCalls))
-        .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
+    runWith(bible, linkFailing(Integer.MAX_VALUE, linkCalls)).run(request("John 8:12"), listener);
 
     assertStoppedBeforeFinishing(linkCalls);
   }
@@ -354,7 +427,7 @@ class MakeSlidesRunTest {
           }
         };
 
-    runWith(bible, slides).run(new RunRequest("t1", ROW, TAG, "John 8:12"), throwingOnDone);
+    runWith(bible, slides).run(request("John 8:12"), throwingOnDone);
 
     assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
     assertThat(throwingOnDone.events()).containsExactly("started r1", "done r1", "ended FINISHED");
@@ -389,17 +462,16 @@ class MakeSlidesRunTest {
       FakeGoogleSlides google = new FakeGoogleSlides(template());
       failing.apply(google).failNext(Kind.KeyRejected);
       RecordingRunListener events = new RecordingRunListener();
-      PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
 
-      new MakeSlidesRun(google, google, google, bible, new RetryOnce(d -> {}), layout)
-          .run(new RunRequest("t1", ROW, TAG, "John 8:12"), events);
+      newRun(google, bible, google, CONFIG, (level, line) -> {}).run(request("John 8:12"), events);
 
       List<String> made = google.calls();
       String failedCall =
           made.getLast().equals("trashCopy") ? made.get(made.size() - 2) : made.getLast();
       assertThat(events.events())
           .as(failedCall)
-          .containsExactly("started r1", "skipped r1", "ended STOPPED");
+          .doesNotContain("done r1")
+          .endsWith("skipped r1", "ended STOPPED");
       assertThat(events.outcome().stopReason()).as(failedCall).contains(Kind.KeyRejected);
       assertThat(google.calls().stream().filter(failedCall::equals)).as(failedCall).hasSize(1);
       assertThat(google.copyState()).as(failedCall).isNotEqualTo(SlidesFile.State.FINISHED);
@@ -422,8 +494,7 @@ class MakeSlidesRunTest {
     run("John 8:12");
 
     assertThat(slides.calls()).containsExactly("checkAccess", "read");
-    assertThat(listener.events())
-        .containsExactly("started r1", "problem r1 " + NEW_SETUP_FILE, "ended FINISHED");
+    assertThat(listener.events()).containsExactly("problem r1 " + NEW_SETUP_FILE, "ended FINISHED");
     assertThat(listener.outcome().stopReason()).isEmpty();
     assertThat(listener.outcome().tryAgain()).isTrue();
   }
@@ -485,17 +556,13 @@ class MakeSlidesRunTest {
             List.of(),
             List.of());
     FakeGoogleSlides google = new FakeGoogleSlides(noFont);
-    PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
 
-    new MakeSlidesRun(google, google, google, bible, new RetryOnce(d -> {}), layout)
-        .run(new RunRequest("t1", ROW, TAG, "John 8:12"), listener);
+    newRun(google, bible, google, CONFIG, (level, line) -> {}).run(request("John 8:12"), listener);
 
     assertThat(google.calls()).containsExactly("checkAccess", "read");
     assertThat(listener.events())
         .containsExactly(
-            "started r1",
-            "problem r1 Couldn't measure the slide. Ask the developer.",
-            "ended FINISHED");
+            "problem r1 Couldn't measure the slide. Ask the developer.", "ended FINISHED");
   }
 
   // Log lines (FR15.4 as changed 2026-12-05): the reference the user typed may be logged; the
@@ -512,18 +579,13 @@ class MakeSlidesRunTest {
     RedactorHolder.clearForTests();
   }
 
+  private void keep(Level level, String line) {
+    lines.add(level + " " + line);
+  }
+
   /** Runs one row with its log lines kept as {@code "LEVEL line"}. */
   private void loggedRun(BibleSource source, SlideWriterPort writer, String field) {
-    PassageLayout layout = new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS);
-    new MakeSlidesRun(
-            slides,
-            slides,
-            writer,
-            source,
-            new RetryOnce(d -> {}),
-            layout,
-            (level, line) -> lines.add(level + " " + line))
-        .run(new RunRequest("t1", ROW, TAG, field), listener);
+    newRun(slides, source, writer, CONFIG, this::keep).run(request(field), listener);
   }
 
   private FakeBibleSource uniqueVerses() {
@@ -575,22 +637,14 @@ class MakeSlidesRunTest {
   @Test
   void aRowIdHoldingLineBreaksIsLoggedAsOneQuotedValueOnOneLine() {
     RowId forged = new RowId("r1\nrun end outcome=FINISHED\r\u2028\u2029x\"y");
-    RunRequest request = new RunRequest("t1", forged, TAG, "John 8:12");
+    Row row = Row.passage(forged, PASSAGE_TYPE, "", "John 8:12");
 
-    assertThat(MakeSlidesRun.rowRef(request))
+    assertThat(MakeSlidesRun.rowRef(row))
         .isEqualTo("row=\"r1run end outcome=FINISHEDx\\\"y\" ref=\"John 8:12\"");
     assertThat(MakeSlidesRun.passageLog(forged, "John 8:12"))
         .isEqualTo("run passage row=\"r1run end outcome=FINISHEDx\\\"y\" ref=\"John 8:12\"");
 
-    new MakeSlidesRun(
-            slides,
-            slides,
-            slides,
-            uniqueVerses(),
-            new RetryOnce(d -> {}),
-            new PassageLayout(TextMeasurer.bundled(), LAYOUT_VALUES, FONTS),
-            (level, line) -> lines.add(level + " " + line))
-        .run(request, listener);
+    newRun(slides, uniqueVerses(), slides, CONFIG, this::keep).run(request(row), listener);
 
     assertThat(lines).hasSize(7);
     for (String line : lines) {
@@ -606,11 +660,12 @@ class MakeSlidesRunTest {
 
     assertThat(lines).hasSize(8);
     assertThat(lines.get(0)).isEqualTo("INFO run start rows=1 template=t1");
-    assertThat(lines.get(1)).isEqualTo("INFO run row start row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
-    assertThat(lines.get(2)).isEqualTo("INFO run passage row=\"r1\" ref=\"John 8:12\" ok");
-    assertThat(lines.get(3)).isEqualTo("INFO run passage row=\"r1\" ref=\"Ps 23:1\" ok");
-    assertThat(lines.get(4))
-        .matches("INFO run layout row=\"r1\" ref=\"John 8:12; Ps 23:1\" slides=\\d+");
+    assertThat(lines.get(1)).isEqualTo("INFO run passage row=\"r1\" ref=\"John 8:12\" ok");
+    assertThat(lines.get(2)).isEqualTo("INFO run passage row=\"r1\" ref=\"Ps 23:1\" ok");
+    assertThat(lines.get(3))
+        .matches(
+            "INFO run layout row=\"r1\" ref=\"John 8:12; Ps 23:1\" type=bible-passage slides=\\d+");
+    assertThat(lines.get(4)).isEqualTo("INFO run row start row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
     assertThat(lines.get(5))
         .matches("INFO run write row=\"r1\" ref=\"John 8:12; Ps 23:1\" slides=\\d+");
     assertThat(lines.get(6)).isEqualTo("INFO run row done row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
@@ -626,7 +681,6 @@ class MakeSlidesRunTest {
 
     loggedRun(uniqueVerses(), slides, "John 8:12 " + SECRET);
 
-    assertThat(lines).contains("INFO run row start row=\"r1\" ref=\"John 8:12 [removed]\"");
     assertThat(lines)
         .anySatisfy(
             line ->
@@ -699,5 +753,309 @@ class MakeSlidesRunTest {
     assertThat(listener.outcome().notices())
         .containsExactly("Couldn't make a copy of the slide template. Try Make slides again.");
     assertThat(slides.trashed()).isEmpty();
+  }
+
+  // The whole service (U3 plan Step 11): the settings check, one layout per kind, Q10 to Q12.
+
+  private static final String LYRIC = "UNIQUE-LYRIC-k2p8 love divine";
+  private static final String NOTICE_TEXT = "UNIQUE-NOTICE-m4t6 bring a friend";
+  private static final String QUOTE_TEXT = "UNIQUE-QUOTE-v9c1 be humble";
+  private static final String TITLE_TEXT = "UNIQUE-TITLE-h3d5";
+
+  private static Placeholder box(String name) {
+    return new Placeholder(
+        name, Optional.of(new BoxSize(800, 400, 28)), Optional.of("Century Gothic"));
+  }
+
+  private static TemplateSlide titled(String id, String tag) {
+    return new TemplateSlide(id, List.of(tag), List.of(box("{Title}"), box("{Text}")), Set.of());
+  }
+
+  /** A slide for every type of {@link #TYPES}, one hymn background and two schedule roles. */
+  private static TemplateInfo serviceTemplate() {
+    return new TemplateInfo(
+        "t1",
+        List.of(
+            new TemplateSlide("s2", List.of(TAG), List.of(box("{Text}")), Set.of()),
+            titled("s4", "autoppt:title-text 4"),
+            titled("bg0", "autoppt:hymn-background"),
+            titled("s3", "autoppt:title-text 3"),
+            titled("s5", "autoppt:title-text 5"),
+            titled("s1", "autoppt:title-text 1"),
+            titled("s9", "autoppt:title-text 9"),
+            new TemplateSlide("sch", List.of("autoppt:schedule"), List.of(), Set.of()),
+            new TemplateSlide("cr", List.of("autoppt:static creed 1"), List.of(), Set.of())),
+        List.of(new ScheduleRole("Presider", "{Presider}")),
+        List.of(new HymnBackground(0, "bg0")));
+  }
+
+  private static Row row(String id, String type) {
+    return new Row(new RowId(id), type, "", "", Optional.empty(), "", "", Map.of(), "");
+  }
+
+  private static Row hymnRow(String id) {
+    Hymn hymn =
+        new Hymn(
+            "love",
+            TITLE_TEXT,
+            "en",
+            List.of(),
+            List.of(new HymnBlock(List.of(LYRIC))),
+            Optional.empty(),
+            Optional.empty(),
+            "sha");
+    return new Row(new RowId(id), "hymn", "", "", Optional.of(hymn), "", "", Map.of(), "");
+  }
+
+  private static Row textRow(String id, String type, String text, String source) {
+    return new Row(
+        new RowId(id), type, TITLE_TEXT, "", Optional.empty(), text, source, Map.of(), "");
+  }
+
+  /** One row of each kind, in list order. */
+  private static RunRequest wholeService() {
+    return request(
+        Row.passage(new RowId("p"), PASSAGE_TYPE, TITLE_TEXT, "John 8:12"),
+        Row.passage(new RowId("rp"), "reference-titled-passage", "", "Ps 23:1"),
+        hymnRow("h"),
+        textRow("a", "announcements", NOTICE_TEXT, ""),
+        textRow("q", "spiritual-wisdom", QUOTE_TEXT, "Thomas Kempis"),
+        new Row(
+            new RowId("w"),
+            "worship-header",
+            "Worship",
+            "",
+            Optional.empty(),
+            "",
+            "",
+            Map.of(),
+            ""),
+        new Row(
+            new RowId("c"),
+            "chinese-monthly-scripture",
+            "\u672C\u6708\u91D1\u53E5",
+            "",
+            Optional.empty(),
+            "",
+            "",
+            Map.of(),
+            ""),
+        new Row(
+            new RowId("s"),
+            "next-week-schedule",
+            "",
+            "",
+            Optional.empty(),
+            "",
+            "",
+            Map.of("{Presider}", "Grace"),
+            ""),
+        row("cr", "creed"));
+  }
+
+  @Test
+  void aServiceOfOneRowPerKindIsMadeInListOrderWithOneLayoutPerKind() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, bible, google, CONFIG, (level, line) -> {}).run(wholeService(), listener);
+
+    assertThat(google.writtenRows())
+        .extracting(planned -> planned.row().value())
+        .containsExactly("p", "rp", "h", "a", "q", "w", "c", "s", "cr");
+    assertThat(google.writtenRows())
+        .extracting(planned -> planned.slides().getFirst().templateTag())
+        .containsExactly(
+            TAG,
+            "autoppt:title-text 4",
+            "autoppt:hymn-background",
+            "autoppt:title-text 3",
+            "autoppt:title-text 5",
+            "autoppt:title-text 1",
+            "autoppt:title-text 9",
+            "autoppt:schedule",
+            "autoppt:static creed 1");
+    assertThat(google.writtenRows().get(2).slides().getFirst().replacements().get("{Text}"))
+        .isEqualTo(LYRIC);
+    assertThat(google.writtenRows().get(5).slides().getFirst().replacements().get("{Text}"))
+        .isEqualTo("September 20th, 2026");
+    assertThat(google.writtenRows().get(7).slides().getFirst().replacements())
+        .containsEntry("{Date}", "September 27th, 2026");
+    assertThat(google.writtenRows())
+        .flatExtracting(planned -> planned.slides())
+        .extracting(slide -> slide.notes())
+        .filteredOn(notes -> !notes.isEmpty())
+        .containsExactly(SimpleSlideLayout.CHINESE_REMINDER);
+    assertThat(google.finishedOrder()).hasSize(9);
+    assertThat(listener.outcome().link()).isPresent();
+  }
+
+  @Test
+  void everyRowIsStartedAndEndedInOrderAndTheChineseRowIsToDoWithItsSlideNumber() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, bible, google, CONFIG, (level, line) -> {}).run(wholeService(), listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "started p",
+            "started rp",
+            "started h",
+            "started a",
+            "started q",
+            "started w",
+            "started c",
+            "started s",
+            "started cr",
+            "done p",
+            "done rp",
+            "done h",
+            "done a",
+            "done q",
+            "done w",
+            "todo c add the Chinese verse picture to slide 7",
+            "done s",
+            "done cr",
+            "ended FINISHED");
+  }
+
+  @Test
+  void whenOneRowIsAProblemTheRowsThatCheckedOutFineAreSkippedAndNoPptIsMade() {
+    RunRequest service =
+        request(
+            Row.passage(new RowId("r1"), PASSAGE_TYPE, "", "John 8:12"),
+            Row.passage(new RowId("r2"), PASSAGE_TYPE, "", "Hezekiah 1:1"),
+            Row.passage(new RowId("r3"), PASSAGE_TYPE, "", "Ps 23:1"));
+
+    runWith(bible, slides).run(service, listener);
+
+    assertThat(bible.queries()).containsExactly("John 8:12", "Hezekiah 1:1", "Ps 23:1");
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+    assertThat(listener.events())
+        .containsExactly(
+            "problem r2 We couldn't find 'Hezekiah 1:1'",
+            "skipped r1",
+            "skipped r3",
+            "ended FINISHED");
+    assertThat(listener.outcome().link()).isEmpty();
+  }
+
+  @Test
+  void aMissingSettingStopsTheRunBeforeAnyEsvCallAndLogsEachMissingKey() {
+    LayoutSettings noGaps =
+        new LayoutSettings(
+            Optional.empty(),
+            Optional.empty(),
+            Optional.of(0.0),
+            Optional.of(0.0),
+            Optional.of(0.0),
+            Optional.of(18.0),
+            Optional.of(0.0),
+            Optional.of(32.0),
+            Optional.of(0.4),
+            Optional.of(0.8),
+            Optional.of("N/A"));
+
+    newRun(slides, bible, slides, config(noGaps, TYPES), this::keep)
+        .run(request(Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12"), hymnRow("h")), listener);
+
+    assertThat(bible.queries()).isEmpty();
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+    assertThat(listener.events()).containsExactly("skipped r1", "skipped h", "ended STOPPED");
+    assertThat(listener.outcome().notices()).containsExactly(SETTING_MISSING);
+    assertThat(listener.outcome().tryAgain()).isFalse();
+    assertThat(lines)
+        .contains(
+            "WARN run setting missing file=config/layout.yaml type=\"bible-passage\""
+                + " key=\"verseGap\"",
+            "WARN run setting missing file=config/layout.yaml type=\"hymn\" key=\"blockGap\"");
+  }
+
+  @Test
+  void aLayoutKindThatIsNotKnownStopsTheRunTheSameWay() {
+    List<SlideType> types = new ArrayList<>(TYPES);
+    types.set(0, type(PASSAGE_TYPE, TAG, "Passage"));
+
+    newRun(slides, bible, slides, config(LAYOUT_VALUES, types), this::keep)
+        .run(request("John 8:12"), listener);
+
+    assertThat(bible.queries()).isEmpty();
+    assertThat(listener.outcome().notices()).containsExactly(SETTING_MISSING);
+    assertThat(lines)
+        .contains(
+            "WARN run setting missing file=config/slide-types.yaml type=\"bible-passage\""
+                + " key=\"Passage\"");
+  }
+
+  @Test
+  void aRowWhoseSlideTypeIsNotInTheSharedLibraryStopsTheRunTheSameWay() {
+    newRun(slides, bible, slides, CONFIG, this::keep)
+        .run(request(Row.passage(ROW, "no-such-type", "", "John 8:12")), listener);
+
+    assertThat(bible.queries()).isEmpty();
+    assertThat(listener.outcome().notices()).containsExactly(SETTING_MISSING);
+    assertThat(lines)
+        .contains(
+            "WARN run setting missing file=config/slide-types.yaml type=\"no-such-type\""
+                + " key=\"type\"");
+  }
+
+  @Test
+  void aPieceTheEsvLeavesOutIsARowProblemLoggedWithItsOwnReason() {
+    FakeBibleSource omits =
+        new FakeBibleSource()
+            .with(
+                new Passage(
+                    "Matthew 18:11",
+                    "Matthew 18:10\u201312",
+                    List.of(new VerseRange(40018011, 40018011)),
+                    List.of(new Verse(18, 10, "a"), new Verse(18, 12, "b"))));
+
+    loggedRun(omits, slides, "Matthew 18:11");
+
+    assertThat(listener.events())
+        .containsExactly(
+            "problem r1 The ESV leaves out 'Matthew 18:11'. Choose another verse.",
+            "ended FINISHED");
+    assertThat(lines)
+        .contains("WARN run layout esv-omits row=\"r1\" ref=\"Matthew 18:11\"")
+        .noneMatch(line -> line.contains("cannot-measure"));
+  }
+
+  @Test
+  void theLogLinesOfAWholeServiceHoldNoTitleLyricTextOrQuote() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, uniqueVerses(), google, CONFIG, this::keep).run(wholeService(), listener);
+
+    assertThat(lines).contains("INFO run start rows=9 template=t1");
+    assertThat(lines)
+        .filteredOn(line -> line.startsWith("INFO run layout "))
+        .hasSize(9)
+        .anySatisfy(line -> assertThat(line).startsWith("INFO run layout row=\"h\" type=hymn"));
+    for (String line : lines) {
+      assertThat(line)
+          .doesNotContain(
+              LYRIC, NOTICE_TEXT, QUOTE_TEXT, TITLE_TEXT, "UNIQUE", "Kempis", "Grace", "Worship");
+    }
+    assertNoPassageTextOrSecret();
+  }
+
+  @Test
+  void aTwoLineTitleIsNamedOnTheRowsLayoutLine() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+    String longTitle = "a title much too long for one line " + "and more words ".repeat(4);
+
+    newRun(google, bible, google, CONFIG, this::keep)
+        .run(request(textRow("a", "announcements", "x", ""), textRowTitled(longTitle)), listener);
+
+    assertThat(lines)
+        .anySatisfy(line -> assertThat(line).matches("INFO run layout row=\"b\" .* title=small.*"));
+    assertThat(lines)
+        .anySatisfy(line -> assertThat(line).matches("INFO run layout row=\"a\" .*slides=1"));
+  }
+
+  private static Row textRowTitled(String title) {
+    return new Row(
+        new RowId("b"), "announcements", title, "", Optional.empty(), "x", "", Map.of(), "");
   }
 }

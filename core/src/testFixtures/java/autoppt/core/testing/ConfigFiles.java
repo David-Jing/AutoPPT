@@ -11,13 +11,13 @@ public final class ConfigFiles {
       "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n    presentationId: \"t1\"\n";
   public static final String TYPES =
       "schemaVersion: 1\ntypes:\n  - key: bible-passage\n    tag: \"autoppt:title-text 2\"\n"
-          + "    layoutKind: passage\n    editor: passage\n";
+          + "    layoutKind: passage\n    editor: passage\n    titleMaxLength: 40\n";
   public static final String NORMAL = "schemaVersion: 1\nrows:\n  - type: bible-passage\n";
 
   /** The values a passage row needs; no value has a fallback (changed in U3 plan Step 3). */
   public static final String LAYOUT =
       "schemaVersion: 1\nverseGap: 0\nsafetyMargin: 0\nsideInset: 0\nreferenceRightIndent: 18\n"
-          + "verseTextStart: 0\nsourceIndent: 0\nemptyRoleText: \"N/A\"\n";
+          + "verseTextStart: 0\ntitleSmallSize: 32\nsourceIndent: 0\nemptyRoleText: \"N/A\"\n";
 
   /** Century Gothic with its metrics, which no longer fall back to the measurement font's own. */
   public static final String FONTS =

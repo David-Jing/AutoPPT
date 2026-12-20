@@ -9,7 +9,10 @@ import autoppt.core.config.Configuration;
 import autoppt.core.config.DevConfigFolder;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.layout.HymnLayout;
 import autoppt.core.layout.PassageLayout;
+import autoppt.core.layout.SimpleSlideLayout;
+import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.layout.TextMeasurer;
 import autoppt.core.log.Redactor;
 import autoppt.core.ports.BibleSource;
@@ -46,6 +49,7 @@ import com.google.inject.Singleton;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.random.RandomGenerator;
 
 /**
  * The one injector's bindings (constraint C-T1: constructor injection only). Main builds the
@@ -166,13 +170,21 @@ public final class AppModule extends AbstractModule {
       SlideWriterPort writer,
       BibleSource bible,
       RetryOnce retry) {
-    return snapshot ->
-        new MakeSlidesRun(
-            reader,
-            copier,
-            writer,
-            bible,
-            retry,
-            new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
+    // The layouts are made for each run; HymnLayout gets a new unseeded generator (D3, Step 13).
+    return snapshot -> {
+      TextMeasurer measurer = TextMeasurer.bundled();
+      return new MakeSlidesRun(
+          reader,
+          copier,
+          writer,
+          bible,
+          retry,
+          snapshot,
+          new PassageLayout(measurer, snapshot.layout(), snapshot.fonts()),
+          new HymnLayout(
+              measurer, snapshot.layout(), snapshot.fonts(), RandomGenerator.getDefault()),
+          new TextBlockLayout(measurer, snapshot.layout(), snapshot.fonts()),
+          new SimpleSlideLayout(measurer, snapshot.layout(), snapshot.fonts()));
+    };
   }
 }

@@ -140,7 +140,7 @@ Behaviour: a title, a sentence naming the hymn and the effect, and two buttons. 
 
 States: waiting (no symbol, grey word "Waiting"), In progress `⟳`, Done `✔`, Problem `⚠` with a plain reason, Skipped `–`, To do in Google Slides `✎` with the slide number.
 
-Behaviour: one row is In progress at a time. The count is the rows no longer waiting or in progress, over all rows. A run STOPS when the connection is lost, sign-in fails, the template copy fails (including the template not being shared, FR12.6) or the Drive is full, and the rows not yet done show Skipped. A run FINISHES when every row was attempted (FR12.3). After a stopped run, Open in browser and Copy link are off, Close is on and the default button, and the dialog says what happened to the half-built PPT (FR12.5). Escape is ignored during a run and closes the dialog after it (decided, Q6).
+Behaviour: one row is In progress at a time. The count is the rows no longer waiting or in progress, over all rows. A run STOPS when the connection is lost, sign-in fails, the template copy fails (including the template not being shared, FR12.6) or the Drive is full, and the rows not yet done show Skipped. When a row is a Problem, the rows that checked out fine show Skipped and no PPT is made (Changed 2026-12-19, u3-layout code-generation, Step 11 Q11). A run FINISHES when every row was attempted (FR12.3). After a stopped run, Open in browser and Copy link are off, Close is on and the default button, and the dialog says what happened to the half-built PPT (FR12.5). Escape is ignored during a run and closes the dialog after it (decided, Q6).
 
 ### Connection cover
 

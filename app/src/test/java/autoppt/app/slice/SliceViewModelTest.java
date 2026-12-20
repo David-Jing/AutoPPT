@@ -20,7 +20,10 @@ import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.layout.HymnLayout;
 import autoppt.core.layout.PassageLayout;
+import autoppt.core.layout.SimpleSlideLayout;
+import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.layout.TextMeasurer;
 import autoppt.core.model.BoxSize;
 import autoppt.core.model.Passage;
@@ -40,6 +43,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -122,7 +126,12 @@ class SliceViewModelTest {
                 slides,
                 bible,
                 new RetryOnce(duration -> {}),
-                new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
+                snapshot,
+                new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                new HymnLayout(
+                    TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts(), new Random(1)),
+                new TextBlockLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
     return new SliceViewModel(background, runs, auth, settings, monitor, new UiText());
   }
 

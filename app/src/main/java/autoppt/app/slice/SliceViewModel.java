@@ -8,8 +8,9 @@ import autoppt.app.work.BackgroundWork.TaskListener;
 import autoppt.app.work.TaskKind;
 import autoppt.core.Messages;
 import autoppt.core.config.ConfigurationSnapshot;
-import autoppt.core.config.SlideType;
 import autoppt.core.config.TemplateRef;
+import autoppt.core.dates.ServiceDate;
+import autoppt.core.dates.ServiceDates;
 import autoppt.core.model.RowId;
 import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.PortFailure;
@@ -19,6 +20,7 @@ import autoppt.core.run.RunRequest;
 import autoppt.core.settings.UserSettings;
 import jakarta.inject.Inject;
 import java.net.URI;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -226,12 +228,13 @@ public final class SliceViewModel {
   private Optional<RunRequest> request() {
     Optional<String> template =
         configuration.app().template(LANGUAGE).map(TemplateRef::presentationId);
-    Optional<String> tag =
-        configuration.slideType(SLIDE_TYPE).map(SlideType::tags).map(tags -> tags.getFirst());
-    if (template.isEmpty() || tag.isEmpty()) {
+    if (template.isEmpty() || configuration.slideType(SLIDE_TYPE).isEmpty()) {
       return Optional.empty();
     }
-    return Optional.of(new RunRequest(template.get(), ROW, tag.get(), passage));
+    // The slice's one untitled passage row, for the coming Sunday (U3 Step 11).
+    ServiceDate date = new ServiceDates(Clock.systemDefaultZone()).today();
+    RunRequest.Row row = RunRequest.Row.passage(ROW, SLIDE_TYPE, "", passage);
+    return Optional.of(new RunRequest(template.get(), date, List.of(row)));
   }
 
   /**
