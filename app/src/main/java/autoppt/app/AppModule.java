@@ -170,7 +170,7 @@ public final class AppModule extends AbstractModule {
       SlideWriterPort writer,
       BibleSource bible,
       RetryOnce retry) {
-    // The layouts are made for each run; HymnLayout gets a new unseeded generator (D3, Step 13).
+    // The layouts are made for each run; HymnLayout gets a new unseeded generator (D3).
     return snapshot -> {
       TextMeasurer measurer = TextMeasurer.bundled();
       return new MakeSlidesRun(
@@ -181,10 +181,17 @@ public final class AppModule extends AbstractModule {
           retry,
           snapshot,
           new PassageLayout(measurer, snapshot.layout(), snapshot.fonts()),
-          new HymnLayout(
-              measurer, snapshot.layout(), snapshot.fonts(), RandomGenerator.getDefault()),
+          new HymnLayout(measurer, snapshot.layout(), snapshot.fonts(), hymnGenerator()),
           new TextBlockLayout(measurer, snapshot.layout(), snapshot.fonts()),
           new SimpleSlideLayout(measurer, snapshot.layout(), snapshot.fonts()));
     };
+  }
+
+  /**
+   * A new unseeded generator for one run's hymn backgrounds (D3): {@code getDefault} makes a new
+   * instance on every call, seeded differently each time.
+   */
+  static RandomGenerator hymnGenerator() {
+    return RandomGenerator.getDefault();
   }
 }

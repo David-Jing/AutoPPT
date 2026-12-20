@@ -2,8 +2,10 @@ package autoppt.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import autoppt.app.slice.RunFactory;
 import autoppt.app.work.BackgroundWork;
 import autoppt.core.config.Configuration;
+import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.config.DevConfigFolder;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
@@ -13,6 +15,7 @@ import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
+import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.secrets.FileSecretStore;
 import autoppt.core.testing.ConfigFiles;
 import com.google.inject.Guice;
@@ -20,6 +23,8 @@ import com.google.inject.Injector;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.random.RandomGenerator;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -57,7 +62,39 @@ class AppModuleTest {
   }
 
   @Test
+  void eachHymnGeneratorIsANewUnseededOne() {
+    RandomGenerator first = AppModule.hymnGenerator();
+    RandomGenerator second = AppModule.hymnGenerator();
+
+    assertThat(first).isNotSameAs(second);
+    // Unseeded: two generators do not start the same sequence (a chance of about 2 to the -256).
+    assertThat(LongStream.generate(first::nextLong).limit(4).boxed().toList())
+        .isNotEqualTo(LongStream.generate(second::nextLong).limit(4).boxed().toList());
+  }
+
+  @Test
+  void theRunFactoryMakesANewRunWithItsOwnLayoutsForEachRun() throws Exception {
+    Injector injector = injectorWithDevConfig();
+    ConfigurationSnapshot snapshot = injector.getInstance(Configuration.class).load();
+    RunFactory runs = injector.getInstance(RunFactory.class);
+
+    MakeSlidesRun first = runs.create(snapshot);
+    MakeSlidesRun second = runs.create(snapshot);
+
+    assertThat(first).isNotNull().isNotSameAs(second);
+  }
+
+  @Test
   void aDevConfigFolderIsWhereTheInjectedConfigurationReadsItsFiles() throws Exception {
+    Injector injector = injectorWithDevConfig();
+
+    // The library cache is empty: only the folder can give these values.
+    assertThat(injector.getInstance(Configuration.class).load().layout().safetyMargin())
+        .contains(12.0);
+    assertThat(injector.getInstance(ScreenFlow.class)).isNotNull();
+  }
+
+  private Injector injectorWithDevConfig() throws Exception {
     Path config = dir.resolve("dev-config");
     Files.createDirectories(config.resolve("presets"));
     Files.writeString(config.resolve("app.yaml"), ConfigFiles.APP);
@@ -71,19 +108,13 @@ class AppModuleTest {
     AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT"));
     PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
     Redactor redactor = new Redactor();
-    Injector injector =
-        Guice.createInjector(
-            new AppModule(
-                location,
-                files,
-                redactor,
-                new FileSecretStore(location, files, redactor),
-                Runnable::run,
-                dev));
-
-    // The library cache is empty: only the folder can give these values.
-    assertThat(injector.getInstance(Configuration.class).load().layout().safetyMargin())
-        .contains(12.0);
-    assertThat(injector.getInstance(ScreenFlow.class)).isNotNull();
+    return Guice.createInjector(
+        new AppModule(
+            location,
+            files,
+            redactor,
+            new FileSecretStore(location, files, redactor),
+            Runnable::run,
+            dev));
   }
 }

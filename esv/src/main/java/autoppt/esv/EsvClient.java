@@ -4,6 +4,7 @@ import autoppt.core.config.SafeParsing;
 import autoppt.core.log.LogRef;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Verse;
+import autoppt.core.model.VerseRange;
 import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
@@ -357,12 +358,17 @@ public final class EsvClient implements BibleSource {
   }
 
   private static Passage toPassage(String reference, JsonNode reply) throws PortFailure {
-    String text =
-        items(reply.path("passages")).stream()
-            .map(n -> n.asText(""))
-            .collect(Collectors.joining("\n"));
     String canonical = canonical(reply);
-    List<Verse> verses = verses(text, PSALM_119.matcher(canonical).lookingAt());
+    boolean acrostic = PSALM_119.matcher(canonical).lookingAt();
+    List<JsonNode> passages = items(reply.path("passages"));
+    List<JsonNode> meta = items(reply.path("passage_meta"));
+    List<Verse> verses = new ArrayList<>();
+    for (int i = 0; i < passages.size(); i++) {
+      String text = passages.get(i).asText("");
+      if (VERSE_NUMBER.matcher(text).find()) {
+        verses.addAll(verses(text, acrostic, firstChapter(meta, i)));
+      }
+    }
     if (verses.isEmpty()) {
       throw new PortFailure(Kind.NotFound, "ESV_PASSAGE_NO_TEXT");
     }
@@ -376,8 +382,35 @@ public final class EsvClient implements BibleSource {
     if (canonical.isEmpty()) {
       throw new PortFailure(Kind.Malformed, "ESV_PASSAGE_NO_REFERENCE");
     }
-    // TODO(U3 Step 13): fill the parsed ranges from the reply's "parsed"; nothing reads them yet.
-    return new Passage(reference, canonical, List.of(), verses);
+    return new Passage(reference, canonical, parsedRanges(reply), verses);
+  }
+
+  /**
+   * The chapter of a passage's first verse, from the verse id {@code BBCCCVVV} of the first verse
+   * of its chapter ({@code passage_meta[i].chapter_start}; Q28). The text gives no id per verse, so
+   * a later chapter in the passage is read from its {@code [c:n]} number ({@link #verses}).
+   */
+  private static int firstChapter(List<JsonNode> meta, int index) throws PortFailure {
+    long id = index < meta.size() ? meta.get(index).path("chapter_start").path(0).asLong(0) : 0;
+    int chapter = (int) (id / 1000 % 1000);
+    if (chapter < 1) {
+      throw new PortFailure(Kind.Malformed, "ESV_PASSAGE_NO_VERSE_ID");
+    }
+    return chapter;
+  }
+
+  /** The verse ranges ESV parsed the query as, from {@code parsed}; none when it has none (Q28). */
+  private static List<VerseRange> parsedRanges(JsonNode reply) throws PortFailure {
+    List<VerseRange> ranges = new ArrayList<>();
+    for (JsonNode range : reply.path("parsed")) {
+      int first = range.path(0).asInt(0);
+      int last = range.path(1).asInt(0);
+      if (first < 1 || last < first) {
+        throw new PortFailure(Kind.Malformed, "ESV_PASSAGE_BAD_PARSED");
+      }
+      ranges.add(new VerseRange(first, last));
+    }
+    return ranges;
   }
 
   /** The reference line: each {@code passage_meta} canonical, else the reply's; may be empty. */
@@ -416,48 +449,51 @@ public final class EsvClient implements BibleSource {
   }
 
   /**
-   * Splits the passage text at each {@code [n]} or {@code [c:n]} verse number; line breaks become
-   * spaces. A verse starts a chapter when it carries a chapter number or when its number is not
-   * above the one before it; a passage's first verse never does. Its chapter is then one more than
-   * the verse before it, counting from 1 (until Step 13 reads the verse id).
+   * Splits one passage's text at each {@code [n]} or {@code [c:n]} verse number; line breaks become
+   * spaces. The first verse is in {@code firstChapter}, the chapter of its verse id. A later verse
+   * with a {@code [c:n]} number is in chapter c; one whose number is not above the one before it
+   * starts the next chapter; any other is in the chapter of the verse before it. With {@code
+   * acrostic}, Psalm 119's stanza headings on their own lines are removed first, so a heading never
+   * ends the verse before it.
    */
-  static List<Verse> verses(String text) {
-    return verses(text, false);
-  }
-
-  /**
-   * As {@link #verses(String)}; with {@code acrostic}, Psalm 119's stanza headings on their own
-   * lines are removed first, so a heading never ends the verse before it.
-   */
-  static List<Verse> verses(String text, boolean acrostic) {
+  static List<Verse> verses(String text, boolean acrostic, int firstChapter) {
     if (acrostic) {
       text = ACROSTIC_HEADING.matcher(text).replaceAll("");
     }
     List<Verse> verses = new ArrayList<>();
     Matcher matcher = VERSE_NUMBER.matcher(text);
     int number = -1;
-    boolean chapterMarked = false;
+    int markedChapter = 0;
     int textStart = 0;
     while (matcher.find()) {
-      addVerse(verses, number, chapterMarked, text.substring(textStart, matcher.start()));
-      chapterMarked = matcher.group(1) != null;
+      addVerse(
+          verses, firstChapter, markedChapter, number, text.substring(textStart, matcher.start()));
+      markedChapter = matcher.group(1) == null ? 0 : Integer.parseInt(matcher.group(1));
       number = Integer.parseInt(matcher.group(2));
       textStart = matcher.end();
     }
-    addVerse(verses, number, chapterMarked, text.substring(textStart));
+    addVerse(verses, firstChapter, markedChapter, number, text.substring(textStart));
     return verses;
   }
 
-  private static void addVerse(List<Verse> verses, int number, boolean chapterMarked, String raw) {
+  /** Adds the verse when it has a number and text; {@code markedChapter} is 0 when unmarked. */
+  private static void addVerse(
+      List<Verse> verses, int firstChapter, int markedChapter, int number, String raw) {
     String verseText = WHITESPACE.matcher(raw).replaceAll(" ").trim();
-    if (number >= 0 && !verseText.isEmpty()) {
-      // TODO(U3 Step 13): take the chapter from the ESV verse id. Until then chapters are counted
-      // from 1 within the passage, which is enough for the layout's chapter comparison.
-      boolean startsChapter =
-          !verses.isEmpty() && (chapterMarked || number <= verses.getLast().number());
-      int chapter = verses.isEmpty() ? 1 : verses.getLast().chapter();
-      verses.add(new Verse(startsChapter ? chapter + 1 : chapter, number, verseText));
+    if (number < 0 || verseText.isEmpty()) {
+      return;
     }
+    int chapter;
+    if (verses.isEmpty()) {
+      chapter = firstChapter;
+    } else if (markedChapter > 0) {
+      chapter = markedChapter;
+    } else if (number <= verses.getLast().number()) {
+      chapter = verses.getLast().chapter() + 1;
+    } else {
+      chapter = verses.getLast().chapter();
+    }
+    verses.add(new Verse(chapter, number, verseText));
   }
 
   private static List<JsonNode> items(JsonNode array) {

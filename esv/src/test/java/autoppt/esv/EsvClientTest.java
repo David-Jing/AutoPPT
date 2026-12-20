@@ -8,10 +8,12 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.assertj.core.api.Assertions.tuple;
 
 import autoppt.core.log.RedactorHolder;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Verse;
+import autoppt.core.model.VerseRange;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.SecretStore;
@@ -120,7 +122,7 @@ class EsvClientTest {
     assertThat(passage.verses())
         .containsExactly(
             new Verse(
-                1,
+                8,
                 12,
                 "Again Jesus spoke to them, saying, \u201cI am the light of the world. Whoever"
                     + " follows me will not walk in darkness, but will have the light of life."
@@ -202,7 +204,8 @@ class EsvClientTest {
   private static String reply(String parsed, String canonical, int prevVerse, int nextVerse) {
     return """
         {"query": "q", "canonical": "%s", "parsed": %s,
-         "passage_meta": [{"canonical": "%s", "prev_verse": %d, "next_verse": %d}],
+         "passage_meta": [{"canonical": "%s", "chapter_start": [19001001, 19001006],
+           "prev_verse": %d, "next_verse": %d}],
          "passages": ["[1] Blessed is the man [2] but his delight"]}
         """
         .formatted(canonical, parsed, canonical, prevVerse, nextVerse);
@@ -256,7 +259,7 @@ class EsvClientTest {
 
   @Test
   void aChapterAndVerseNumberMarksTheFirstVerseOfANewChapter() {
-    assertThat(EsvClient.verses("[30] a\n[31] b [2:1] c [2] d"))
+    assertThat(EsvClient.verses("[30] a\n[31] b [2:1] c [2] d", false, 1))
         .containsExactly(
             new Verse(1, 30, "a"),
             new Verse(1, 31, "b"),
@@ -266,9 +269,124 @@ class EsvClientTest {
 
   @Test
   void aVerseNumberThatDropsMarksANewChapterToo() {
-    assertThat(EsvClient.verses("[5] a [6] b [1] c [2] d"))
+    assertThat(EsvClient.verses("[5] a [6] b [1] c [2] d", false, 4))
         .containsExactly(
-            new Verse(1, 5, "a"), new Verse(1, 6, "b"), new Verse(2, 1, "c"), new Verse(2, 2, "d"));
+            new Verse(4, 5, "a"), new Verse(4, 6, "b"), new Verse(5, 1, "c"), new Verse(5, 2, "d"));
+  }
+
+  // Chapters from the ESV verse ids and the parsed ranges (Q28).
+
+  private PortFailure malformed(String reply) {
+    answer(200, reply);
+    return passageFailure("John 3:16");
+  }
+
+  @Test
+  void aOneChapterPassageTakesItsChapterFromTheVerseIdAndKeepsTheParsedRange() throws Exception {
+    answer(
+        200,
+        """
+        {"query": "John 3:16-18", "canonical": "John 3:16\\u201318",
+         "parsed": [[43003016, 43003018]],
+         "passage_meta": [{"canonical": "John 3:16\\u201318",
+           "chapter_start": [43003001, 43003036], "prev_verse": 43003015, "next_verse": 43003019}],
+         "passages": ["[16] For God so loved [17] For God did not send [18] Whoever believes"]}
+        """);
+
+    Passage passage = client.passage("John 3:16-18");
+
+    assertThat(passage.verses())
+        .extracting(Verse::chapter, Verse::number)
+        .containsExactly(tuple(3, 16), tuple(3, 17), tuple(3, 18));
+    assertThat(passage.parsedRanges()).containsExactly(new VerseRange(43003016, 43003018));
+  }
+
+  @Test
+  void aPassageAcrossChaptersGivesEachVerseItsOwnChapter() throws Exception {
+    answer(
+        200,
+        """
+        {"query": "Genesis 1:30-2:3", "canonical": "Genesis 1:30\\u20132:3",
+         "parsed": [[1001030, 1002003]],
+         "passage_meta": [{"canonical": "Genesis 1:30\\u20132:3",
+           "chapter_start": [1001001, 1001031], "prev_verse": 1001029, "next_verse": 1002004}],
+         "passages": ["[30] And to every beast [31] And God saw\\n\\n[2:1] Thus the heavens \
+        [2] And on the seventh day [3] So God blessed"]}
+        """);
+
+    Passage passage = client.passage("Genesis 1:30-2:3");
+
+    assertThat(passage.verses())
+        .extracting(Verse::chapter, Verse::number)
+        .containsExactly(tuple(1, 30), tuple(1, 31), tuple(2, 1), tuple(2, 2), tuple(2, 3));
+    assertThat(passage.parsedRanges()).containsExactly(new VerseRange(1001030, 1002003));
+  }
+
+  @Test
+  void aPassageThatIsNotContinuousKeepsEachParsedRangeAndEachPartsChapter() throws Exception {
+    // Counting chapters from the verse numbers would put 24:3 in chapter 23, after 23:1.
+    answer(
+        200,
+        """
+        {"query": "Psalm 23:1, 24:3", "canonical": "Psalm 23:1; Psalm 24:3",
+         "parsed": [[19023001, 19023001], [19024003, 19024003]],
+         "passage_meta": [
+           {"canonical": "Psalm 23:1", "chapter_start": [19023001, 19023006]},
+           {"canonical": "Psalm 24:3", "chapter_start": [19024001, 19024010]}],
+         "passages": ["[1] The LORD is my shepherd", "[3] Who shall ascend the hill"]}
+        """);
+
+    Passage passage = client.passage("Psalm 23:1, 24:3");
+
+    assertThat(passage.verses())
+        .extracting(Verse::chapter, Verse::number)
+        .containsExactly(tuple(23, 1), tuple(24, 3));
+    assertThat(passage.parsedRanges())
+        .containsExactly(new VerseRange(19023001, 19023001), new VerseRange(19024003, 19024003));
+  }
+
+  @Test
+  void anOmittedVerseReturnsItsNeighboursWithTheRangeThatWasAskedFor() throws Exception {
+    // The developer's test: ESV leaves out Matthew 18:11 and returns 18:10 and 18:12.
+    answer(
+        200,
+        """
+        {"query": "Matthew 18:11", "canonical": "Matthew 18:10\\u201312",
+         "parsed": [[40018011, 40018011]],
+         "passage_meta": [{"canonical": "Matthew 18:10\\u201312",
+           "chapter_start": [40018001, 40018035], "prev_verse": 40018009, "next_verse": 40018013}],
+         "passages": ["[10] See that you do not despise [12] What do you think?"]}
+        """);
+
+    Passage passage = client.passage("Matthew 18:11");
+
+    assertThat(passage.verses())
+        .extracting(Verse::chapter, Verse::number)
+        .containsExactly(tuple(18, 10), tuple(18, 12));
+    assertThat(passage.parsedRanges()).containsExactly(new VerseRange(40018011, 40018011));
+  }
+
+  @Test
+  void aReplyWithNoVerseIdOrAnUnreadableParsedRangeIsMalformed() {
+    PortFailure noId =
+        malformed(
+            """
+            {"query": "q", "canonical": "John 3:16", "parsed": [[43003016, 43003016]],
+             "passage_meta": [{"canonical": "John 3:16"}],
+             "passages": ["[16] For God so loved"]}
+            """);
+    PortFailure badRange =
+        malformed(
+            """
+            {"query": "q", "canonical": "John 3:16", "parsed": [[43003016, 0]],
+             "passage_meta": [{"canonical": "John 3:16", "chapter_start": [43003001, 43003036]}],
+             "passages": ["[16] For God so loved"]}
+            """);
+
+    assertThat(noId.kind()).isEqualTo(Kind.Malformed);
+    assertThat(noId.code()).isEqualTo("ESV_PASSAGE_NO_VERSE_ID");
+    assertThat(badRange.kind()).isEqualTo(Kind.Malformed);
+    assertThat(badRange.code()).isEqualTo("ESV_PASSAGE_BAD_PARSED");
   }
 
   // Psalm 119's acrostic headings (manual test 2026-12-05: "Beth" ended verse 8). ESV keeps them
@@ -277,7 +395,7 @@ class EsvClientTest {
   private static String psalm119(String canonical, String text) {
     return """
         {"query": "q", "canonical": "%s",
-         "passage_meta": [{"canonical": "%s"}],
+         "passage_meta": [{"canonical": "%s", "chapter_start": [19119001, 19119176]}],
          "passages": ["%s"]}
         """
         .formatted(canonical, canonical, text);
@@ -297,10 +415,10 @@ class EsvClientTest {
 
     assertThat(verses)
         .containsExactly(
-            new Verse(1, 7, "I will praise you."),
-            new Verse(1, 8, "do not utterly forsake me!"),
-            new Verse(1, 9, "How can a young man keep his way pure?"),
-            new Verse(1, 10, "With my whole heart I seek you;"));
+            new Verse(119, 7, "I will praise you."),
+            new Verse(119, 8, "do not utterly forsake me!"),
+            new Verse(119, 9, "How can a young man keep his way pure?"),
+            new Verse(119, 10, "With my whole heart I seek you;"));
   }
 
   @Test
@@ -308,7 +426,7 @@ class EsvClientTest {
     String text =
         "[160] a\n\n  Sin and Shin  \n\n[161] b\n\nTaw\n\n[169] c\n\n\u05D0 Aleph\n\n[170] d";
 
-    assertThat(EsvClient.verses(text, true))
+    assertThat(EsvClient.verses(text, true, 119))
         .extracting(Verse::text)
         .containsExactly("a", "b", "c", "d");
   }
@@ -319,14 +437,14 @@ class EsvClientTest {
     assertThat(client.passage("Job 1:1-2").verses().getFirst().text()).isEqualTo("a He");
 
     // Inside Psalm 119 a heading name inside a line of text is kept.
-    assertThat(EsvClient.verses("[1] the house of Beth\n[2] b", true).getFirst().text())
+    assertThat(EsvClient.verses("[1] the house of Beth\n[2] b", true, 119).getFirst().text())
         .isEqualTo("the house of Beth");
   }
 
   @Test
-  void theFirstVerseOfAPassageNeverMarksAChapterStart() {
-    assertThat(EsvClient.verses("[24:1] a [2] b"))
-        .containsExactly(new Verse(1, 1, "a"), new Verse(1, 2, "b"));
+  void theFirstVerseOfAPassageIsInTheChapterOfItsVerseIdNeverOneMore() {
+    assertThat(EsvClient.verses("[24:1] a [2] b", false, 24))
+        .containsExactly(new Verse(24, 1, "a"), new Verse(24, 2, "b"));
   }
 
   @Test
