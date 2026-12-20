@@ -30,6 +30,11 @@ tasks.named<JavaExec>("run") {
     providers.gradleProperty("devConfigDir").orNull?.let { folder ->
         systemProperty("autoppt.dev.configDir", rootProject.file(folder).absolutePath)
     }
+    // Developer only (U3 spike S2, Q15): -Ps2Rows adds the S2 Announcements and Spiritual Wisdom
+    // rows after the typed passage row. Set on this task alone, like devConfigDir.
+    if (providers.gradleProperty("s2Rows").isPresent) {
+        systemProperty("autoppt.dev.s2Rows", "true")
+    }
 }
 
 tasks.named<Test>("test") {

@@ -1,6 +1,7 @@
 package autoppt.app.slice;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import autoppt.app.RecordingAuth;
 import autoppt.app.connection.ConnectionMonitor;
@@ -34,6 +35,7 @@ import autoppt.core.model.Verse;
 import autoppt.core.model.VerseRange;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.run.MakeSlidesRun;
+import autoppt.core.run.RunRequest;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
@@ -172,6 +174,42 @@ class SliceViewModelTest {
 
   private SliceViewModel.State last() {
     return states.getLast();
+  }
+
+  @Test
+  void withoutTheS2PropertyTheRequestIsTheOneTypedPassageRow() {
+    SliceViewModel model = opened();
+    model.passageChanged("Psalm 119:9-10; Psalm 119:97-104");
+
+    RunRequest request = model.request().orElseThrow();
+
+    assertThat(request.rows())
+        .extracting(row -> row.id().value(), RunRequest.Row::slideType, RunRequest.Row::passage)
+        .containsExactly(tuple("slice-1", "bible-passage", "Psalm 119:9-10; Psalm 119:97-104"));
+  }
+
+  @Test
+  void withTheS2PropertyTheAnnouncementsAndSpiritualWisdomRowsFollowThePassageRow() {
+    SliceViewModel model = opened();
+    model.passageChanged("Psalm 119:9-10; Psalm 119:97-104");
+    System.setProperty(S2Rows.PROPERTY, "true");
+    RunRequest request;
+    try {
+      request = model.request().orElseThrow();
+    } finally {
+      System.clearProperty(S2Rows.PROPERTY);
+    }
+
+    assertThat(request.rows())
+        .extracting(RunRequest.Row::slideType, RunRequest.Row::title)
+        .containsExactly(
+            tuple("bible-passage", ""),
+            tuple("announcements", "Announcements"),
+            tuple("spiritual-wisdom", "Spiritual Wisdom and Profound Sayings"));
+    assertThat(request.rows().get(1).text())
+        .contains("9. Bible study meets", "10. The church picnic", "so we know how many people");
+    assertThat(request.rows().get(2).text()).isEqualTo(S2Rows.QUOTE);
+    assertThat(request.rows().get(2).source()).isEqualTo("Martin Luther King Jr.");
   }
 
   @Test

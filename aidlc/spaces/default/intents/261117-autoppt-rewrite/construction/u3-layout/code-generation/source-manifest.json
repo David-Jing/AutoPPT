@@ -3,7 +3,9 @@
   "unit": "u3-layout",
   "version": 1,
   "writes": [
+    { "path": "app/build.gradle.kts" },
     { "path": "app/gradle.lockfile" },
+    { "path": "app/src/main/java/autoppt/app/slice/S2Rows.java" },
     { "path": "app/src/main/java/autoppt/app/AppModule.java" },
     { "path": "app/src/main/java/autoppt/app/slice/SliceViewModel.java" },
     { "path": "app/src/test/java/autoppt/app/AppModuleTest.java" },

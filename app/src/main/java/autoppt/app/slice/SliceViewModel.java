@@ -225,7 +225,7 @@ public final class SliceViewModel {
     }
   }
 
-  private Optional<RunRequest> request() {
+  Optional<RunRequest> request() {
     Optional<String> template =
         configuration.app().template(LANGUAGE).map(TemplateRef::presentationId);
     if (template.isEmpty() || configuration.slideType(SLIDE_TYPE).isEmpty()) {
@@ -233,8 +233,13 @@ public final class SliceViewModel {
     }
     // The slice's one untitled passage row, for the coming Sunday (U3 Step 11).
     ServiceDate date = new ServiceDates(Clock.systemDefaultZone()).today();
-    RunRequest.Row row = RunRequest.Row.passage(ROW, SLIDE_TYPE, "", passage);
-    return Optional.of(new RunRequest(template.get(), date, List.of(row)));
+    List<RunRequest.Row> rows = new ArrayList<>();
+    rows.add(RunRequest.Row.passage(ROW, SLIDE_TYPE, "", passage));
+    if (S2Rows.on()) {
+      // Developer only: the spike S2 rows (U3 Q15).
+      rows.addAll(S2Rows.rows());
+    }
+    return Optional.of(new RunRequest(template.get(), date, rows));
   }
 
   /**

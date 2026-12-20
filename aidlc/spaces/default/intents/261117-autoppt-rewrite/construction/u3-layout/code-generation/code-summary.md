@@ -1,10 +1,10 @@
 # Code Summary: u3-layout
 
-U3 builds the full layout of every slide type in `core`: the balanced `Paginator`, `PassageLayout`, `HymnLayout`, `TextBlockLayout`, `SimpleSlideLayout`, the title rules (`Titles`), the dates (`ServiceDates`) and the settings check (`SettingsCheck`). `MakeSlidesRun` runs a whole service through them; `SlideWriter` writes the new formatting into Google Slides; `EsvClient` gives each verse its chapter and each passage the ranges ESV parsed. Plan Steps 1 to 14 are built and committed (the last commit is a11aee3). Step 15's spike S2 has not been run yet: it waits for the developer (see "Spike S2" below).
+U3 builds the full layout of every slide type in `core`: the balanced `Paginator`, `PassageLayout`, `HymnLayout`, `TextBlockLayout`, `SimpleSlideLayout`, the title rules (`Titles`), the dates (`ServiceDates`) and the settings check (`SettingsCheck`). `MakeSlidesRun` runs a whole service through them; `SlideWriter` writes the new formatting into Google Slides; `EsvClient` gives each verse its chapter and each passage the ranges ESV parsed. Plan Steps 1 to 14 are built and committed (through a11aee3); Step 14a (the developer-only S2 rows, Q15) is built and not yet committed. Step 15's spike S2 has not been run yet: it waits for the developer (see "Spike S2" below).
 
 ## Files created and modified
 
-The 68 application-source paths are listed in `source-manifest.json`. By module:
+The 70 application-source paths are listed in `source-manifest.json`. By module:
 
 | Module | Created | Modified |
 |---|---|---|
@@ -13,7 +13,7 @@ The 68 application-source paths are listed in `source-manifest.json`. By module:
 | `google` | none | `PresentationReading`, `SlideWriter`, `SlideWriterTest` |
 | `esv` | none | `EsvClient`, `EsvClientTest` |
 | `library` | `HymnFileTest` | `HymnFile`, `LibrarySyncTest` |
-| `app` | none | `AppModule`, `SliceViewModel`, `AppModuleTest`, `SliceViewModelTest`, `PortCallsOffUiThreadTest` |
+| `app` | `slice/S2Rows` (developer only, Q15) | `AppModule`, `SliceViewModel`, `build.gradle.kts` (`-Ps2Rows` on the `run` task), `AppModuleTest`, `SliceViewModelTest`, `PortCallsOffUiThreadTest` |
 | all five | none | `gradle.lockfile` of `app`, `esv`, `google`, `library` (Step 1 relocked every module after adding commonmark-java) |
 
 ## Key implementation decisions
@@ -37,8 +37,8 @@ Readings made during the build, confirmed by David or the orchestrator, or left 
 
 ## Test coverage
 
-- Full `./gradlew build --no-daemon` in the scratch copy, 2026-12-19, after commit a11aee3: passed. Spotless, compile, every module's tests, the `core` 80% line floor and the bundled-font check.
-- Tests: 602, no failures: `core` 398, `esv` 25, `google` 64, `library` 31, `app` 84.
+- Full `./gradlew build --no-daemon` in the scratch copy, 2026-12-19, with Step 14a: passed. Spotless, compile, every module's tests, the `core` 80% line floor and the bundled-font check.
+- Tests: 604, no failures: `core` 398, `esv` 25, `google` 64, `library` 31, `app` 86.
 - `core` line coverage: 2236 of 2368 lines, 94.4% (floor 80%).
 - Test-first for every `core` rule (plan Steps 3 to 11 and 14); implement-then-test for the adapters (Steps 12 and 13), as the plan orders.
 
@@ -71,7 +71,20 @@ Until they are applied, a U3 build makes no slides ("A setting is missing from t
 
 S2 is the first real Make slides run after the hanging indent with a tab is built; the developer judges it (BR1.1). A fail is recorded and Code Generation waits for his decision, with no spacing fallback (BR1.2).
 
-**What the app can do today:** the window built in U2 has one passage field and sends one Bible Passage row with no title. It cannot make the Announcements or Spiritual Wisdom rows, so the three rows the plan names cannot be made in one PPT yet. How to run S2 is a question for the developer (see "Open").
+**How it runs (Q15, plan Step 14a):** the window built in U2 has one passage field. Started with the developer-only Gradle property `-Ps2Rows`, it adds the Announcements and Spiritual Wisdom rows below after the typed passage row, their text fixed in `app/src/main/java/autoppt/app/slice/S2Rows.java`, so one Make slides makes all three in one PPT. The packaged app never sets the property; without it the window is as before.
+
+**Before you start:** apply the AutoPPTData changes (see "AutoPPTData changes the developer still has to apply" above), or run with this project's test copies, which already hold every change. The template needs slides tagged `autoppt:title-text 2`, `autoppt:title-text 3` and `autoppt:title-text 5`.
+
+**The command**, from the AutoPPT folder in your own terminal:
+
+```sh
+cd /Users/david/Documents/AutoPPT
+./gradlew --no-daemon :app:run -PdevConfigDir=core/src/test/resources/autopptdata/config -Ps2Rows
+```
+
+After you have committed the AutoPPTData changes, `./gradlew --no-daemon :app:run -Ps2Rows` uses the downloaded library instead. The log's start-up WARN line names the configuration folder when `-PdevConfigDir` is used.
+
+**How to enter it:** type `Psalm 119:9-10; Psalm 119:97-104` in the passage field and press Make slides. You type nothing else: rows 2 and 3 come from `S2Rows`. The window's one row line shows the latest row event of the three rows, so it ends on the last row's state; a Problem on any row shows there with its reason. When the run finishes, the PPT opens from its link.
 
 **The rows:**
 
@@ -100,8 +113,5 @@ S2 is the first real Make slides run after the hanging indent with a tab is buil
 
 ## Open
 
-- **For the developer, before S2:** how to run S2, since the app today cannot make the three rows in one PPT (the question is in the stage report).
-- **For the developer, from Step 14 (not answered yet):**
-  - Under Q14 every row is checked before anything is written, so the rows that checked out fine are all "In progress" at once until each is written. `interaction-spec.md` and FR12.3 were changed to say so. Is that what the progress view should show?
-  - A `titleSmallScale` small enough that the title size rounds down to 0 (for example 0.01) makes the row fail to measure (`BOX_TOO_SMALL`). No decision covered this.
+- Settled by David (plan "Decisions"): Q15, S2 runs with `-Ps2Rows`; Q16, several rows "In progress" at once under Q14 is accepted; Q17, a `titleSmallScale` that rounds a title size down to 0 is an accepted, untested edge case (the row fails to measure).
 - **After S2:** record the result above, tick Step 15's boxes, and set `BR1.1` in `traceability.json` (it is `GAP` until S2 passes).
