@@ -570,7 +570,7 @@ components:
     entities: []
   - name: SimpleSlideLayout
     summary: "Fills the slide types that do not paginate."
-    behaviour: "Header (title and the automatic date), Sermon Header (sermon title and speaker, no date, on autoppt:title-text 13), Next Week's Schedule (a field per role, empty prints N/A), Static and Chinese Monthly Scripture (title only, empty body and a speaker-notes reminder, on autoppt:title-text 2); every title in capitals (FR4.2, FR4.3, FR4.5, FR10.1, FR10.3, FR11.1, FR11.2). (Changed 2026-12-08, u3-layout functional-design: Title-only removed, Sermon Header has no date.)"
+    behaviour: "Header (title and the automatic date), Sermon Header (sermon title and speaker, no date, on autoppt:title-text 13, known by its editor sermon-header, not by its tag; Changed 2026-12-24, u4-service-builder functional-design, Q12 A), Next Week's Schedule (a field per role, empty prints N/A), Static and Chinese Monthly Scripture (title only, empty body and a speaker-notes reminder, on autoppt:title-text 2); every title in capitals (FR4.2, FR4.3, FR4.5, FR10.1, FR10.3, FR11.1, FR11.2). (Changed 2026-12-08, u3-layout functional-design: Title-only removed, Sermon Header has no date.)"
     responsibilities:
       - "Layout of non-paginating slide types"
     depends_on:
@@ -731,8 +731,8 @@ components:
         purpose: "Windows, dialogs and themes"
     entities: []
   - name: SlideEditors
-    summary: "The eight editor kinds for a slide row."
-    behaviour: "Passage (passage and title), Reference passage (passage only, for Call to Worship and Sermon Passage; no reference toggle on either), Hymn, Text blocks, Quote, Schedule, Header and Title-only (Chinese Monthly Scripture), chosen by the editor named in the slide type's configuration (Q8). The Hymn editor is built in two parts (the developer's decision, 2026-12-05, review A-05): U4 builds a read-only hymn picker (the searchable dropdown, and the chosen hymn's lyrics shown, with no editing or saving; FR7.1 search); U5 adds editing, Save for everyone, Discard my changes, Delete for everyone and New hymn, each confirmation with Cancel as the default, calling ShareHymn (FR7.1, FR7.2, FR7.6). The Passage editor has the ? help button (FR5.2). The Text blocks editor has bold, italic, bullet, numbered list and link buttons (FR9.1); the numbered-list button writes counting numbers and renumbers when items are added or moved (FR9.6). (Changed 2026-12-08, u3-layout functional-design: the Reference passage editor added, the reference toggle removed.)"
+    summary: "The ten editor kinds for a slide row (Changed 2026-12-24, u4-service-builder functional-design, Q12 A: Sermon Header added; Q13: Catechism added)."
+    behaviour: "Passage (passage and title), Reference passage (passage only, for Call to Worship and Sermon Passage; no reference toggle on either), Hymn, Text blocks, Quote, Schedule, Header, Sermon Header (a title and a speaker; Added 2026-12-24, u4-service-builder functional-design, Q12 A), Catechism (one title and one body, no items; Added 2026-12-24, u4-service-builder functional-design, Q13) and Title-only (Chinese Monthly Scripture), chosen by the editor named in the slide type's configuration (Q8). The Hymn editor is built in two parts (the developer's decision, 2026-12-05, review A-05): U4 builds a read-only hymn picker (the searchable dropdown, and the chosen hymn's lyrics shown, with no editing or saving; FR7.1 search); U5 adds editing, Save for everyone, Discard my changes, Delete for everyone and New hymn, each confirmation with Cancel as the default, calling ShareHymn (FR7.1, FR7.2, FR7.6). The Passage editor has the ? help button (FR5.2). The Text blocks editor has bold, italic, bullet, numbered list and link buttons (FR9.1); the numbered-list button writes counting numbers and renumbers when items are added or moved (FR9.6). (Changed 2026-12-08, u3-layout functional-design: the Reference passage editor added, the reference toggle removed.)"
     responsibilities:
       - "Editors for each slide kind"
     depends_on:
@@ -941,7 +941,7 @@ graph TD
 | SlideWriter | google | Writes the slide plan into a copy of the template. | GoogleAuth | MakeSlidesRun | none |
 | SlidesCleaner | google | Finds and trashes earlier PPTs made by the app. | GoogleAuth | MakeSlidesRun | none |
 | ScreenViews | app | The Swing screens and their view models. | Startup, ConnectionMonitor, SingleInstanceGuard, SetupService, GoogleAuth, UserSettings, ServiceBuilder, MakeSlidesRun, ErrorModel, SlideEditors, LibrarySync, ReloadAllHymns | none | none |
-| SlideEditors | app | The seven editor kinds for a slide row. | ServiceBuilder, ShareHymn, LibrarySync, Configuration, TemplateReader | ScreenViews | none |
+| SlideEditors | app | The ten editor kinds for a slide row (Changed 2026-12-24, u4-service-builder functional-design, Q12 A and Q13). | ServiceBuilder, ShareHymn, LibrarySync, Configuration, TemplateReader | ScreenViews | none |
 | HttpsConnectivityProbe | google | Makes the HTTPS request that tells whether the internet works. | none | ConnectionMonitor | none |
 | ReloadAllHymns | core | Owns the all-or-nothing rule of Reload all hymns. | LibrarySync, ServiceBuilder | ScreenViews | none |
 
@@ -974,7 +974,7 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | Passage | EsvClient | canonicalReference | reference, canonicalReference, verses | none |
 | Hymn | LibrarySync | hymnId | hymnId, title, language, aliases, blocks, updated, updatedBy, sha (arrangement removed, Changed 2026-12-19, u3-layout code-generation, Step 8 Q6) | none |
 | LibraryFile | LibrarySync | path | path, sha, schemaVersion | none |
-| SlideType | Configuration | tag | tag, layoutKind, editor, defaultTitle, titleMaxLength, titleSmallScale (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13) | none |
+| SlideType | Configuration | key (Changed 2026-12-24, u4-service-builder functional-design: was tag; several types share a tag) | key, tag or tags, name, layoutKind, editor, defaultTitle, titleMaxLength, titleSmallScale, numberedItems (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; name and numberedItems added, Changed 2026-12-24, u4-service-builder functional-design, Q9 A and Q10 A) | none |
 | Preset | Configuration | presetName | presetName, defaultRows | SlideType (Configuration) |
 | LayoutSettings | Configuration | layoutKey | verseGap, blockGap, paragraphGap, hymnSplitFrom, hymnSplitTo, safetyMargin, sideInset, emptyRoleText, referenceRightIndent, verseTextStart, verseNumberScale (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20) (Changed 2026-12-08 and 2026-12-12, u3-layout functional-design; titleSmallSize removed, Changed 2026-12-19, u3-layout code-generation, Step 14 Q13) | none |
 | FontMap | Configuration | templateFont | templateFont, measurementFont | none |

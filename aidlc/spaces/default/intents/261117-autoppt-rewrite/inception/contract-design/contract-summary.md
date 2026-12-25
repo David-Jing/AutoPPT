@@ -362,10 +362,15 @@ public record RunOutcome(
     Kind kind,
     Optional<URI> link,                        // empty for a STOPPED run
     Optional<PortFailure.Kind> stopReason,     // empty for a FINISHED run
-    List<String> notices,                      // the stop's message, or a start-up note
-    boolean tryAgain) {                        // offer Try again (added 2026-12-06, all or nothing)
+    List<String> notices,                      // after a stop, the stop's message first; then the summary lines: the Trash line and the clean-up lines (Changed 2026-12-24, u4-service-builder functional-design, R19, R21, W7)
+    boolean tryAgain,                          // offer Try again (added 2026-12-06, all or nothing)
+    Optional<SupportFacts> support) {          // a STOPPED run only: the facts for "Copy details for support" (Added 2026-12-24, u4-service-builder functional-design, R26)
   public enum Kind { FINISHED, STOPPED }
 }
+public record SupportFacts(
+    String errorCode,                          // PortFailure.code(), or UNEXPECTED for any other exception
+    String exceptionClass,                     // the class name only, never the message
+    Optional<RowId> row) {}                    // the row being checked or written when the run stopped, when there was one (Added 2026-12-24, u4-service-builder functional-design, R26; a change to a U2-owned shape, rechecked as the contract ownership rules say)
 ```
 
 Rules (Changed 2026-12-06, all or nothing): the count shown equals the rows no longer waiting or in progress over all rows. Each row gets `rowStarted` once, when work on it begins (before its passage is fetched and it is laid out), so the progress view shows activity from the start; a row that then ends Problem or Skipped shows started, then its final state (Changed 2026-12-19, u3-layout code-generation, Step 11 Q14). A run that is STOPPED reports `rowSkipped` for every row not yet done, and has no link. A run that FINISHED with a link has every row Done, the Chinese Monthly Scripture row To do in Google Slides (Changed 2026-12-19, u3-layout code-generation, Step 11 Q12). A run where a row could not be made before the copy reports `rowProblem` for each such row and `rowSkipped` for every row that checked out fine, and ends `FINISHED` with no link: no PPT was made (Changed 2026-12-19, u3-layout code-generation, Step 11 Q11). In a FINISHED run with a link, the Chinese Monthly Scripture row gets `rowToDoInGoogleSlides` with "add the Chinese verse picture to slide N", N being its slide's number in the finished PPT, as its one final event in place of `rowDone`; the progress view only shows it (Changed 2026-12-19, u3-layout code-generation, Step 11 Q12). A STOPPED run is never marked finished. `tryAgain` is true for "Couldn't make the slides. Try again. If it keeps happening, contact the developer." and for "Ask the developer for a new setup file."; Try again is the same as pressing Make slides. Only a FINISHED run with a link moves last week's PPT to the Trash (FR12.4).
@@ -425,7 +430,7 @@ These types are defined in `core` and cross the ports (ADR-001). The owning comp
 | `HymnBackground` | `TemplateReader` | `index` (its position within the pool, from 0), `objectId` |
 | `ScheduleRole` | `TemplateReader` | `label` (the left-column text), `placeholderKey` (the key `SimpleSlideLayout` uses in `PlannedSlide.replacements`) |
 | `Style` | `core` | One of: `Bold`, `Italic`, `Superscript`, `HangingIndent(start, firstLine)`, `AlignEnd`, `Link(url)`, `BulletList`, `NumberedList` (FR5.8, FR5.9, FR9.1, FR9.6). Changed 2026-12-12, u3-layout nfr-design (U3 NFR Design Q5 A; corrected after review-01 Minor 4): new are `HangingIndent` written with a tab after the number, so Google's hanging indent lines up continuation lines; `BulletList` gaining its nesting `level` (written as leading tabs, Q9 A) and the indent U3 computes (BR5.3); and dropping `NumberedList`, because numbers are plain text (BR5.2). `AlignEnd(indentEnd)` and `SpaceAbove(points)` already exist in code and `SlideWriter` already writes them; U3 uses them for the reference and source lines' `referenceRightIndent` and for the gaps of BR2.1, BR4.1 and BR5.1 |
-| `SlideType`, `Preset`, `LayoutSettings`, `FontMap` | `Configuration` | as C7. `SlideType` is identified by its `key`, and carries `tag` or an ordered `tags` list |
+| `SlideType`, `Preset`, `LayoutSettings`, `FontMap` | `Configuration` | as C7. `SlideType` is identified by its `key`, and carries `tag` or an ordered `tags` list, its required `name`, and on a type whose editor is `text-blocks` its required `numberedItems` (Changed 2026-12-24, u4-service-builder functional-design, Q9 A, Q10 A and Q13) |
 
 `TemplateInfo.slides` lists tags as written, including duplicates, so `TemplateChecker` can report a tag that is not unique (FR13.1).
 
@@ -471,11 +476,30 @@ config:
     schemaVersion: 1
     types:                     # "+ Add slide" is built from this list (FR3.5)
       - key: opening-passage   # the identity of the type: presets and the service file store this key
+        name: "Opening Passage"   # required on every type: the name the app shows in the slide list and "+ Add slide"; a type without one is not offered, and its rows are a Problem at Make slides with the missing-setting message (Added 2026-12-24, u4-service-builder functional-design, Q10 A)
         tag: "autoppt:opening-passage"   # a property of the type; several types may share one layout tag
         layoutKind: passage    # passage | reference-passage | hymn | text-blocks | quote | header | static | schedule | title-only (reference-passage added 2026-12-08, u3-layout functional-design)
-        editor: passage        # passage | reference-passage | hymn | text-blocks | quote | schedule | header | title-only
+        editor: passage        # passage | reference-passage | hymn | text-blocks | catechism | quote | schedule | header | sermon-header | title-only (sermon-header added 2026-12-24, u4-service-builder functional-design, Q12 A: a title and a speaker, no date; the app knows the Sermon Header by this editor, not by its tag. catechism added 2026-12-24, u4-service-builder functional-design, Q13: one title and one body, no items, laid out as text-blocks)
         defaultTitle: null
+      - key: call-to-worship   # Call to Worship and Sermon Passage are two types, layoutKind and editor reference-passage; the reference-titled-passage type is removed (Changed 2026-12-24, u4-service-builder functional-design, Q11 A)
+        name: "Call to Worship"
+        tag: "autoppt:title-text 2"
+        layoutKind: reference-passage
+        editor: reference-passage
+        defaultTitle: null
+        titleMaxLength: 40
+        titleSmallScale: 0.8
+      - key: supplications     # a text-blocks type (Added 2026-12-24, u4-service-builder functional-design, Q9 A: example)
+        name: "Supplications"
+        tag: "autoppt:title-text 2"
+        layoutKind: text-blocks
+        editor: text-blocks
+        defaultTitle: "Supplications"
+        titleMaxLength: 40
+        titleSmallScale: 0.8
+        numberedItems: true    # required on every type whose editor is text-blocks and nowhere else: true when the app numbers the items 1, 2, 3 itself (Supplications), false otherwise (Announcements); the Catechism, editor catechism, has none (Added 2026-12-24, u4-service-builder functional-design, Q9 A and Q13)
       - key: bible-passage     # a type with a {Title} (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13: example added)
+        name: "Bible Passage"
         tag: "autoppt:title-text 2"
         layoutKind: passage
         editor: passage
@@ -483,10 +507,11 @@ config:
         titleMaxLength: 40     # required on every type with a {Title}
         titleSmallScale: 0.8   # required on every type whose title is measured: above 0, at most 1
       - key: lords-prayer      # a static type that spans several template slides
+        name: "Lord's Prayer"
         tags: ["autoppt:static lords-prayer 1", "autoppt:static lords-prayer 2"]   # ordered; used instead of tag
         layoutKind: static
         editor: null
-  presets/normal.yaml: { schemaVersion: 1, rows: [ { type: "opening-passage" }, { type: "reference-titled-passage", title: "Call to Worship" } ] }   # the only preset: the default slide list (FR3.3); for a reference-passage type the row's title is its label in the slide list only (Changed 2026-12-08, u3-layout functional-design)
+  presets/normal.yaml: { schemaVersion: 1, rows: [ { type: "opening-passage" }, { type: "call-to-worship" } ] }   # the only preset: the default slide list (FR3.3); a reference-passage row has no title of its own, and its type's name labels it in the slide list (Changed 2026-12-24, u4-service-builder functional-design, Q11 A)
   layout.yaml:
     schemaVersion: 1
     verseGap: 0                # set by spike S1; passages only (gap between verses and above the reference line) (Changed 2026-12-12, u3-layout functional-design, u3-layout Q41 A)

@@ -204,7 +204,7 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 │ [ + Add slide ▾ ] [ Remove ]   │ [ Discard my changes ] [ Save for everyone ]    │
 │ [ Move up ] [ Move down ]      │ [ Delete for everyone ]                         │
 ├────────────────────────────────┴─────────────────────────────────────────────────┤
-│ Check for updates     Settings     Signed in as grace@example.com                │
+│ Check for updates     Settings     Signed in with Google                         │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -212,7 +212,9 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 - **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **Hymn lyrics:** the lyrics show as pasted, parts separated by a blank line, with no `[Verse 1]` or `[Chorus]` headers, and the hint under them reads "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 - **List rows:** a drag handle, the slide type, and a short summary. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol.
-- **Bottom bar:** Check for updates, Settings, and the signed-in account. The note "Couldn't check for hymn updates" shows here when the start-up refresh failed (FR1.4).
+- **Bottom bar:** Check for updates, Settings, and "Signed in with Google", the wording U2's sign-in step already uses; the app does not ask Google for the account's address (Changed 2026-12-24, u4-service-builder functional-design: was "the signed-in account", drawn as "Signed in as grace@example.com"). One note shows here at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), the result of Check for updates, or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A).
+- **A date that has passed:** a saved service whose date is before today keeps the date, and a line under it says "This date has passed. Choose New service to start this week's service, or change the date." (Changed 2026-12-24, u4-service-builder functional-design, Q4 A).
+- **New service** asks first, as M7 shows (Changed 2026-12-24, u4-service-builder functional-design, Q3 A).
 - **Offering row:** the default slide list includes it (FR3.3).
 - **Reorder:** drag the handle, use the visible Move up and Move down buttons, or select a row and press Alt+Up or Alt+Down (FR3.4; Q6). The buttons sit under the list beside Add and Remove, as in the layout below.
 
@@ -223,15 +225,19 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 │ ⚠ Sermon Passage    Jhon 3:16  │ ⚠ We couldn't find 'Jhon 3:16'                  │
 ```
 
-- Make slides stays on. A row that cannot be made is left out of the run (FR12.3).
+- Make slides stays on. Make slides checks every row again; when a row cannot be made, it is a Problem, the other rows are Skipped and no PPT is made (FR12.3; Changed 2026-12-24, u4-service-builder functional-design).
+- A row whose slide type was taken out of the shared library stays in the list with "⚠ This slide type is no longer available. Remove this row." (Changed 2026-12-24, u4-service-builder functional-design, Q7 A).
 
 ### M2b. Empty service
 
 ```
 │                                │ This service has no slides yet.                 │
-│ (no rows)                      │ Choose an order above to fill in the usual      │
-│ [ + Add slide ▾ ]              │ slides, or add slides one at a time.            │
+│ (no rows)                      │ Choose New service to start from the usual      │
+│ [ + Add slide ▾ ]              │ slides, or add slides one at a time with        │
+│                                │ + Add slide.                                    │
 ```
+
+- Make slides is off while the service has no rows (Changed 2026-12-24, u4-service-builder functional-design: the order choice was removed on 2026-12-04).
 
 ### M2c. No hymns yet
 
@@ -294,7 +300,7 @@ Each editor fills the right panel. Every field has a visible label above it, and
 ```
 
 - Bible Passage rows (Monthly Scripture, Bible Verse Memorization) and the Prayer of Confession row (its own slide type, laid out the same way; Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
-- Call to Worship and Sermon Passage rows (reference-titled passage) show the passage field only, under their row label; each chapter's slides are titled with its reference, with no reference line (FR5.2; Added 2026-12-08, u3-layout functional-design):
+- Call to Worship and Sermon Passage rows (two reference-titled passage slide types, each its own entry in "+ Add slide"; Changed 2026-12-24, u4-service-builder functional-design, Q11 A) show the passage field only, under their slide type's name; each chapter's slides are titled with its reference, with no reference line (FR5.2; Added 2026-12-08, u3-layout functional-design):
 
 ```
 │ Call to Worship                                                       │
@@ -305,6 +311,7 @@ Each editor fills the right panel. Every field has a visible label above it, and
 
 - The `?` help button next to a passage field opens a small pop-up: "What works: Genesis 1:1-10, John 3:16, 18, Psalm 23; Romans 8:28. What doesn't: Chinese book names, other translations. Separate passages with a semicolon." (FR5.2). This replaces the hover tooltip that the requirement first described, because a tooltip cannot be reached by keyboard (decided, Q6). Keyboard users press the `?` button with Enter or Space, and Escape closes the pop-up.
 - An error shows under the field: "⚠ We couldn't find 'Jhon 3:16'" (FR5.10).
+- The passage text is not shown in the editor, only the error line; long passages would fill the panel (Changed 2026-12-24, u4-service-builder functional-design, Q2 B).
 
 ### M3d. Chinese Monthly Scripture
 
@@ -323,6 +330,7 @@ Each editor fills the right panel. Every field has a visible label above it, and
 Shown in M2: the drop-down searches title, other titles and first line, with "New hymn…" as its last entry. The lyrics are one text area, parts separated by blank lines, with a small hint under it, "Leave a blank line between parts." (Q4; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). The three buttons are Discard my changes, Save for everyone and Delete for everyone.
 
 - **Button rules (decided, Q6):** Save for everyone and Discard my changes are on only when the hymn has edits. Delete for everyone is on when a shared hymn is chosen.
+- **Built in two parts (2026-12-05, A-05):** U4 builds the drop-down and shows the chosen hymn's lyrics read-only, with no buttons and no "New hymn…" entry; U5 adds the editing, the three buttons and "New hymn…". With no hymns, U4's hint reads "No hymns yet. Choose Check for updates." (Changed 2026-12-24, u4-service-builder functional-design).
 
 A hymn that has a local edit and a newer shared version shows a badge beside the lyrics, and keeps the local edit (FR7.8, AC7.6.2):
 
@@ -368,7 +376,8 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 │ [ + Add item ]                                                        │
 ```
 
-- Supplications uses the same editor with its own default title (FR4.2, FR9.1).
+- Supplications uses the same editor with its own default title (FR4.2, FR9.1). Its items are numbered 1, 2, 3 by the app, because its slide type's `numberedItems` is true, so its boxes have no Numbered list button and the operator types no numbers (Changed 2026-12-24, u4-service-builder functional-design, Q9 A).
+- Each box shows the Markdown markers as typed; the buttons write them (Changed 2026-12-24, u4-service-builder functional-design, Q1 A).
 
 ### M3g. Catechism
 
@@ -425,47 +434,51 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 
 ## M4. Make-slides progress dialog (stories US12.1 to US12.5; FR12)
 
-A modal dialog over the main window, 520 by 420 pixels as a starting value. It blocks the window behind it until the run ends (Q3). The dialog ignores Escape during a run. After the run, Close is the default button and Escape closes it (decided, Q6). A row is Skipped only after a stopped run (FR12.3).
+A modal dialog over the main window, 520 by 420 pixels as a starting value. It blocks the window behind it until the run ends (Q3). The dialog ignores Escape during a run. After the run, Close is the default button and Escape closes it (decided, Q6). A row is Skipped after a stopped run, and when another row is a Problem (FR12.3; Changed 2026-12-24, u4-service-builder functional-design).
 
 ### M4a. A run in progress
+
+(Changed 2026-12-24, u4-service-builder functional-design: every row is checked before anything is made, so a run with a Problem row makes no PPT, as M4e shows; several rows can be In progress at once.)
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
 │ ✔ Done          Opening Passage                             │
 │ ✔ Done          Offering                                    │
-│ ⚠ Problem       Sermon Passage: We couldn't find 'Jhon 3:16'│
-│ ✎ To do in Google Slides   Chinese Monthly Scripture:       │
-│                 add the picture to slide 5                  │
+│ ⟳ In progress   Sermon Passage                              │
+│ ⟳ In progress   Chinese Monthly Scripture                   │
 │ ⟳ In progress   Hymn: Love Incarnate                        │
 │   Waiting       Next Week's Schedule                        │
-│ ▓▓▓▓▓▓▓▓▓░░░░░  4 of 6 rows finished                        │
+│ ▓▓▓▓▓░░░░░░░░░  2 of 6 rows finished                        │
 │                                                             │
 │ [ Open in browser ]off  [ Copy link ]off      [ Close ]*off │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- While the run goes, the three buttons are off, and Escape does nothing. A row that cannot be made is Problem and the run goes on.
+- While the run goes, the buttons are off, and Escape does nothing.
 
 ### M4b. A finished run
+
+(Changed 2026-12-24, u4-service-builder functional-design: a finished run with a PPT has every row Done, the Chinese Monthly Scripture row To do in Google Slides.)
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
 │ ✔ Done          Opening Passage                             │
 │ ✔ Done          Offering                                    │
-│ ⚠ Problem       Sermon Passage: We couldn't find 'Jhon 3:16'│
+│ ✔ Done          Sermon Passage                              │
 │ ✎ To do in Google Slides   Chinese Monthly Scripture:       │
-│                 add the picture to slide 5                  │
+│                 add the Chinese verse picture to slide 5    │
 │ ✔ Done          Hymn: Love Incarnate                        │
 │ ✔ Done          Next Week's Schedule                        │
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  6 of 6 rows finished                        │
-│ Last week's slides were kept, because a row had a problem.  │
+│ Last week's slides ('Sunday Worship …') were moved to the   │
+│ Trash. You can restore them from there for 30 days.         │
 │                                                             │
 │ [ Open in browser ]   [ Copy link ]            [ Close ]*   │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- When every row was attempted, the count reads "6 of 6 rows finished", the buttons turn on, Close is the default button, and the PPT opens in the default browser (FR12.1).
-- Last week's PPT is moved to the Trash only when no row ended as Problem, and then the dialog says: "Last week's slides ('Sunday Worship …') were moved to the Trash. You can restore them from there for 30 days." (FR12.4). With a Problem row, as above, it says the earlier slides were kept.
+- The count reads "6 of 6 rows finished", the buttons turn on, Close is the default button, and the PPT opens in the default browser (FR12.1).
+- When "Delete last week's slides" is on, last week's PPT is moved to the Trash and the line above shows (FR12.4). When that fails, it says "Last week's slides couldn't be moved to the Trash." When an unfinished PPT from an earlier run can't be moved to the Trash, it says "An unfinished PPT from an earlier run couldn't be moved to the Trash. It will be tried again next time." (Changed 2026-12-24, u4-service-builder functional-design).
 
 ### M4c. A stopped run
 
@@ -477,16 +490,15 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 │ – Skipped       Monthly Scripture                           │
 │ – Skipped       Hymn: Love Incarnate                        │
 │ – Skipped       Next Week's Schedule                        │
-│ The unfinished PPT was left in your Google Drive. It is     │
-│ incomplete, and it will be moved to the Trash the next time │
-│ slides are made successfully. Last week's slides were kept. │
 │                                                             │
+│ [ Copy details for support ]  [ Open log folder ]           │
 │ [ Open in browser ]off  [ Copy link ]off      [ Close ]*    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- The run stopped because it could not go on. The rows not yet done show Skipped (FR12.3). Open in browser and Copy link are off, because the PPT is incomplete. Close is on and the default button.
-- If the app can move the unfinished PPT to the Trash, the line reads "The unfinished PPT was moved to the Trash." If it cannot, it says where the file is and that it is incomplete, as above (FR12.5). Last week's PPT is never deleted by a stopped run (FR12.4).
+- The run stopped because it could not go on. The rows not yet done show Skipped (FR12.3). Open in browser and Copy link are off, because the PPT is incomplete. Close is on and the default button. Copy details for support and Open log folder are there, as for any runtime problem (FR15.2; Changed 2026-12-24, u4-service-builder functional-design).
+- After a lost connection the copy stays in Drive marked in progress, and nothing is said about it (AC12.4.2). After any other stop after the copy, a line reads "The unfinished PPT was moved to the Trash." when that worked, and nothing is said when it did not (FR12.5; Changed 2026-12-24, u4-service-builder functional-design: the requirements win over the earlier lines about a copy left in Drive and about last week's slides). Last week's PPT is never deleted by a stopped run (FR12.4).
+- A stop that offers Try again (FR12.3) shows a Try again button, and a sign-in stop shows Sign in again (Changed 2026-12-24, u4-service-builder functional-design).
 - Other stop reasons use the same layout with their own first line: "⚠ The run stopped: Please sign in with Google again.", "⚠ The run stopped: Your Google Drive is full.", and the template message below.
 
 ### M4d. Template not shared
@@ -497,6 +509,25 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 ```
 
 - This is the reason shown at the top of a stopped run when the template cannot be copied (FR12.6). All rows show Skipped, and nothing is left in Drive.
+
+### M4e. No slides made because a row had a problem
+
+(Added 2026-12-24, u4-service-builder functional-design, Q5 A.)
+
+```
+┌ Making your slides ─────────────────────────────────────────┐
+│ ⚠ No slides were made. Fix the rows marked Problem, then    │
+│   choose Make slides again.                                 │
+│ – Skipped       Opening Passage                             │
+│ ⚠ Problem       Sermon Passage: We couldn't find 'Jhon 3:16'│
+│ – Skipped       Hymn: Love Incarnate                        │
+│ – Skipped       Next Week's Schedule                        │
+│                                                             │
+│ [ Open in browser ]off  [ Copy link ]off      [ Close ]*    │
+└─────────────────────────────────────────────────────────────┘
+```
+
+- Every row was checked first: each row that can't be made shows Problem with its reason, the rows that checked out fine show Skipped, and nothing is made in Drive (FR12.3). The layout is the stopped run's. Nothing is said about last week's slides, which are not touched.
 
 ## M5. Error dialog (story US15.1; FR15)
 
@@ -509,7 +540,8 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- OK is the default button, and Escape closes the dialog. A lost connection reads "The internet connection was lost" (FR15.6). "Copy details for support" copies the version, operating system, Java version, error code, stack trace and the affected row, with every secret removed (FR15.3, FR15.4).
+- OK is the default button, and Escape closes the dialog. A lost connection reads "The internet connection was lost" (FR15.6). "Copy details for support" copies the version, operating system, Java version, error code, exception class name and the affected row, with every secret removed, and no exception message or stack trace (FR15.3, FR15.4; Changed 2026-12-24, u4-service-builder functional-design: the stack trace was removed by the 2026-12-06 simplification).
+- It opens for a runtime problem outside a run, for example the first time the service can't be saved: "⚠ Your changes couldn't be saved on this computer. Check that the disk has free space. What you typed stays in the window." (Changed 2026-12-24, u4-service-builder functional-design, Q8 A).
 
 ## M6. Settings (stories US14.1, US14.2, US14.3; FR14)
 
@@ -536,7 +568,15 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ## M7. Hymn confirmations and the conflict message (stories US7.2, US7.3, US7.5, US14.3)
 
-Each confirmation is a modal dialog, 440 by 200 pixels as a starting value, with Cancel as the default button and Escape cancelling (Q1, Q6; FR7.2).
+Each confirmation is a modal dialog, 440 by 200 pixels as a starting value, with Cancel as the default button and Escape cancelling (Q1, Q6; FR7.2). New service, from the main window's top bar, asks the same way (Added 2026-12-24, u4-service-builder functional-design, Q3 A):
+
+```
+┌ Start a new service? ───────────────────────────────────────┐
+│ Everything typed in this service will be cleared.           │
+│                                                             │
+│                       [ Cancel ]*   [ New service ]         │
+└─────────────────────────────────────────────────────────────┘
+```
 
 ```
 ┌ Save for everyone? ─────────────────────────────────────────┐

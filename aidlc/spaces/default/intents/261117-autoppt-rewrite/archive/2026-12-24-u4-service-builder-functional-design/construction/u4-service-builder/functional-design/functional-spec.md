@@ -1,0 +1,321 @@
+# Functional Spec: u4-service-builder
+
+Unit U4 `u4-service-builder` (kind `ui`, size XL). This file is the source of truth for U4's workflows, state machines and rules. It stands alone: a `ui` Unit has no `entities.md` or `rules.md`, so the data shapes are in "Data the Unit keeps" and the rules in "Rules" (R1 to R30). The screens and their parts are in `frontend-components.md`.
+
+Inputs: `inception/units-generation/unit-of-work.md` (U4), `inception/units-generation/unit-of-work-story-map.md`, `inception/user-stories/stories.md`, `inception/requirements-analysis/requirements.md`, `inception/domain-design/components.md` (`ServiceBuilder`, `ServiceStore`, `UserSettings`, `ErrorModel`, `MakeSlidesRun`, `SlidesCleaner`, `ScreenViews`, `SlideEditors`), `inception/contract-design/contract-summary.md` (C1 to C3, C5, C7, C9, C11), the Refined Mockups (`mockups.md` M2 to M8, `interaction-spec.md`, `design-system-mapping.md`), U2's and U3's functional designs, the U3 Code Generation plan's Decisions (Q1 to Q22), and `functional-design-questions.md` (Q1 to Q8, confirmed 2026-12-24).
+
+Stories this Unit implements (per `unit-of-work-story-map.md`): US2.3 (AC2.3.3), US3.1, US3.2, US3.3, US3.4, US3.5 (AC3.5.1), US4.1, US4.2 (the editor), US5.1, US5.2, US5.5, US5.7 (the editors), US7.1 (the read-only picker, AC7.1.1), US7.6 (Check for updates), US9.1, US9.3, US9.4 (the editors), US10.1 (the editor), US11.1, US12.1 to US12.5, US12.7, US14.1, US14.2, US15.1, US15.3, US15.4, US18.1, US18.3, US18.4, US18.6 (the service file) and US18.10. The criteria each is traced to are in `traceability.json`, with the rules that cover them in the table at the end.
+
+## Scope of U4
+
+U4 builds, in `core`: `ServiceBuilder`, `ServiceStore` and `ErrorModel`, and it completes `MakeSlidesRun` (clean-up of last week's PPT and of leftovers, one run at a time) and `UserSettings` (theme, the delete-last-week option, the window size and position, and the schedule name suggestions). In `google` it builds `SlidesCleaner` behind `SlidesCleanerPort`. In `app` it builds the main window with the connection cover over it, the editors of `SlideEditors` (with a read-only hymn picker), the progress dialog, the error dialog, Settings, the New service confirmation and the result of Replace setup file, and it removes U2's temporary slice window and U3's developer-only `-Ps2Rows` option (`S2Rows`), whose job the main window now does.
+
+It does **not** build hymn editing, saving, adding, deleting or discarding, local hymn edits, the "Only on this computer" mark, the newer-version badge or Reload all hymns (U5), the update check (U7) or Check template (U6). The developer commits a test set of about 5 hymns, hand-picked from the archive of past services, to `AutoPPTData` before U4's demo (unit-of-work.md U4; this is the developer's step, not code).
+
+## What changes in the approved documents
+
+The answers in `functional-design-questions.md`, and the first review, change four approved documents. Each was copied first to `archive/2026-12-24-u4-service-builder-functional-design/`, and each change is marked "(Changed 2026-12-24, u4-service-builder functional-design)":
+
+- `knowledge/documents/high-level-design.md`, F1: the passage field shows no passage text (Q2 B), and New service asks first (Q3 A).
+- `inception/units-generation/unit-of-work-story-map.md`: US10.2 names U4 as well as U3, because U4's schedule editor suggests the names used before (AC10.2.3, R27).
+- `inception/refined-mockups/mockups.md`: M2 (the past-date line, Q4 A; the bottom bar's notes, Q8 A; and "Signed in with Google", U2's existing wording), M2a and M2b (the rule from before "all or nothing" and the order choice removed), M3e (no New hymn entry in U4), M4a and M4b (the Q5 A line, and a Problem row no longer goes on to a PPT), M4c (Copy details for support, and no line about a copy left in Drive, AC12.4.2), M4e (added, Q5 A), M5 (no stack trace in the support details, FR15.3), and M7 (the New service confirmation, Q3 A).
+- `inception/refined-mockups/interaction-spec.md`: the default-button table (the New service confirmation), the progress row (a run FINISHES with a PPT only when every row is Done), and the text block editor (the markers it writes, Q1 A).
+
+U4 also changes one rule of U3's run, which is code, not a document: a row whose slide type is no longer in `slide-types.yaml` was a stop of the whole run with "A setting is missing from the shared library. Ask the developer."; it is now a Problem of that row only (Q7 A; R22).
+
+## Data the Unit keeps
+
+Shapes only. The files are in contract C9; both are written by a temporary file and a rename (NFR11), carry no `schemaVersion`, and keep every key they do not know (contract C9 rules).
+
+```mermaid
+erDiagram
+  SERVICE ||--o{ ROW : "rows, in list order"
+  ROW ||--o| HYMN_COPY : "a hymn row keeps one"
+  ROW }o--|| SLIDE_TYPE : "names by key (Configuration)"
+  HYMN_COPY }o--o| HYMN : "copy of (LibrarySync), by hymnId"
+  SETTINGS_FILE ||--o{ NAME_SUGGESTION : "keeps up to 30"
+```
+
+<!-- Text fallback: a Service has rows in list order. Each Row names one slide type by its key. A hymn row keeps one hymn copy, a copy of one shared Hymn found by its id. The settings file keeps up to 30 name suggestions. -->
+
+| Data | Where | Owner | Fields |
+|---|---|---|---|
+| Service | `service.json` in the app-data folder | `ServiceStore` (file), `ServiceBuilder` (content) | `serviceDate` (a date, no time), `rows` (in list order) |
+| Row | inside the service | `ServiceBuilder` | `id` (a random id, stable for the row's life, the `RowId`), `type` (a slide-type key, contract C7), `settings` (below) |
+| Row settings | inside the row | `ServiceBuilder` | by the type's editor: `title` (types with a title), `label` (`reference-passage` only: the row's name in the slide list), `passage` (passage and reference-passage), `hymnId` and `hymnCopy` (hymn), `items` (text-blocks: a list of Markdown texts, one per item), `text` and `source` (quote), `names` (schedule: a name per role placeholder key), `speaker` (the Sermon Header), nothing for static |
+| Hymn copy | inside a hymn row | `ServiceBuilder` | `title` and `blocks` (each its lines) of the hymn as last seen (Q6 A) |
+| Settings file | `settings.json` | `UserSettings` | `userName` (U2), `theme` (`light` or `dark`, light at first), `deleteLastWeeks` (on at first), `windowBounds` (x, y, width, height), `nameSuggestions` (names, newest first, at most 30) |
+| Bad service file | `service.json.bad` | `ServiceStore` | the last unreadable service file, kept as it was (Q7 A) |
+
+Passage text is never saved: the service keeps the passage field as typed, and the text fetched for a check stays in memory for the session only (FR5.11).
+
+## Workflows
+
+### W1. Opening the main window
+
+1. After start-up (U2), the app reads `service.json` (R4).
+   - No file: a new service from the default slide list (W2 steps 2 to 4), with no question.
+   - A file that reads: the service as it was left, with its date (AC3.4.1). A date before today shows the past-date line (R7).
+   - A file that does not read: it is kept as `service.json.bad` (replacing an older one), a new service starts from the default slide list, and the app says once "Your saved service couldn't be opened, so a new one was started." (Q7 A; R5).
+2. Each row's warning is worked out (R9). A row whose type is no longer in `slide-types.yaml` stays in the list with its warning (R6).
+3. Each hymn row is matched with the shared library (R12).
+4. The main window opens at its saved size and position, or at 1100 by 700, centred, the first time; the minimum is 900 by 600 (interaction-spec.md, Window size). A saved position that is off every screen is moved onto the main screen.
+5. The theme from `settings.json` is applied, and the top bar greets "Hi [name]".
+6. A start-up note from U2 ("Couldn't check for hymn updates", "Ask the developer for a new setup file." or "A newer version of AutoPPT is needed…") shows in the bottom bar (FR1.4).
+
+### W2. New service
+
+1. The user chooses New service. The app asks "Start a new service? Everything typed in this service will be cleared." with Cancel as the default button and Escape cancelling (Q3 A; R3). Cancel changes nothing.
+2. On confirm, the rows come from `presets/normal.yaml` in order. A preset row whose key is not in `slide-types.yaml` is skipped and logged (contract C7), and the rest load.
+3. Each row gets a new id and empty settings, except its title: the preset row's title, else the type's `defaultTitle`, else empty (R10). A reference-titled passage row's label is the preset row's title.
+4. The date is the coming Sunday: today if today is a Sunday, else the next Sunday, in the computer's time zone (`ServiceDates`, AC3.1.1).
+5. Nothing is copied from the earlier service or any PPT (AC3.1.3), and the service is saved (W5).
+
+### W3. Editing the service
+
+- **Select a row:** its editor shows on the right (`frontend-components.md`). Selecting by keyboard moves focus to the editor's first field; selecting with the pointer keeps focus in the list.
+- **Add:** "+ Add slide" lists the slide types (R11). The new row goes after the selected row (at the end when none is selected) and is selected. Any type can be added more than once (AC3.2.3).
+- **Remove:** takes the selected row out of this service at once, with no question (Q3 A); the next row is selected.
+- **Move:** dragging the handle, Move up and Move down, or Alt+Up and Alt+Down (AC3.2.2).
+- **Type in an editor:** the row's settings and summary change at once, and the service is saved (W5).
+- **Change the date:** the date picker sets `serviceDate`; the past-date line goes away when the date is today or later (R7).
+
+Every change is saved (W5). There is no undo.
+
+### W4. Checking a passage field
+
+1. When a passage field loses focus with text in it, the app splits it on `;` and fetches each piece through `BibleSource.passage`, off the Swing thread (interaction-spec.md, Passage field). The field and its row show no passage text (Q2 B).
+2. A piece that is `NotFound` gives the row the warning "We couldn't find '[piece]'"; `TooLarge` gives "This passage is too long for one request. Choose a shorter passage." (R9).
+3. A lost connection shows the connection cover; any other failure leaves the row with no warning, because Make slides checks every row again (FR12.3).
+4. When the field changes again, its earlier check result no longer counts; only the result for the field as it is now is shown (R8).
+
+### W5. Saving the service
+
+1. Every change saves the whole service through `ServiceStore`, off the Swing thread: a temporary file, then a rename (NFR11).
+2. One save runs at a time. Changes made while a save runs are written by one more save right after it, with the service as it is then, so the file always ends up holding the latest state.
+3. A save that fails (a full disk, a folder that can't be written) keeps the previous good file. The first failure opens the error dialog once with "Your changes couldn't be saved on this computer. Check that the disk has free space. What you typed stays in the window." After that, the bottom bar says "⚠ Changes not saved", each change tries again, and the line goes away at the next save that works (Q8 A; R13).
+4. Closing the main window waits for a save in progress and makes a last save, then saves the window size and position in `settings.json`.
+
+### W6. Making slides
+
+1. The user presses Make slides (the main window's default button). It is off while a run goes and when the service has no rows (R16).
+2. `ServiceBuilder` builds the `RunRequest`: the template id from the configuration, the service date, and each row in list order (R14). The progress dialog opens over the main window and blocks it (M4).
+3. `MakeSlidesRun` (U3) runs: the template read, the row checks of R22, the settings check, then each row fetched and laid out. Every row that can't be made is a Problem, the rows that checked out fine are Skipped, and no PPT is made (FR12.3, U3 Q11).
+4. When every row checked out: copy, clear the notes, write each row, finish and mark finished (U3).
+5. After a run that finished with a PPT, the clean-up runs inside the run, before `runEnded` (W7, R24). When the run has ended, the PPT opens in the default browser, and the dialog offers Open in browser and Copy link (AC12.1.1).
+6. The progress dialog shows each event as it comes (R17 to R19). When the run ends, Close is on and the default button; a stopped run may also offer Try again or Sign in again (R20).
+7. Each finished run with a PPT adds the schedule names to the suggestions (R27).
+
+### W7. Clean-up after a finished run (SlidesCleaner)
+
+Only a run that FINISHED with a PPT (every row Done, the Chinese Monthly Scripture row To do in Google Slides) runs this, inside `MakeSlidesRun`, after `markFinished` and before `runEnded`; each line it says goes into `RunOutcome.notices` (FR12.4, FR12.5, R24):
+
+1. When "Delete last week's slides when I make new ones" is on: `mostRecentEarlier(justMade)` finds the user's newest earlier file marked `autoppt = slides` by `createdTime`, owned by the user and not the one just made; `moveToTrash` moves it. The summary says "Last week's slides ('[name]') were moved to the Trash. You can restore them from there for 30 days." When none is found, nothing is said. A failure says "Last week's slides couldn't be moved to the Trash." and changes nothing else (contract C11).
+2. Always: `leftoversInProgress(justMade)` finds the user's own files still marked `autoppt = in-progress`, and each is moved to the Trash by id. A file already gone counts as moved. A failure says "An unfinished PPT from an earlier run couldn't be moved to the Trash. It will be tried again next time." once, and changes nothing else (contract C2, "End of every FINISHED run").
+3. A file shared by someone else is never found or moved (AC12.3.3). A stopped run, or a run that made no PPT, runs none of this, so last week's PPT is never lost without a new one (AC12.3.2).
+
+### W8. Check for updates
+
+1. The user chooses Check for updates in the bottom bar. The button is off and the bottom bar says "Checking for updates…" while it runs (AC7.6.1).
+2. `LibrarySyncPort.refresh()` downloads only the changed files. When it returns `fullDownloadNeeded`, `firstDownload` runs with a blocking progress dialog, "Downloading the shared library…", like U2's step 4.
+3. When it ends, the bottom bar says "Hymns are up to date." for a success, "A newer version of AutoPPT is needed…" when `tooNew` is not empty, "Ask the developer for a new setup file." for `KeyRejected`, "The internet connection was lost" with the cover for `ConnectionLost`, and "Couldn't check for hymn updates" for every other failure; the cached copy stays in use on every failure (FR7.8).
+4. After a success, the configuration is read again when files under `config/` changed, every hymn row is matched again (R12), and every row's warning is worked out again (R9).
+
+### W9. Settings
+
+1. Settings opens as a modal dialog from the bottom bar (M6). Close is the default button and Escape closes it.
+2. "Delete last week's slides when I make new ones" is saved when it is ticked or unticked.
+3. The name is saved when Settings closes, and the greeting changes then (AC14.1.2). A name left empty keeps the saved name.
+4. The theme applies at once and is saved (R25).
+5. Replace setup file opens a file chooser. The chosen file goes through U2's step 1 checks (`SetupService`, FR2.9) off the Swing thread, and the result shows in its own dialog: "✔ Setup file replaced." or the plain reason from the checks, with the old file still in use (M8c, AC2.3.3).
+6. Sign out of Google removes the saved sign-in (`GoogleAuthPort.signOut`), closes Settings and opens the sign-in-again step (M8b). A successful sign-in returns to the main window with the service as it was.
+7. The version shows at the bottom: "AutoPPT 1.0.0", the same as on the start-up screen and in the support details (AC14.2.1).
+8. Reload all hymns is not in U4's Settings; U5 adds its button (FR14.5).
+
+## State machines
+
+### SM1. The service file when the app opens
+
+```mermaid
+stateDiagram-v2
+  [*] --> Reading
+  Reading --> Loaded: the file reads
+  Reading --> Fresh: no file
+  Reading --> Recovered: the file does not read
+  Recovered --> Fresh: kept as service.json.bad, message shown once
+  Loaded --> Open
+  Fresh --> Open: default slide list, coming Sunday
+  Open --> Open: a change is saved (SM2)
+  Open --> Fresh: New service confirmed
+```
+
+<!-- Text fallback: Reading leads to Loaded when the file reads, to Fresh when there is no file, and to Recovered when it does not read. Recovered keeps the file as service.json.bad, says so once, and goes to Fresh. Loaded and Fresh go to Open. In Open each change is saved; a confirmed New service goes back to Fresh. -->
+
+### SM2. Saving
+
+```mermaid
+stateDiagram-v2
+  [*] --> Saved
+  Saved --> Saving: a change
+  Saving --> Saved: written, no change waiting
+  Saving --> Saving: written, a change waiting
+  Saving --> Failing: the write fails (error dialog the first time only)
+  Failing --> Saving: a change
+  Failing --> Saved: a later save works (the line goes away)
+```
+
+<!-- Text fallback: Saved goes to Saving on a change. Saving goes back to Saved when the write works and nothing is waiting, or saves again when a change came in. A failed write goes to Failing; only the first failure opens the error dialog, and the bottom bar says Changes not saved. From Failing a change tries again, and a save that works returns to Saved and removes the line. -->
+
+### SM3. A hymn row
+
+```mermaid
+stateDiagram-v2
+  [*] --> NoHymn
+  NoHymn --> Shared: a hymn is chosen
+  Shared --> Shared: the library changes; the copy is refreshed
+  Shared --> CopyOnly: the hymn is no longer in the library
+  CopyOnly --> Shared: the hymn is back, or another is chosen
+```
+
+<!-- Text fallback: a new hymn row has no hymn and warns Choose a hymn. Choosing a hymn makes it Shared: it uses the shared version and keeps its copy up to date. When the hymn is gone from the library the row is CopyOnly and uses its copy, with the line that it is no longer in the shared library. If the hymn comes back, or another is chosen, the row is Shared again. -->
+
+### SM4. A Make slides run, as the progress dialog shows it
+
+```mermaid
+stateDiagram-v2
+  [*] --> Running
+  Running --> FinishedWithPPT: every row Done
+  Running --> NoSlides: a row was a Problem
+  Running --> Stopped: a stop (connection, sign-in, template, Drive full, a failure after the copy)
+  FinishedWithPPT --> CleanUp
+  CleanUp --> Ended
+  NoSlides --> Ended
+  Stopped --> Ended
+```
+
+<!-- Text fallback: a run starts Running. It ends FinishedWithPPT when every row is Done, then runs the clean-up of W7. It ends NoSlides when a row was a Problem: the others are Skipped and nothing is made. It ends Stopped when it cannot go on; the rows not yet done are Skipped. Each path ends with Close on and the default button. -->
+
+A row in the dialog goes Waiting, then In progress from when work on it begins, then one of Done, Problem, Skipped or To do in Google Slides (U3 Q14, contract C3). Several rows can be In progress at once, because every row is checked before any is written (U3 Q16).
+
+## Rules
+
+### The service
+
+- **R1. One service.** The app keeps one service, the one being built. Opening the app shows it as it was left (AC3.4.1). There is no list of services and no copy from earlier services or PPTs (FR3.3).
+- **R2. The default slide list.** A new service, and New service, start from `presets/normal.yaml`, the only preset; there is no order or preset choice anywhere (FR3.3, AC3.1.2). The Holy Communion slides are not in it and are added with "+ Add slide".
+- **R3. New service asks first.** New service asks "Start a new service? Everything typed in this service will be cleared." with Cancel as the default button and Escape cancelling. Remove acts at once (Q3 A).
+- **R4. The service file.** `service.json` holds the date and the rows (contract C9). It is read once when the main window opens and written after every change (W5). An older file that has keys this app does not know is read and written back with them (contract C9).
+- **R5. An unreadable service file** (damaged, edited by hand, not a JSON object, or rows that are not a list) is renamed to `service.json.bad`, replacing an older one, and a new service starts from the default slide list; the app says once "Your saved service couldn't be opened, so a new one was started." A row inside a readable file that has no id or no type is dropped and logged; the rest of the service loads (Q7 A).
+- **R6. A slide type that is gone.** A row whose type key is not in `slide-types.yaml` stays in the list, labelled with its saved title or label, else its key, with the warning "⚠ This slide type is no longer available. Remove this row." Its settings are kept unchanged, it has no editor (the right panel shows the warning), and it is a Problem at Make slides with the same words (Q7 A, R22).
+- **R7. A date that has passed.** A saved date before today, in the computer's time zone, is kept, and a line under the date says "This date has passed. Choose New service to start this week's service, or change the date." The line goes away when the date is today or later (Q4 A).
+- **R8. A check result belongs to its text.** The result of a passage check (W4) is kept with the field text it was made for. When the text changes, that result is dropped, and a result that comes back for older text is ignored.
+
+### Rows and editors
+
+- **R9. Row warnings** show in the list (`⚠` and the reason) and in the editor, before Make slides (FR3.6, FR15.2). The reasons, in this order, the first that applies:
+  1. the type is gone (R6);
+  2. a hymn row with no hymn: "Choose a hymn" (AC3.3.1);
+  3. a passage or reference-passage row with an empty field: "Choose a passage" (AC5.5.2);
+  4. the last passage check found a piece `NotFound`: "We couldn't find '[piece]'", or `TooLarge`: "This passage is too long for one request. Choose a shorter passage." (AC5.5.1).
+  A warning never turns Make slides off (M2a); the run checks every row again (FR12.3).
+- **R10. Titles.** A row has a Title field when its type's `editor` is `passage`, `text-blocks`, `quote`, `header` or `title-only` and the type has `titleMaxLength`; the `reference-passage`, `hymn` and `schedule` editors and the static types never show one, whatever the type holds (a reference-titled passage's slides are titled with the reference, and a hymn's with its own title). So the Opening Passage, a `passage` type with no `titleMaxLength`, has none. A new row's title is the preset row's title, else the type's `defaultTitle`, else empty. The editor stops typing past `titleMaxLength` characters (counted as Unicode code points) and shows the title as typed; the slides show it in capitals (FR4.5, U3 Q33 A). A pasted title longer than the limit is cut at the limit.
+- **R11. "+ Add slide".** The menu lists every slide type in `slide-types.yaml`, in file order, by its name from the app's text file (FR13.6); the static types are under "Static slide ▸". A type with no name in the text file is listed by its key and logged, so the developer can add the name. A static row says "This slide is copied as it is and has no settings." (AC4.1.2). Next week's rows are empty in a new service like every other row (AC4.1.3). See Assumptions for the reference-titled passage.
+- **R12. Hymn rows.** A hymn row keeps the hymn's id and a copy of its title and blocks as last seen (Q6 A). Whenever the library is read (opening the main window, after Check for updates), each hymn row is matched by id with `cachedHymns()`:
+  - found: the row uses the shared version and its copy is refreshed to it;
+  - not found: the row uses its copy, and the editor says "This hymn is no longer in the shared library. Its lyrics are kept for this service." (FR7.7).
+  The picker is read-only: choosing a hymn shows its lyrics and nothing can be typed into them; editing, saving and New hymn come with U5 (unit-of-work.md U4, review A-05).
+- **R13. Save failure.** As W5 step 3 (Q8 A). The "Changes not saved" line and the error dialog never say "file", "disk path" or any technical word beyond the message.
+- **R14. What a row hands the run.** For each row in list order, `ServiceBuilder` builds `RunRequest.Row`: the row id, the type key, the title (empty for types with none), the passage field as typed, the hymn (R12: the shared version, or the copy when the hymn is gone; empty when none is chosen), the text (R15), the quote's source, the schedule names by placeholder key, and the Sermon Header's speaker; and, once for the request, the delete-last-week option from `UserSettings` (R24). A reference-titled passage row's label is never handed to the run: it is only the row's name in the list (FR5.2).
+- **R15. Text items.** An Announcements, Supplications or Catechism row's items are joined in order into one Markdown text, with one blank line between items, so each item is at least one paragraph (U3 Q7). Supplications are numbered by the app: each item is handed as one item of one numbered list, "1. ", "2. ", in item order, so the numbers carry on across slides (FR9.3, FR9.6; see Assumptions). A Catechism and a quote have one item.
+- **R16. Make slides is on** only when the service has at least one row and no run is going. Pressing it while a run goes does nothing, because the button is off and the progress dialog blocks the window (AC3.5.1, FR3.9).
+
+### The progress dialog
+
+- **R17. Row states.** Each row is listed with a symbol, a word and the row's name: Waiting (no symbol), In progress `⟳`, Done `✔`, Problem `⚠` with its plain reason, Skipped `–`, and To do in Google Slides `✎` with "add the Chinese verse picture to slide N" (contract C3, AC12.2.1, AC11.1.2). The count reads "[n] of [N] rows finished", n being the rows no longer waiting or in progress.
+- **R18. A run that made no PPT because of a Problem row** has the first line "⚠ No slides were made. Fix the rows marked Problem, then choose Make slides again." in the stopped-run layout: Open in browser and Copy link off, Close on and the default button, and nothing about last week's slides (Q5 A; AC12.2.2).
+- **R19. A stopped run** has the first line "⚠ The run stopped: [the stop's message]" (contract C2's table, for example "The internet connection was lost", "Please sign in with Google again.", "Your Google Drive is full", the share-the-template message, "Couldn't make a copy of the slide template. Try Make slides again." or "Couldn't make the slides. Try again. If it keeps happening, contact the developer."). The rows not yet done show Skipped and no link is shown (AC12.2.3, AC12.2.4). After a stop after the copy other than a lost connection, when `trashCopy` worked, `MakeSlidesRun` adds "The unfinished PPT was moved to the Trash." to the outcome's notices; after a lost connection, or when the Trash failed, nothing more is said, and the copy stays marked in progress for the next finished run (AC12.4.2, FR12.5: the requirements win over mockup M4c, which showed a line about it). A stopped run also offers "Copy details for support" and "Open log folder" (FR15.2).
+- **R20. Buttons after a run.** Close is on and the default, and Escape closes the dialog (Escape does nothing while the run goes). A finished run with a PPT turns on Open in browser and Copy link. A run whose outcome has `tryAgain`, a stopped run or a run that made no PPT because of a Problem row (an ESV `KeyRejected` row, "Ask the developer for a new setup file.", contract C2), shows Try again, which closes the dialog and runs Make slides again with the service as it is now (AC12.2.5). A stop for `SignInExpired` shows Sign in again, which opens the sign-in-again step (M8b) and returns to the main window after it (AC15.3.2).
+- **R21. Messages come from the run.** The dialog shows the run's own words: the row reasons from `rowProblem`, and the stop's message, the Trash line of R19 and the clean-up lines of W7, all in `RunOutcome.notices`, which `MakeSlidesRun` fills before `runEnded`. The dialog adds none of its own except R18's first line and R19's "The run stopped:" prefix.
+
+### The run (completing MakeSlidesRun)
+
+- **R22. Rows that can't be made are found first.** Before the settings check, the run makes a Problem of every row whose type is no longer in `slide-types.yaml` ("This slide type is no longer available. Remove this row."), whose hymn is not chosen ("Choose a hymn"), or whose passage field is empty ("Choose a passage"). The settings check covers the other rows only. When it passes, those rows are fetched and laid out, so every problem shows at once (FR12.3, Q7 A). When it finds a missing setting, the run stops with "A setting is missing from the shared library. Ask the developer." before any passage is fetched (AC13.2.3): the rows already marked keep Problem, the rest show Skipped, and no PPT is made. This replaces U3's rule that a type not in the shared library stops the whole run.
+- **R23. One run at a time.** `MakeSlidesRun` refuses a second run while one goes, as well as the button being off (FR3.9).
+- **R24. Clean-up only after a finished run** with a PPT, as W7 says (FR12.4, FR12.5). `MakeSlidesRun` gets `SlidesCleanerPort` through its constructor (Guice), and the delete-last-week option through `RunRequest` (a new `deleteLastWeeks` field, read from `UserSettings` by `ServiceBuilder` when it builds the request, R14). The clean-up runs after `markFinished` and before `runEnded`, so its lines are in `RunOutcome.notices`; the PPT opens in the browser after `runEnded`. Its failures are lines in the notices and never change the run's outcome. Nothing in clean-up is retried.
+
+### Settings, errors and wording
+
+- **R25. Theme.** Light (FlatLaf Light) or dark (FlatLaf Dark), applied to every open window at once and saved in `settings.json`. Text contrast is at least 4.5:1 in both, measured on every screen U4 builds (AC18.4.2, NFR8).
+- **R26. Support details** (`ErrorModel`, FR15.3): "AutoPPT [version]", the operating system and its version, the Java version, the error code, the exception class name, and the affected row (its name in the list, the passage as typed and the reference ESV returned, never the passage text), passed through `Redactor`. No exception message and no stack trace. The error code is `PortFailure.code()` for a port failure; `ErrorModel` gives its own codes to the failures it owns (`SERVICE_SAVE_FAILED`, `SERVICE_READ_FAILED`, `UNEXPECTED`). This settles contract-summary.md's open question on who owns the codes.
+- **R27. Name suggestions** (FR10.2). After a run that finished with a PPT, every name typed in a schedule row joins `nameSuggestions`: newest first, a name already there moves to the front (compared without case and surrounding spaces), and only 30 are kept. Every schedule field suggests from this one list. Empty names are not kept.
+- **R28. The error dialog** (M5) opens for a runtime problem outside a run: the first failed save (R13), and an unexpected failure of background work in the main window ("Something went wrong. Try again. If it keeps happening, contact the developer."). It has a plain summary, what to try, Copy details for support, Open log folder and OK (the default; Escape closes it) (FR15.2).
+- **R29. Plain words.** No U4 screen says "GitHub", "repo", "commit", "API" or "token"; the output is "PPT" or "slides", never "deck"; the setup file is "Setup file" (FR15.7, NFR18). All U4 text is in the app's resource files (FR13.6).
+- **R30. Keyboard.** Every control is reachable by Tab and Shift+Tab; Enter presses the default button; Alt+Up and Alt+Down move the selected row; Delete removes it; the `?` help button opens with Enter or Space (AC18.4.1, AC5.2.2). Dialog defaults and Escape follow interaction-spec.md's table.
+
+## Error handling and corner sweep
+
+| Case | What happens |
+|---|---|
+| The service has no rows | "This service has no slides yet. Choose New service to start from the usual slides, or add slides one at a time with + Add slide." Make slides is off (AC3.3.2, R16) |
+| The library has no hymns | The hymn picker says "No hymns yet. Choose Check for updates." (AC3.3.2; U5 adds New hymn) |
+| A hymn deleted elsewhere | The row keeps its copy (R12) |
+| A slide type removed from the shared library | R6 and R22 |
+| A preset row with an unknown key | Skipped and logged; the rest load (contract C7) |
+| An unreadable service file | R5 |
+| A full disk on save | R13 |
+| The connection lost while editing, checking or saving | The cover (U2); typed work stays; a passage check ends with no warning |
+| The connection lost during a run | R19; the copy is left marked in progress (FR12.5) |
+| The connection lost during Check for updates | W8 step 3 |
+| Sign-in expired at Make slides | R20, Sign in again |
+| Signed out in Settings | W9 step 6 |
+| The window's saved position off every screen | Moved onto the main screen (W1) |
+| A very long title pasted | Cut at `titleMaxLength` (R10) |
+| A very long passage | No text shown (Q2 B); the layout pages it (U3) |
+| Emoji, right-to-left text or one very long word in an editor | Saved and handed to the run as typed; the layout handles it (FR9.7, U3) |
+| A check result for older text arriving late | Ignored (R8) |
+| Two copies of the app | U2's single-copy lock (AC3.5.2) |
+| A run started while another goes | Impossible (R16, R23) |
+
+## Traceability
+
+| Criteria | Rule or workflow |
+|---|---|
+| AC2.3.3 | W9 step 5 |
+| AC3.1.1 to AC3.1.3 | W2, R1, R2 |
+| AC3.2.1 to AC3.2.3 | W3, `frontend-components.md` MainWindow |
+| AC3.3.1, AC3.3.2 | R9, the corner sweep |
+| AC3.4.1, AC3.4.2 | R4, W5, SM2 |
+| AC3.5.1 | R16, R23 |
+| AC4.1.1 to AC4.1.3 | R11 |
+| AC4.2.3 | `frontend-components.md` HeaderEditor |
+| AC5.1.1, AC5.2.2, AC5.7.1, AC5.7.2, AC5.7.4 | R10, R2, `frontend-components.md` PassageEditor |
+| AC5.5.1, AC5.5.2 | W4, R9 |
+| AC7.1.1 | R12, `frontend-components.md` HymnPicker |
+| AC7.6.1, AC7.6.3 | W8 |
+| AC9.1.1, AC9.1.2, AC9.3.1, AC9.4.2 | R15, `frontend-components.md` TextEditor, QuoteEditor |
+| AC10.1.1 | `frontend-components.md` ScheduleEditor |
+| AC10.2.3 | R27, `frontend-components.md` ScheduleEditor (US10.2 now names U4 as well as U3) |
+| AC11.1.1, AC11.1.2 | R17, `frontend-components.md` TitleOnlyEditor |
+| AC12.1.1, AC12.1.2 | W6 |
+| AC12.2.1 to AC12.2.5 | R17 to R22 |
+| AC12.3.1 to AC12.3.3, AC12.4.1 to AC12.4.3 | W7, R19, R24 |
+| AC12.5.1, AC12.7.1, AC12.7.2 | R19 (the run's messages, U3) |
+| AC14.1.1 to AC14.1.3, AC14.2.1 | W9 |
+| AC15.1.1 to AC15.1.3 | R9, R26, R28 |
+| AC15.3.1 to AC15.3.3 | R19, R20, W8 |
+| AC15.4.1, AC15.4.2, AC18.10.1 | R29 |
+| AC18.1.1 | R17 |
+| AC18.4.1, AC18.4.2 | R25, R30 |
+| AC18.6.1, AC18.6.2 | R4, R5, R13 |
+
+## Assumptions & Open Questions
+
+- [assumption] **Supplications are numbered by the app** (R15). FR9.3 says supplications are numbered items, and the editor keeps one text per item, so the app writes "1. ", "2. " in item order when it hands the row to the run. The app knows a Supplications row by its slide-type key `supplications`, because `slide-types.yaml` has no setting for it; Announcements and Catechism items are handed as plain paragraphs.
+- [assumption] **The Sermon Header's speaker field** shows for the type whose tag is `autoppt:title-text 13`, the same rule `SimpleSlideLayout` uses to write the speaker (U3), because the Header and the Sermon Header share the `header` editor in `slide-types.yaml`.
+- [assumption] **A reference-titled passage added from "+ Add slide"** is one menu entry, "Call to Worship or Sermon Passage", and its editor has a "Name in the slide list" field (the row's `label`, shown only in the app, never on the slides), set to that name until the user changes it. Rows from the default slide list keep their preset names, "Call to Worship" and "Sermon Passage".
+- [assumption] **Slide type names** for the "+ Add slide" menu and the list come from the app's text file, one per key in today's `slide-types.yaml`; a key added later without a name shows the key itself (R11).
+- [assumption] **The bottom bar says "Signed in with Google"** without the account's address: the app asks Google for Slides and Drive access only and makes no call to learn the address (mockup M2 shows "Signed in as grace@example.com").
+- [assumption] **Name suggestions** join after a finished run with a PPT, newest first, at most 30, as R27 says. The documents say only "fields suggest names used before" (FR10.2).
+- [assumption] The service saves on every change with no delay timer: one save at a time, and the latest state written last (W5). The app is not performance sensitive (requirements.md Assumptions).
+- [assumption] A stopped run also offers Copy details for support and Open log folder (R19), because FR15.2 says runtime problems do; the M4c mockup did not show them.
+- None otherwise.
