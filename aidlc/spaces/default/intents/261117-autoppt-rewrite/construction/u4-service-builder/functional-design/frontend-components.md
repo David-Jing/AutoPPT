@@ -29,6 +29,7 @@ ProgressDialog (M4)                     ProgressViewModel (a RunListener)
 ErrorDialog (M5)                        ErrorViewModel (from ErrorModel)
 SettingsDialog (M6)                     SettingsViewModel
 ConfirmDialog (M7: New service)         plain
+QuitDuringRunDialog                     plain (Changed 2026-12-24, u4-service-builder nfr-design, Q6)
 ReplaceSetupResultDialog (M8c)          plain
 SignInAgainStep (M8b, U2's wizard step) U2's WizardViewModel
 LibraryDownloadDialog (W8 full download) a ProgressListener
@@ -183,6 +184,10 @@ There is no Reload all hymns button and no language selector in U4 (U5 adds the 
 ### ConfirmDialog (M7, New service)
 
 "Start a new service?" titled, the text "Everything typed in this service will be cleared.", and Cancel (the default, with focus) and New service. Escape cancels (R3).
+
+### QuitDuringRunDialog
+
+(Added 2026-12-24, u4-service-builder nfr-design, Q6.) Shown when the app is quit while Make slides runs (R31): the text "Slides are being made. Quit anyway?", and Keep making slides (the default, with focus) and Quit anyway. Escape keeps making slides. A modal dialog over whichever window is in front, 440 by 160 as a starting value.
 
 ### ReplaceSetupResultDialog (M8c)
 

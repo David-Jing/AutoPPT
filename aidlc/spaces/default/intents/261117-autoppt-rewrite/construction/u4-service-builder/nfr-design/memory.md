@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2026-12-25T04:06:07Z — U2's BackgroundWork refuses a second task of a running kind, which clashes with U4's "one more save" rule (W5) and with several passage checks in a row (W4); both are asked (Q3, Q4) rather than settled, because the fix could sit in a view model, ServiceStore or BackgroundWork itself.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations

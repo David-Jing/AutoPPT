@@ -353,6 +353,7 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 - **R28. The error dialog** (M5) opens for a runtime problem outside a run: the first failed save (R13), and an unexpected failure of background work in the main window ("Something went wrong. Try again. If it keeps happening, contact the developer."). It has a plain summary, what to try, Copy details for support, Open log folder and OK (the default; Escape closes it) (FR15.2).
 - **R29. Plain words.** No U4 screen says "GitHub", "repo", "commit", "API" or "token"; the output is "PPT" or "slides", never "deck"; the setup file is "Setup file" (FR15.7, NFR18). All U4 text is in the app's resource files (FR13.6).
 - **R30. Keyboard.** Every control is reachable by Tab and Shift+Tab; Enter presses the default button; Alt+Up and Alt+Down move the selected row; Delete removes it; the `?` help button opens with Enter or Space (AC18.4.1, AC5.2.2). Dialog defaults and Escape follow interaction-spec.md's table.
+- **R31. Quitting during a run.** Quitting the app while Make slides runs (closing the main window, Cmd+Q, or closing from the taskbar) first asks "Slides are being made. Quit anyway?" with Keep making slides (the default; Escape keeps making slides) and Quit anyway. Keep making slides changes nothing. Quit anyway saves the service and settings as usual, then stops the run where it is: a copy already made stays in Drive marked in progress, and the next finished run moves it to the Trash (FR12.5); last week's PPT is not touched (Changed 2026-12-24, u4-service-builder nfr-design, Q6).
 
 ## Error handling and corner sweep
 
@@ -407,7 +408,7 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 | AC15.3.1 to AC15.3.3 | R19, R20, W8 |
 | AC15.4.1, AC15.4.2, AC18.10.1 | R29 |
 | AC18.1.1 | R17 |
-| AC18.4.1, AC18.4.2 | R25, R30 |
+| AC18.4.1, AC18.4.2 | R25, R30, R31 (the quit dialog's default and Escape) |
 | AC18.6.1, AC18.6.2 | R4, R5, R13 |
 
 ## Assumptions & Open Questions

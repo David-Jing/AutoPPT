@@ -98,6 +98,15 @@
 
 
 
+
+
+
+- **Active Unit**: u4-service-builder
+
+- **Unit Stage**: infrastructure-design
+
+- **Unit State**: in-progress
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -158,7 +167,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-25T04:03:33Z
+- **Last Updated**: 2026-12-25T04:21:44Z
 
 - **Construction Autonomy Mode**: gated
 
