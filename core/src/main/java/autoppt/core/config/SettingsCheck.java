@@ -25,7 +25,7 @@ import java.util.Optional;
 public final class SettingsCheck {
 
   /** The tag of the Opening Passage's slide, which has no {Title} placeholder. */
-  static final String OPENING_PASSAGE_TAG = "autoppt:opening-passage";
+  public static final String OPENING_PASSAGE_TAG = "autoppt:opening-passage";
 
   /**
    * One setting the service needs that is not there: the file (as {@link Configuration} names it),

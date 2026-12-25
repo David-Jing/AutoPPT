@@ -1,0 +1,187 @@
+package autoppt.core.service;
+
+import autoppt.core.model.RowId;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * One row of the service, unchangeable (functional-spec "Data the Unit keeps"; performance-design
+ * D2). A field the row's editor does not use is empty. Added 2026-12-25, u4-service-builder
+ * code-generation, Step 9.
+ *
+ * @param id the row's id, stable for its life
+ * @param type the slide-type key in slide-types.yaml (contract C7)
+ * @param title the title as typed (types with a Title field, R10)
+ * @param passage the passage field as typed (passage and reference-passage editors)
+ * @param hymnId the chosen hymn's id (hymn editor)
+ * @param hymnCopy the chosen hymn's title and blocks as last seen (R12)
+ * @param items one Markdown text per item (text-blocks editor)
+ * @param text one Markdown text (catechism body, quote)
+ * @param source a quote's source
+ * @param names a schedule row's names by role placeholder key
+ * @param speaker the Sermon Header's speaker
+ * @param unknownKeys every key of the row in service.json this app does not know, as read, so a
+ *     save writes it back (contract C9). A value may be null
+ */
+public record RowSnapshot(
+    RowId id,
+    String type,
+    String title,
+    String passage,
+    Optional<String> hymnId,
+    Optional<HymnCopy> hymnCopy,
+    List<String> items,
+    String text,
+    String source,
+    Map<String, String> names,
+    String speaker,
+    Map<String, Object> unknownKeys) {
+
+  public RowSnapshot {
+    Objects.requireNonNull(id, "id");
+    Objects.requireNonNull(type, "type");
+    Objects.requireNonNull(title, "title");
+    Objects.requireNonNull(passage, "passage");
+    Objects.requireNonNull(hymnId, "hymnId");
+    Objects.requireNonNull(hymnCopy, "hymnCopy");
+    items = List.copyOf(items);
+    Objects.requireNonNull(text, "text");
+    Objects.requireNonNull(source, "source");
+    names = Collections.unmodifiableMap(new LinkedHashMap<>(names));
+    Objects.requireNonNull(speaker, "speaker");
+    unknownKeys = Collections.unmodifiableMap(new LinkedHashMap<>(unknownKeys));
+  }
+
+  /** A new row of this type with only its title set. */
+  public static RowSnapshot empty(RowId id, String type, String title) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        "",
+        Optional.empty(),
+        Optional.empty(),
+        List.of(),
+        "",
+        "",
+        Map.of(),
+        "",
+        Map.of());
+  }
+
+  public RowSnapshot withTitle(String newTitle) {
+    return new RowSnapshot(
+        id,
+        type,
+        newTitle,
+        passage,
+        hymnId,
+        hymnCopy,
+        items,
+        text,
+        source,
+        names,
+        speaker,
+        unknownKeys);
+  }
+
+  public RowSnapshot withPassage(String newPassage) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        newPassage,
+        hymnId,
+        hymnCopy,
+        items,
+        text,
+        source,
+        names,
+        speaker,
+        unknownKeys);
+  }
+
+  public RowSnapshot withItems(List<String> newItems) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        passage,
+        hymnId,
+        hymnCopy,
+        newItems,
+        text,
+        source,
+        names,
+        speaker,
+        unknownKeys);
+  }
+
+  public RowSnapshot withText(String newText) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        passage,
+        hymnId,
+        hymnCopy,
+        items,
+        newText,
+        source,
+        names,
+        speaker,
+        unknownKeys);
+  }
+
+  public RowSnapshot withSource(String newSource) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        passage,
+        hymnId,
+        hymnCopy,
+        items,
+        text,
+        newSource,
+        names,
+        speaker,
+        unknownKeys);
+  }
+
+  public RowSnapshot withNames(Map<String, String> newNames) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        passage,
+        hymnId,
+        hymnCopy,
+        items,
+        text,
+        source,
+        newNames,
+        speaker,
+        unknownKeys);
+  }
+
+  public RowSnapshot withSpeaker(String newSpeaker) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        passage,
+        hymnId,
+        hymnCopy,
+        items,
+        text,
+        source,
+        names,
+        newSpeaker,
+        unknownKeys);
+  }
+}
