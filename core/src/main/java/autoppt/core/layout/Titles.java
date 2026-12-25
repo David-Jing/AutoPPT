@@ -20,12 +20,10 @@ import java.util.OptionalDouble;
  * lines at that size, cut at the last whole word that fits, with "…". The small size is the {Title}
  * box's own template size times the slide type's {@code titleSmallScale}, rounded down to a whole
  * point (U3 Q13). The Sermon Header's title is never measured: template size, as many lines as it
- * needs (Q35 A).
+ * needs (Q35 A). Its caller knows it by its editor and asks for {@link #unmeasured(String)} (Q12 A;
+ * Changed 2026-12-25, u4-service-builder code-generation, Step 2: it was known here by its tag).
  */
 final class Titles {
-
-  /** The Sermon Header's slide tag (contract C10), whose title is never measured. */
-  static final String SERMON_HEADER_TAG = "autoppt:title-text 13";
 
   private static final String TITLE = "{Title}";
   private static final String ELLIPSIS = SlideText.ELLIPSIS;
@@ -64,8 +62,8 @@ final class Titles {
    */
   Title fit(String typed, String counter, OptionalDouble smallScale, TemplateSlide slide)
       throws LayoutException {
-    String text = typed.strip().toUpperCase(Locale.ROOT);
-    if (text.isEmpty() || slide.tags().contains(SERMON_HEADER_TAG)) {
+    String text = capitals(typed);
+    if (text.isEmpty()) {
       return new Title(text, OptionalDouble.empty());
     }
     Placeholder placeholder =
@@ -87,6 +85,15 @@ final class Titles {
       return new Title(text, OptionalDouble.of(small));
     }
     return new Title(cut(family, text, counter, small, width), OptionalDouble.of(small));
+  }
+
+  /** A title that is never measured (the Sermon Header's): in capitals, at the template size. */
+  Title unmeasured(String typed) {
+    return new Title(capitals(typed), OptionalDouble.empty());
+  }
+
+  private static String capitals(String typed) {
+    return typed.strip().toUpperCase(Locale.ROOT);
   }
 
   /**

@@ -85,8 +85,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 2: `EditorKind` and the Sermon Header by its editor, test-first (Q12 A, Q13; FR4.3, FR9.4; R10; US4.2, US9.4; AC4.2.3)
 
-- [ ] Tests first: new `autoppt.core.config.EditorKind` enum, like `LayoutKind`: `PASSAGE`, `REFERENCE_PASSAGE`, `HYMN`, `TEXT_BLOCKS`, `CATECHISM`, `QUOTE`, `SCHEDULE`, `HEADER`, `SERMON_HEADER`, `TITLE_ONLY`, `STATIC`, with `Optional<EditorKind> of(String)` from the `editor` string (`sermon-header`, `catechism` and the rest). New `EditorKindTest`.
-- [ ] Tests first: `Titles`, `SettingsCheck` and `SimpleSlideLayout` know the Sermon Header by `editor: sermon-header` instead of the tag `autoppt:title-text 13`; both `SERMON_HEADER_TAG` constants go. The title is still never written small, and the speaker is written with no date, as today. Changed `TitlesTest`, `SettingsCheckTest` and `SimpleSlideLayoutTest`, plus one `MakeSlidesRunTest` case of a Sermon Header row. About 8 new or changed tests.
+- [x] Tests first: new `autoppt.core.config.EditorKind` enum, like `LayoutKind`: `PASSAGE`, `REFERENCE_PASSAGE`, `HYMN`, `TEXT_BLOCKS`, `CATECHISM`, `QUOTE`, `SCHEDULE`, `HEADER`, `SERMON_HEADER`, `TITLE_ONLY`, `STATIC`, with `Optional<EditorKind> of(String)` from the `editor` string (`sermon-header`, `catechism` and the rest). New `EditorKindTest`.
+- [x] Tests first: `Titles`, `SettingsCheck` and `SimpleSlideLayout` know the Sermon Header by `editor: sermon-header` instead of the tag `autoppt:title-text 13`; both `SERMON_HEADER_TAG` constants go. The title is still never written small, and the speaker is written with no date, as today. Changed `TitlesTest`, `SettingsCheckTest` and `SimpleSlideLayoutTest`, plus one `MakeSlidesRunTest` case of a Sermon Header row. About 8 new or changed tests.
 
 ### Step 3: `MakeSlidesRun`: rows that can't be made are found first, test-first (R22, R6, R11; FR12.3, AC13.2.3; Q7 A; US12.2; AC12.2.2)
 

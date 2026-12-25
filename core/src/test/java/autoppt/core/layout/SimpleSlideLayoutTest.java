@@ -3,6 +3,7 @@ package autoppt.core.layout;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import autoppt.core.config.EditorKind;
 import autoppt.core.config.FontMap;
 import autoppt.core.config.FontMetrics;
 import autoppt.core.config.LayoutKind;
@@ -106,6 +107,7 @@ class SimpleSlideLayoutTest {
         .layout(
             ROW,
             LayoutKind.HEADER,
+            HEADER_EDITOR,
             List.of(HEADER),
             title,
             SCALE,
@@ -114,6 +116,9 @@ class SimpleSlideLayoutTest {
             DATE,
             template(titleWidth));
   }
+
+  private static final Optional<EditorKind> HEADER_EDITOR = Optional.of(EditorKind.HEADER);
+  private static final Optional<EditorKind> SERMON_EDITOR = Optional.of(EditorKind.SERMON_HEADER);
 
   @Test
   void aHeaderWritesItsTitleInCapitalsAndTheServiceDateWithTheEndingRaised()
@@ -155,6 +160,7 @@ class SimpleSlideLayoutTest {
             .layout(
                 ROW,
                 LayoutKind.HEADER,
+                SERMON_EDITOR,
                 List.of(SERMON),
                 title,
                 OptionalDouble.empty(),
@@ -173,6 +179,77 @@ class SimpleSlideLayoutTest {
     assertThat(slide.titleSize()).isEmpty();
   }
 
+  // The Sermon Header is known by its editor, not by the tag autoppt:title-text 13 (Q12 A;
+  // Changed 2026-12-25, u4-service-builder code-generation, Step 2).
+
+  @Test
+  void theSermonHeaderIsKnownByItsEditorWhateverItsTag() throws LayoutException {
+    PlannedSlide slide =
+        layout()
+            .layout(
+                ROW,
+                LayoutKind.HEADER,
+                SERMON_EDITOR,
+                List.of(HEADER),
+                "the sermon title that is much longer than a narrow title box",
+                OptionalDouble.empty(),
+                "Pastor Lee",
+                Map.of(),
+                DATE,
+                template(50))
+            .slides()
+            .getFirst();
+
+    assertThat(slide.templateTag()).isEqualTo(HEADER);
+    assertThat(slide.replacements()).containsEntry("{Text}", "Pastor Lee");
+    assertThat(slide.styledRanges()).isEmpty();
+    assertThat(slide.titleSize()).isEmpty();
+  }
+
+  @Test
+  void aHeaderEditorOnTheTitleText13SlideIsAnOrdinaryHeaderWithTheDate() throws LayoutException {
+    PlannedSlide slide =
+        layout()
+            .layout(
+                ROW,
+                LayoutKind.HEADER,
+                HEADER_EDITOR,
+                List.of(SERMON),
+                "Sunday Service",
+                SCALE,
+                "Pastor Lee",
+                Map.of(),
+                DATE,
+                template(2000))
+            .slides()
+            .getFirst();
+
+    assertThat(slide.replacements())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of("{Title}", "SUNDAY SERVICE", "{Text}", "September 20th, 2026"));
+  }
+
+  @Test
+  void aHeaderWithNoEditorWritesTheDate() throws LayoutException {
+    PlannedSlide slide =
+        layout()
+            .layout(
+                ROW,
+                LayoutKind.HEADER,
+                Optional.empty(),
+                List.of(HEADER),
+                "Sunday Service",
+                SCALE,
+                "",
+                Map.of(),
+                DATE,
+                template(2000))
+            .slides()
+            .getFirst();
+
+    assertThat(slide.replacements()).containsEntry("{Text}", "September 20th, 2026");
+  }
+
   @Test
   void theScheduleWritesEachRoleTheEmptyRoleTextAndNextWeeksDate() throws LayoutException {
     PlannedSlide slide =
@@ -180,6 +257,7 @@ class SimpleSlideLayoutTest {
             .layout(
                 ROW,
                 LayoutKind.SCHEDULE,
+                Optional.of(EditorKind.SCHEDULE),
                 List.of(SCHEDULE),
                 "",
                 OptionalDouble.empty(),
@@ -207,6 +285,7 @@ class SimpleSlideLayoutTest {
                 noText.layout(
                     ROW,
                     LayoutKind.SCHEDULE,
+                    Optional.of(EditorKind.SCHEDULE),
                     List.of(SCHEDULE),
                     "",
                     OptionalDouble.empty(),
@@ -227,6 +306,7 @@ class SimpleSlideLayoutTest {
             .layout(
                 ROW,
                 LayoutKind.TITLE_ONLY,
+                Optional.of(EditorKind.TITLE_ONLY),
                 List.of(CHINESE),
                 "\u672C\u6708\u91D1\u53E5",
                 SCALE,
@@ -256,6 +336,7 @@ class SimpleSlideLayoutTest {
             .layout(
                 ROW,
                 LayoutKind.STATIC,
+                Optional.empty(),
                 tags,
                 "",
                 OptionalDouble.empty(),
@@ -280,6 +361,7 @@ class SimpleSlideLayoutTest {
                     .layout(
                         ROW,
                         LayoutKind.PASSAGE,
+                        Optional.of(EditorKind.PASSAGE),
                         List.of(HEADER),
                         "",
                         SCALE,

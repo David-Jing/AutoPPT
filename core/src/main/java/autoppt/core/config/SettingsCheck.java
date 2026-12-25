@@ -9,24 +9,23 @@ import java.util.Optional;
  * that type needs, and nothing else, must be present. It neither logs nor stops the run; {@code
  * MakeSlidesRun} calls it once, before any slide is made, and stops on anything it returns.
  *
- * <p>Two facts come from the template, which this check does not read, so it reads them from the
+ * <p>One fact comes from the template, which this check does not read, so it reads it from the
  * slide type's tag (contract C10), the configuration's only sign of the template slide it uses: the
- * Opening Passage's slide ("autoppt:opening-passage") has no {Title}, and the Sermon Header's
- * ("autoppt:title-text 13") title is never written small (Q35 A). Every other type of a kind but
- * static and schedule has a {Title}. The fonts a box uses are also in the template, so each font
- * value is needed for every font fonts.yaml maps, and only where it is used (Step 3 Q1 C): a kind
- * whose body text is paged needs the height values (safetyMargin, lineHeight) and the width values
- * (sideInset, widthScale); a type whose title is measured, every type that needs titleSmallScale
- * (U3 Q13), needs the width values. Every type also needs its name, and a type whose editor is
- * text-blocks its numberedItems (Changed 2026-12-25, u4-service-builder code-generation, Step 1).
+ * Opening Passage's slide ("autoppt:opening-passage") has no {Title}. The Sermon Header, known by
+ * its editor {@code sermon-header}, has a title that is never written small (Q35 A; Q12 A, Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 2: it was known by the tag
+ * "autoppt:title-text 13"). Every other type of a kind but static and schedule has a {Title}. The
+ * fonts a box uses are also in the template, so each font value is needed for every font fonts.yaml
+ * maps, and only where it is used (Step 3 Q1 C): a kind whose body text is paged needs the height
+ * values (safetyMargin, lineHeight) and the width values (sideInset, widthScale); a type whose
+ * title is measured, every type that needs titleSmallScale (U3 Q13), needs the width values. Every
+ * type also needs its name, and a type whose editor is text-blocks its numberedItems (Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 1).
  */
 public final class SettingsCheck {
 
   /** The tag of the Opening Passage's slide, which has no {Title} placeholder. */
   static final String OPENING_PASSAGE_TAG = "autoppt:opening-passage";
-
-  /** The tag of the Sermon Header's slide, whose title is never written at the small size. */
-  static final String SERMON_HEADER_TAG = "autoppt:title-text 13";
 
   /**
    * One setting the service needs that is not there: the file (as {@link Configuration} names it),
@@ -68,7 +67,7 @@ public final class SettingsCheck {
   private static void check(
       ConfigurationSnapshot config, SlideType type, LayoutKind kind, List<Missing> missing) {
     LayoutSettings layout = config.layout();
-    boolean titleIsMeasured = hasTitle(type, kind) && !type.tags().contains(SERMON_HEADER_TAG);
+    boolean titleIsMeasured = hasTitle(type, kind) && !type.isSermonHeader();
     if (hasTitle(type, kind) && type.titleMaxLength().isEmpty()) {
       missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleMaxLength"));
     }

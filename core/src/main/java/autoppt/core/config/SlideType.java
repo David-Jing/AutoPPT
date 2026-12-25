@@ -37,9 +37,6 @@ public record SlideType(
     OptionalDouble titleSmallScale,
     Optional<Boolean> numberedItems) {
 
-  /** The editor whose items the app may number, the one that needs {@code numberedItems}. */
-  public static final String TEXT_BLOCKS_EDITOR = "text-blocks";
-
   public SlideType {
     Objects.requireNonNull(key, "key");
     Objects.requireNonNull(name, "name");
@@ -62,8 +59,24 @@ public record SlideType(
     Objects.requireNonNull(numberedItems, "numberedItems");
   }
 
+  /**
+   * The type's editor kind; empty when it has no editor or one the app does not know (Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 2).
+   */
+  public Optional<EditorKind> editorKind() {
+    return editor.flatMap(EditorKind::of);
+  }
+
   /** Whether the type's editor is text-blocks, so it needs {@code numberedItems}. */
   public boolean hasTextBlocksEditor() {
-    return editor.filter(TEXT_BLOCKS_EDITOR::equals).isPresent();
+    return editorKind().filter(EditorKind.TEXT_BLOCKS::equals).isPresent();
+  }
+
+  /**
+   * Whether the type is the Sermon Header, known by its editor {@code sermon-header} (Q12 A): its
+   * title is never measured and its slide has a speaker and no date.
+   */
+  public boolean isSermonHeader() {
+    return editorKind().filter(EditorKind.SERMON_HEADER::equals).isPresent();
   }
 }

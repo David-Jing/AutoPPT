@@ -325,6 +325,7 @@ public final class MakeSlidesRun {
                 simpleSlideLayout.layout(
                     row.id(),
                     kind,
+                    type.editorKind(),
                     type.tags(),
                     row.title(),
                     scale,

@@ -11,6 +11,8 @@
 
 ## Tradeoffs
 
+- 2026-12-25 (Step 2): The Sermon Header is passed to `SimpleSlideLayout` as the row type's `Optional<EditorKind>`, and `Titles` gained `unmeasured(...)` instead of reading the tag; `SlideType` gained `editorKind()` and `isSermonHeader()`. With a pre-U4 slide-types.yaml (editor: header), the Sermon Header is now an ordinary header whose measured title needs titleSmallScale, so the settings check reports one more missing setting; the operator sees the same "A setting is missing" stop the missing names already cause. Chosen under David's standing delegation (technical; no new operator-visible behaviour).
+
 - 2026-12-25: The plan builds the main window's view models and views beside the slice window (Steps 13 to 17) and switches over in one step (Step 18), so every step keeps a full ./gradlew build green and the app starting; the cost is a few steps of code nothing calls yet. Chosen under David's standing delegation (purely technical).
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
 

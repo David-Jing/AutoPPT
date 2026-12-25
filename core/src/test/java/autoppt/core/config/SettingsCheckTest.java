@@ -65,6 +65,7 @@ class SettingsCheckTest {
           name: "Sermon Header"
           tag: "autoppt:title-text 13"
           layoutKind: header
+          editor: sermon-header
           titleMaxLength: 120
         - key: announcements
           name: "Announcements"
@@ -342,6 +343,34 @@ class SettingsCheckTest {
     assertThat(config.slideType("sermon-header").orElseThrow().titleSmallScale()).isEmpty();
     assertThat(SettingsCheck.missing(config, service(config, "opening-passage", "sermon-header")))
         .isEmpty();
+  }
+
+  // The Sermon Header is known by its editor, not by the tag autoppt:title-text 13 (Q12 A;
+  // Changed 2026-12-25, u4-service-builder code-generation, Step 2).
+
+  @Test
+  void aHeaderEditorOnTheTitleText13TagNeedsTheSmallScaleLikeAnyMeasuredTitle() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(TYPES_FILE, TYPES.replace("editor: sermon-header", "editor: header"));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(SettingsCheck.missing(config, service(config, "sermon-header")))
+        .containsExactly(new Missing(TYPES_FILE, "sermon-header", "titleSmallScale"));
+  }
+
+  @Test
+  void aSermonHeaderEditorOnAnotherTagNeedsNoSmallScaleAndNoWidthValues() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(
+        TYPES_FILE,
+        TYPES.replace(
+            "    tag: \"autoppt:title-text 13\"\n", "    tag: \"autoppt:title-text 1\"\n"));
+    files.put(LAYOUT_FILE, LAYOUT.replace("sideInset: 7.2\n", ""));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(config.slideType("sermon-header").orElseThrow().tags())
+        .containsExactly("autoppt:title-text 1");
+    assertThat(SettingsCheck.missing(config, service(config, "sermon-header"))).isEmpty();
   }
 
   @Test

@@ -22,7 +22,9 @@ import org.junit.jupiter.api.Test;
  * The title rules (plan Step 7; BR6.1, BR6.2, Q1 C, Q13): capitals with {@code Locale.ROOT}; one
  * line at the template size, else two at the small size (the {Title} box's size times the type's
  * titleSmallScale, rounded down), else cut at a whole word with "…". Only the width is measured,
- * with sideInset and widthScale. The sermon title is never measured.
+ * with sideInset and widthScale. The sermon title is never measured: its caller, which knows it by
+ * its editor, asks for it unmeasured (Changed 2026-12-25, u4-service-builder code-generation, Step
+ * 2).
  */
 class TitlesTest {
 
@@ -182,13 +184,28 @@ class TitlesTest {
   }
 
   @Test
-  void theSermonTitleIsNeverMeasuredSoItIsNeitherSmallNorCut() throws LayoutException {
-    String sermon = "the long sermon title that would never fit in a narrow box on two lines";
+  void theSermonTitleIsNeverMeasuredSoItIsNeitherSmallNorCut() {
+    // The Sermon Header is known by its editor, so its caller asks for the title unmeasured
+    // (Q12 A; Changed 2026-12-25, u4-service-builder code-generation, Step 2).
+    String sermon = "  the long sermon title that would never fit in a narrow box on two lines ";
 
-    Title title = titles().fit(sermon, OptionalDouble.empty(), slide("autoppt:title-text 13", 50));
+    Title title = titles().unmeasured(sermon);
 
-    assertThat(title.text()).isEqualTo(sermon.toUpperCase(Locale.ROOT));
+    assertThat(title.text()).isEqualTo(sermon.strip().toUpperCase(Locale.ROOT));
     assertThat(title.size()).isEmpty();
+  }
+
+  @Test
+  void aSlideTaggedTitleText13IsMeasuredLikeAnyOtherSinceTheTagNoLongerMarksTheSermonHeader()
+      throws LayoutException {
+    String text = "BIBLE VERSE MEMORIZATION";
+    double box = Math.max(width("BIBLE VERSE", SMALL), width("MEMORIZATION", SMALL)) + 1;
+
+    Title title =
+        titles().fit("Bible Verse Memorization", SCALE, slide("autoppt:title-text 13", box));
+
+    assertThat(title.text()).isEqualTo(text);
+    assertThat(title.size()).hasValue(SMALL);
   }
 
   @Test

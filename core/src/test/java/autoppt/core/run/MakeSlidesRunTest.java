@@ -933,6 +933,58 @@ class MakeSlidesRunTest {
   }
 
   @Test
+  void aSermonHeaderRowIsKnownByItsEditorAndWritesItsSpeakerWithNoDate() {
+    // Q12 A (Changed 2026-12-25, u4-service-builder code-generation, Step 2): on the same
+    // title-text 1 slide as the Worship Header, the editor alone makes it the Sermon Header.
+    SlideType sermon =
+        new SlideType(
+            "sermon-header",
+            Optional.of("Sermon Header"),
+            List.of("autoppt:title-text 1"),
+            "header",
+            Optional.of("sermon-header"),
+            Optional.empty(),
+            OptionalInt.of(120),
+            OptionalDouble.empty(),
+            Optional.empty());
+    List<SlideType> types = new ArrayList<>(TYPES);
+    types.add(sermon);
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+    RunRequest service =
+        request(
+            new Row(
+                new RowId("sh"),
+                "sermon-header",
+                "The Light of the World",
+                "",
+                Optional.empty(),
+                "",
+                "",
+                Map.of(),
+                "Pastor Lee"),
+            new Row(
+                new RowId("w"),
+                "worship-header",
+                "Worship",
+                "",
+                Optional.empty(),
+                "",
+                "",
+                Map.of(),
+                "Pastor Lee"));
+
+    newRun(google, bible, google, config(LAYOUT_VALUES, types), (level, line) -> {})
+        .run(service, listener);
+
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(google.writtenRows().get(0).slides().getFirst().replacements())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of("{Title}", "THE LIGHT OF THE WORLD", "{Text}", "Pastor Lee"));
+    assertThat(google.writtenRows().get(1).slides().getFirst().replacements())
+        .containsEntry("{Text}", "September 20th, 2026");
+  }
+
+  @Test
   void whenOneRowIsAProblemTheRowsThatCheckedOutFineAreSkippedAndNoPptIsMade() {
     RunRequest service =
         request(
