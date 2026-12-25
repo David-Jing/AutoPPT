@@ -14,6 +14,7 @@ import autoppt.core.dates.ServiceDate;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBlock;
 import autoppt.core.model.RowId;
+import autoppt.core.run.RunRequest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -631,5 +632,165 @@ class ServiceBuilderTest {
 
     assertThat(builder.rows()).contains(announcements);
     assertThat(builder.warning(announcements)).contains(TYPE_GONE);
+  }
+
+  // What a row hands the run (R14, R15; FR9.3, FR9.6; Changed 2026-12-25, u4-service-builder
+  // code-generation, Step 11).
+
+  private static SlideType typed(String key, String layoutKind, String editor, Boolean numbered) {
+    return new SlideType(
+        key,
+        Optional.of(key),
+        List.of("autoppt:title-text 2"),
+        layoutKind,
+        Optional.of(editor),
+        Optional.empty(),
+        OptionalInt.of(40),
+        OptionalDouble.of(0.8),
+        Optional.ofNullable(numbered));
+  }
+
+  private ServiceBuilder runBuilder() {
+    List<SlideType> types = new ArrayList<>(TYPES);
+    types.add(typed("supplications", "text-blocks", "text-blocks", true));
+    types.add(typed("catechism", "text-blocks", "catechism", null));
+    types.add(typed("spiritual-wisdom", "quote", "quote", null));
+    types.add(typed("next-week-schedule", "schedule", "schedule", null));
+    types.add(typed("sermon-header", "header", "sermon-header", null));
+    return builderWith(types);
+  }
+
+  private static RunRequest.Row runRow(RunRequest request, RowId id) {
+    return request.rows().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+  }
+
+  @Test
+  void theRequestHasOneRowPerRowInListOrderWithTheTemplateDateAndOption() {
+    ServiceBuilder builder = runBuilder();
+    RowId opening = builder.add("opening-passage", Optional.empty());
+    RowId reading = builder.add("bible-passage", Optional.empty());
+    RowId call = builder.add("call-to-worship", Optional.empty());
+    builder.setTitle(opening, "Not shown");
+    builder.setTitle(reading, "Reading");
+    builder.setPassage(reading, "John 8:12; Ps 23:1");
+    builder.setTitle(call, "Never a title");
+    builder.setPassage(call, "Psalm 95");
+    ServiceSnapshot snapshot = builder.snapshot();
+
+    RunRequest request = builder.toRunRequest(snapshot, "t1", false);
+
+    assertThat(request.templateId()).isEqualTo("t1");
+    assertThat(request.serviceDate()).isEqualTo(snapshot.serviceDate());
+    assertThat(request.deleteLastWeeks()).isFalse();
+    assertThat(builder.toRunRequest(snapshot, "t1", true).deleteLastWeeks()).isTrue();
+    assertThat(request.rows())
+        .extracting(RunRequest.Row::id)
+        .containsExactly(opening, reading, call);
+    // The Opening Passage and a reference-titled passage have no Title field (R10, R14).
+    assertThat(request.rows()).extracting(RunRequest.Row::title).containsExactly("", "Reading", "");
+    assertThat(runRow(request, reading).passage()).isEqualTo("John 8:12; Ps 23:1");
+    assertThat(runRow(request, reading).slideType()).isEqualTo("bible-passage");
+  }
+
+  @Test
+  void itemsAreJoinedWithOneBlankLineBetweenThem() {
+    ServiceBuilder builder = runBuilder();
+    RowId notices = builder.add("announcements", Optional.empty());
+    builder.setItems(notices, List.of("Bring a **friend**", "Choir at 9\nRoom 2"));
+
+    RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
+
+    assertThat(runRow(request, notices).text())
+        .isEqualTo("Bring a **friend**\n\nChoir at 9\nRoom 2");
+    assertThat(runRow(request, notices).title()).isEqualTo("Announcements");
+  }
+
+  @Test
+  void numberedItemsAreOneNumberedListWithEachLaterLineUnderItsNumber() {
+    ServiceBuilder builder = runBuilder();
+    RowId prayers = builder.add("supplications", Optional.empty());
+    builder.setItems(prayers, List.of("For the sick", "For the church\nand its leaders\n\nAmen"));
+
+    RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
+
+    assertThat(runRow(request, prayers).text())
+        .isEqualTo("1. For the sick\n\n2. For the church\n   and its leaders\n\n   Amen");
+  }
+
+  @Test
+  void aWiderNumberIndentsItsLaterLinesFurther() {
+    ServiceBuilder builder = runBuilder();
+    RowId prayers = builder.add("supplications", Optional.empty());
+    List<String> items = new ArrayList<>();
+    for (int i = 1; i <= 9; i++) {
+      items.add("Item " + i);
+    }
+    items.add("Ten\nmore");
+    builder.setItems(prayers, items);
+
+    String text = runRow(builder.toRunRequest(builder.snapshot(), "t1", true), prayers).text();
+
+    assertThat(text).startsWith("1. Item 1\n\n2. Item 2").endsWith("\n\n10. Ten\n    more");
+  }
+
+  @Test
+  void aCatechismQuoteScheduleAndSermonHeaderHandTheirOwnFields() {
+    ServiceBuilder builder = runBuilder();
+    RowId catechism = builder.add("catechism", Optional.empty());
+    RowId quote = builder.add("spiritual-wisdom", Optional.empty());
+    RowId schedule = builder.add("next-week-schedule", Optional.empty());
+    RowId sermon = builder.add("sermon-header", Optional.empty());
+    builder.setText(catechism, "Q1. What is ...?\n\n1. Not numbered by the app");
+    builder.setText(quote, "Be humble");
+    builder.setSource(quote, "Thomas");
+    builder.setRoleName(schedule, "{Presider}", "Grace");
+    builder.setTitle(sermon, "The Light");
+    builder.setSpeaker(sermon, "Pastor Lee");
+
+    RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
+
+    assertThat(runRow(request, catechism).text())
+        .isEqualTo("Q1. What is ...?\n\n1. Not numbered by the app");
+    assertThat(runRow(request, quote).text()).isEqualTo("Be humble");
+    assertThat(runRow(request, quote).source()).isEqualTo("Thomas");
+    assertThat(runRow(request, schedule).roles()).containsExactly(Map.entry("{Presider}", "Grace"));
+    assertThat(runRow(request, schedule).title()).isEmpty();
+    assertThat(runRow(request, sermon).title()).isEqualTo("The Light");
+    assertThat(runRow(request, sermon).speaker()).isEqualTo("Pastor Lee");
+  }
+
+  @Test
+  void aHymnRowHandsTheSharedVersionItsCopyWhenGoneAndNothingWhenNoneIsChosen() {
+    ServiceBuilder builder = runBuilder();
+    RowId shared = builder.add("hymn", Optional.empty());
+    RowId gone = builder.add("hymn", Optional.empty());
+    RowId none = builder.add("hymn", Optional.empty());
+    Hymn amazing = hymn("amazing", "Amazing Grace", "Amazing grace");
+    builder.chooseHymn(shared, amazing);
+    builder.chooseHymn(gone, hymn("old", "Old Hymn", "Old words"));
+    builder.matchHymns(List.of(amazing));
+
+    RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
+
+    assertThat(runRow(request, shared).hymn()).contains(amazing);
+    Hymn fromCopy = runRow(request, gone).hymn().orElseThrow();
+    assertThat(fromCopy.hymnId()).isEqualTo("old");
+    assertThat(fromCopy.title()).isEqualTo("Old Hymn");
+    assertThat(fromCopy.blocks()).containsExactly(new HymnBlock(List.of("Old words")));
+    assertThat(runRow(request, none).hymn()).isEmpty();
+  }
+
+  @Test
+  void aRowWhoseTypeIsGoneIsHandedAsItIsSoTheRunMakesItAProblem() {
+    ServiceBuilder builder = runBuilder();
+    RowSnapshot gone =
+        RowSnapshot.empty(new RowId("g"), "retired", "Old title").withPassage("John 1:1");
+    builder.open(savedService(gone));
+
+    RunRequest.Row row = builder.toRunRequest(builder.snapshot(), "t1", true).rows().getFirst();
+
+    assertThat(row.slideType()).isEqualTo("retired");
+    assertThat(row.title()).isEqualTo("Old title");
+    assertThat(row.passage()).isEqualTo("John 1:1");
   }
 }

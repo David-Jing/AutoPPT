@@ -132,8 +132,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 11: `ServiceBuilder.toRunRequest`, test-first (R14, R15; FR9.3, FR9.6; US9.1, US9.3, US12.1; AC9.1.1, AC9.3.1, AC12.1.1)
 
-- [ ] Tests first in `ServiceBuilderTest`: `toRunRequest(ServiceSnapshot, String templateId, boolean deleteLastWeeks)` builds one `RunRequest.Row` per row in list order (id, type key, title, empty for types with none and for a reference-titled passage, the passage as typed, the hymn shared or its copy, the text, the source, the names by placeholder key, the speaker). Text items joined with one blank line between them; for `numberedItems: true`, each item as one item of one numbered list "1. ", "2. ", every later line of an item indented by its marker's width ("1. " 3 spaces, "10. " 4), an empty line between paragraphs left empty (R15). A Catechism row's body handed as it is. A gone type's row handed as it is, so the run makes it a Problem (Step 3).
-- [ ] Then the code. About 8 tests.
+- [x] Tests first in `ServiceBuilderTest`: `toRunRequest(ServiceSnapshot, String templateId, boolean deleteLastWeeks)` builds one `RunRequest.Row` per row in list order (id, type key, title, empty for types with none and for a reference-titled passage, the passage as typed, the hymn shared or its copy, the text, the source, the names by placeholder key, the speaker). Text items joined with one blank line between them; for `numberedItems: true`, each item as one item of one numbered list "1. ", "2. ", every later line of an item indented by its marker's width ("1. " 3 spaces, "10. " 4), an empty line between paragraphs left empty (R15). A Catechism row's body handed as it is. A gone type's row handed as it is, so the run makes it a Problem (Step 3).
+- [x] Then the code. About 8 tests.
 
 ### Step 12: `ServiceStore`, test-after (R4, R5, W5; S3; C9; NFR11.1 to NFR11.3; US3.4, US18.6; AC3.4.1, AC3.4.2, AC18.6.1, AC18.6.2)
 

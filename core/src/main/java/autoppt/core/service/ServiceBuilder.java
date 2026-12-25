@@ -13,6 +13,7 @@ import autoppt.core.dates.ServiceDates;
 import autoppt.core.log.LogRef;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
+import autoppt.core.run.RunRequest;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -33,7 +34,7 @@ import org.slf4j.event.Level;
  * The one service being built: its date and its rows in list order (functional-spec R1 to R3, W2,
  * W3, R10, R11). Added 2026-12-25, u4-service-builder code-generation, Step 9. Step 10 added the
  * saved service, the row warnings (R6 to R9), the passage check results (R8), the hymn rows (R12)
- * and the past date (R7).
+ * and the past date (R7). Step 11 added what the rows hand the run (R14, R15).
  *
  * <p>Used on the Swing thread only, and only by the main window's view model; it has no locks and
  * no listeners (performance-design D2, D5). A save or a run gets a {@link #snapshot()}.
@@ -326,6 +327,96 @@ public final class ServiceBuilder {
       return Optional.empty();
     }
     return check.problem().map(ServiceBuilder::reason);
+  }
+
+  // What the rows hand the run (R14, R15; added 2026-12-25, Step 11).
+
+  /**
+   * The run's request from a snapshot: one row per row in list order, the template id, the service
+   * date and the delete-last-week option. A row whose type is gone is handed as it is, so the run
+   * makes it a Problem (R22).
+   */
+  public RunRequest toRunRequest(
+      ServiceSnapshot service, String templateId, boolean deleteLastWeeks) {
+    List<RunRequest.Row> runRows = new ArrayList<>();
+    for (RowSnapshot row : service.rows()) {
+      runRows.add(runRow(row));
+    }
+    return new RunRequest(templateId, service.serviceDate(), runRows, deleteLastWeeks);
+  }
+
+  /**
+   * One row for the run: the title only for a type with a Title field (none for a reference-titled
+   * passage), the items joined into one text for a text-blocks type, and the hymn (R14).
+   */
+  private RunRequest.Row runRow(RowSnapshot row) {
+    Optional<SlideType> type = config.slideType(row.type());
+    boolean titled = type.map(ServiceBuilder::hasTitleField).orElse(true);
+    String text =
+        type.filter(SlideType::hasTextBlocksEditor)
+            .map(t -> joinItems(row.items(), t.numberedItems().orElse(false)))
+            .orElse(row.text());
+    return new RunRequest.Row(
+        row.id(),
+        row.type(),
+        titled ? row.title() : "",
+        row.passage(),
+        hymnOf(row),
+        text,
+        row.source(),
+        row.names(),
+        row.speaker());
+  }
+
+  /** The shared version of the row's hymn, else its copy when the hymn is gone (R12). */
+  private Optional<Hymn> hymnOf(RowSnapshot row) {
+    if (row.hymnId().isEmpty()) {
+      return Optional.empty();
+    }
+    String id = row.hymnId().get();
+    Hymn shared = library.get(id);
+    if (shared != null) {
+      return Optional.of(shared);
+    }
+    return row.hymnCopy()
+        .map(
+            copy ->
+                new Hymn(
+                    id,
+                    copy.title(),
+                    "",
+                    List.of(),
+                    copy.blocks(),
+                    Optional.empty(),
+                    Optional.empty(),
+                    ""));
+  }
+
+  /**
+   * The items in order with one blank line between them (R15). Numbered, each item is one item of
+   * one numbered list, "1. ", "2. ", and every later line of an item is indented by its marker's
+   * width so it stays under that item's number; an empty line stays empty.
+   */
+  private static String joinItems(List<String> items, boolean numbered) {
+    List<String> parts = new ArrayList<>();
+    for (int i = 0; i < items.size(); i++) {
+      parts.add(numbered ? numberedItem(i + 1, items.get(i)) : items.get(i));
+    }
+    return String.join("\n\n", parts);
+  }
+
+  private static String numberedItem(int number, String item) {
+    String marker = number + ". ";
+    String indent = " ".repeat(marker.length());
+    String[] lines = item.split("\n", -1);
+    StringBuilder text = new StringBuilder(marker).append(lines[0]);
+    for (int i = 1; i < lines.length; i++) {
+      text.append('\n');
+      if (!lines[i].isEmpty()) {
+        text.append(indent).append(lines[i]);
+      }
+    }
+    return text.toString();
   }
 
   // What the slide list and "+ Add slide" show (frontend-components SlideList, R11).
