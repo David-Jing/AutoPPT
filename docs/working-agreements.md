@@ -10,7 +10,7 @@ Standing rules David set for the assistant (orchestrator), the AI-DLC CLI sessio
 | Orchestrator (the dashboard assistant) | `claude-opus-5.5` |
 | Reviewers (every pre-commit and design review) | `claude-opus-5.5` |
 | Main worker, complex or cross-module tasks | `claude-opus-5.5` |
-| Helper subagents outside the CLI session, straightforward tasks | `claude-sonnet-5.5` |
+| Helper subagents outside the CLI session, straightforward tasks | `claude-sonnet-5.6` (Changed 2026-12-24: was `claude-sonnet-5.5`) |
 
 - Pass `--model` explicitly on every `kiro-cli` call and every subagent. Never rely on a default model.
 - `gpt-5.6-sol` is no longer used for reviews (changed 2026-12-06 to save tokens).
