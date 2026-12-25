@@ -47,9 +47,12 @@ import org.slf4j.event.Level;
  *
  * <ol>
  *   <li>check access and read the template;
- *   <li>the settings check, once, before any passage is fetched: a missing setting, a layout kind
- *       that is not known or a slide type that is not in the shared library ends the run with "A
- *       setting is missing from the shared library. Ask the developer.";
+ *   <li>make a Problem of every row that can't be made: its slide type is gone or has no name, no
+ *       hymn is chosen, or the passage field is empty (R22; Changed 2026-12-25, u4-service-builder
+ *       code-generation, Step 3: a type that is gone was a stop of the whole run);
+ *   <li>the settings check of the other rows, once, before any passage is fetched: a missing
+ *       setting or a layout kind that is not known ends the run with "A setting is missing from the
+ *       shared library. Ask the developer.";
  *   <li>check every row in list order: fetch its passage if it has one and lay it out with the
  *       layout of its kind. A row that cannot be made is a Problem; when any row is, the rows that
  *       checked out fine are Skipped and no PPT is made (all or nothing, U3 Q11);
@@ -193,9 +196,10 @@ public final class MakeSlidesRun {
     log.accept(Level.INFO, startLog(request));
     try {
       TemplateInfo template = readTemplate(request.templateId(), attempt);
-      checkSettings(request.rows());
-      boolean anyProblem = false;
-      for (Row row : request.rows()) {
+      List<Row> others = markRowsThatCannotBeMade(request.rows(), listener, attempt);
+      checkSettings(others);
+      boolean anyProblem = others.size() < request.rows().size();
+      for (Row row : others) {
         Optional<Prepared> prepared =
             prepare(row, request.serviceDate(), template, listener, attempt);
         if (prepared.isPresent()) {
@@ -265,27 +269,68 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * The settings check of BR8.4, once for the whole service (S4): every setting the service's slide
-   * types need, every layout kind, and every row's slide type. One WARN line per item; anything
-   * missing stops the run before any passage is fetched.
+   * Why a row can't be made, found before the settings check: a code for the log and the reason.
    */
-  private void checkSettings(List<Row> rows) throws Stop {
-    List<SlideType> types = new ArrayList<>();
-    boolean typeMissing = false;
+  private record EarlyProblem(String code, String reason) {}
+
+  /**
+   * Makes a Problem of every row that can't be made, in list order, before the settings check (R22,
+   * Q7 A; Changed 2026-12-25, u4-service-builder code-generation, Step 3), and returns the other
+   * rows. So every such row shows at once, and a slide type that is gone no longer stops the whole
+   * run.
+   */
+  private List<Row> markRowsThatCannotBeMade(
+      List<Row> rows, RunListener listener, Attempt attempt) {
+    List<Row> others = new ArrayList<>();
     for (Row row : rows) {
-      Optional<SlideType> type = config.slideType(row.slideType());
-      if (type.isPresent()) {
-        types.add(type.get());
+      Optional<EarlyProblem> early = earlyProblem(row);
+      if (early.isPresent()) {
+        problem(listener, row, "Row", early.get().code(), early.get().reason(), attempt);
       } else {
-        log.accept(Level.WARN, missingLog(Configuration.SLIDE_TYPES, row.slideType(), "type"));
-        typeMissing = true;
+        others.add(row);
       }
     }
+    return others;
+  }
+
+  /**
+   * The first of R22's reasons that applies: the type is gone, the type has no name (logged with
+   * the file, the type and the key), no hymn is chosen, or the passage field is empty.
+   */
+  private Optional<EarlyProblem> earlyProblem(Row row) {
+    Optional<SlideType> type = config.slideType(row.slideType());
+    if (type.isEmpty()) {
+      return Optional.of(new EarlyProblem("TYPE_GONE", Messages.get("run.typeGone")));
+    }
+    if (type.get().name().isEmpty()) {
+      log.accept(Level.WARN, missingLog(Configuration.SLIDE_TYPES, row.slideType(), "name"));
+      return Optional.of(new EarlyProblem("NAME_MISSING", Messages.get("run.settingMissing")));
+    }
+    LayoutKind kind = LayoutKind.of(type.get().layoutKind()).orElse(null);
+    if (kind == LayoutKind.HYMN && row.hymn().isEmpty()) {
+      return Optional.of(new EarlyProblem("HYMN_NOT_CHOSEN", Messages.get("run.chooseHymn")));
+    }
+    boolean passage = kind == LayoutKind.PASSAGE || kind == LayoutKind.REFERENCE_PASSAGE;
+    if (passage && pieces(row.passage()).isEmpty()) {
+      return Optional.of(new EarlyProblem("PASSAGE_EMPTY", Messages.get("run.choosePassage")));
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * The settings check of BR8.4, once for the rows not already a Problem (S4, R22): every setting
+   * their slide types need and every layout kind. One WARN line per item; anything missing stops
+   * the run before any passage is fetched.
+   */
+  private void checkSettings(List<Row> rows) throws Stop {
+    // markRowsThatCannotBeMade has left only rows whose type is in the shared library.
+    List<SlideType> types =
+        rows.stream().map(row -> config.slideType(row.slideType()).orElseThrow()).toList();
     List<SettingsCheck.Missing> missing = SettingsCheck.missing(config, types);
     for (SettingsCheck.Missing item : missing) {
       log.accept(Level.WARN, missingLog(item.file(), item.slideTypeKey(), item.key()));
     }
-    if (typeMissing || !missing.isEmpty()) {
+    if (!missing.isEmpty()) {
       throw new Stop(Kind.Malformed, List.of(Messages.get("run.settingMissing")));
     }
   }
@@ -613,7 +658,7 @@ public final class MakeSlidesRun {
     return slide.replacements().getOrDefault(TITLE, "").contains("\u2026");
   }
 
-  /** The WARN line for a missing setting, an unknown layout kind or an unknown slide type. */
+  /** The WARN line for a missing setting, a slide type with no name or an unknown layout kind. */
   static String missingLog(String file, String type, String key) {
     return "run setting missing file="
         + LogRef.clean(file)

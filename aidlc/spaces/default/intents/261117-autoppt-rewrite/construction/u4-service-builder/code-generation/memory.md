@@ -11,6 +11,8 @@
 
 ## Tradeoffs
 
+- 2026-12-25 (Step 3): A row found before the settings check gets `rowProblem` with no `rowStarted` before it, because no work on it begins; it ends as Problem in the progress dialog either way. Its log line is the usual `run problem` line with `kind=Row` and a code (TYPE_GONE, NAME_MISSING, HYMN_NOT_CHOSEN, PASSAGE_EMPTY). A passage field holding only semicolons and spaces counts as empty, since it has no piece to fetch. Chosen under David's standing delegation (technical).
+
 - 2026-12-25 (Step 2): The Sermon Header is passed to `SimpleSlideLayout` as the row type's `Optional<EditorKind>`, and `Titles` gained `unmeasured(...)` instead of reading the tag; `SlideType` gained `editorKind()` and `isSermonHeader()`. With a pre-U4 slide-types.yaml (editor: header), the Sermon Header is now an ordinary header whose measured title needs titleSmallScale, so the settings check reports one more missing setting; the operator sees the same "A setting is missing" stop the missing names already cause. Chosen under David's standing delegation (technical; no new operator-visible behaviour).
 
 - 2026-12-25: The plan builds the main window's view models and views beside the slice window (Steps 13 to 17) and switches over in one step (Step 18), so every step keeps a full ./gradlew build green and the app starting; the cost is a few steps of code nothing calls yet. Chosen under David's standing delegation (purely technical).

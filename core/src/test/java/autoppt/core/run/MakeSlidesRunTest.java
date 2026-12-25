@@ -1055,17 +1055,179 @@ class MakeSlidesRunTest {
                 + " key=\"Passage\"");
   }
 
+  // Rows that can't be made are found first, before the settings check (R22, Q7 A; Changed
+  // 2026-12-25, u4-service-builder code-generation, Step 3). A slide type that is gone was a stop
+  // of the whole run; it is now a Problem of that row only.
+
+  private static final String TYPE_GONE =
+      "This slide type is no longer available. Remove this row.";
+
+  /** The passage type, with no name in the shared library. */
+  private static SlideType unnamed(String key) {
+    return new SlideType(
+        key,
+        Optional.empty(),
+        List.of(TAG),
+        "passage",
+        Optional.empty(),
+        Optional.empty(),
+        OptionalInt.of(40),
+        OptionalDouble.of(0.8),
+        Optional.empty());
+  }
+
   @Test
-  void aRowWhoseSlideTypeIsNotInTheSharedLibraryStopsTheRunTheSameWay() {
+  void aRowWhoseSlideTypeIsGoneIsAProblemOfThatRowOnlyAndTheOtherRowsAreStillChecked() {
     newRun(slides, bible, slides, CONFIG, this::keep)
-        .run(request(Row.passage(ROW, "no-such-type", "", "John 8:12")), listener);
+        .run(
+            request(
+                Row.passage(new RowId("gone"), "no-such-type", "Old title", "John 3:16"),
+                Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly("problem gone " + TYPE_GONE, "started r1", "skipped r1", "ended FINISHED");
+    assertThat(bible.queries()).containsExactly("John 8:12");
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+    assertThat(listener.outcome().link()).isEmpty();
+    assertThat(listener.outcome().notices()).isEmpty();
+    assertThat(lines)
+        .contains(
+            "WARN run problem row=\"gone\" ref=\"John 3:16\" kind=Row code=TYPE_GONE"
+                + " reason=\""
+                + TYPE_GONE
+                + "\"")
+        .noneMatch(line -> line.contains("run setting missing"));
+  }
+
+  @Test
+  void aRowWhoseTypeHasNoNameIsAProblemLoggedWithTheFileTheTypeAndTheKey() {
+    List<SlideType> types = new ArrayList<>(TYPES);
+    types.add(unnamed("nameless"));
+
+    newRun(slides, bible, slides, config(LAYOUT_VALUES, types), this::keep)
+        .run(request(Row.passage(new RowId("n"), "nameless", "", "John 3:16")), listener);
+
+    assertThat(listener.events()).containsExactly("problem n " + SETTING_MISSING, "ended FINISHED");
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(bible.queries()).isEmpty();
+    assertThat(lines)
+        .contains(
+            "WARN run setting missing file=config/slide-types.yaml type=\"nameless\""
+                + " key=\"name\"");
+  }
+
+  @Test
+  void aHymnRowWithNoHymnChosenIsAProblemNotAnUnexpectedStop() {
+    newRun(slides, bible, slides, CONFIG, this::keep)
+        .run(request(row("h", "hymn"), Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")), listener);
+
+    assertThat(listener.events())
+        .containsExactly("problem h Choose a hymn", "started r1", "skipped r1", "ended FINISHED");
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(lines).noneMatch(line -> line.contains("unexpected"));
+  }
+
+  @Test
+  void aPassageRowWithAnEmptyFieldIsAProblemAndAsksTheEsvNothingForIt() {
+    newRun(slides, bible, slides, CONFIG, this::keep)
+        .run(
+            request(
+                Row.passage(new RowId("e1"), PASSAGE_TYPE, "", ""),
+                Row.passage(new RowId("e2"), "sermon-passage", "", "  ;  "),
+                Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "problem e1 Choose a passage",
+            "problem e2 Choose a passage",
+            "started r1",
+            "skipped r1",
+            "ended FINISHED");
+    assertThat(bible.queries()).containsExactly("John 8:12");
+  }
+
+  @Test
+  void everyProblemShowsAtOnceTheEarlyOnesAndThoseFoundWhenTheRowsAreFetched() {
+    newRun(slides, bible, slides, CONFIG, this::keep)
+        .run(
+            request(
+                Row.passage(new RowId("ok"), PASSAGE_TYPE, "", "John 8:12"),
+                row("h", "hymn"),
+                Row.passage(new RowId("bad"), PASSAGE_TYPE, "", "Hezekiah 1:1"),
+                Row.passage(new RowId("gone"), "no-such-type", "", "")),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "problem h Choose a hymn",
+            "problem gone " + TYPE_GONE,
+            "started ok",
+            "started bad",
+            "problem bad We couldn't find 'Hezekiah 1:1'",
+            "skipped ok",
+            "ended FINISHED");
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+  }
+
+  @Test
+  void aMissingSettingOfTheOtherRowsStopsTheRunAndTheRowsAlreadyMarkedKeepProblem() {
+    LayoutSettings noBlockGap =
+        new LayoutSettings(
+            Optional.of(0.0),
+            Optional.empty(),
+            Optional.of(0.0),
+            Optional.of(0.0),
+            Optional.of(0.0),
+            Optional.of(18.0),
+            Optional.of(0.0),
+            Optional.of(0.65),
+            Optional.of(0.4),
+            Optional.of(0.8),
+            Optional.of("N/A"));
+
+    newRun(slides, bible, slides, config(noBlockGap, TYPES), this::keep)
+        .run(
+            request(
+                Row.passage(new RowId("e"), PASSAGE_TYPE, "", ""),
+                hymnRow("h"),
+                Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")),
+            listener);
 
     assertThat(bible.queries()).isEmpty();
+    assertThat(listener.events())
+        .containsExactly("problem e Choose a passage", "skipped h", "skipped r1", "ended STOPPED");
     assertThat(listener.outcome().notices()).containsExactly(SETTING_MISSING);
     assertThat(lines)
         .contains(
-            "WARN run setting missing file=config/slide-types.yaml type=\"no-such-type\""
-                + " key=\"type\"");
+            "WARN run setting missing file=config/layout.yaml type=\"hymn\" key=\"blockGap\"");
+  }
+
+  @Test
+  void aRowAlreadyMarkedIsNotCheckedForSettingsSoItsMissingSettingDoesNotStopTheRun() {
+    // The hymn row has no hymn, so it is a Problem first, and the hymn type's missing blockGap
+    // is never looked at: the passage row is still fetched (R22: the check covers the others).
+    LayoutSettings noBlockGap =
+        new LayoutSettings(
+            Optional.of(0.0),
+            Optional.empty(),
+            Optional.of(0.0),
+            Optional.of(0.0),
+            Optional.of(0.0),
+            Optional.of(18.0),
+            Optional.of(0.0),
+            Optional.of(0.65),
+            Optional.of(0.4),
+            Optional.of(0.8),
+            Optional.of("N/A"));
+
+    newRun(slides, bible, slides, config(noBlockGap, TYPES), this::keep)
+        .run(request(row("h", "hymn"), Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")), listener);
+
+    assertThat(listener.events())
+        .containsExactly("problem h Choose a hymn", "started r1", "skipped r1", "ended FINISHED");
+    assertThat(bible.queries()).containsExactly("John 8:12");
   }
 
   @Test
