@@ -4,6 +4,8 @@ import autoppt.app.run.ProgressLines;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.ui.Desktops;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusIcon;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -32,6 +34,10 @@ import javax.swing.SwingUtilities;
  * come from the view model's state. During the run every button and Close are off and Escape does
  * nothing; after it Close is the default and Escape closes. Copy link says "Link copied" beside the
  * button. Added 2026-12-25, u4-service-builder code-generation, Step 17.
+ *
+ * <p>Done and Problem rows have their colour icons, the first line (a stopped run, or no slides
+ * made) has the red cross, and a summary line with a leading symbol has its icon. The view model's
+ * text is unchanged. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
  */
 public final class ProgressDialog implements ProgressViewModel.Listener {
 
@@ -39,11 +45,17 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   private final UiText text;
   private final Path logsFolder;
   private final JDialog dialog;
-  private final JTextArea firstLine = Lines.line("progress.firstLine");
+  private final StatusLine firstLine = new StatusLine("progress.firstLine");
   private final JPanel rows = new JPanel(new GridBagLayout());
   private final JProgressBar bar = new JProgressBar();
   private final JLabel count = new JLabel();
-  private final JTextArea summary = Lines.line("progress.summary");
+
+  /**
+   * One status line for each summary line, "progress.summary.0" and on. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 2.
+   */
+  private final JPanel summary = new JPanel();
+
   private final JButton copySupport;
   private final JButton openLogFolder;
   private final JButton tryAgain;
@@ -77,6 +89,8 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     bar.setName("progress.bar");
     count.setName("progress.count");
     rows.setName("progress.rows");
+    summary.setName("progress.summary");
+    summary.setLayout(new BoxLayout(summary, BoxLayout.Y_AXIS));
 
     JPanel list = new JPanel(new BorderLayout());
     list.add(rows, BorderLayout.NORTH);
@@ -132,7 +146,8 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
 
   @Override
   public void changed(ProgressViewModel.State state) {
-    Lines.show(firstLine, state.firstLine());
+    // The first line is only ever a stopped run or no slides made, both failures.
+    firstLine.show(state.firstLine(), StatusIcon.PROBLEM);
     rows.removeAll();
     for (int i = 0; i < state.rows().size(); i++) {
       ProgressViewModel.RowLine line = state.rows().get(i);
@@ -141,8 +156,14 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
       left.gridy = i;
       left.anchor = GridBagConstraints.FIRST_LINE_START;
       left.insets = new Insets(1, 0, 1, 16);
-      JLabel stateLabel = new JLabel(ProgressLines.state(line));
+      JLabel stateLabel = new JLabel();
       stateLabel.setName("progress.rowState." + i);
+      if (line.state() == ProgressViewModel.RowState.PROBLEM) {
+        // Problem's text symbol is the warning sign; on the screen it is the red cross.
+        StatusLine.label(stateLabel, ProgressLines.state(line), StatusIcon.PROBLEM);
+      } else {
+        StatusLine.label(stateLabel, ProgressLines.state(line));
+      }
       rows.add(stateLabel, left);
       GridBagConstraints right = new GridBagConstraints();
       right.gridx = 1;
@@ -159,7 +180,13 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     bar.setMaximum(Math.max(1, state.totalRows()));
     bar.setValue(state.finishedRows());
     count.setText(state.count());
-    Lines.show(summary, String.join("\n", state.summaryLines()));
+    summary.removeAll();
+    for (int i = 0; i < state.summaryLines().size(); i++) {
+      StatusLine noted = new StatusLine("progress.summary." + i);
+      noted.show(state.summaryLines().get(i));
+      summary.add(noted);
+    }
+    summary.setVisible(!state.summaryLines().isEmpty());
     boolean ended = !state.running();
     copySupport.setVisible(state.copySupportDetails());
     openLogFolder.setVisible(state.openLogFolder());

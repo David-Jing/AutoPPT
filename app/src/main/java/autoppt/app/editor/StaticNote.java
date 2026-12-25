@@ -1,6 +1,6 @@
 package autoppt.app.editor;
 
-import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -10,12 +10,13 @@ import javax.swing.JTextArea;
 /**
  * A static slide (M3k, frontend-components StaticNote): the type's name and "This slide is copied
  * as it is and has no settings." Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
  */
 final class StaticNote implements Editor {
 
   private final JPanel panel = EditorParts.column();
   private final JLabel heading = EditorParts.heading("editor.heading");
-  private final JTextArea warning = Lines.line("editor.warning");
+  private final StatusLine warning = new StatusLine("editor.warning");
   private final JTextArea note;
 
   StaticNote(UiText text, EditorView view) {
@@ -34,7 +35,7 @@ final class StaticNote implements Editor {
   @Override
   public void update(EditorView view) {
     heading.setText(view.heading());
-    Lines.show(warning, view.warningLine());
+    warning.show(view.warningLine());
   }
 
   @Override

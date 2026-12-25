@@ -1,7 +1,7 @@
 package autoppt.app.editor;
 
 import autoppt.app.main.MainWindowViewModel;
-import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.model.RowId;
 import java.util.ArrayList;
@@ -12,7 +12,6 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
 /**
@@ -20,7 +19,8 @@ import javax.swing.JTextField;
  * frontend-components TextEditor): the Title and one box per item, each labelled "Item 1", "Item 2"
  * with its Up, Down and Remove, and "+ Add item" under the last. When the app numbers the items
  * (numberedItems), the boxes have no Numbered list button. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16.
+ * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+ * feedback 2.
  */
 final class TextEditor implements Editor {
 
@@ -33,7 +33,7 @@ final class TextEditor implements Editor {
   private final boolean hasTitle;
   private final JPanel panel = EditorParts.column();
   private final JLabel heading = EditorParts.heading("editor.heading");
-  private final JTextArea warning = Lines.line("editor.warning");
+  private final StatusLine warning = new StatusLine("editor.warning");
   private final JTextField title;
   private final JPanel itemsPanel = new JPanel();
   private final JButton addItem;
@@ -140,7 +140,7 @@ final class TextEditor implements Editor {
   @Override
   public void update(EditorView view) {
     heading.setText(view.heading());
-    Lines.show(warning, view.warningLine());
+    warning.show(view.warningLine());
     EditorParts.setQuietly(title, view.row().title());
     if (!view.row().items().equals(items)) {
       items = view.row().items();

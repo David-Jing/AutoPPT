@@ -46,11 +46,20 @@ public record UndoKeys(KeyStroke undo, List<KeyStroke> redo) {
 
   /** Binds the keys on the component, under one of {@link JComponent}'s input-map conditions. */
   public void bind(JComponent component, int condition, Runnable onUndo, Runnable onRedo) {
+    bind(component, condition, action(onUndo), action(onRedo));
+  }
+
+  /**
+   * As {@link #bind(JComponent, int, Runnable, Runnable)}, with the actions given: while one is
+   * off, Swing gives its key to the next binding. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 2.
+   */
+  void bind(JComponent component, int condition, Action onUndo, Action onRedo) {
     InputMap keys = component.getInputMap(condition);
     keys.put(undo, UNDO);
     redo.forEach(key -> keys.put(key, REDO));
-    component.getActionMap().put(UNDO, action(onUndo));
-    component.getActionMap().put(REDO, action(onRedo));
+    component.getActionMap().put(UNDO, onUndo);
+    component.getActionMap().put(REDO, onRedo);
   }
 
   private static Action action(Runnable run) {

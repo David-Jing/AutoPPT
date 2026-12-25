@@ -7,7 +7,7 @@ Inputs: `wireframes.md` and `user-flow.md` (the rough mockups), `stories.md` (us
 - **Main window size (Q2):** opens at 1100 by 700 pixels, can be resized, has a minimum of 900 by 600, and remembers its last size and position between launches.
 - **Progress view (Q3):** a dialog over the main window that blocks it until the run ends, then offers Open in browser, Copy link and Close.
 - **Lyrics editor (Q4):** one text area holding the lyrics in sung order, parts separated by blank lines, with no headers, plus a small hint "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
-- **Colour (Q5):** the theme's default accent colour. Every state is shown with both a symbol and a word as well as any colour.
+- **Colour (Q5):** the theme's default accent colour. Every state is shown with both a symbol and a word as well as any colour. Warning, done and problem show as colour icons (an amber triangle, a green tick, a red cross), each with its own shape (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
 - **States, patterns and wording (Q1):** as listed in the questions file and confirmed.
 - **Escape (Q6):** Escape cancels or closes any dialog, except the no-connection screen M0b (does nothing), the new-version screen M0c (means Continue) and the connection-lost cover M2d (does nothing). The progress dialog ignores Escape during a run, and after the run Close is the default button and Escape closes it. First-start wizard steps are not dialogs: Escape does nothing there (Q7).
 - **Wizard Escape (Q7):** on every first-start wizard step, including the sign-in-again step, Escape does nothing. The wizard is a full window: Back goes back, and closing the window quits the app.
@@ -26,7 +26,7 @@ Inputs: `wireframes.md` and `user-flow.md` (the rough mockups), `stories.md` (us
 ## Conventions
 
 - A box line `┌ ─ ┐` is a window or dialog. `[ Text ]` is a button, with `[ Text ]*` marking the default button. `[____]` is a text field. `▾` is a drop-down. `☑` and `☐` are check boxes, `(•)` and `( )` are radio buttons. `≡` is a drag handle.
-- State symbols always come with a word: `✔ Done`, `⚠ Problem`, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, and `● Only on this computer`.
+- State symbols always come with a word: `✔ Done`, `⚠ Problem`, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, and `● Only on this computer`. In these text drawings `⚠` and `✔` stand for the app's colour icons: on screen a warning is an amber triangle, done a green tick, and a Problem row, a stopped run and an error a red cross (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
 - Keyboard: every control is reachable by Tab, Shift+Tab goes back, Enter presses a dialog's default button (the main window has none), and Space toggles a check box or radio button (NFR8). Cmd+Z or Ctrl+Z undoes, and Cmd+Shift+Z or Ctrl+Y redoes (functional-spec R32) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback).
 
 ## M0. Start-up screen (stories US1.1, US1.2, US16.2; FR1, FR16)
@@ -185,7 +185,7 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 
 ```
 ┌ AutoPPT ─────────────────────────────────────────────────────────────────────────┐
-│ Hi Grace    Sunday 22 Nov 2026 ▾          [ New service ]  [ Make slides ▸ ]     │
+│ Sunday 22 Nov 2026 ▾                      [ New service ]  [ Make slides ▸ ]     │
 ├────────────────────────────────┬─────────────────────────────────────────────────┤
 │ ≡ Opening Passage   John 8:12  │ Hymn                                            │
 │ ≡ Offering          Ps 96:8-9  │                                                 │
@@ -204,15 +204,15 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 │ [ + Add slide ▾ ] [ Remove ]   │ [ Discard my changes ] [ Save for everyone ]    │
 │ [ Move up ] [ Move down ]      │ [ Delete for everyone ]                         │
 ├────────────────────────────────┴─────────────────────────────────────────────────┤
-│ Check for updates     Settings     Signed in with Google                         │
+│ Check for updates     Settings     Signed in with Google               Hi Grace! │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top bar:** "Hi [name]" first, then the service date (a drop-down date picker defaulting to the coming Sunday), New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
+- **Top bar:** the service date first, at the left with its text left aligned (a drop-down date picker defaulting to the coming Sunday; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2: the greeting moved to the bottom bar), then New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
 - **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **Hymn lyrics:** the lyrics show as pasted, parts separated by a blank line, with no `[Verse 1]` or `[Chorus]` headers, and the hint under them reads "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 - **List rows:** a drag handle, the slide type, and a short summary. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol.
-- **Bottom bar:** Check for updates, Settings, and "Signed in with Google", the wording U2's sign-in step already uses; the app does not ask Google for the account's address (Changed 2026-12-24, u4-service-builder functional-design: was "the signed-in account", drawn as "Signed in as grace@example.com"). One note shows here at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), the result of Check for updates, or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A).
+- **Bottom bar:** Check for updates, Settings, and "Signed in with Google", the wording U2's sign-in step already uses; the app does not ask Google for the account's address (Changed 2026-12-24, u4-service-builder functional-design: was "the signed-in account", drawn as "Signed in as grace@example.com"). One note shows here at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), the result of Check for updates, or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A). At its right end, right aligned, the greeting "Hi [name]!" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
 - **A date that has passed:** a saved service whose date is before today keeps the date, and a line under it says "This date has passed. Choose New service to start this week's service, or change the date." (Changed 2026-12-24, u4-service-builder functional-design, Q4 A).
 - **New service** asks first, as M7 shows (Changed 2026-12-24, u4-service-builder functional-design, Q3 A).
 - **Offering row:** the default slide list includes it (FR3.3).
@@ -252,7 +252,7 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 
 ```
 ┌ AutoPPT ─────────────────────────────────────────────────────────────────────────┐
-│ Hi Grace    Sunday 22 Nov 2026 ▾                    (the window sits behind)     │
+│ Sunday 22 Nov 2026 ▾                                (the window sits behind)     │
 │ ┌──────────────────────────────────────────────────────────────────────────────┐ │
 │ │ ⚠ You're not connected to the internet. Connect, then choose Try again.      │ │
 │ │                                          [ Try again ]*   [ Quit ]           │ │

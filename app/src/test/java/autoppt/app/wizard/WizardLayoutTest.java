@@ -2,7 +2,7 @@ package autoppt.app.wizard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.core.testing.U2;
 import java.awt.Component;
 import java.awt.Container;
@@ -10,14 +10,14 @@ import java.awt.Rectangle;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
 /**
  * The layout of wizard step 3 while waiting for the browser sign-in (mockup M1c): Cancel keeps its
  * own size on the waiting line's row. Built without a frame, so it runs headless: only lightweight
- * Swing components are laid out.
+ * Swing components are laid out. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+ * feedback 2.
  */
 @U2
 class WizardLayoutTest {
@@ -40,12 +40,12 @@ class WizardLayoutTest {
   void whileWaitingCancelKeepsItsOwnHeightOnTheWaitingLinesRow() throws Exception {
     JPanel[] card = new JPanel[1];
     JButton cancel = new JButton("Cancel");
-    JTextArea waiting = Lines.line("wizard.signInLine");
+    StatusLine waiting = new StatusLine("wizard.signInLine");
     SwingUtilities.invokeAndWait(
         () -> {
-          JTextArea again = Lines.line("wizard.againLine");
-          Lines.show(again, "");
-          Lines.show(waiting, "\u27f3 Waiting for you to sign in in your browser\u2026");
+          StatusLine again = new StatusLine("wizard.againLine");
+          again.show("");
+          waiting.show("\u27f3 Waiting for you to sign in in your browser\u2026");
           card[0] =
               WizardWindow.signInStep(
                   again,

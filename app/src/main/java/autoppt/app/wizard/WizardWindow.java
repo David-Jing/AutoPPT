@@ -3,6 +3,7 @@ package autoppt.app.wizard;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.OrderedFocus;
 import autoppt.app.ui.Panels;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.app.wizard.WizardViewModel.Library;
 import autoppt.app.wizard.WizardViewModel.SignIn;
@@ -40,7 +41,8 @@ import javax.swing.event.DocumentListener;
  * the right. Escape does nothing on any step and closing the window quits the app. The focus
  * orders, initial focus and default buttons follow the keyboard table of frontend-components.md.
  * Built and used on the Swing thread only; every action goes to {@link WizardViewModel}, which runs
- * the port calls off this thread.
+ * the port calls off this thread. A status line's ⚠ or ✔ shows as a colour icon. Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
  */
 public final class WizardWindow {
 
@@ -52,21 +54,21 @@ public final class WizardWindow {
   private final JLabel marker = new JLabel();
 
   private final JButton browse;
-  private final JTextArea scriptureLine = Lines.line("wizard.scriptureLine");
-  private final JTextArea libraryLine = Lines.line("wizard.libraryLine");
-  private final JTextArea setupMessage = Lines.line("wizard.setupMessage");
+  private final StatusLine scriptureLine = new StatusLine("wizard.scriptureLine");
+  private final StatusLine libraryLine = new StatusLine("wizard.libraryLine");
+  private final StatusLine setupMessage = new StatusLine("wizard.setupMessage");
   private final JButton deleteSetupFile;
-  private final JTextArea deleteLine = Lines.line("wizard.deleteLine");
+  private final StatusLine deleteLine = new StatusLine("wizard.deleteLine");
 
   private final JTextField nameField = new JTextField(24);
-  private final JTextArea nameMessage = Lines.line("wizard.nameMessage");
+  private final StatusLine nameMessage = new StatusLine("wizard.nameMessage");
 
-  private final JTextArea againLine = Lines.line("wizard.againLine");
+  private final StatusLine againLine = new StatusLine("wizard.againLine");
   private final JButton signIn;
-  private final JTextArea signInLine = Lines.line("wizard.signInLine");
+  private final StatusLine signInLine = new StatusLine("wizard.signInLine");
   private final JButton signInCancel;
 
-  private final JTextArea libraryMessage = Lines.line("wizard.libraryMessage");
+  private final StatusLine libraryMessage = new StatusLine("wizard.libraryMessage");
   private final JProgressBar progress = new JProgressBar(0, 100);
   private final JButton tryAgain;
 
@@ -207,7 +209,7 @@ public final class WizardWindow {
 
   /** Step 3's card (mockup M1c), built without a frame so its layout can be tested headless. */
   static JPanel signInStep(
-      JTextArea againLine, JButton signIn, JLabel hint, JTextArea signInLine, JButton cancel) {
+      JComponent againLine, JButton signIn, JLabel hint, JComponent signInLine, JButton cancel) {
     JPanel panel = column();
     add(panel, againLine);
     JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
@@ -305,25 +307,25 @@ public final class WizardWindow {
         text.get("wizard.marker", state.step()) + "   " + text.get("wizard.step" + state.step()));
 
     browse.setEnabled(state.browseEnabled());
-    Lines.show(scriptureLine, state.scriptureLine());
-    Lines.show(libraryLine, state.libraryLine());
-    Lines.show(setupMessage, state.setupMessage());
+    scriptureLine.show(state.scriptureLine());
+    libraryLine.show(state.libraryLine());
+    setupMessage.show(state.setupMessage());
     deleteSetupFile.setVisible(state.deleteOffered());
-    Lines.show(deleteLine, state.deleteLine());
+    deleteLine.show(state.deleteLine());
 
     if (!nameField.getText().equals(state.name())) {
       nameField.setText(state.name());
     }
-    Lines.show(nameMessage, state.nameMessage());
+    nameMessage.show(state.nameMessage());
 
     boolean waiting = state.signIn() == SignIn.WAITING;
-    Lines.show(againLine, state.againLine());
+    againLine.show(state.againLine());
     signIn.setEnabled(state.signInEnabled());
-    Lines.show(signInLine, state.signInLine());
+    signInLine.show(state.signInLine());
     signInCancel.setVisible(waiting);
     signInCancel.setEnabled(state.cancelEnabled());
 
-    Lines.show(libraryMessage, state.libraryMessage());
+    libraryMessage.show(state.libraryMessage());
     progress.setVisible(state.library() == Library.DOWNLOADING);
     progress.setFocusable(state.library() == Library.DOWNLOADING);
     progress.setValue((int) Math.round(state.progress() * 100));

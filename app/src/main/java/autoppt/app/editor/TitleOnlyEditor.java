@@ -1,25 +1,25 @@
 package autoppt.app.editor;
 
 import autoppt.app.main.MainWindowViewModel;
-import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.model.RowId;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
 /**
  * The Chinese Monthly Scripture editor (M3d, frontend-components TitleOnlyEditor): the Title and
  * the note about the picture added in Google Slides (AC11.1.1). Added 2026-12-25,
- * u4-service-builder code-generation, Step 16.
+ * u4-service-builder code-generation, Step 16. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 2.
  */
 final class TitleOnlyEditor implements Editor {
 
   private final JPanel panel = EditorParts.column();
   private final JLabel heading = EditorParts.heading("editor.heading");
-  private final JTextArea warning = Lines.line("editor.warning");
+  private final StatusLine warning = new StatusLine("editor.warning");
   private final JTextField title;
 
   TitleOnlyEditor(MainWindowViewModel model, UiText text, EditorView view) {
@@ -43,7 +43,7 @@ final class TitleOnlyEditor implements Editor {
   @Override
   public void update(EditorView view) {
     heading.setText(view.heading());
-    Lines.show(warning, view.warningLine());
+    warning.show(view.warningLine());
     EditorParts.setQuietly(title, view.row().title());
   }
 

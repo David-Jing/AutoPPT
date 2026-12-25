@@ -1,27 +1,27 @@
 package autoppt.app.editor;
 
 import autoppt.app.main.MainWindowViewModel;
-import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.model.RowId;
 import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
 /**
  * The Spiritual Wisdom editor (M3h, frontend-components QuoteEditor): the Title, one Quote box with
  * the TextEditor's buttons and warning, and the Source, a one-line field. The layout writes "— "
  * before the source, so the user types the source only (AC9.4.2). Added 2026-12-25,
- * u4-service-builder code-generation, Step 16.
+ * u4-service-builder code-generation, Step 16. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 2.
  */
 final class QuoteEditor implements Editor {
 
   private final JPanel panel = EditorParts.column();
   private final JLabel heading = EditorParts.heading("editor.heading");
-  private final JTextArea warning = Lines.line("editor.warning");
+  private final StatusLine warning = new StatusLine("editor.warning");
   private final JTextField title;
   private final TextBox quote;
   private final JTextField source;
@@ -65,7 +65,7 @@ final class QuoteEditor implements Editor {
   @Override
   public void update(EditorView view) {
     heading.setText(view.heading());
-    Lines.show(warning, view.warningLine());
+    warning.show(view.warningLine());
     EditorParts.setQuietly(title, view.row().title());
     quote.show(view.row().text());
     EditorParts.setQuietly(source, view.row().source());

@@ -10,7 +10,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Dark theme | FlatLaf's dark theme | decided (FR14.1) |
 | Accent colour | The theme's default accent colour; no custom colour | decided (Q5) |
 | Choice of theme | A radio button group in Settings (FR14.1), applied at once | decided (Q6) |
-| State marks | A symbol and a word for every state, as well as any colour: `✔ Done`, `⚠ Problem`, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, `● Only on this computer` | decided (Q5; NFR8) |
+| State marks | A symbol and a word for every state, as well as any colour: Done with a green tick icon, Problem with a red cross icon, a warning with an amber triangle icon (each a Java2D-painted `Icon` with fixed colours, `StatusIcon`), `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, `● Only on this computer` (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) | decided (Q5; NFR8) |
 | Text contrast | At least 4.5:1 in both themes, checked with a contrast measure | decided (NFR8) |
 | Contrast of controls and borders | At least 3:1, following the framework's component template | proposed |
 
@@ -21,8 +21,8 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Main window | `JFrame` | Opens at 1100 by 700, minimum 900 by 600, saves its size and position (Q2) |
 | List and settings split | `BorderLayout`: the list on the west, as wide as its widest row (320 to 450), the editor panel taking the rest | No horizontal scroll bar on the list (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 | Slide list | `JList` in a `JScrollPane`, with drag and drop through a `TransferHandler`, and visible Add, Remove, Move up and Move down `JButton`s under it (Q6) | A custom row renderer draws the handle, type and summary |
-| Row warning mark | A symbol and a word in the row renderer | Q5 |
-| Top bar | `JPanel` with a `JLabel` greeting, a date picker and `JButton`s (no order `JComboBox`: removed 2026-12-04 with the Holy Communion preset) | The frame has no default button: Make slides starts only with a click or Space (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
+| Row warning mark | The amber warning icon and a word in the row renderer (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) | Q5 |
+| Top bar | `JPanel` with a date picker (left aligned) and `JButton`s; the greeting `JLabel` is at the right end of the bottom bar (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) (no order `JComboBox`: removed 2026-12-04 with the Holy Communion preset) | The frame has no default button: Make slides starts only with a click or Space (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 | Date picker | A `JSpinner` with a date model, or a small date field with a drop-down calendar | proposed; decided when coding |
 | Bottom bar | `JPanel` with `JButton` links | Check for updates, Settings, and a `JLabel` for the account |
 | Settings panel | `JPanel` in a `JScrollPane` | Swapped by the row's slide type |

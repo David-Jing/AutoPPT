@@ -1,7 +1,7 @@
 package autoppt.app.startup;
 
-import autoppt.app.ui.Lines;
 import autoppt.app.ui.OrderedFocus;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -18,7 +18,6 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
-import javax.swing.JTextArea;
 import javax.swing.WindowConstants;
 
 /**
@@ -26,14 +25,15 @@ import javax.swing.WindowConstants;
  * app name, the version and one status line. No control takes focus while it checks. Try again is
  * the default button with the focus in NC and LNA; Quit is the default in UR. Escape does nothing
  * in NC and quits in LNA and UR; closing the window always quits. Built and used on the Swing
- * thread only; it shows what {@link StartupViewModel} says.
+ * thread only; it shows what {@link StartupViewModel} says, a ⚠ or ✔ as a colour icon. Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
  */
 public final class StartupScreen {
 
   private final StartupViewModel model;
   private final JFrame frame;
   private final JLabel version = new JLabel();
-  private final JTextArea status = Lines.line("startup.status");
+  private final StatusLine status = new StatusLine("startup.status");
   private final JProgressBar progress = new JProgressBar(0, 100);
   private final JButton tryAgain;
   private final JButton quit;
@@ -101,7 +101,7 @@ public final class StartupScreen {
   /** Shows the view model's state. */
   public void render(StartupViewModel.State state) {
     version.setText(state.version());
-    status.setText(state.message());
+    status.show(state.message());
     boolean downloading = state.phase() == StartupViewModel.Phase.DOWNLOADING;
     progress.setVisible(downloading);
     progress.setValue((int) Math.round(state.progress() * 100));

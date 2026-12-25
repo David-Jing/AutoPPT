@@ -3,6 +3,7 @@ package autoppt.app.main;
 import autoppt.app.editor.EditorPanel;
 import autoppt.app.ui.Dates;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.app.ui.UndoKeys;
 import autoppt.app.ui.Widths;
@@ -40,12 +41,13 @@ import javax.swing.WindowConstants;
 
 /**
  * The main window (M2, frontend-components MainWindow), a thin Swing view over {@link
- * MainWindowViewModel}. The top bar has the greeting, the date picker with the past-date line under
- * it, New service and Make slides. The slide list is on the left, the editor panel on the right,
- * and the bottom bar has Check for updates, Settings, "Signed in with Google" and the one note. It
- * opens at 1100 by 700, centred, and cannot be made smaller than 900 by 600. Every interactive part
- * has a stable name. It holds no rules: what it shows comes from {@link MainWindowViewModel.State},
- * and every action goes to the view model.
+ * MainWindowViewModel}. The top bar has the date picker at its left, its text left aligned, with
+ * the past-date line under it, and New service and Make slides at its right. The slide list is on
+ * the left, the editor panel on the right, and the bottom bar has Check for updates, Settings,
+ * "Signed in with Google" and the one note, with the greeting at its right end. It opens at 1100 by
+ * 700, centred, and cannot be made smaller than 900 by 600. Every interactive part has a stable
+ * name. It holds no rules: what it shows comes from {@link MainWindowViewModel.State}, and every
+ * action goes to the view model. A note's leading symbol shows as a colour icon.
  *
  * <p>Make slides has no key of its own and is never the default button: only a click, or Space
  * while it has the focus, starts it. The date picker is as wide as its widest date, and the slide
@@ -56,7 +58,8 @@ import javax.swing.WindowConstants;
  * and position, and gives it the closing steps and the connection cover; New service and Settings
  * call the actions given here, which open their dialogs. Added 2026-12-25, u4-service-builder
  * code-generation, Step 16 (Changed 2026-12-25, Step 18). Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback.
+ * code-generation, Step 20 feedback. Changed 2026-12-25, u4-service-builder code-generation, Step
+ * 20 feedback 2.
  */
 public final class MainWindow {
 
@@ -114,6 +117,8 @@ public final class MainWindow {
     JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(date, Dates.PATTERN);
     dateEditor.getFormat().setDateFormatSymbols(DateFormatSymbols.getInstance(Dates.LOCALE));
     date.setEditor(dateEditor);
+    // A spinner's editor aligns its text right by default.
+    dateEditor.getTextField().setHorizontalAlignment(JTextField.LEFT);
     fitWidestDate(dateEditor.getTextField());
     dates.setCalendarField(Calendar.DAY_OF_MONTH);
     date.addChangeListener(
@@ -144,7 +149,6 @@ public final class MainWindow {
     dateColumn.add(date);
     dateColumn.add(pastDate);
     JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-    left.add(greeting);
     left.add(dateColumn);
     JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
     right.add(newService);
@@ -154,11 +158,17 @@ public final class MainWindow {
     top.add(left, BorderLayout.CENTER);
     top.add(right, BorderLayout.EAST);
 
-    JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 4));
-    bottom.add(checkForUpdates);
-    bottom.add(settings);
-    bottom.add(signedIn);
-    bottom.add(note);
+    JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 4));
+    controls.add(checkForUpdates);
+    controls.add(settings);
+    controls.add(signedIn);
+    controls.add(note);
+    greeting.setHorizontalAlignment(JLabel.RIGHT);
+    // The same room around it as around the controls beside it.
+    greeting.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 16));
+    JPanel bottom = new JPanel(new BorderLayout());
+    bottom.add(controls, BorderLayout.CENTER);
+    bottom.add(greeting, BorderLayout.EAST);
 
     JPanel middle = new JPanel(new BorderLayout());
     middle.add(slides.component(), BorderLayout.WEST);
@@ -263,7 +273,7 @@ public final class MainWindow {
       slides.show(state.rows(), state.selected());
       editors.show(state.selected().flatMap(model::editor), state.emptyService());
       checkForUpdates.setEnabled(state.opened() && !state.checkingForUpdates());
-      note.setText(state.bottomNote());
+      StatusLine.label(note, state.bottomNote());
       note.setVisible(!state.bottomNote().isEmpty());
     } finally {
       rendering = false;

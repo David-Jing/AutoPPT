@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import javax.swing.Action;
 import javax.swing.JComponent;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
@@ -33,6 +34,56 @@ class FieldUndoTest {
   private void press(KeyStroke key) {
     Object name = field.getInputMap(JComponent.WHEN_FOCUSED).get(key);
     field.getActionMap().get(name).actionPerformed(new ActionEvent(field, 0, ""));
+  }
+
+  private static Action action(JTextField field, KeyStroke key) {
+    return field.getActionMap().get(field.getInputMap(JComponent.WHEN_FOCUSED).get(key));
+  }
+
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. */
+  @Test
+  void aPassingOnFieldTakesTheKeysOnlyWhileItHasSomethingToUndoOrRedo() throws Exception {
+    UndoKeys mac = UndoKeys.of(InputEvent.META_DOWN_MASK, true);
+    JTextField search = new JTextField();
+    FieldUndo.installPassingOn(search, mac);
+    Action undo = action(search, mac.undo());
+    Action redo = action(search, mac.redo().getFirst());
+    assertThat(undo.isEnabled()).isFalse();
+    assertThat(redo.isEnabled()).isFalse();
+
+    // The step typed last is still open here; asking closes it.
+    search.getDocument().insertString(0, "am", null);
+    assertThat(undo.isEnabled()).isTrue();
+    assertThat(redo.isEnabled()).isFalse();
+
+    undo.actionPerformed(new ActionEvent(search, 0, ""));
+    assertThat(search.getText()).isEmpty();
+    assertThat(undo.isEnabled()).isFalse();
+    assertThat(redo.isEnabled()).isTrue();
+
+    redo.actionPerformed(new ActionEvent(search, 0, ""));
+    assertThat(search.getText()).isEqualTo("am");
+  }
+
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. */
+  @Test
+  void onceForgottenAPassingOnFieldLetsTheUndoKeyGoOnToTheWindow() throws Exception {
+    UndoKeys mac = UndoKeys.of(InputEvent.META_DOWN_MASK, true);
+    JTextField search = new JTextField();
+    FieldUndo.installPassingOn(search, mac);
+    search.getDocument().insertString(0, "Amazing Grace", null);
+    assertThat(action(search, mac.undo()).isEnabled()).isTrue();
+
+    FieldUndo.forget(search);
+
+    assertThat(action(search, mac.undo()).isEnabled()).isFalse();
+  }
+
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. */
+  @Test
+  void anyOtherFieldKeepsTheKeysWithNothingToUndoOrRedo() {
+    assertThat(action(field, KEYS.undo()).isEnabled()).isTrue();
+    assertThat(action(field, KEYS.redo().getFirst()).isEnabled()).isTrue();
   }
 
   @Test

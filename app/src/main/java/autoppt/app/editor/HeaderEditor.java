@@ -1,7 +1,7 @@
 package autoppt.app.editor;
 
 import autoppt.app.main.MainWindowViewModel;
-import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.config.EditorKind;
 import autoppt.core.model.RowId;
@@ -9,20 +9,20 @@ import java.util.Optional;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
 /**
  * The header editor (M3i, frontend-components HeaderEditor): the Title, and for the Sermon Header
  * (editor {@code sermon-header}) the Speaker with no date; the other headers have the note "The
  * date is filled in from the service date." (AC4.2.3, Q12 A). Added 2026-12-25, u4-service-builder
- * code-generation, Step 16.
+ * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+ * feedback 2.
  */
 final class HeaderEditor implements Editor {
 
   private final JPanel panel = EditorParts.column();
   private final JLabel heading = EditorParts.heading("editor.heading");
-  private final JTextArea warning = Lines.line("editor.warning");
+  private final StatusLine warning = new StatusLine("editor.warning");
   private final JTextField title;
   private final JTextField speaker;
   private final boolean sermon;
@@ -55,7 +55,7 @@ final class HeaderEditor implements Editor {
   @Override
   public void update(EditorView view) {
     heading.setText(view.heading());
-    Lines.show(warning, view.warningLine());
+    warning.show(view.warningLine());
     EditorParts.setQuietly(title, view.row().title());
     if (sermon) {
       EditorParts.setQuietly(speaker, view.row().speaker());

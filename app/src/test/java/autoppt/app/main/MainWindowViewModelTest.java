@@ -271,7 +271,7 @@ class MainWindowViewModelTest {
 
     MainWindowViewModel.State state = model.state();
     assertThat(state.opened()).isTrue();
-    assertThat(state.greeting()).isEqualTo("Hi Grace");
+    assertThat(state.greeting()).isEqualTo("Hi Grace!");
     assertThat(state.serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
     assertThat(state.pastDateLine()).isEmpty();
     assertThat(state.rows())
@@ -1072,6 +1072,17 @@ class MainWindowViewModelTest {
 
     assertThat(places).containsExactly("LIGHT centred");
     model.nameChanged("Peter");
-    assertThat(model.state().greeting()).isEqualTo("Hi Peter");
+    assertThat(model.state().greeting()).isEqualTo("Hi Peter!");
+  }
+
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. */
+  @Test
+  void theGreetingEndsWithAnExclamationMarkAndABlankNameHasNone() {
+    MainWindowViewModel model = opened();
+
+    model.nameChanged("David");
+    assertThat(model.state().greeting()).isEqualTo("Hi David!");
+    model.nameChanged("  ");
+    assertThat(model.state().greeting()).isEmpty();
   }
 }

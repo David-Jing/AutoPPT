@@ -113,6 +113,20 @@ final class EditorParts {
    */
   static void onChange(JTextComponent field, Consumer<String> typed) {
     FieldUndo.install(field);
+    tell(field, typed);
+  }
+
+  /**
+   * As {@link #onChange}, for a search field: with nothing of its own to undo or redo, its keys go
+   * on to the window ({@link FieldUndo#installPassingOn}). Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 2.
+   */
+  static void onSearch(JTextComponent field, Consumer<String> typed) {
+    FieldUndo.installPassingOn(field);
+    tell(field, typed);
+  }
+
+  private static void tell(JTextComponent field, Consumer<String> typed) {
     field
         .getDocument()
         .addDocumentListener(

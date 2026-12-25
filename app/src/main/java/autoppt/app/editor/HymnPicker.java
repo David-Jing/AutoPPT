@@ -2,7 +2,7 @@ package autoppt.app.editor;
 
 import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.ui.FieldUndo;
-import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
@@ -43,10 +43,16 @@ final class HymnPicker implements Editor {
   private final DefaultComboBoxModel<Object> choices = new DefaultComboBoxModel<>();
   private final JComboBox<Object> combo = new JComboBox<>(choices);
   private final JTextField typed;
-  private final JTextArea warning = Lines.line("editor.warning");
+  private final StatusLine warning = new StatusLine("editor.warning");
   private final JTextArea gone;
   private final JTextArea lyrics = new JTextArea(12, 40);
   private boolean filtering;
+
+  /**
+   * The row's hymn title when it was last shown. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 2.
+   */
+  private String shownTitle = "";
 
   HymnPicker(MainWindowViewModel model, UiText text, EditorView view) {
     this.model = model;
@@ -56,7 +62,7 @@ final class HymnPicker implements Editor {
     combo.setMaximumSize(new Dimension(Integer.MAX_VALUE, combo.getPreferredSize().height));
     typed = (JTextField) combo.getEditor().getEditorComponent();
     typed.setName("hymn.search");
-    EditorParts.onChange(typed, this::filterLater);
+    EditorParts.onSearch(typed, this::filterLater);
     combo.addActionListener(event -> chosen());
     lyrics.setName("hymn.lyrics");
     lyrics.setEditable(false);
@@ -136,13 +142,20 @@ final class HymnPicker implements Editor {
     return panel;
   }
 
+  /**
+   * A focused search field keeps what is typed, unless the row's hymn changed under it, as an undo
+   * of a pick does: then it shows the row's title again. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 2.
+   */
   @Override
   public void update(EditorView view) {
     heading.setText(view.heading());
-    Lines.show(warning, view.warningLine());
+    warning.show(view.warningLine());
     gone.setVisible(view.hymnGone());
     String title = view.row().hymnCopy().map(copy -> copy.title()).orElse("");
-    if (!typed.hasFocus() && !Objects.equals(typed.getText(), title)) {
+    boolean otherHymn = !title.equals(shownTitle);
+    shownTitle = title;
+    if ((otherHymn || !typed.hasFocus()) && !Objects.equals(typed.getText(), title)) {
       filtering = true;
       try {
         EditorParts.setQuietly(typed, title);

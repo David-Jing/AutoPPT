@@ -1,7 +1,7 @@
 package autoppt.app.cover;
 
-import autoppt.app.ui.Lines;
 import autoppt.app.ui.OrderedFocus;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -14,7 +14,6 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
@@ -22,13 +21,14 @@ import javax.swing.WindowConstants;
  * The connection cover (mockup M2d; frontend-components ConnectionCover): a modal layer over the
  * whole window, so nothing behind it takes input. Try again is the default button with the focus,
  * and Escape does nothing. When it closes, the focus returns to the control that had it before.
- * Built and used on the Swing thread only; it shows what {@link CoverViewModel} says.
+ * Built and used on the Swing thread only; it shows what {@link CoverViewModel} says, its ⚠ as the
+ * warning icon. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
  */
 public final class ConnectionCover {
 
   private final CoverViewModel model;
   private final UiText text;
-  private final JTextArea message = Lines.line("cover.message");
+  private final StatusLine message = new StatusLine("cover.message");
   private final JButton tryAgain;
   private final JButton quit;
   private JDialog dialog;
@@ -47,7 +47,7 @@ public final class ConnectionCover {
 
   /** Shows or hides the cover over the window, as the state says. */
   public void render(CoverViewModel.State state, JFrame over) {
-    message.setText(state.message());
+    message.show(state.message());
     tryAgain.setEnabled(state.tryAgainEnabled());
     if (state.shown() == CoverViewModel.Shown.COVERED) {
       cover(over);

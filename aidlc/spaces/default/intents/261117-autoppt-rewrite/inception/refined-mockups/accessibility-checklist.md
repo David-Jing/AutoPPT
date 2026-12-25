@@ -7,7 +7,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 - Every screen is fully usable by keyboard alone (NFR8; story US18.4).
 - Text keeps a contrast ratio of at least 4.5:1 in both the light and dark themes (NFR8).
 - Screen-reader support is not part of the first version, so no screen-reader announcement is required or checked (rough-mockups-questions.md Q2).
-- Every state is shown with a symbol and a word as well as any colour (refined-mockups-questions.md Q5).
+- Every state is shown with a symbol and a word as well as any colour (refined-mockups-questions.md Q5). The warning, done and problem icons each have their own shape and are read out as "Warning", "Done" and "Problem" (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
 
 The checks for each screen are the four that a Swing window can be tested on: tab order, initial focus, the default button, and where focus returns after a dialog closes (decided, refined-mockups-questions.md Q6). Web page ideas such as heading levels and page regions do not apply to a Swing window, and screen readers are out of scope, so they are not checked. Items marked "proposed" are confirmed when the screens are built.
 
@@ -19,7 +19,7 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | G2 | Visible focus | The focused control has a visible outline in both themes | proposed |
 | G3 | Tab order | Tab follows the order in the Screen Checks table below | decided (Q6) |
 | G4 | Text contrast | A contrast measure of 4.5:1 or more for text on its background, in both themes | decided |
-| G5 | Not colour alone | Each state has a symbol and a word (`✔ Done`, `⚠ Problem`, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, `● Only on this computer`) | decided |
+| G5 | Not colour alone | Each state has a symbol or an icon of its own shape, and a word (a green tick and Done, a red cross and Problem, an amber triangle for a warning, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, `● Only on this computer`) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) | decided |
 | G6 | Default buttons | Each dialog has the default button named in `interaction-spec.md`, and Enter presses it | decided |
 | G7 | Escape | Each dialog follows the single Escape rule in `interaction-spec.md` | decided (Q6) |
 | G8 | Labels | Every field has a visible label above it, not a tooltip alone | proposed |

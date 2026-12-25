@@ -3,6 +3,8 @@ package autoppt.app.dialogs;
 import autoppt.app.error.ErrorViewModel;
 import autoppt.app.ui.Desktops;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusIcon;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.errors.ErrorModel;
 import java.awt.Dimension;
@@ -17,9 +19,10 @@ import javax.swing.SwingUtilities;
 
 /**
  * The error dialog (M5, frontend-components ErrorDialog, R28), a thin view over {@link
- * ErrorViewModel}: the plain summary with its warning sign, the line saying what to try, and Copy
- * details for support, Open log folder and OK, the default; Escape closes it. Added 2026-12-25,
- * u4-service-builder code-generation, Step 17.
+ * ErrorViewModel}: the plain summary with the red cross in place of its warning sign, the line
+ * saying what to try, and Copy details for support, Open log folder and OK, the default; Escape
+ * closes it. The support text is unchanged. Added 2026-12-25, u4-service-builder code-generation,
+ * Step 17. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
  */
 public final class ErrorDialog implements ErrorViewModel.Listener {
 
@@ -31,8 +34,8 @@ public final class ErrorDialog implements ErrorViewModel.Listener {
     this.logsFolder = logsFolder;
     ErrorViewModel model = new ErrorViewModel(problem, supportText, this);
     dialog = Dialogs.modal(owner, "error", text.get("error.title"), model::ok);
-    JTextArea summary = Lines.line("error.summary");
-    summary.setText(model.state().summary());
+    StatusLine summary = new StatusLine("error.summary");
+    summary.show(model.state().summary(), StatusIcon.PROBLEM);
     JTextArea whatToTry = Lines.line("error.whatToTry");
     whatToTry.setText(model.state().whatToTry());
     JPanel content = new JPanel();

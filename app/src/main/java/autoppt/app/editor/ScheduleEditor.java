@@ -2,6 +2,7 @@ package autoppt.app.editor;
 
 import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.model.RowId;
 import autoppt.core.model.ScheduleRole;
@@ -25,7 +26,8 @@ import javax.swing.JTextField;
  * order and two to a line, each suggesting the names used before (R27), and the note. The roles
  * come from {@link ScheduleRolesViewModel}, read once per session off the Swing thread; meanwhile
  * the waiting line shows, and a failure offers Try again. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16.
+ * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+ * feedback 2.
  */
 final class ScheduleEditor implements Editor {
 
@@ -33,7 +35,7 @@ final class ScheduleEditor implements Editor {
   private final RowId id;
   private final JPanel panel = EditorParts.column();
   private final JLabel heading = EditorParts.heading("editor.heading");
-  private final JTextArea warning = Lines.line("editor.warning");
+  private final StatusLine warning = new StatusLine("editor.warning");
   private final JTextArea dateLine = Lines.line("schedule.date");
   private final JPanel fields = new JPanel(new GridBagLayout());
   private final JTextArea rolesLine = Lines.line("schedule.line");
@@ -126,7 +128,7 @@ final class ScheduleEditor implements Editor {
   @Override
   public void update(EditorView view) {
     heading.setText(view.heading());
-    Lines.show(warning, view.warningLine());
+    warning.show(view.warningLine());
     Lines.show(dateLine, view.scheduleDateLine());
     names = view.row().names();
     showNames();

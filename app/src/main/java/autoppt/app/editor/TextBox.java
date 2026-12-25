@@ -1,7 +1,7 @@
 package autoppt.app.editor;
 
 import autoppt.app.editor.TextMarkers.Edit;
-import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -19,13 +19,14 @@ import javax.swing.JTextArea;
  * Italic, Bullet list, Numbered list and Link buttons, a plain text area that shows the Markdown
  * markers as typed, and the plain-text warning under it. The buttons write markers through {@link
  * TextMarkers}; the warning comes from {@link TextWarning}. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16.
+ * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+ * feedback 2.
  */
 final class TextBox {
 
   private final JPanel panel = new JPanel(new BorderLayout(0, 4));
   private final JTextArea area = new JTextArea(5, 40);
-  private final JTextArea warning;
+  private final StatusLine warning;
   private final TextWarning warnings;
 
   /**
@@ -50,7 +51,7 @@ final class TextBox {
     area.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
     area.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
     area.getAccessibleContext().setAccessibleName(name);
-    warning = Lines.line(name + ".warning");
+    warning = new StatusLine(name + ".warning");
     EditorParts.onChange(
         area,
         changed -> {
@@ -131,6 +132,6 @@ final class TextBox {
   }
 
   private void showWarning() {
-    Lines.show(warning, warnings.warning(area.getText()));
+    warning.show(warnings.warning(area.getText()));
   }
 }

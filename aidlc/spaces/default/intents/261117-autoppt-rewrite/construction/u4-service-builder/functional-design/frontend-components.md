@@ -8,7 +8,7 @@ Inputs: `functional-spec.md`, `mockups.md`, `interaction-spec.md`, `design-syste
 
 ```
 MainWindow (M2)                         MainWindowViewModel
-+-- TopBar                              greeting, date, New service, Make slides
++-- TopBar                              date, New service, Make slides
 |   +-- DatePicker, PastDateLine
 +-- SlideList (left, 320 to 450 px)     SlideListViewModel
 |   +-- RowRenderer (handle, name, summary, warning)
@@ -23,7 +23,7 @@ MainWindow (M2)                         MainWindowViewModel
 |   +-- HeaderEditor (header, sermon-header)
 |   +-- TitleOnlyEditor (title-only)
 |   +-- StaticNote (static), GoneTypeNote (a type that is gone)
-+-- BottomBar                           Check for updates, Settings, sign-in line, notes
++-- BottomBar                           Check for updates, Settings, sign-in line, notes, greeting
 +-- ConnectionCover (U2, over the whole window)
 ProgressDialog (M4)                     ProgressViewModel (a RunListener)
 ErrorDialog (M5)                        ErrorViewModel (from ErrorModel)
@@ -50,11 +50,12 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | State | the service (rows, date), the selected row, save state (Saved, Saving, Failing), the bottom-bar note, whether a run or a check is going |
 | Default button | None. Make slides starts only with a click, or Space while it has the focus; it has no keyboard shortcut (W6 step 1, R30). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 
-- **Top bar:** "Hi [name]", the date picker, New service, Make slides. Make slides is off when the service has no rows or a run goes (R16).
-- **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year). It is as wide as the widest date it can show (the widest day name, day and month), so its text never scrolls sideways (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). Under it, the past-date line of R7 when the date is before today.
+- **Top bar:** the date picker at the left, then New service and Make slides at the right. Make slides is off when the service has no rows or a run goes (R16). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2: the greeting moved to the bottom bar)
+- **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year), its text left aligned. It is as wide as the widest date it can show (the widest day name, day and month), so its text never scrolls sideways (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback; left aligned: Step 20 feedback 2). Under it, the past-date line of R7 when the date is before today.
 - **Undo and redo:** the platform's keys (Cmd+Z and Cmd+Shift+Z on macOS, Ctrl+Z and Ctrl+Y on Windows) undo and redo the typing in a focused text field, and anywhere else the last change to the service (R32). There is no menu or button for them. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 - **New service:** opens the ConfirmDialog (R3).
-- **Bottom bar:** Check for updates, Settings, "Signed in with Google", and one note at a time: the start-up note (W1), the Check for updates result (W8), or "⚠ Changes not saved" (R13), the last one winning until it goes away.
+- **Bottom bar:** Check for updates, Settings, "Signed in with Google", and one note at a time: the start-up note (W1), the Check for updates result (W8), or "Changes not saved" with the amber warning icon (R13, R33), the last one winning until it goes away. At its right end, right aligned, the greeting "Hi [name]!". (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2)
+- **Status icons:** every status line on the app's screens shows a colour icon in place of its symbol (R33): an amber triangle (Warning), a green tick (Done) or a red cross (Problem), painted by the app at the line's font size. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2)
 - **Empty service:** the list shows "(no rows)" and the panel "This service has no slides yet. Choose New service to start from the usual slides, or add slides one at a time with + Add slide." (corner sweep).
 - **While a modal dialog or the cover shows,** nothing behind it takes input.
 
@@ -156,9 +157,9 @@ StaticNote: the type's name and "This slide is copied as it is and has no settin
 | Purpose | Shows a Make slides run row by row. Modal over the main window. |
 | Size | 520 by 420 as a starting value; the row list scrolls. |
 | View model | `ProgressViewModel` implements `RunListener`; it keeps each row's state and the outcome, and holds no run rules (contract C3). |
-| Rows | Symbol, word, the row's name and, for Problem and To do, the reason or instruction (R17). |
+| Rows | Symbol, word, the row's name and, for Problem and To do, the reason or instruction (R17). Done shows the green tick icon and Problem the red cross icon (R33). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) |
 | Count | A bar and "[n] of [N] rows finished". |
-| First line | none while running; "⚠ No slides were made. Fix the rows marked Problem, then choose Make slides again." (R18); "⚠ The run stopped: [message]" (R19) |
+| First line | none while running; "No slides were made. Fix the rows marked Problem, then choose Make slides again." (R18) and "The run stopped: [message]" (R19), each with the red cross icon (R33). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) |
 | Summary lines | `RunOutcome.notices` as the run wrote them, except, after a stop, the first notice, which is the stop's message and shows only in the first line: the clean-up lines (W7) and "The unfinished PPT was moved to the Trash." (R19); the dialog adds none of its own (R21) |
 | Buttons | Open in browser, Copy link, Copy details for support (a stopped run), Open log folder (a stopped run), Try again (whenever the outcome offers it, R20), Sign in again (a sign-in stop), Close |
 | Keyboard | During the run Escape does nothing and Close is off; after it Close is the default and Escape closes. |
@@ -222,7 +223,7 @@ Shown only when Check for updates needs the full download (W8): "Downloading the
 | New service confirmation | Cancel, New service | Cancel | Cancel | cancels |
 | Link address dialog | the field, OK, Cancel | the field | OK | cancels |
 
-Every field has a visible label above it, and every state shows a symbol and a word as well as any colour (NFR8). Text contrast is at least 4.5:1 in the light and the dark theme (R25).
+Every field has a visible label above it, and every state shows a symbol or a colour icon with its own shape, and a word, as well as any colour (NFR8, R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). Text contrast is at least 4.5:1 in the light and the dark theme (R25).
 
 ## Text and wording
 

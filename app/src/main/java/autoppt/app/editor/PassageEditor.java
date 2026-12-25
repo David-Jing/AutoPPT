@@ -2,6 +2,7 @@ package autoppt.app.editor;
 
 import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.config.EditorKind;
 import autoppt.core.model.RowId;
@@ -26,7 +27,8 @@ import javax.swing.event.PopupMenuListener;
  * row that has one (not the Opening Passage), the Passage field with its {@code ?} help button, the
  * note for the Opening Passage or a reference-titled passage, and the warning under the field. The
  * field is checked when it loses focus (W4). No passage text is shown (Q2 B). Added 2026-12-25,
- * u4-service-builder code-generation, Step 16.
+ * u4-service-builder code-generation, Step 16. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 2.
  */
 final class PassageEditor implements Editor {
 
@@ -34,7 +36,7 @@ final class PassageEditor implements Editor {
   private final JLabel heading = EditorParts.heading("editor.heading");
   private final JTextField title;
   private final JTextField passage;
-  private final JTextArea warning = Lines.line("editor.warning");
+  private final StatusLine warning = new StatusLine("editor.warning");
   private final boolean hasTitle;
 
   PassageEditor(MainWindowViewModel model, UiText text, EditorView view) {
@@ -125,7 +127,7 @@ final class PassageEditor implements Editor {
       EditorParts.setQuietly(title, view.row().title());
     }
     EditorParts.setQuietly(passage, view.row().passage());
-    Lines.show(warning, view.warningLine());
+    warning.show(view.warningLine());
   }
 
   @Override
