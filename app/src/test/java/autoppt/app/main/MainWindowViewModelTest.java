@@ -478,10 +478,13 @@ class MainWindowViewModelTest {
 
   /**
    * The window opens with a new default service and the error dialog; then neither opening, an edit
-   * nor closing writes the service, and the window still closes and saves its place.
+   * nor closing writes the service, and the window still closes and saves its place. From the first
+   * edit on the bottom bar says "Changes not saved", with no second dialog. Changed 2026-12-25,
+   * u4-service-builder code-generation, review-01.
    */
   private void assertTheServiceIsNeverWritten() {
     String readFailed = "\u26a0 Something went wrong. | Error code: SERVICE_READ_FAILED";
+    String notSaved = "\u26a0 Changes not saved";
     MainWindowViewModel model = opened();
 
     assertThat(model.state().rows())
@@ -489,10 +492,18 @@ class MainWindowViewModelTest {
         .containsExactly("Bible Passage");
     assertThat(errors).containsExactly(readFailed);
     assertThat(store.saved()).isEmpty();
+    assertThat(model.state().bottomNote()).isNotEqualTo(notSaved);
 
     model.setTitle(firstRow(model), "Typed this session");
+    assertThat(model.state().bottomNote()).isEqualTo(notSaved);
+    // The view was told, not only the model.
+    assertThat(last().bottomNote()).isEqualTo(notSaved);
+    assertThat(store.saved()).isEmpty();
+    assertThat(errors).containsExactly(readFailed);
+
     model.add("bible-passage");
     assertThat(model.state().rows()).hasSize(2);
+    assertThat(last().bottomNote()).isEqualTo(notSaved);
     assertThat(store.saved()).isEmpty();
 
     WindowBounds bounds = new WindowBounds(10, 20, 1000, 650);
@@ -515,7 +526,19 @@ class MainWindowViewModelTest {
     assertThat(events).containsExactly("quit");
     assertThat(settings.windowBounds()).contains(bounds);
     assertThat(errors).containsExactly(readFailed);
-    assertThat(model.state().bottomNote()).isEmpty();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, review-01. */
+  @Test
+  void checkingForUpdatesAfterAReadFailureIsNotTheOperatorsChange() {
+    library.cachedHymnsFail(true);
+    MainWindowViewModel model = opened();
+    library.cachedHymnsFail(false);
+
+    model.checkForUpdates();
+
+    assertThat(model.state().bottomNote()).isEqualTo("Hymns are up to date.");
+    assertThat(store.saved()).isEmpty();
   }
 
   // Passage checks (W4, D4, R8).

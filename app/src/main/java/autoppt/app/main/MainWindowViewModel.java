@@ -168,7 +168,8 @@ public final class MainWindowViewModel {
 
   // Saving (D3).
   // Set when the hymns or settings read threw before service.json was read. It is then not written
-  // for the rest of the session: a service.json that was never read is never replaced (review-01).
+  // for the rest of the session: a service.json that was never read is never replaced. The
+  // operator's changes only bring up "Changes not saved" (review-01).
   private boolean serviceNeverRead;
   private boolean changedSinceSaveStarted;
   private boolean saveFailing;
@@ -313,7 +314,8 @@ public final class MainWindowViewModel {
    * An unexpected failure stopped the window opening with the saved service: a new service and the
    * error dialog. The new service is saved only when service.json itself failed to read. When the
    * hymns or settings read threw first, service.json was never read, and {@code serviceNeverRead}
-   * keeps it from being written. Changed 2026-12-25, u4-service-builder code-generation, review-01.
+   * keeps it from being written; opening is not the operator's change, so the bottom bar does not
+   * say "Changes not saved" yet. Changed 2026-12-25, u4-service-builder code-generation, review-01.
    */
   private void unreadable(Opened read) {
     greeting = read.name().isBlank() ? "" : text.get("main.greeting", read.name());
@@ -323,7 +325,9 @@ public final class MainWindowViewModel {
     opened = true;
     selectFirst();
     changed();
-    save();
+    if (!serviceNeverRead) {
+      save();
+    }
     Exception cause = read.unreadable().get();
     Throwable shown = cause instanceof PortFailure failure ? causeOf(failure) : cause;
     listener.showError(
@@ -557,13 +561,20 @@ public final class MainWindowViewModel {
 
   /**
    * One save at a time; a change while one runs gets one more save right after it. Nothing is
-   * written while service.json was never read. Changed 2026-12-25, u4-service-builder
-   * code-generation, review-01.
+   * written while service.json was never read: a change then only brings up "Changes not saved" in
+   * the bottom bar, for the rest of the session, with no dialog. Changed 2026-12-25,
+   * u4-service-builder code-generation, review-01.
    */
   private void save() {
-    if (closing != null || serviceNeverRead) {
-      // While closing only the final save runs (D3). A service.json that was never read is never
-      // replaced.
+    if (closing != null) {
+      // While closing only the final save runs (D3).
+      return;
+    }
+    if (serviceNeverRead) {
+      // A service.json that was never read is never replaced. No save runs in this session, so
+      // saveEnded never clears the line or opens the save-failed dialog (R13).
+      saveFailing = true;
+      changed();
       return;
     }
     if (work.isRunning(TaskKind.SERVICE_SAVE)) {
@@ -866,8 +877,12 @@ public final class MainWindowViewModel {
         updated.result().tooNew().isEmpty()
             ? text.get("main.upToDate")
             : text.get("note.newerVersion");
-    // The copies of the hymn rows may have changed.
-    edited();
+    changed();
+    // The copies of the hymn rows may have changed, so save. That is not the operator's change:
+    // where service.json was never read it must not bring up "Changes not saved".
+    if (!serviceNeverRead) {
+      save();
+    }
   }
 
   // Making slides (W6, R16, R27; D8).
