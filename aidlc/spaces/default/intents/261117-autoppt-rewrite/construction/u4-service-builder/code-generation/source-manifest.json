@@ -124,7 +124,12 @@
     { "path": "core/src/testFixtures/java/autoppt/core/fakes/FakeSlidesCleaner.java" },
     { "path": "core/src/testFixtures/java/autoppt/core/files/FailingPrivateFiles.java" },
     { "path": "core/src/testFixtures/java/autoppt/core/testing/ConfigFiles.java" },
+    { "path": "google/src/main/java/autoppt/google/PresentationReading.java" },
+    { "path": "google/src/main/java/autoppt/google/SlideWriter.java" },
     { "path": "google/src/main/java/autoppt/google/SlidesCleaner.java" },
-    { "path": "google/src/test/java/autoppt/google/SlidesCleanerTest.java" }
+    { "path": "google/src/test/java/autoppt/google/SlideWriterTest.java" },
+    { "path": "google/src/test/java/autoppt/google/SlidesCleanerTest.java" },
+    { "path": "google/src/test/java/autoppt/google/SlidesFixtures.java" },
+    { "path": "google/src/test/java/autoppt/google/TemplateReaderTest.java" }
   ]
 }

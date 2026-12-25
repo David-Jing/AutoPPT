@@ -92,7 +92,9 @@ class TemplateReaderTest {
         .containsExactly(
             new ScheduleRole("Preacher", "{Preacher}"),
             new ScheduleRole("Worship Leader", "{Worship Leader}"));
-    assertThat(info.slides().get(3).placeholder("{Date}")).isPresent();
+    // {Date} sits in a table cell, as on the real template, so it is not a sized placeholder:
+    // placeholders are read from shapes only (Changed 2026-12-25, Step 20 demo fix).
+    assertThat(info.slides().get(3).placeholder("{Date}")).isEmpty();
     // No font size in the template: the box cannot be measured, so the layout reports it (R20).
     assertThat(info.slides().get(1).placeholder("{Text}"))
         .contains(new Placeholder("{Text}", Optional.empty(), Optional.empty()));

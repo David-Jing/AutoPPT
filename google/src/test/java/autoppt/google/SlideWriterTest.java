@@ -434,6 +434,88 @@ class SlideWriterTest {
     assertThat(transform.get("unit").asText()).isEqualTo("EMU");
   }
 
+  // {Date} on the real schedule slide is in a table cell, not in a shape (Changed 2026-12-25,
+  // u4-service-builder code-generation, Step 20 demo fix).
+
+  private static PlannedSlide scheduleSlide(
+      Map<String, String> replacements, List<StyledRange> styles) {
+    return new PlannedSlide(
+        "autoppt:schedule",
+        OptionalInt.empty(),
+        replacements,
+        styles,
+        "",
+        OptionalDouble.empty(),
+        0);
+  }
+
+  private static void assertCell(JsonNode request, int row, int column) {
+    assertThat(request.get("objectId").asText()).isEqualTo(DerivedIds.derive("tbl4", ROW, 0));
+    assertThat(request.at("/cellLocation/rowIndex").isInt()).isTrue();
+    assertThat(request.at("/cellLocation/rowIndex").asInt()).isEqualTo(row);
+    assertThat(request.at("/cellLocation/columnIndex").isInt()).isTrue();
+    assertThat(request.at("/cellLocation/columnIndex").asInt()).isEqualTo(column);
+  }
+
+  private static void assertRange(JsonNode request, int start, int end) {
+    assertThat(request.at("/textRange/type").asText()).isEqualTo("FIXED_RANGE");
+    assertThat(request.at("/textRange/startIndex").asInt()).isEqualTo(start);
+    assertThat(request.at("/textRange/endIndex").asInt()).isEqualTo(end);
+  }
+
+  @Test
+  void theDatesRaisedEndingIsStyledInTheTableCellThatHoldsIt() throws Exception {
+    readyCopy();
+    PlannedSlide slide =
+        scheduleSlide(
+            Map.of("{Date}", "October 4th, 2026"),
+            List.of(new StyledRange("{Date}", 9, 11, new Style.Superscript())));
+
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
+
+    JsonNode raised = only(batches().getFirst().get("requests"), "updateTextStyle");
+    assertCell(raised, 0, 0);
+    // "Next week " is 10 characters, so the ending "th" is at 19 to 21 of the cell's text.
+    assertRange(raised, 19, 21);
+    assertThat(raised.at("/style/baselineOffset").asText()).isEqualTo("SUPERSCRIPT");
+    assertThat(raised.get("fields").asText()).isEqualTo("baselineOffset");
+  }
+
+  @Test
+  void aBulletInATableCellNamesTheTableAndTheCellOnEveryRequest() throws Exception {
+    readyCopy();
+    PlannedSlide slide =
+        scheduleSlide(
+            Map.of("{Worship Leader}", "\tMary"),
+            List.of(new StyledRange("{Worship Leader}", 0, 5, new Style.BulletList(1, 36, 18))));
+
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
+
+    JsonNode requests = batches().getFirst().get("requests");
+    JsonNode bullet = only(requests, "createParagraphBullets");
+    assertCell(bullet, 2, 1);
+    assertRange(bullet, 0, 5);
+    JsonNode indent = only(requests, "updateParagraphStyle");
+    assertCell(indent, 2, 1);
+    assertRange(indent, 0, 4);
+  }
+
+  @Test
+  void aStyledPlaceholderInNeitherAShapeNorACellFailsAndSendsNothing() throws Exception {
+    readyCopy();
+    PlannedSlide slide =
+        scheduleSlide(
+            Map.of("{Offering}", "1st"),
+            List.of(new StyledRange("{Offering}", 1, 3, new Style.Superscript())));
+
+    assertKind(
+        () -> writer.writeRow(copy, new PlannedRow(ROW, List.of(slide))),
+        Kind.Unexpected,
+        "SLIDES_WRITE_PLACEHOLDER_NOT_FOUND");
+
+    google.wire.verify(0, postRequestedFor(urlPathEqualTo(BATCH)));
+  }
+
   private static final String NOTE = "Add the Chinese verse picture.";
 
   private static String pagePath(int index) {

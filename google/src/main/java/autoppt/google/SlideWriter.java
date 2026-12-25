@@ -12,6 +12,7 @@ import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.google.PresentationReading.Shape;
 import autoppt.google.PresentationReading.SlideView;
+import autoppt.google.PresentationReading.TableCellText;
 import com.google.api.services.drive.model.File;
 import com.google.api.services.slides.v1.model.AffineTransform;
 import com.google.api.services.slides.v1.model.BatchUpdatePresentationRequest;
@@ -29,6 +30,7 @@ import com.google.api.services.slides.v1.model.Range;
 import com.google.api.services.slides.v1.model.ReplaceAllTextRequest;
 import com.google.api.services.slides.v1.model.Request;
 import com.google.api.services.slides.v1.model.SubstringMatchCriteria;
+import com.google.api.services.slides.v1.model.TableCellLocation;
 import com.google.api.services.slides.v1.model.TextStyle;
 import com.google.api.services.slides.v1.model.UpdatePageElementTransformRequest;
 import com.google.api.services.slides.v1.model.UpdateParagraphStyleRequest;
@@ -43,6 +45,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
@@ -71,6 +74,10 @@ import java.util.regex.Pattern;
  *   <li>{@link #trashCopy}: Drive {@code files.update} with {@code trashed = true}; the copy goes
  *       to the Trash and is never deleted.
  * </ul>
+ *
+ * <p>A style goes on the new slide's shape that holds its placeholder, or, when no shape does, on
+ * the new table with the location of the cell that holds it (Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 demo fix).
  *
  * <p>The tags live in the speaker notes, which {@link #clearNotes} empties, so the writer keeps the
  * copy's slides as read before clearing, for each copy it made ready. This is where to find a
@@ -281,9 +288,32 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
   }
 
   /**
+   * Where a text to style is on the new slide: a shape, or one cell of a table (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 demo fix).
+   *
+   * @param objectId the new shape's or table's object id
+   * @param cell the cell's location in the table; empty for a shape
+   * @param text the source shape's or cell's text, before the replacements
+   */
+  private record TextAt(String objectId, Optional<TableCellLocation> cell, String text) {
+
+    static TextAt inShape(Map<String, String> ids, Shape shape) {
+      return new TextAt(ids.get(shape.objectId()), Optional.empty(), shape.text());
+    }
+
+    static TextAt inCell(Map<String, String> ids, TableCellText cell) {
+      TableCellLocation location =
+          new TableCellLocation().setRowIndex(cell.rowIndex()).setColumnIndex(cell.columnIndex());
+      return new TextAt(ids.get(cell.tableId()), Optional.of(location), cell.text());
+    }
+  }
+
+  /**
    * Adds the requests of one planned slide and returns the new slide's id: the duplicate, the
    * replacements, the title size and the text box shift, every style but the bullets at the planned
-   * offsets, then the bullets.
+   * offsets, then the bullets. A styled placeholder may be in a shape or in a table cell; the title
+   * size and the text box shift are for shapes only (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 demo fix).
    */
   private static String addSlide(
       List<Request> requests, List<SlideView> slides, PlannedRow row, int index)
@@ -319,7 +349,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
       Shape title = shapeWith(source, "{Title}");
       requests.add(
           text(
-              ids.get(title.objectId()),
+              TextAt.inShape(ids, title),
               new Range().setType("ALL"),
               new TextStyle().setFontSize(points(planned.titleSize().getAsDouble())),
               "fontSize"));
@@ -338,10 +368,8 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
       if (range.start() == range.end() || range.style() instanceof Style.BulletList) {
         continue;
       }
-      Shape shape = shapeWith(source, range.placeholder());
-      requests.add(
-          styleRequest(
-              ids.get(shape.objectId()), plannedRange(shape, range, planned), range.style()));
+      TextAt at = textAt(source, ids, range.placeholder());
+      requests.add(styleRequest(at, plannedRange(at, range, planned), range.style()));
     }
     // Bullets go last, from the last paragraph to the first: Google removes each bullet
     // paragraph's leading tabs, which then moves no range still to be written (Q9 A).
@@ -353,10 +381,9 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
             .toList();
     for (StyledRange range : bullets) {
       Style.BulletList bullet = (Style.BulletList) range.style();
-      Shape shape = shapeWith(source, range.placeholder());
-      String shapeId = ids.get(shape.objectId());
-      Range withTabs = plannedRange(shape, range, planned);
-      requests.add(styleRequest(shapeId, withTabs, bullet));
+      TextAt at = textAt(source, ids, range.placeholder());
+      Range withTabs = plannedRange(at, range, planned);
+      requests.add(styleRequest(at, withTabs, bullet));
       // The list's own indents would replace U3's, so the level's indents follow (BR5.3).
       Range withoutTabs =
           new Range()
@@ -365,7 +392,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
               .setEndIndex(withTabs.getEndIndex() - bullet.level());
       requests.add(
           paragraph(
-              shapeId,
+              at,
               withoutTabs,
               new ParagraphStyle()
                   .setIndentStart(points(bullet.indentStart()))
@@ -376,16 +403,35 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
   }
 
   private static Shape shapeWith(SlideView source, String placeholder) throws PortFailure {
-    return source
-        .shapeWith(placeholder)
-        .orElseThrow(() -> new PortFailure(Kind.Unexpected, "SLIDES_WRITE_PLACEHOLDER_NOT_FOUND"));
+    return source.shapeWith(placeholder).orElseThrow(SlideWriter::placeholderNotFound);
   }
 
-  /** The range's characters in the shape's text after the replacements. */
-  private static Range plannedRange(Shape shape, StyledRange range, PlannedSlide planned) {
+  /**
+   * Where the styled placeholder is: the first shape that holds it, else the first table cell that
+   * holds it (Changed 2026-12-25, u4-service-builder code-generation, Step 20 demo fix).
+   */
+  private static TextAt textAt(SlideView source, Map<String, String> ids, String placeholder)
+      throws PortFailure {
+    Optional<Shape> shape = source.shapeWith(placeholder);
+    if (shape.isPresent()) {
+      return TextAt.inShape(ids, shape.get());
+    }
+    return TextAt.inCell(
+        ids, source.cellWith(placeholder).orElseThrow(SlideWriter::placeholderNotFound));
+  }
+
+  private static PortFailure placeholderNotFound() {
+    return new PortFailure(Kind.Unexpected, "SLIDES_WRITE_PLACEHOLDER_NOT_FOUND");
+  }
+
+  /**
+   * The range's characters in the shape's or cell's text after the replacements (Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 demo fix).
+   */
+  private static Range plannedRange(TextAt at, StyledRange range, PlannedSlide planned) {
     int offset =
         PresentationReading.offsetAfterReplacement(
-            shape.text(), range.placeholder(), planned.replacements());
+            at.text(), range.placeholder(), planned.replacements());
     return new Range()
         .setType("FIXED_RANGE")
         .setStartIndex(offset + range.start())
@@ -426,24 +472,27 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
     return "PT".equals(unit) ? value * EMU_PER_POINT : value;
   }
 
-  private static Request styleRequest(String shapeId, Range range, Style style) {
+  // Each request names a shape, or a table and a cell in it (Changed 2026-12-25, u4-service-builder
+  // code-generation, Step 20 demo fix). A null cell location is left out of the request.
+
+  private static Request styleRequest(TextAt at, Range range, Style style) {
     return switch (style) {
-      case Style.Bold b -> text(shapeId, range, new TextStyle().setBold(true), "bold");
-      case Style.Italic i -> text(shapeId, range, new TextStyle().setItalic(true), "italic");
+      case Style.Bold b -> text(at, range, new TextStyle().setBold(true), "bold");
+      case Style.Italic i -> text(at, range, new TextStyle().setItalic(true), "italic");
       case Style.Superscript s ->
-          text(shapeId, range, new TextStyle().setBaselineOffset("SUPERSCRIPT"), "baselineOffset");
+          text(at, range, new TextStyle().setBaselineOffset("SUPERSCRIPT"), "baselineOffset");
       case Style.Link link ->
-          text(shapeId, range, new TextStyle().setLink(new Link().setUrl(link.url())), "link");
+          text(at, range, new TextStyle().setLink(new Link().setUrl(link.url())), "link");
       case Style.AlignEnd a ->
           // indentEnd, not trailing spaces, which Slides may trim (added 2026-12-05).
           paragraph(
-              shapeId,
+              at,
               range,
               new ParagraphStyle().setAlignment("END").setIndentEnd(points(a.indentEnd())),
               "alignment,indentEnd");
       case Style.HangingIndent indent ->
           paragraph(
-              shapeId,
+              at,
               range,
               new ParagraphStyle()
                   .setIndentStart(points(indent.start()))
@@ -451,41 +500,40 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
               "indentStart,indentFirstLine");
       case Style.SpaceAbove space ->
           paragraph(
-              shapeId,
-              range,
-              new ParagraphStyle().setSpaceAbove(points(space.points())),
-              "spaceAbove");
+              at, range, new ParagraphStyle().setSpaceAbove(points(space.points())), "spaceAbove");
       // Sent last, each followed by the level's indents (addSlide).
-      case Style.BulletList b -> bullets(shapeId, range, "BULLET_DISC_CIRCLE_SQUARE");
+      case Style.BulletList b -> bullets(at, range, "BULLET_DISC_CIRCLE_SQUARE");
     };
   }
 
-  private static Request text(String shapeId, Range range, TextStyle style, String fields) {
+  private static Request text(TextAt at, Range range, TextStyle style, String fields) {
     return new Request()
         .setUpdateTextStyle(
             new UpdateTextStyleRequest()
-                .setObjectId(shapeId)
+                .setObjectId(at.objectId())
+                .setCellLocation(at.cell().orElse(null))
                 .setTextRange(range)
                 .setStyle(style)
                 .setFields(fields));
   }
 
-  private static Request paragraph(
-      String shapeId, Range range, ParagraphStyle style, String fields) {
+  private static Request paragraph(TextAt at, Range range, ParagraphStyle style, String fields) {
     return new Request()
         .setUpdateParagraphStyle(
             new UpdateParagraphStyleRequest()
-                .setObjectId(shapeId)
+                .setObjectId(at.objectId())
+                .setCellLocation(at.cell().orElse(null))
                 .setTextRange(range)
                 .setStyle(style)
                 .setFields(fields));
   }
 
-  private static Request bullets(String shapeId, Range range, String preset) {
+  private static Request bullets(TextAt at, Range range, String preset) {
     return new Request()
         .setCreateParagraphBullets(
             new CreateParagraphBulletsRequest()
-                .setObjectId(shapeId)
+                .setObjectId(at.objectId())
+                .setCellLocation(at.cell().orElse(null))
                 .setTextRange(range)
                 .setBulletPreset(preset));
   }

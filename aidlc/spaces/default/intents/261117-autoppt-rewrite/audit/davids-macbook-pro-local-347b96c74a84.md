@@ -84485,3 +84485,765 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Details**: git -C <project-dir> worktree remove --force $KIROCREW_SCRATCH/wt-u4cns && echo removed
 
 ---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T08:12:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: grep -rln -x '\\1' <project-dir>/core <project-dir>/app/src <project-dir>/aidlc/spaces/default/intents/261117
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T08:13:11Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && f=$(grep -rl "schemaVersion: 1" library/src/test | head -1); echo $f; grep -n -B2 -A14 '^---' $f | head -30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T08:14:36Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: aa0ea27d
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Session Start
+**Timestamp**: 2026-12-25T19:02:43Z
+**Event**: SESSION_STARTED
+**Source**: startup
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T19:02:43Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: f3ec9536
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Session Start
+**Timestamp**: 2026-12-25T22:04:26Z
+**Event**: SESSION_STARTED
+**Source**: startup
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T22:04:27Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: e534d578
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:04:52Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd $KIROCREW_SCRATCH/tpl/v3 2>/dev/null && grep -o '<a:t>[^<]*' ppt/slides/slide18.xml | sed 's/<a:t>//' | tr '\n' '|'; echo; ls /Users/david/.kiro/crew/uploads
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:04:54Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && grep -rn '"PLACEHOLDER_NOT_FOUND"\|PLACEHOLDER_NOT_FOUND"' google/src/main/java core/src/main/java | head; grep -rn -B12 'P
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:04:57Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && sed -n 310,345p google/src/main/java/autoppt/google/SlideWriter.java; grep -rn -i "roles\|ScheduleRoles" core/src/main/java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:05:08Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/before.rfind
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-25T22:05:26Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T22:05:26Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: d55bb693
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:06:51Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: testing-posture brief
+**Details**: brief for unit:u4-service-builder using current content; the earlier approval is unchanged
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:07:24Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: code-generation
+**Tool**: Task
+**Details**: dispatch of aidlc-developer-agent
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-25T22:07:24Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-developer-agent
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:08:46Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlidesFixtures.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:08:48Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlidesFixtures.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:08:49Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlidesFixtures.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:08:51Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlidesFixtures.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:08:52Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/TemplateReaderTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:00Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlideWriterTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:02Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/PresentationReading.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:05Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/PresentationReading.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:06Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/PresentationReading.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:08Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/PresentationReading.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:09Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/PresentationReading.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:14Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/PresentationReading.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:14Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/PresentationReading.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:16Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:20Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:21Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:22Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:23Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:24Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:28Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:41Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:43Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:09:44Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:10:21Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:10:21Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:10:23Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:10:23Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:10:59Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:11:01Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/main/java/autoppt/google/SlideWriter.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:11:02Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/google/src/test/java/autoppt/google/SlidesFixtures.java
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-25T22:11:46Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-developer-agent
+**Message**: The fix is written: a styled placeholder that is in no shape is now styled in its table cell. I ran no Gradle, git, tests or formatter, so nothing is compiled or verified by execution. I checked forma
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T22:11:59Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/source-manifest.json
+**Context**: construction > u4-service-builder > code-generation > source-manifest.json
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:12:00Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T22:12:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+**Context**: construction > u4-service-builder > code-generation > code-summary.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:12:01Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T22:12:06Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+**Context**: construction > u4-service-builder > code-generation > code-summary.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:12:07Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T22:12:10Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+**Context**: construction > u4-service-builder > code-generation > code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T22:12:14Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/memory.md
+**Context**: construction > u4-service-builder > code-generation > memory.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:12:38Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:12:40Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: for m in core app google library esv; do printf '%s ' "$m"; cat $m/build/test-results/test/TEST-*.xml | grep -c '<testcase '; done
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:12:54Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T22:13:07Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+**Context**: construction > u4-service-builder > code-generation > code-summary.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:13:17Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd $KIROCREW_SCRATCH/tpl/v3 && python3 - <<'EOF'\nimport re\ns=open("ppt/slides/slide18.xml").read()\nfor row in re.findall(r"<a:tr .*?</a:tr>", s, re.S)[:3]:\n    
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:13:25Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && W=$KIROCREW_SCRATCH/wt-u4tbl && git worktree add --detach $W HEAD >/dev/null 2>&1 && git diff HEAD --binary -- core esv goo
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T22:13:34Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: git -C <project-dir> worktree remove --force $KIROCREW_SCRATCH/wt-u4tbl && echo removed
+
+---

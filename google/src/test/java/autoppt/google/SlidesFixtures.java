@@ -11,7 +11,9 @@ import java.util.List;
  *       {@code {Text}} (720 x 360 pt in EMU, 28 pt Century Gothic), and a group with a picture and
  *       a caption
  *   <li>s2 and s3 {@code autoppt:hymn-background}: a {@code {Text}} with no font size
- *   <li>s4 {@code autoppt:schedule}: {@code {Date}} and a table of roles
+ *   <li>s4 {@code autoppt:schedule}: one table, as on the real template: {@code {Date}} in its
+ *       first row's first cell, beside an empty cell, then the roles. No shape holds {@code {Date}}
+ *       (Changed 2026-12-25, u4-service-builder code-generation, Step 20 demo fix).
  *   <li>s5: no notes at all
  *   <li>s6 {@code autoppt:title-text 2} again, so the tag is not unique
  * </ul>
@@ -35,11 +37,11 @@ final class SlidesFixtures {
           {"objectId": "s3", "pageElements": [%s], "slideProperties": %s},
           {"objectId": "s4",
            "pageElements": [
-             %s,
-             {"objectId": "tbl4", "table": {"rows": 3, "columns": 2, "tableRows": [
-               {"tableCells": [{"text": %s}, {"text": %s}]},
-               {"tableCells": [{"text": %s}, {"text": %s}]},
-               {"tableCells": [{"text": %s}, {"text": %s}]}]}}],
+             {"objectId": "tbl4", "table": {"rows": 4, "columns": 2, "tableRows": [
+               {"tableCells": [%s, %s]},
+               {"tableCells": [%s, %s]},
+               {"tableCells": [%s, %s]},
+               {"tableCells": [%s, %s]}]}}],
            "slideProperties": %s},
           {"objectId": "s5", "pageElements": []},
           {"objectId": "s6", "pageElements": [], "slideProperties": %s}
@@ -55,13 +57,14 @@ final class SlidesFixtures {
             notes("n2", "autoppt:hymn-background\\n"),
             shape("body3", size(700, 300, "PT"), "{Text}\\n", null, null),
             notes("n3", "autoppt:hymn-background\\n"),
-            shape("date4", size(300, 40, "PT"), "Next week {Date}\\n", 20.0, "Century Gothic"),
-            text("Preacher\\n"),
-            text("{Preacher}\\n"),
-            text("Worship Leader\\n"),
-            text("{Worship Leader}\\n"),
-            text("Notes\\n"),
-            text("none\\n"),
+            cell(0, 0, "Next week {Date}\\n"),
+            cell(0, 1, ""),
+            cell(1, 0, "Preacher\\n"),
+            cell(1, 1, "{Preacher}\\n"),
+            cell(2, 0, "Worship Leader\\n"),
+            cell(2, 1, "{Worship Leader}\\n"),
+            cell(3, 0, "Notes\\n"),
+            cell(3, 1, "none\\n"),
             notes("n4", "autoppt:schedule\\n"),
             notes("n6", "  autoppt:title-text 2  \\n"));
   }
@@ -273,6 +276,14 @@ final class SlidesFixtures {
 
   private static String text(String content) {
     return "{\"textElements\": [{\"textRun\": {\"content\": \"" + content + "\"}}]}";
+  }
+
+  /** A table cell with its location, as the API returns it; an empty content gives no text. */
+  private static String cell(int row, int column, String content) {
+    String text = content.isEmpty() ? "" : ", \"text\": " + text(content);
+    return """
+        {"location": {"rowIndex": %d, "columnIndex": %d}%s}"""
+        .formatted(row, column, text);
   }
 
   private static String notes(String id, String content) {

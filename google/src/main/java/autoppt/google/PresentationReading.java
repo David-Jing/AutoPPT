@@ -15,6 +15,7 @@ import com.google.api.services.slides.v1.model.ParagraphStyle;
 import com.google.api.services.slides.v1.model.Presentation;
 import com.google.api.services.slides.v1.model.Size;
 import com.google.api.services.slides.v1.model.TableCell;
+import com.google.api.services.slides.v1.model.TableCellLocation;
 import com.google.api.services.slides.v1.model.TableRow;
 import com.google.api.services.slides.v1.model.TextContent;
 import com.google.api.services.slides.v1.model.TextElement;
@@ -134,6 +135,17 @@ final class PresentationReading {
   }
 
   /**
+   * One table cell. Added because a template placeholder can sit in a table (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 demo fix).
+   *
+   * @param tableId the table's object id
+   * @param rowIndex the cell's row in the table, from 0
+   * @param columnIndex the cell's column in the table, from 0
+   * @param text the cell's text, its characters counted as a shape's are
+   */
+  record TableCellText(String tableId, int rowIndex, int columnIndex, String text) {}
+
+  /**
    * One slide as the writer needs it.
    *
    * @param objectId the slide's object id
@@ -143,7 +155,8 @@ final class PresentationReading {
    * @param shapes the text shapes, the children of groups included
    * @param notesObjectId the speaker notes shape, or empty when the slide has none
    * @param notesHaveText whether that notes shape holds any text other than white space
-   * @param tables the text of each table cell, by table, row and column
+   * @param tables each table's cells, by table, row and position in the row (Changed 2026-12-25,
+   *     u4-service-builder code-generation, Step 20 demo fix)
    */
   record SlideView(
       String objectId,
@@ -152,11 +165,23 @@ final class PresentationReading {
       List<Shape> shapes,
       Optional<String> notesObjectId,
       boolean notesHaveText,
-      List<List<List<String>>> tables) {
+      List<List<List<TableCellText>>> tables) {
 
     /** The first shape whose text holds the placeholder. */
     Optional<Shape> shapeWith(String placeholder) {
       return shapes.stream().filter(s -> s.text().contains(placeholder)).findFirst();
+    }
+
+    /**
+     * The first table cell, by table, row and column, whose text holds the placeholder (Changed
+     * 2026-12-25, u4-service-builder code-generation, Step 20 demo fix).
+     */
+    Optional<TableCellText> cellWith(String placeholder) {
+      return tables.stream()
+          .flatMap(List::stream)
+          .flatMap(List::stream)
+          .filter(c -> c.text().contains(placeholder))
+          .findFirst();
     }
   }
 
@@ -165,7 +190,7 @@ final class PresentationReading {
     for (Page slide : orEmpty(presentation.getSlides())) {
       List<String> elementIds = new ArrayList<>();
       List<Shape> shapes = new ArrayList<>();
-      List<List<List<String>>> tables = new ArrayList<>();
+      List<List<List<TableCellText>>> tables = new ArrayList<>();
       collect(orEmpty(slide.getPageElements()), elementIds, shapes, tables);
       Optional<String> notesId = notesObjectId(slide);
       String notes = notesId.map(id -> notesText(slide, id)).orElse("");
@@ -336,13 +361,13 @@ final class PresentationReading {
 
   private static List<ScheduleRole> scheduleRoles(SlideView view) {
     List<ScheduleRole> roles = new ArrayList<>();
-    for (List<List<String>> table : view.tables()) {
-      for (List<String> row : table) {
+    for (List<List<TableCellText>> table : view.tables()) {
+      for (List<TableCellText> row : table) {
         if (row.size() < 2) {
           continue;
         }
-        Matcher key = PLACEHOLDER.matcher(row.get(1));
-        String label = row.get(0).strip();
+        Matcher key = PLACEHOLDER.matcher(row.get(1).text());
+        String label = row.get(0).text().strip();
         if (key.find() && !label.isEmpty()) {
           roles.add(new ScheduleRole(label, key.group()));
         }
@@ -355,7 +380,7 @@ final class PresentationReading {
       List<PageElement> elements,
       List<String> ids,
       List<Shape> shapes,
-      List<List<List<String>>> tables) {
+      List<List<List<TableCellText>>> tables) {
     for (PageElement element : elements) {
       if (element.getObjectId() != null) {
         ids.add(element.getObjectId());
@@ -456,16 +481,51 @@ final class PresentationReading {
     return new Look(fontSize(style), fontFamily(style), bold, Optional.empty());
   }
 
-  private static List<List<String>> table(PageElement element) {
-    List<List<String>> rows = new ArrayList<>();
+  /**
+   * The table's cells by row. A cell's place is its location, where an index of 0 may be left out,
+   * or its position in the rows when it has no location (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 demo fix).
+   */
+  private static List<List<TableCellText>> table(PageElement element) {
+    List<List<TableCellText>> rows = new ArrayList<>();
     for (TableRow row : orEmpty(element.getTable().getTableRows())) {
-      List<String> cells = new ArrayList<>();
+      List<TableCellText> cells = new ArrayList<>();
       for (TableCell cell : orEmpty(row.getTableCells())) {
-        cells.add(text(cell.getText()));
+        TableCellLocation location = cell.getLocation();
+        cells.add(
+            new TableCellText(
+                element.getObjectId(),
+                location == null ? rows.size() : index(location.getRowIndex()),
+                location == null ? cells.size() : index(location.getColumnIndex()),
+                cellText(cell.getText())));
       }
       rows.add(cells);
     }
     return rows;
+  }
+
+  private static int index(Integer value) {
+    return value == null ? 0 : value;
+  }
+
+  /**
+   * A cell's text, its characters counted as {@link #shape} counts them (text runs and auto text),
+   * so a style's offsets land on the same characters (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 demo fix).
+   */
+  private static String cellText(TextContent content) {
+    if (content == null) {
+      return "";
+    }
+    StringBuilder text = new StringBuilder();
+    for (TextElement part : orEmpty(content.getTextElements())) {
+      if (part.getTextRun() != null && part.getTextRun().getContent() != null) {
+        text.append(part.getTextRun().getContent());
+      } else if (part.getAutoText() != null && part.getAutoText().getContent() != null) {
+        text.append(part.getAutoText().getContent());
+      }
+    }
+    return text.toString();
   }
 
   private static String text(TextContent content) {
