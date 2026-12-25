@@ -182,8 +182,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 19: Code summary and traceability
 
-- [ ] Write `code-summary.md` (what was built, by module, how to run U4's tests, the AutoPPTData changes still the developer's to apply) and `traceability.json`; write `source-manifest.json` listing every source path this Unit created, changed or deleted.
-- [ ] Check that no new or changed file has a line that is only a backslash followed by the digit one.
+- [x] Write `code-summary.md` (what was built, by module, how to run U4's tests, the AutoPPTData changes still the developer's to apply) and `traceability.json`; write `source-manifest.json` listing every source path this Unit created, changed or deleted.
+- [x] Check that no new or changed file has a line that is only a backslash followed by the digit one.
 
 ### Step 20: The walk-through and the U4 demo (the developer runs these himself; NFR8.2, NFR13.3; team.md Testing Posture)
 
