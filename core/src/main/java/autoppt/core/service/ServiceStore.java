@@ -1,0 +1,279 @@
+package autoppt.core.service;
+
+import autoppt.core.config.SafeParsing;
+import autoppt.core.dates.ServiceDate;
+import autoppt.core.dates.ServiceDates;
+import autoppt.core.files.AppDataLocation;
+import autoppt.core.files.PrivateFiles;
+import autoppt.core.model.HymnBlock;
+import autoppt.core.model.RowId;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
+
+/**
+ * service.json, the service being built (contract C9; functional-spec R4, R5, W5; security-design
+ * S3). Added 2026-12-25, u4-service-builder code-generation, Step 12.
+ *
+ * <p>The file holds {@code serviceDate} and {@code rows}; each row has {@code id}, {@code type} and
+ * {@code settings}. Every key this app does not know, at the top, in a row or in its settings, is
+ * read and written back unchanged. Unknown settings keys are kept in the row's unknown keys under
+ * {@code "settings"}. Every write is a temporary file and a rename through {@link PrivateFiles}, so
+ * a failed write keeps the previous good file. Only file names are logged.
+ *
+ * <p>Not final only so the app's tests can use an in-memory store ({@code FakeServiceStore});
+ * nothing in the app extends it.
+ */
+public class ServiceStore {
+
+  private static final Logger LOG = LoggerFactory.getLogger(ServiceStore.class);
+  private static final ObjectMapper JSON = SafeParsing.json();
+
+  private static final Set<String> ROW_KEYS = Set.of("id", "type", "settings");
+  private static final Set<String> TOP_KEYS = Set.of("serviceDate", "rows");
+  private static final Set<String> SETTINGS_KEYS =
+      Set.of(
+          "title", "passage", "hymnId", "hymnCopy", "items", "text", "source", "names", "speaker");
+  private static final String SETTINGS = "settings";
+
+  /** A file that does not hold a service; it is kept as service.json.bad. */
+  private static final class Unreadable extends Exception {
+    private static final long serialVersionUID = 1L;
+
+    Unreadable() {
+      super(null, null, false, false);
+    }
+  }
+
+  private final Path file;
+  private final Path badFile;
+  private final PrivateFiles files;
+  private final BiConsumer<Level, String> log;
+
+  /** The service file in {@code location}, written through {@code files}. */
+  public ServiceStore(AppDataLocation location, PrivateFiles files) {
+    this(location, files, (level, line) -> LOG.atLevel(level).log("{}", line));
+  }
+
+  /** For tests: the log lines go to {@code log}. */
+  ServiceStore(AppDataLocation location, PrivateFiles files, BiConsumer<Level, String> log) {
+    this.file = location.serviceFile();
+    this.badFile = location.badServiceFile();
+    this.files = files;
+    this.log = log;
+  }
+
+  /**
+   * The saved service (W1 step 1): none when there is no file; the service as left when it reads;
+   * otherwise the file is moved to service.json.bad, replacing an older one, and the result says so
+   * (R5). A row with no id or type is dropped and logged by its place in the list.
+   *
+   * @throws IOException when the file can be neither read nor moved aside
+   */
+  public ServiceLoad load() throws IOException {
+    if (!Files.isRegularFile(file)) {
+      return ServiceLoad.none();
+    }
+    String content = Files.readString(file, StandardCharsets.UTF_8);
+    try {
+      return ServiceLoad.loaded(parse(content));
+    } catch (Unreadable unreadable) {
+      Files.move(file, badFile, StandardCopyOption.REPLACE_EXISTING);
+      log.accept(Level.WARN, "service file unreadable file=service.json kept=service.json.bad");
+      return ServiceLoad.recoveredFromBadFile();
+    }
+  }
+
+  /** Writes the whole service (W5); the previous good file survives a failure (NFR11.1). */
+  public void save(ServiceSnapshot service) throws IOException {
+    files.writeAtomically(
+        file, JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(write(service)));
+  }
+
+  // Reading.
+
+  private ServiceSnapshot parse(String content) throws Unreadable {
+    JsonNode root;
+    try {
+      root = JSON.readTree(content);
+    } catch (IOException | IllegalArgumentException e) {
+      throw new Unreadable();
+    }
+    if (root == null || !root.isObject() || !root.path("rows").isArray()) {
+      throw new Unreadable();
+    }
+    LocalDate date;
+    try {
+      date = LocalDate.parse(root.path("serviceDate").asText(""));
+    } catch (DateTimeParseException e) {
+      throw new Unreadable();
+    }
+    List<RowSnapshot> rows = new ArrayList<>();
+    int index = 0;
+    for (JsonNode node : root.get("rows")) {
+      Optional<RowSnapshot> row = row(node);
+      if (row.isPresent()) {
+        rows.add(row.get());
+      } else {
+        log.accept(Level.WARN, "service row dropped file=service.json index=" + index);
+      }
+      index++;
+    }
+    ServiceDate serviceDate = new ServiceDate(date, date.plusWeeks(1), ServiceDates.text(date));
+    return new ServiceSnapshot(serviceDate, rows, unknown(root, TOP_KEYS));
+  }
+
+  /** One row, or empty when it is not an object or has no id or no type. */
+  private static Optional<RowSnapshot> row(JsonNode node) {
+    String id = text(node, "id");
+    String type = text(node, "type");
+    if (!node.isObject() || id.isBlank() || type.isBlank()) {
+      return Optional.empty();
+    }
+    JsonNode settings = node.path(SETTINGS);
+    Map<String, Object> unknownKeys = unknown(node, ROW_KEYS);
+    Map<String, Object> unknownSettings = unknown(settings, SETTINGS_KEYS);
+    if (!unknownSettings.isEmpty()) {
+      unknownKeys.put(SETTINGS, unknownSettings);
+    }
+    String hymnId = text(settings, "hymnId");
+    return Optional.of(
+        new RowSnapshot(
+            new RowId(id),
+            type,
+            text(settings, "title"),
+            text(settings, "passage"),
+            hymnId.isBlank() ? Optional.empty() : Optional.of(hymnId),
+            hymnCopy(settings.path("hymnCopy")),
+            strings(settings.path("items")),
+            text(settings, "text"),
+            text(settings, "source"),
+            names(settings.path("names")),
+            text(settings, "speaker"),
+            unknownKeys));
+  }
+
+  private static Optional<HymnCopy> hymnCopy(JsonNode node) {
+    if (!node.isObject()) {
+      return Optional.empty();
+    }
+    List<HymnBlock> blocks = new ArrayList<>();
+    for (JsonNode block : node.path("blocks")) {
+      blocks.add(new HymnBlock(strings(block)));
+    }
+    return Optional.of(new HymnCopy(text(node, "title"), blocks));
+  }
+
+  private static List<String> strings(JsonNode node) {
+    List<String> strings = new ArrayList<>();
+    for (JsonNode each : node) {
+      if (each.isTextual()) {
+        strings.add(each.asText());
+      }
+    }
+    return strings;
+  }
+
+  private static Map<String, String> names(JsonNode node) {
+    Map<String, String> names = new LinkedHashMap<>();
+    if (node.isObject()) {
+      node.properties()
+          .forEach(
+              entry -> {
+                if (entry.getValue().isTextual()) {
+                  names.put(entry.getKey(), entry.getValue().asText());
+                }
+              });
+    }
+    return names;
+  }
+
+  private static String text(JsonNode node, String key) {
+    JsonNode value = node.path(key);
+    return value.isTextual() ? value.asText() : "";
+  }
+
+  /** Every key of the object not in {@code known}, as plain Java values; a value may be null. */
+  private static Map<String, Object> unknown(JsonNode node, Set<String> known) {
+    Map<String, Object> unknown = new LinkedHashMap<>();
+    if (node.isObject()) {
+      node.properties()
+          .forEach(
+              entry -> {
+                if (!known.contains(entry.getKey())) {
+                  unknown.put(entry.getKey(), JSON.convertValue(entry.getValue(), Object.class));
+                }
+              });
+    }
+    return unknown;
+  }
+
+  // Writing.
+
+  private static ObjectNode write(ServiceSnapshot service) {
+    ObjectNode root = JSON.createObjectNode();
+    root.put("serviceDate", service.serviceDate().serviceDate().toString());
+    ArrayNode rows = root.putArray("rows");
+    for (RowSnapshot row : service.rows()) {
+      rows.add(write(row));
+    }
+    putAll(root, service.unknownKeys());
+    return root;
+  }
+
+  private static ObjectNode write(RowSnapshot row) {
+    ObjectNode node = JSON.createObjectNode();
+    node.put("id", row.id().value());
+    node.put("type", row.type());
+    ObjectNode settings = node.putObject(SETTINGS);
+    settings.put("title", row.title());
+    settings.put("passage", row.passage());
+    row.hymnId().ifPresent(id -> settings.put("hymnId", id));
+    row.hymnCopy().ifPresent(copy -> settings.set("hymnCopy", write(copy)));
+    row.items().forEach(settings.putArray("items")::add);
+    settings.put("text", row.text());
+    settings.put("source", row.source());
+    ObjectNode names = settings.putObject("names");
+    row.names().forEach(names::put);
+    settings.put("speaker", row.speaker());
+    Map<String, Object> unknown = new LinkedHashMap<>(row.unknownKeys());
+    Object unknownSettings = unknown.remove(SETTINGS);
+    if (unknownSettings instanceof Map<?, ?> map) {
+      map.forEach((key, value) -> settings.set(String.valueOf(key), JSON.valueToTree(value)));
+    }
+    putAll(node, unknown);
+    return node;
+  }
+
+  private static ObjectNode write(HymnCopy copy) {
+    ObjectNode node = JSON.createObjectNode();
+    node.put("title", copy.title());
+    ArrayNode blocks = node.putArray("blocks");
+    for (HymnBlock block : copy.blocks()) {
+      block.lines().forEach(blocks.addArray()::add);
+    }
+    return node;
+  }
+
+  private static void putAll(ObjectNode node, Map<String, Object> values) {
+    values.forEach((key, value) -> node.set(key, JSON.valueToTree(value)));
+  }
+}

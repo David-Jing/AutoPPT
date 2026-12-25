@@ -137,8 +137,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 12: `ServiceStore`, test-after (R4, R5, W5; S3; C9; NFR11.1 to NFR11.3; US3.4, US18.6; AC3.4.1, AC3.4.2, AC18.6.1, AC18.6.2)
 
-- [ ] `autoppt.core.service.ServiceStore`: `load()` returns the `ServiceSnapshot`, empty for no file, or "recovered" after moving an unreadable file (not JSON, not an object, `rows` not a list) to `service.json.bad` with `REPLACE_EXISTING`; a row with no `id` or `type` is dropped and logged by its index. `save(ServiceSnapshot)` through `PrivateFiles.writeAtomically`, keeping unknown keys at the file and row level (C9). Logs file names only (S1).
-- [ ] Tests after in new `ServiceStoreTest`: a round trip, no file, each unreadable case kept as `.bad` (an older `.bad` replaced), a row dropped, unknown keys kept, a failed write keeps the previous good file. An in-memory `FakeServiceStore` goes in `core`'s `testFixtures` for the `app` tests. About 8 tests.
+- [x] `autoppt.core.service.ServiceStore`: `load()` returns the `ServiceSnapshot`, empty for no file, or "recovered" after moving an unreadable file (not JSON, not an object, `rows` not a list) to `service.json.bad` with `REPLACE_EXISTING`; a row with no `id` or `type` is dropped and logged by its index. `save(ServiceSnapshot)` through `PrivateFiles.writeAtomically`, keeping unknown keys at the file and row level (C9). Logs file names only (S1).
+- [x] Tests after in new `ServiceStoreTest`: a round trip, no file, each unreadable case kept as `.bad` (an older `.bad` replaced), a row dropped, unknown keys kept, a failed write keeps the previous good file. An in-memory `FakeServiceStore` goes in `core`'s `testFixtures` for the `app` tests. About 8 tests.
 
 ### Step 13: The main window's view model: open, edit, save, check, update, test-after (W1, W3 to W5, W8; D1, D3 to D5; R4, R5, R7, R8, R12, R13, R16; NFR2.1, NFR3.2; US3.2, US3.4, US5.5, US7.6, US18.6; AC3.2.x, AC3.4.x, AC5.5.x, AC7.6.1, AC7.6.3)
 
