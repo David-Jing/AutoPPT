@@ -15,7 +15,7 @@ Every U4 log line goes through U2's logger set-up, whose converter replaces ever
 | A row | `row=<rowId> type=<slide-type key>` |
 | A passage reference | `LogRef.of(reference)` (U2): quoted, one line, at most 100 characters (FR15.4) |
 | A failure | its kind and `PortFailure.code()`, through U2's `SafeThrowableFormatter` (no message) |
-| A file | its file name only (`service.json`, `service.json.bad`, `settings.json`) |
+| A file | its file name only (`service.json`, `settings.json`) (Changed 2026-12-25, u4-service-builder code-generation, review-01) |
 | A run | D6 of performance-design: outcome, counts, seconds |
 
 Titles, item text, quotes and sources, the speaker, schedule names and hymn lyrics are never passed to the logger. A test fills every editor kind with known text and searches the log (NFR9.2).
@@ -30,7 +30,7 @@ Titles, item text, quotes and sources, the speaker, schedule names and hymn lyri
 
 1. no file: returns empty, and a new service starts;
 2. a file that parses into an object with a `rows` list: returns it; a row with no `id` or `type` is dropped and logged by its index;
-3. anything else: moves the file to `service.json.bad` (replacing an older one) with `Files.move(..., REPLACE_EXISTING)` and returns "recovered", so the main window shows the one message (R5).
+3. anything else, including a file that cannot be read: deletes the file with `Files.deleteIfExists` when it can (a failed delete is logged by file name and exception class, and the next save overwrites the file) and returns "recovered", so the main window shows the one message (R5). No copy is kept. (Changed 2026-12-25, u4-service-builder code-generation, review-01.)
 
 A failed `service.json` write is reported to the main window's view model, which opens the error dialog the first time only and then shows the bottom-bar line (R13). A failed `settings.json` write opens R28's error dialog (NFR11.1).
 

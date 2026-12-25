@@ -105,7 +105,7 @@ public final class UiThreadGuard {
   public ServiceStore serviceStore(AppDataLocation location, PrivateFiles files) {
     return new ServiceStore(location, files) {
       @Override
-      public ServiceLoad load() throws IOException {
+      public ServiceLoad load() {
         check("ServiceStore.load");
         return super.load();
       }

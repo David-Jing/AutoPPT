@@ -10,7 +10,7 @@ Inputs: U4 `performance-design.md` (D1 to D8), `security-design.md` (S1 to S8), 
 |---|---|---|
 | Compute model | Runs inside the operator's desktop app process, as U2 set up; background work on virtual threads through `BackgroundWork` | NFR Design D1; FR16.1 |
 | Networking | Outbound HTTPS only, through U2's existing clients: Google Drive (new calls from `SlidesCleaner`), Google Slides, the scripture service and the shared library. No inbound port | NFR10; security-design S6 |
-| Storage | The app-data folder U2 set up (`%APPDATA%\AutoPPT`, `~/Library/Application Support/AutoPPT`). U4 adds `service.json` and `service.json.bad`, and more keys in `settings.json` | contract C9; security-design S3 |
+| Storage | The app-data folder U2 set up (`%APPDATA%\AutoPPT`, `~/Library/Application Support/AutoPPT`). U4 adds `service.json` and more keys in `settings.json` (Changed 2026-12-25, u4-service-builder code-generation, review-01: no `service.json.bad`) | contract C9; security-design S3 |
 | Environments | None: there is no staging. Each operator's computer is its own environment | team.md Deployment |
 | IaC approach | None: nothing to provision | Q1 A |
 | Resource sizing | No sizing: `service.json` is a few kilobytes for a normal service; no limit on rows | performance-requirements NFR3.2 |
@@ -29,7 +29,7 @@ Inputs: U4 `performance-design.md` (D1 to D8), `security-design.md` (S1 to S8), 
 
 | Shared Resource | Owner Unit | Consumer Units | Access Boundary |
 |---|---|---|---|
-| App-data folder | U2 u2-first-slice | U4 (`service.json`, `service.json.bad`, `settings.json` keys) | Only `ServiceStore` writes the service files and only `UserSettings` writes `settings.json` |
+| App-data folder | U2 u2-first-slice | U4 (`service.json`, `settings.json` keys; Changed 2026-12-25, u4-service-builder code-generation, review-01) | Only `ServiceStore` writes the service files and only `UserSettings` writes `settings.json` |
 | Google sign-in and Drive client | U2 u2-first-slice | U4 `SlidesCleaner` | Through `GoogleAuthPort` and the existing Google clients |
 | `BackgroundWork` and `TaskKind` | U2 u2-first-slice | U4 (six new task kinds) | One task of each kind at a time (performance-design D1) |
 

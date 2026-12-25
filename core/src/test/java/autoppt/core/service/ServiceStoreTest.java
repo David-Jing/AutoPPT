@@ -2,6 +2,8 @@ package autoppt.core.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import autoppt.core.dates.ServiceDate;
 import autoppt.core.fakes.FakeServiceStore;
@@ -12,14 +14,18 @@ import autoppt.core.model.HymnBlock;
 import autoppt.core.model.RowId;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,7 +35,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * service.json (contract C9; functional-spec R4, R5, W5; security-design S3; NFR11). Added
  * 2026-12-25, u4-service-builder code-generation, Step 12. Written after the code, as the plan says
- * for this step.
+ * for this step. Changed 2026-12-25, u4-service-builder code-generation, review-01: the tests of a
+ * file that cannot be read or is corrupt were written before the code.
  */
 class ServiceStoreTest {
 
@@ -115,26 +122,66 @@ class ServiceStoreTest {
         "{\"rows\": []}",
         ""
       })
-  void anUnreadableFileIsKeptAsBadAndANewServiceStarts(String content) throws IOException {
+  void aCorruptFileIsDeletedAndANewServiceStarts(String content) throws IOException {
     write(content);
 
     ServiceLoad loaded = store.load();
 
-    assertThat(loaded).isEqualTo(ServiceLoad.recoveredFromBadFile());
+    assertThat(loaded).isEqualTo(ServiceLoad.startedFresh());
     assertThat(location.serviceFile()).doesNotExist();
-    assertThat(Files.readString(location.badServiceFile())).isEqualTo(content);
     assertThat(lines)
-        .containsExactly("WARN service file unreadable file=service.json kept=service.json.bad");
+        .containsExactly("WARN service file unreadable file=service.json deleted=true");
   }
 
   @Test
-  void aNewerUnreadableFileReplacesAnOlderBadFile() throws IOException {
-    Files.writeString(location.badServiceFile(), "older");
-    write("newer, also not JSON");
+  void aFileThatCannotBeReadIsDeletedAndANewServiceStarts() throws IOException {
+    assumeTrue(posix());
+    write("{\"serviceDate\": \"2026-09-27\", \"rows\": []}");
+    Files.setPosixFilePermissions(location.serviceFile(), Set.of());
+    // A root user reads it anyway.
+    assumeFalse(Files.isReadable(location.serviceFile()));
 
-    store.load();
+    ServiceLoad loaded = store.load();
 
-    assertThat(Files.readString(location.badServiceFile())).isEqualTo("newer, also not JSON");
+    assertThat(loaded).isEqualTo(ServiceLoad.startedFresh());
+    assertThat(location.serviceFile()).doesNotExist();
+    assertThat(lines)
+        .containsExactly("WARN service file unreadable file=service.json deleted=true");
+  }
+
+  @Test
+  void aFileThatCannotBeDeletedStartsANewServiceAndTheNextSaveOverwritesIt() throws IOException {
+    assumeTrue(posix());
+    write("not JSON");
+    Set<PosixFilePermission> before = Files.getPosixFilePermissions(location.root());
+    ServiceLoad loaded;
+    try {
+      // A file cannot be deleted from a folder that cannot be written.
+      Files.setPosixFilePermissions(location.root(), PosixFilePermissions.fromString("r-x------"));
+      // A root user writes it anyway.
+      assumeFalse(Files.isWritable(location.root()));
+
+      loaded = store.load();
+    } finally {
+      Files.setPosixFilePermissions(location.root(), before);
+    }
+
+    assertThat(loaded).isEqualTo(ServiceLoad.startedFresh());
+    assertThat(location.serviceFile()).hasContent("not JSON");
+    assertThat(lines)
+        .containsExactly(
+            "WARN service file not deleted file=service.json"
+                + " class=java.nio.file.AccessDeniedException",
+            "WARN service file unreadable file=service.json deleted=false");
+
+    ServiceSnapshot next = service(Map.of());
+    store.save(next);
+
+    assertThat(store.load().service()).contains(next);
+  }
+
+  private static boolean posix() {
+    return FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
   }
 
   @Test

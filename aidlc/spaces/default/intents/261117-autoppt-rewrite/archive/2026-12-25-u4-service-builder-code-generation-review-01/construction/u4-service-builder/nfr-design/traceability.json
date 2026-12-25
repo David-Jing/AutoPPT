@@ -1,0 +1,32 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-service-builder",
+  "upstream_ids": ["NFR1.1", "NFR1.2", "NFR2.1", "NFR2.2", "NFR3.1", "NFR3.2", "NFR3.3", "NFR5.1", "NFR8.1", "NFR8.2", "NFR9.1", "NFR9.2", "NFR9.3", "NFR10.1", "NFR11.1", "NFR11.2", "NFR11.3", "NFR11.4", "NFR11.5", "NFR13.2", "NFR12.1", "NFR12.2", "NFR13.1", "NFR13.3", "NFR18.1"],
+  "coverage": [
+    { "id": "NFR1.1", "status": "OK", "target": "performance-design D6: one INFO line per run with outcome, counts and seconds" },
+    { "id": "NFR1.2", "status": "OK", "target": "performance-design D8: the progress view model as a RunListener" },
+    { "id": "NFR2.1", "status": "OK", "target": "performance-design D1 and D2: task kinds through BackgroundWork, the service on the Swing thread" },
+    { "id": "NFR2.2", "status": "OK", "target": "performance-design D1: each task kind's visible state" },
+    { "id": "NFR3.1", "status": "OK", "target": "performance-design D2 and D7: no row limit; the run works on a snapshot" },
+    { "id": "NFR3.2", "status": "OK", "target": "performance-design D3: one save at a time, then one more" },
+    { "id": "NFR3.3", "status": "OK", "target": "performance-design D7: clean-up after markFinished, before runEnded" },
+    { "id": "NFR5.1", "status": "N/A", "target": "timed by the developer on one operator's first full build after launch; no design" },
+    { "id": "NFR8.1", "status": "OK", "target": "security-design S7: default button and Escape in one helper" },
+    { "id": "NFR8.2", "status": "OK", "target": "security-design S7: FlatLaf theme colours; the check by hand" },
+    { "id": "NFR9.1", "status": "OK", "target": "security-design S1 and S2: Redactor on every line and the support text" },
+    { "id": "NFR9.2", "status": "OK", "target": "security-design S1: the fixed log fields" },
+    { "id": "NFR9.3", "status": "OK", "target": "security-design S2: ErrorModel and RunOutcome.support" },
+    { "id": "NFR10.1", "status": "OK", "target": "security-design S6: SlidesCleaner's Drive calls only" },
+    { "id": "NFR11.1", "status": "OK", "target": "security-design S3: PrivateFiles.writeAtomically and the failure reports" },
+    { "id": "NFR11.2", "status": "OK", "target": "security-design S3: service.json.bad on an unreadable file" },
+    { "id": "NFR11.3", "status": "OK", "target": "security-design S3: private files through PrivateFiles" },
+    { "id": "NFR11.4", "status": "OK", "target": "security-design S5: the Link address rule" },
+    { "id": "NFR11.5", "status": "OK", "target": "security-design S6: the three Drive calls, never a delete" },
+    { "id": "NFR13.2", "status": "OK", "target": "security-design S6 and logical-components.md: WireMock tests and fakes" },
+    { "id": "NFR12.1", "status": "OK", "target": "security-design S3: unknown keys kept through a Jackson tree" },
+    { "id": "NFR12.2", "status": "OK", "target": "security-design S4: optional name and numberedItems, reported by SettingsCheck" },
+    { "id": "NFR13.1", "status": "OK", "target": "logical-components.md: the Tests column" },
+    { "id": "NFR13.3", "status": "N/A", "target": "the release check list and the U4 demo; no code" },
+    { "id": "NFR18.1", "status": "OK", "target": "security-design S8: strings in messages.properties, the wording test" }
+  ]
+}

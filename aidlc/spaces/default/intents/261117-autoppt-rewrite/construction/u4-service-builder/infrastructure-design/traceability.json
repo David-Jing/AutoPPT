@@ -25,7 +25,7 @@
     { "id": "NFR11.5", "status": "OK", "target": "infrastructure-specification.md: Google Drive files.list and files.update, never a delete" },
     { "id": "NFR13.2", "status": "OK", "target": "cicd-pipeline.md: headless view-model tests, fakes and WireMock on the CI runners" },
     { "id": "NFR8.2", "status": "N/A", "target": "the contrast check is by hand; no infrastructure" },
-    { "id": "NFR11.2", "status": "OK", "target": "infrastructure-specification.md: service.json.bad in the app-data folder" },
+    { "id": "NFR11.2", "status": "OK", "target": "infrastructure-specification.md: service.json in the app-data folder, deleted when unreadable (Changed 2026-12-25, u4-service-builder code-generation, review-01)" },
     { "id": "NFR13.1", "status": "OK", "target": "cicd-pipeline.md: the 80% coverage gate on core" },
     { "id": "NFR13.3", "status": "OK", "target": "cicd-pipeline.md: the manual release check and the U4 demo" }
   ]

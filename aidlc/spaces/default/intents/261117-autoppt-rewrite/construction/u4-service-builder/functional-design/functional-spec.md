@@ -147,7 +147,8 @@ erDiagram
 | Row settings | inside the row | `ServiceBuilder` | by the type's editor: `title` (types with a Title field, R10), `passage` (passage and reference-passage), `hymnId` and `hymnCopy` (hymn), `items` (text-blocks: a list of Markdown texts, one per item), `text` (catechism: one Markdown body, Q13), `text` and `source` (quote), `names` (schedule: a name per role placeholder key), `speaker` (the Sermon Header), nothing for static |
 | Hymn copy | inside a hymn row | `ServiceBuilder` | `title` and `blocks` (each its lines) of the hymn as last seen (Q6 A) |
 | Settings file | `settings.json` | `UserSettings` | `userName` (U2), `theme` (`light` or `dark`, light at first), `deleteLastWeeks` (on at first), `windowBounds` (x, y, width, height), `nameSuggestions` (names, newest first, at most 30) |
-| Bad service file | `service.json.bad` | `ServiceStore` | the last unreadable service file, kept as it was (Q7 A) |
+
+No copy of an unreadable service file is kept (R5). (Changed 2026-12-25, u4-service-builder code-generation, review-01: the `service.json.bad` row is removed.)
 
 Passage text is never saved: the service keeps the passage field as typed, and the text fetched for a check stays in memory for the session only (FR5.11).
 
@@ -158,7 +159,7 @@ Passage text is never saved: the service keeps the passage field as typed, and t
 1. After start-up (U2), the app reads `service.json` (R4).
    - No file: a new service from the default slide list (W2 steps 2 to 4), with no question.
    - A file that reads: the service as it was left, with its date (AC3.4.1). A date before today shows the past-date line (R7).
-   - A file that does not read: it is kept as `service.json.bad` (replacing an older one), a new service starts from the default slide list, and the app says once "Your saved service couldn't be opened, so a new one was started." (Q7 A; R5).
+   - A file that cannot be read or is corrupt: it is deleted when it can be (otherwise the next save overwrites it), a new service starts from the default slide list, and the app says once "Your saved service couldn't be opened, so a new one was started." (Q7 A; R5). (Changed 2026-12-25, u4-service-builder code-generation, review-01.)
 2. Each row's warning is worked out (R9). A row whose type is no longer in `slide-types.yaml` stays in the list with its warning (R6).
 3. Each hymn row is matched with the shared library (R12).
 4. The main window opens at its saved size and position, or at 1100 by 700, centred, the first time; the minimum is 900 by 600 (interaction-spec.md, Window size). A saved position that is off every screen is moved onto the main screen.
@@ -243,15 +244,17 @@ stateDiagram-v2
   [*] --> Reading
   Reading --> Loaded: the file reads
   Reading --> Fresh: no file
-  Reading --> Recovered: the file does not read
-  Recovered --> Fresh: kept as service.json.bad, message shown once
+  Reading --> Recovered: the file cannot be read or is corrupt
+  Recovered --> Fresh: deleted when possible, message shown once
   Loaded --> Open
   Fresh --> Open: default slide list, coming Sunday
   Open --> Open: a change is saved (SM2)
   Open --> Fresh: New service confirmed
 ```
 
-<!-- Text fallback: Reading leads to Loaded when the file reads, to Fresh when there is no file, and to Recovered when it does not read. Recovered keeps the file as service.json.bad, says so once, and goes to Fresh. Loaded and Fresh go to Open. In Open each change is saved; a confirmed New service goes back to Fresh. -->
+<!-- Text fallback: Reading leads to Loaded when the file reads, to Fresh when there is no file, and to Recovered when it cannot be read or is corrupt. Recovered deletes the file when it can, says so once, and goes to Fresh; a file that could not be deleted is overwritten by the first save. Loaded and Fresh go to Open. In Open each change is saved; a confirmed New service goes back to Fresh. -->
+
+(SM1 changed 2026-12-25, u4-service-builder code-generation, review-01: an unreadable file is deleted, not kept as `service.json.bad`.)
 
 ### SM2. Saving
 
@@ -307,7 +310,7 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 - **R2. The default slide list.** A new service, and New service, start from `presets/normal.yaml`, the only preset; there is no order or preset choice anywhere (FR3.3, AC3.1.2). The Holy Communion slides are not in it and are added with "+ Add slide".
 - **R3. New service asks first.** New service asks "Start a new service? Everything typed in this service will be cleared." with Cancel as the default button and Escape cancelling. Remove acts at once (Q3 A).
 - **R4. The service file.** `service.json` holds the date and the rows (contract C9). It is read once when the main window opens and written after every change (W5). An older file that has keys this app does not know is read and written back with them (contract C9).
-- **R5. An unreadable service file** (damaged, edited by hand, not a JSON object, or rows that are not a list) is renamed to `service.json.bad`, replacing an older one, and a new service starts from the default slide list; the app says once "Your saved service couldn't be opened, so a new one was started." A row inside a readable file that has no id or no type is dropped and logged; the rest of the service loads (Q7 A).
+- **R5. An unreadable service file** (one that cannot be read, or is damaged, edited by hand, not a JSON object, or has rows that are not a list) is deleted when it can be, and a new service starts from the default slide list; the app says once "Your saved service couldn't be opened, so a new one was started." A file that cannot be deleted is overwritten by the next save. No copy of it is kept. A row inside a readable file that has no id or no type is dropped and logged; the rest of the service loads (Q7 A). (Changed 2026-12-25, u4-service-builder code-generation, review-01: David's answer to review finding R-01, "Yes, drop attempts to recover or save service.json, and start fresh if it cannot be read or is corrupt.", replaces the rename to `service.json.bad`.)
 - **R6. A slide type that is gone.** A row whose type key is not in `slide-types.yaml` stays in the list, shown with its saved title, else "Slide no longer available" (never its key), with the warning "⚠ This slide type is no longer available. Remove this row." Its settings are kept unchanged, it has no editor (the right panel shows the warning), and it is a Problem at Make slides with the same words (Q7 A, R22).
 - **R7. A date that has passed.** A saved date before today, in the computer's time zone, is kept, and a line under the date says "This date has passed. Choose New service to start this week's service, or change the date." The line goes away when the date is today or later (Q4 A).
 - **R8. A check result belongs to its text.** The result of a passage check (W4) is kept with the field text it was made for. When the text changes, that result is dropped, and a result that comes back for older text is ignored.

@@ -10,7 +10,7 @@ Inputs: U4 `performance-design.md` (D6), `security-design.md` (S1, S2), `logical
 |---|---|---|---|
 | Time to make slides | The `run end` INFO line: `outcome`, `rows`, `slides`, `seconds` (performance-design D6) | None; compared by hand with about 2 minutes for 60 slides | NFR1, NFR3 reference values |
 | Save failures | WARN line `service save failed` with the failure kind (security-design S1) | None | Shows a full disk or a folder that can't be written |
-| Unreadable service file | WARN line `service file unreadable, kept as service.json.bad` | None | R5 |
+| Unreadable service file | WARN line `service file unreadable file=service.json deleted=true` (or `deleted=false`, after a WARN line `service file not deleted file=service.json class=...`) (Changed 2026-12-25, u4-service-builder code-generation, review-01) | None | R5 |
 | Clean-up failures | WARN line with the clean-up step and failure kind | None | W7 |
 
 ## Alerts

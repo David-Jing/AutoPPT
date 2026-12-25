@@ -119,6 +119,7 @@
     { "path": "core/src/test/resources/autopptdata-pre-u4/config/slide-types.yaml" },
     { "path": "core/src/test/resources/autopptdata/config/presets/normal.yaml" },
     { "path": "core/src/test/resources/autopptdata/config/slide-types.yaml" },
+    { "path": "core/src/testFixtures/java/autoppt/core/fakes/FakeLibrarySync.java" },
     { "path": "core/src/testFixtures/java/autoppt/core/fakes/FakeServiceStore.java" },
     { "path": "core/src/testFixtures/java/autoppt/core/fakes/FakeSlidesCleaner.java" },
     { "path": "core/src/testFixtures/java/autoppt/core/files/FailingPrivateFiles.java" },

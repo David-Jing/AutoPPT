@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -31,7 +30,8 @@ import org.slf4j.event.Level;
 
 /**
  * service.json, the service being built (contract C9; functional-spec R4, R5, W5; security-design
- * S3). Added 2026-12-25, u4-service-builder code-generation, Step 12.
+ * S3). Added 2026-12-25, u4-service-builder code-generation, Step 12. Changed 2026-12-25,
+ * u4-service-builder code-generation, review-01.
  *
  * <p>The file holds {@code serviceDate} and {@code rows}; each row has {@code id}, {@code type} and
  * {@code settings}. Every key this app does not know, at the top, in a row or in its settings, is
@@ -54,7 +54,7 @@ public class ServiceStore {
           "title", "passage", "hymnId", "hymnCopy", "items", "text", "source", "names", "speaker");
   private static final String SETTINGS = "settings";
 
-  /** A file that does not hold a service; it is kept as service.json.bad. */
+  /** A file that does not hold a service. */
   private static final class Unreadable extends Exception {
     private static final long serialVersionUID = 1L;
 
@@ -64,7 +64,6 @@ public class ServiceStore {
   }
 
   private final Path file;
-  private final Path badFile;
   private final PrivateFiles files;
   private final BiConsumer<Level, String> log;
 
@@ -76,30 +75,39 @@ public class ServiceStore {
   /** For tests: the log lines go to {@code log}. */
   ServiceStore(AppDataLocation location, PrivateFiles files, BiConsumer<Level, String> log) {
     this.file = location.serviceFile();
-    this.badFile = location.badServiceFile();
     this.files = files;
     this.log = log;
   }
 
   /**
-   * The saved service (W1 step 1): none when there is no file; the service as left when it reads;
-   * otherwise the file is moved to service.json.bad, replacing an older one, and the result says so
-   * (R5). A row with no id or type is dropped and logged by its place in the list.
-   *
-   * @throws IOException when the file can be neither read nor moved aside
+   * The saved service (W1 step 1): none when there is no file; the service as left when it reads. A
+   * file that cannot be read or does not hold a service is deleted when possible, and the result
+   * says that a new service starts (R5); one that cannot be deleted is overwritten by the next
+   * save. A row with no id or type is dropped and logged by its place in the list.
    */
-  public ServiceLoad load() throws IOException {
+  public ServiceLoad load() {
     if (!Files.isRegularFile(file)) {
       return ServiceLoad.none();
     }
-    String content = Files.readString(file, StandardCharsets.UTF_8);
     try {
-      return ServiceLoad.loaded(parse(content));
-    } catch (Unreadable unreadable) {
-      Files.move(file, badFile, StandardCopyOption.REPLACE_EXISTING);
-      log.accept(Level.WARN, "service file unreadable file=service.json kept=service.json.bad");
-      return ServiceLoad.recoveredFromBadFile();
+      return ServiceLoad.loaded(parse(Files.readString(file, StandardCharsets.UTF_8)));
+    } catch (IOException | Unreadable e) {
+      return startFresh();
     }
+  }
+
+  /** Deletes the file that could not be opened, if it can be, and logs whether it went. */
+  private ServiceLoad startFresh() {
+    boolean deleted = true;
+    try {
+      Files.deleteIfExists(file);
+    } catch (IOException e) {
+      deleted = false;
+      log.accept(
+          Level.WARN, "service file not deleted file=service.json class=" + e.getClass().getName());
+    }
+    log.accept(Level.WARN, "service file unreadable file=service.json deleted=" + deleted);
+    return ServiceLoad.startedFresh();
   }
 
   /** Writes the whole service (W5); the previous good file survives a failure (NFR11.1). */

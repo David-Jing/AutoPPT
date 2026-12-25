@@ -23,6 +23,15 @@ public final class FakeLibrarySync implements LibrarySyncPort {
   private final FailureScript tokenCheck = new FailureScript();
   private RefreshResult refreshResult = new RefreshResult(List.of(), List.of(), List.of());
   private Map<String, LibraryFile> downloadFiles = Map.of();
+  private boolean hymnsFail;
+
+  /**
+   * Every read of the cached hymns throws an unexpected error until set back to false. Added
+   * 2026-12-25, u4-service-builder code-generation, review-01.
+   */
+  public synchronized void cachedHymnsFail(boolean fail) {
+    hymnsFail = fail;
+  }
 
   public FakeLibrarySync withFile(LibraryFile file) {
     files.put(file.path(), file);
@@ -94,6 +103,9 @@ public final class FakeLibrarySync implements LibrarySyncPort {
 
   @Override
   public synchronized List<Hymn> cachedHymns() {
+    if (hymnsFail) {
+      throw new IllegalStateException("cannot read the hymns");
+    }
     return List.copyOf(hymns);
   }
 

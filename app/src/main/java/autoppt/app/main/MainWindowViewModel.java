@@ -167,6 +167,9 @@ public final class MainWindowViewModel {
   private List<Hymn> hymns = List.of();
 
   // Saving (D3).
+  // Set when the hymns or settings read threw before service.json was read. It is then not written
+  // for the rest of the session: a service.json that was never read is never replaced (review-01).
+  private boolean serviceNeverRead;
   private boolean changedSinceSaveStarted;
   private boolean saveFailing;
 
@@ -237,8 +240,8 @@ public final class MainWindowViewModel {
   // Opening the main window (W1).
 
   /**
-   * What the opening task read, off the Swing thread: the service, or why it could be neither read
-   * nor kept aside; the hymns, the name, the theme and the window's saved place.
+   * What the opening task read, off the Swing thread: the service, or the unexpected failure that
+   * stopped it being read; the hymns, the name, the theme and the window's saved place.
    */
   private record Opened(
       Optional<ServiceLoad> service,
@@ -256,7 +259,7 @@ public final class MainWindowViewModel {
     Optional<WindowBounds> bounds = settings.windowBounds();
     try {
       return new Opened(Optional.of(store.load()), Optional.empty(), cached, name, theme, bounds);
-    } catch (IOException | RuntimeException e) {
+    } catch (RuntimeException e) {
       // Only the class is logged, never a message (S1).
       LOG.warn("service not read class={}", e.getClass().getName());
       return new Opened(Optional.empty(), Optional.of(e), cached, name, theme, bounds);
@@ -290,7 +293,9 @@ public final class MainWindowViewModel {
 
           @Override
           public void failed(PortFailure failure) {
-            // The hymns or the settings could not be read either: the defaults, and the dialog.
+            // The hymns or the settings read threw, so service.json was never read: the defaults
+            // and the dialog, and service.json is left as it is for this session.
+            serviceNeverRead = true;
             listener.place(Theme.LIGHT, Optional.empty());
             unreadable(
                 new Opened(
@@ -304,7 +309,12 @@ public final class MainWindowViewModel {
         });
   }
 
-  /** The file could be neither read nor kept aside: a new service, and the error dialog. */
+  /**
+   * An unexpected failure stopped the window opening with the saved service: a new service and the
+   * error dialog. The new service is saved only when service.json itself failed to read. When the
+   * hymns or settings read threw first, service.json was never read, and {@code serviceNeverRead}
+   * keeps it from being written. Changed 2026-12-25, u4-service-builder code-generation, review-01.
+   */
   private void unreadable(Opened read) {
     greeting = read.name().isBlank() ? "" : text.get("main.greeting", read.name());
     hymns = read.hymns();
@@ -313,7 +323,7 @@ public final class MainWindowViewModel {
     opened = true;
     selectFirst();
     changed();
-    // Nothing is saved, so the file that could not be read is not replaced.
+    save();
     Exception cause = read.unreadable().get();
     Throwable shown = cause instanceof PortFailure failure ? causeOf(failure) : cause;
     listener.showError(
@@ -328,7 +338,7 @@ public final class MainWindowViewModel {
     if (saved.isPresent()) {
       builder.open(saved.get());
     } else {
-      // No file, or one kept as service.json.bad: a new service from the default slide list.
+      // No file, or one that could not be read: a new service from the default slide list.
       builder.newService();
       if (load.recovered()) {
         note = text.get("main.serviceRecovered");
@@ -545,10 +555,15 @@ public final class MainWindowViewModel {
 
   // Saving (W5, D3, R13).
 
-  /** One save at a time; a change while one runs gets one more save right after it. */
+  /**
+   * One save at a time; a change while one runs gets one more save right after it. Nothing is
+   * written while service.json was never read. Changed 2026-12-25, u4-service-builder
+   * code-generation, review-01.
+   */
   private void save() {
-    if (closing != null) {
-      // While closing only the final save runs (D3).
+    if (closing != null || serviceNeverRead) {
+      // While closing only the final save runs (D3). A service.json that was never read is never
+      // replaced.
       return;
     }
     if (work.isRunning(TaskKind.SERVICE_SAVE)) {
@@ -602,7 +617,9 @@ public final class MainWindowViewModel {
    * The window is closed: during a run the quit question first, and Keep making slides changes
    * nothing. Then edits are refused, the final service save runs (after any save already running),
    * then the settings save with the window's size and position, and then the app quits. A failed
-   * save is logged and does not stop the quit; the last good file stays (NFR11.1).
+   * save is logged and does not stop the quit; the last good file stays (NFR11.1). When
+   * service.json was never read there is no final service save. Changed 2026-12-25,
+   * u4-service-builder code-generation, review-01.
    */
   public void close(WindowBounds bounds, Closing host) {
     Objects.requireNonNull(bounds, "bounds");
@@ -616,8 +633,9 @@ public final class MainWindowViewModel {
     closing = host;
     closingBounds = bounds;
     waitingChecks.clear();
-    if (!opened) {
-      // The service was never read, so there is nothing of the operator's to save.
+    if (!opened || serviceNeverRead) {
+      // The service was never read: there is nothing of the operator's to save, and a
+      // service.json that was never read is never replaced.
       settingsSave();
       return;
     }

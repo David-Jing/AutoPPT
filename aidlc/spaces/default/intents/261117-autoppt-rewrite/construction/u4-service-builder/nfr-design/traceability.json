@@ -18,7 +18,7 @@
     { "id": "NFR9.3", "status": "OK", "target": "security-design S2: ErrorModel and RunOutcome.support" },
     { "id": "NFR10.1", "status": "OK", "target": "security-design S6: SlidesCleaner's Drive calls only" },
     { "id": "NFR11.1", "status": "OK", "target": "security-design S3: PrivateFiles.writeAtomically and the failure reports" },
-    { "id": "NFR11.2", "status": "OK", "target": "security-design S3: service.json.bad on an unreadable file" },
+    { "id": "NFR11.2", "status": "OK", "target": "security-design S3: an unreadable file is deleted and a new service starts (Changed 2026-12-25, u4-service-builder code-generation, review-01)" },
     { "id": "NFR11.3", "status": "OK", "target": "security-design S3: private files through PrivateFiles" },
     { "id": "NFR11.4", "status": "OK", "target": "security-design S5: the Link address rule" },
     { "id": "NFR11.5", "status": "OK", "target": "security-design S6: the three Drive calls, never a delete" },

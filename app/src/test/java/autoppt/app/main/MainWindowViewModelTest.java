@@ -310,7 +310,7 @@ class MainWindowViewModelTest {
 
   @Test
   void anUnreadableServiceFileStartsANewServiceAndSaysSoOnce() {
-    store.loading(ServiceLoad.recoveredFromBadFile());
+    store.loading(ServiceLoad.startedFresh());
 
     MainWindowViewModel model = opened(Optional.of("start note"));
 
@@ -318,6 +318,7 @@ class MainWindowViewModelTest {
     assertThat(model.state().bottomNote())
         .isEqualTo("Your saved service couldn't be opened, so a new one was started.");
     assertThat(errors).isEmpty();
+    assertThat(store.saved()).hasSize(1);
   }
 
   @Test
@@ -422,7 +423,7 @@ class MainWindowViewModelTest {
   }
 
   @Test
-  void aServiceThatCannotBeReadAtAllStartsANewOneUnsavedWithTheErrorDialog() {
+  void aServiceThatFailsUnexpectedlyStartsANewOneSavedWithTheErrorDialog() {
     FakeServiceStore broken = new FakeServiceStore();
     broken.loadFails(true);
     MainWindowViewModel model = model(broken);
@@ -442,7 +443,79 @@ class MainWindowViewModelTest {
     assertThat(errors)
         .containsExactly("\u26a0 Something went wrong. | Error code: SERVICE_READ_FAILED");
     assertThat(support).singleElement().asString().doesNotContain("cannot read");
-    assertThat(broken.saved()).isEmpty();
+    assertThat(broken.saved()).hasSize(1);
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, review-01. */
+  @Test
+  void aHymnReadFailureLeavesTheSavedServiceUntouched() {
+    store.loading(ServiceLoad.loaded(goodService()));
+    library.cachedHymnsFail(true);
+
+    assertTheServiceIsNeverWritten();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, review-01. */
+  @Test
+  void aSettingsReadFailureLeavesTheSavedServiceUntouched() {
+    store.loading(ServiceLoad.loaded(goodService()));
+    settings =
+        new UserSettings(AppDataLocation.at(dir.resolve("AutoPPT")), disk.files()) {
+          @Override
+          public Theme theme() {
+            throw new IllegalStateException("cannot read the settings");
+          }
+        };
+
+    assertTheServiceIsNeverWritten();
+  }
+
+  private static ServiceSnapshot goodService() {
+    RowSnapshot row =
+        RowSnapshot.empty(new RowId("r1"), "bible-passage", "Reading").withPassage("John 8:12");
+    return saved(LocalDate.of(2026, 9, 27), row);
+  }
+
+  /**
+   * The window opens with a new default service and the error dialog; then neither opening, an edit
+   * nor closing writes the service, and the window still closes and saves its place.
+   */
+  private void assertTheServiceIsNeverWritten() {
+    String readFailed = "\u26a0 Something went wrong. | Error code: SERVICE_READ_FAILED";
+    MainWindowViewModel model = opened();
+
+    assertThat(model.state().rows())
+        .extracting(MainWindowViewModel.RowView::name)
+        .containsExactly("Bible Passage");
+    assertThat(errors).containsExactly(readFailed);
+    assertThat(store.saved()).isEmpty();
+
+    model.setTitle(firstRow(model), "Typed this session");
+    model.add("bible-passage");
+    assertThat(model.state().rows()).hasSize(2);
+    assertThat(store.saved()).isEmpty();
+
+    WindowBounds bounds = new WindowBounds(10, 20, 1000, 650);
+    model.close(
+        bounds,
+        new MainWindowViewModel.Closing() {
+          @Override
+          public boolean quitAnyway() {
+            return true;
+          }
+
+          @Override
+          public void quit() {
+            events.add("quit");
+          }
+        });
+
+    assertThat(store.saved()).isEmpty();
+    assertThat(work.started()).doesNotContain(TaskKind.SERVICE_SAVE);
+    assertThat(events).containsExactly("quit");
+    assertThat(settings.windowBounds()).contains(bounds);
+    assertThat(errors).containsExactly(readFailed);
+    assertThat(model.state().bottomNote()).isEmpty();
   }
 
   // Passage checks (W4, D4, R8).

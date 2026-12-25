@@ -26,7 +26,10 @@ public final class ErrorModel {
   /** A service.json write failed (R13). */
   public static final String SERVICE_SAVE_FAILED = "SERVICE_SAVE_FAILED";
 
-  /** service.json could not be read and was kept as service.json.bad (R5). */
+  /**
+   * service.json could not be opened because of an unexpected failure; a new service was started
+   * (R5, R26).
+   */
   public static final String SERVICE_READ_FAILED = "SERVICE_READ_FAILED";
 
   /** Any failure that is not a port failure (R26). */

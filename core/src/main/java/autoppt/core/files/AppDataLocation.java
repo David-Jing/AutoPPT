@@ -70,11 +70,6 @@ public final class AppDataLocation {
     return root.resolve("service.json");
   }
 
-  /** {@code service.json.bad}, the last service file that could not be read (R5). */
-  public Path badServiceFile() {
-    return root.resolve("service.json.bad");
-  }
-
   /** {@code autoppt.lock}, the single-copy lock file. */
   public Path lockFile() {
     return root.resolve("autoppt.lock");

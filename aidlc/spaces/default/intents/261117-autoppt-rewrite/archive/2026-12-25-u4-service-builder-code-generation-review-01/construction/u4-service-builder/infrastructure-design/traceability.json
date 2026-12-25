@@ -1,0 +1,32 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-service-builder",
+  "upstream_ids": ["NFR1.1", "NFR5.1", "NFR3.2", "NFR11.1", "NFR3.3", "NFR1.2", "NFR2.1", "NFR2.2", "NFR3.1", "NFR8.1", "NFR18.1", "NFR9.1", "NFR9.2", "NFR9.3", "NFR11.3", "NFR12.1", "NFR12.2", "NFR11.4", "NFR10.1", "NFR11.5", "NFR13.2", "NFR8.2", "NFR11.2", "NFR13.1", "NFR13.3"],
+  "coverage": [
+    { "id": "NFR1.1", "status": "OK", "target": "monitoring-design.md: the run end log line in the local rolling log" },
+    { "id": "NFR5.1", "status": "N/A", "target": "timed by the developer after launch; no infrastructure" },
+    { "id": "NFR3.2", "status": "OK", "target": "infrastructure-specification.md: service.json in the app-data folder" },
+    { "id": "NFR11.1", "status": "OK", "target": "infrastructure-specification.md: local files through PrivateFiles" },
+    { "id": "NFR3.3", "status": "OK", "target": "infrastructure-specification.md: Google Drive with the 30-second read timeout" },
+    { "id": "NFR1.2", "status": "N/A", "target": "progress events stay in the process; no infrastructure" },
+    { "id": "NFR2.1", "status": "OK", "target": "infrastructure-specification.md: BackgroundWork virtual threads" },
+    { "id": "NFR2.2", "status": "N/A", "target": "what the screen shows while work runs; no infrastructure" },
+    { "id": "NFR3.1", "status": "N/A", "target": "no row limit; no sizing needed" },
+    { "id": "NFR8.1", "status": "N/A", "target": "keyboard use is in the screens; no infrastructure" },
+    { "id": "NFR18.1", "status": "OK", "target": "cicd-pipeline.md: the existing wording test covers U4's keys" },
+    { "id": "NFR9.1", "status": "OK", "target": "monitoring-design.md: every line through U2's secret-removing converter" },
+    { "id": "NFR9.2", "status": "OK", "target": "monitoring-design.md: structure and keys only in the log" },
+    { "id": "NFR9.3", "status": "OK", "target": "monitoring-design.md: the support details instead of alerts" },
+    { "id": "NFR11.3", "status": "OK", "target": "infrastructure-specification.md: 0600 in a 0700 folder on macOS" },
+    { "id": "NFR12.1", "status": "N/A", "target": "keeping unknown keys is in ServiceStore; no infrastructure" },
+    { "id": "NFR12.2", "status": "OK", "target": "cicd-pipeline.md: the pre-U4 configuration copy as a test resource" },
+    { "id": "NFR11.4", "status": "N/A", "target": "the Link rule is in the editor; no infrastructure" },
+    { "id": "NFR10.1", "status": "OK", "target": "infrastructure-specification.md: outbound HTTPS to Google Drive only through U2's clients" },
+    { "id": "NFR11.5", "status": "OK", "target": "infrastructure-specification.md: Google Drive files.list and files.update, never a delete" },
+    { "id": "NFR13.2", "status": "OK", "target": "cicd-pipeline.md: headless view-model tests, fakes and WireMock on the CI runners" },
+    { "id": "NFR8.2", "status": "N/A", "target": "the contrast check is by hand; no infrastructure" },
+    { "id": "NFR11.2", "status": "OK", "target": "infrastructure-specification.md: service.json.bad in the app-data folder" },
+    { "id": "NFR13.1", "status": "OK", "target": "cicd-pipeline.md: the 80% coverage gate on core" },
+    { "id": "NFR13.3", "status": "OK", "target": "cicd-pipeline.md: the manual release check and the U4 demo" }
+  ]
+}

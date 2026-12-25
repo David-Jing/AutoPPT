@@ -44,7 +44,7 @@ Inputs: U4 `performance-design.md` (D1 to D8), `security-design.md` (S1 to S8), 
 
 ## Shared resources
 
-- The app-data folder: `service.json`, `service.json.bad`, `settings.json`, written only by `ServiceStore` and `UserSettings` through `PrivateFiles`.
+- The app-data folder (Changed 2026-12-25, u4-service-builder code-generation, review-01: no `service.json.bad`): `service.json`, `settings.json`, written only by `ServiceStore` and `UserSettings` through `PrivateFiles`.
 - The ESV service: one `PASSAGE_CHECK` at a time from the editor (D4), plus the run's own fetches; the run and a check may overlap, which stays well inside the service's limits.
 - Google Drive and Slides: only the `RUN` task (and `SCHEDULE_ROLES` once) calls them.
 
