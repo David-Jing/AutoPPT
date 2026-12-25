@@ -1,0 +1,127 @@
+package autoppt.app.editor;
+
+import autoppt.app.main.MainWindowViewModel;
+import autoppt.app.ui.Lines;
+import autoppt.app.ui.Panels;
+import autoppt.app.ui.UiText;
+import autoppt.core.config.EditorKind;
+import autoppt.core.model.RowId;
+import java.awt.BorderLayout;
+import java.util.Optional;
+import javax.swing.BorderFactory;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+
+/**
+ * The main window's right panel (frontend-components EditorPanel): one editor at a time, for the
+ * selected row, chosen by the row's {@link EditorKind}, or the empty-service text. It scrolls when
+ * the window is small. An editor is built when another row is selected and only updated while the
+ * same row changes, so typing keeps its place. Added 2026-12-25, u4-service-builder
+ * code-generation, Step 16.
+ */
+public final class EditorPanel {
+
+  private final MainWindowViewModel model;
+  private final UiText text;
+  private final ScheduleRolesViewModel roles;
+  private final AddressAsker link;
+  private final TextWarning warnings;
+  private final JPanel holder = new JPanel(new BorderLayout());
+  private final JScrollPane scroll = new JScrollPane(holder);
+  private final JTextArea empty = Lines.line("main.emptyService");
+  private Editor editor;
+  private RowId shownRow;
+  private Optional<EditorKind> shownKind = Optional.empty();
+  private boolean shownGone;
+
+  public EditorPanel(
+      MainWindowViewModel model, UiText text, ScheduleRolesViewModel roles, AddressAsker link) {
+    this.model = model;
+    this.text = text;
+    this.roles = roles;
+    this.link = link;
+    this.warnings = new TextWarning(text);
+    scroll.setName("main.editorPanel");
+    scroll.setBorder(BorderFactory.createEmptyBorder());
+    scroll.getVerticalScrollBar().setUnitIncrement(16);
+    empty.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+  }
+
+  public JScrollPane component() {
+    return scroll;
+  }
+
+  /** Shows the selected row's editor, or the empty-service text when it is not empty. */
+  public void show(Optional<EditorView> view, String emptyService) {
+    if (!emptyService.isEmpty()) {
+      clear();
+      empty.setText(emptyService);
+      holder.add(Panels.top(empty), BorderLayout.CENTER);
+      refresh();
+      return;
+    }
+    if (view.isEmpty()) {
+      clear();
+      refresh();
+      return;
+    }
+    EditorView shown = view.get();
+    boolean same =
+        editor != null
+            && shown.row().id().equals(shownRow)
+            && shown.kind().equals(shownKind)
+            && shown.typeGone() == shownGone;
+    if (same) {
+      editor.update(shown);
+      return;
+    }
+    clear();
+    editor = build(shown);
+    shownRow = shown.row().id();
+    shownKind = shown.kind();
+    shownGone = shown.typeGone();
+    holder.add(Panels.top(editor.component()), BorderLayout.CENTER);
+    refresh();
+  }
+
+  /** Enter in the slide list: the focus moves to the editor's first field. */
+  public void focusEditor() {
+    if (editor != null) {
+      editor.firstField().requestFocusInWindow();
+    }
+  }
+
+  private Editor build(EditorView view) {
+    if (view.typeGone()) {
+      return new GoneTypeNote(model, text, view);
+    }
+    if (view.kind().isEmpty()) {
+      return new StaticNote(text, view);
+    }
+    return switch (view.kind().get()) {
+      case PASSAGE, REFERENCE_PASSAGE -> new PassageEditor(model, text, view);
+      case HYMN -> new HymnPicker(model, text, view);
+      case TEXT_BLOCKS -> new TextEditor(model, text, warnings, link, view);
+      case CATECHISM -> new CatechismEditor(model, text, warnings, link, view);
+      case QUOTE -> new QuoteEditor(model, text, warnings, link, view);
+      case SCHEDULE -> new ScheduleEditor(model, text, roles, view);
+      case HEADER, SERMON_HEADER -> new HeaderEditor(model, text, view);
+      case TITLE_ONLY -> new TitleOnlyEditor(model, text, view);
+      case STATIC -> new StaticNote(text, view);
+    };
+  }
+
+  private void clear() {
+    holder.removeAll();
+    editor = null;
+    shownRow = null;
+    shownKind = Optional.empty();
+    shownGone = false;
+  }
+
+  private void refresh() {
+    holder.revalidate();
+    holder.repaint();
+  }
+}

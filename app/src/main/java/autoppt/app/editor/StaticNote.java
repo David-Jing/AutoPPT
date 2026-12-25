@@ -1,0 +1,44 @@
+package autoppt.app.editor;
+
+import autoppt.app.ui.Lines;
+import autoppt.app.ui.UiText;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextArea;
+
+/**
+ * A static slide (M3k, frontend-components StaticNote): the type's name and "This slide is copied
+ * as it is and has no settings." Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ */
+final class StaticNote implements Editor {
+
+  private final JPanel panel = EditorParts.column();
+  private final JLabel heading = EditorParts.heading("editor.heading");
+  private final JTextArea warning = Lines.line("editor.warning");
+  private final JTextArea note;
+
+  StaticNote(UiText text, EditorView view) {
+    note = EditorParts.note("static.note", text.get("static.note"));
+    EditorParts.add(panel, heading);
+    EditorParts.add(panel, warning);
+    EditorParts.add(panel, note);
+    update(view);
+  }
+
+  @Override
+  public JComponent component() {
+    return panel;
+  }
+
+  @Override
+  public void update(EditorView view) {
+    heading.setText(view.heading());
+    Lines.show(warning, view.warningLine());
+  }
+
+  @Override
+  public JComponent firstField() {
+    return panel;
+  }
+}

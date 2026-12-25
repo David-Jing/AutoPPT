@@ -446,6 +446,15 @@ public final class ServiceBuilder {
   }
 
   /**
+   * Whether the row's editor shows a Title field (R10): a type whose editor has one, except the
+   * Opening Passage; never a row whose type is gone. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 16, so the editors follow the same rule as the run.
+   */
+  public boolean hasTitleField(RowSnapshot row) {
+    return config.slideType(row.type()).map(ServiceBuilder::hasTitleField).orElse(false);
+  }
+
+  /**
    * The row's short summary in the slide list: the passage field as typed, the number of items in
    * brackets, "✎" for Chinese Monthly Scripture, and nothing for the others.
    */

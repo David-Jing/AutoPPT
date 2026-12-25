@@ -1,0 +1,204 @@
+package autoppt.app.main;
+
+import autoppt.app.editor.EditorPanel;
+import autoppt.app.ui.Dates;
+import autoppt.app.ui.Lines;
+import autoppt.app.ui.UiText;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.text.DateFormatSymbols;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Objects;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JSeparator;
+import javax.swing.JSpinner;
+import javax.swing.JTextArea;
+import javax.swing.SpinnerDateModel;
+import javax.swing.WindowConstants;
+
+/**
+ * The main window (M2, frontend-components MainWindow), a thin Swing view over {@link
+ * MainWindowViewModel}. The top bar has the greeting, the date picker with the past-date line under
+ * it, New service and Make slides, the default button. The slide list is on the left, 320 pixels
+ * wide, the editor panel on the right, and the bottom bar has Check for updates, Settings, "Signed
+ * in with Google" and the one note. It opens at 1100 by 700, centred, and cannot be made smaller
+ * than 900 by 600. Every interactive part has a stable name. It holds no rules: what it shows comes
+ * from {@link MainWindowViewModel.State}, and every action goes to the view model.
+ *
+ * <p>Built and used on the Swing thread only. Nothing opens it yet: the screen flow does in Step
+ * 18, which also gives it the saved size and position, the closing steps and the connection cover.
+ * New service and Settings call the actions given here, which open their dialogs (Step 17). Added
+ * 2026-12-25, u4-service-builder code-generation, Step 16.
+ */
+public final class MainWindow {
+
+  /** What the main window asks of the screen flow. */
+  public interface Actions {
+    /** New service: the confirmation first (R3, M7). */
+    void newService();
+
+    /** Settings opens as a modal dialog (W9, M6). */
+    void settings();
+
+    /** The window's close button: the closing steps of W5 step 4. */
+    void close();
+  }
+
+  private final MainWindowViewModel model;
+  private final EditorPanel editors;
+  private final JFrame frame;
+  private final JLabel greeting = new JLabel();
+  private final SpinnerDateModel dates = new SpinnerDateModel();
+  private final JSpinner date = new JSpinner(dates);
+  private final JTextArea pastDate = Lines.line("main.pastDate");
+  private final JButton newService;
+  private final JButton makeSlides;
+  private final SlideList slides;
+  private final JButton checkForUpdates;
+  private final JButton settings;
+  private final JLabel note = new JLabel();
+  private boolean rendering;
+
+  public MainWindow(MainWindowViewModel model, UiText text, EditorPanel editors, Actions actions) {
+    this.model = Objects.requireNonNull(model, "model");
+    this.editors = Objects.requireNonNull(editors, "editors");
+    Objects.requireNonNull(actions, "actions");
+    frame = new JFrame(text.get("main.title"));
+    frame.setName("main");
+    frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+    frame.addWindowListener(
+        new java.awt.event.WindowAdapter() {
+          @Override
+          public void windowClosing(java.awt.event.WindowEvent event) {
+            actions.close();
+          }
+        });
+
+    greeting.setName("main.greeting");
+    date.setName("main.date");
+    date.getAccessibleContext().setAccessibleName(text.get("main.dateLabel"));
+    JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(date, Dates.PATTERN);
+    dateEditor.getFormat().setDateFormatSymbols(DateFormatSymbols.getInstance(Dates.LOCALE));
+    date.setEditor(dateEditor);
+    dates.setCalendarField(Calendar.DAY_OF_MONTH);
+    date.addChangeListener(
+        event -> {
+          if (!rendering) {
+            model.setDate(toLocalDate((Date) date.getValue()));
+          }
+        });
+    newService = button("main.newService", text.get("main.newService"), actions::newService);
+    makeSlides = button("main.makeSlides", text.get("main.makeSlides"), model::makeSlides);
+    checkForUpdates =
+        button("main.checkForUpdates", text.get("main.checkForUpdates"), model::checkForUpdates);
+    settings = button("main.settings", text.get("main.settings"), actions::settings);
+    note.setName("main.note");
+    JLabel signedIn = new JLabel(text.get("main.signedIn"));
+    signedIn.setName("main.signedIn");
+
+    slides = new SlideList(model, text, editors::focusEditor);
+
+    JPanel dateColumn = new JPanel();
+    dateColumn.setLayout(new BoxLayout(dateColumn, BoxLayout.Y_AXIS));
+    date.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+    date.setMaximumSize(date.getPreferredSize());
+    pastDate.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+    pastDate.setColumns(40);
+    dateColumn.add(date);
+    dateColumn.add(pastDate);
+    JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+    left.add(greeting);
+    left.add(dateColumn);
+    JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+    right.add(newService);
+    right.add(makeSlides);
+    JPanel top = new JPanel(new BorderLayout());
+    top.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+    top.add(left, BorderLayout.CENTER);
+    top.add(right, BorderLayout.EAST);
+
+    JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 4));
+    bottom.add(checkForUpdates);
+    bottom.add(settings);
+    bottom.add(signedIn);
+    bottom.add(note);
+
+    JPanel middle = new JPanel(new BorderLayout());
+    middle.add(slides.component(), BorderLayout.WEST);
+    middle.add(editors.component(), BorderLayout.CENTER);
+
+    JPanel north = new JPanel(new BorderLayout());
+    north.add(top, BorderLayout.CENTER);
+    north.add(new JSeparator(), BorderLayout.SOUTH);
+    JPanel south = new JPanel(new BorderLayout());
+    south.add(new JSeparator(), BorderLayout.NORTH);
+    south.add(bottom, BorderLayout.CENTER);
+
+    frame.getContentPane().add(north, BorderLayout.NORTH);
+    frame.getContentPane().add(middle, BorderLayout.CENTER);
+    frame.getContentPane().add(south, BorderLayout.SOUTH);
+    frame.getRootPane().setDefaultButton(makeSlides);
+    frame.setMinimumSize(new Dimension(900, 600));
+    frame.setSize(new Dimension(1100, 700));
+    frame.setLocationRelativeTo(null);
+  }
+
+  private static JButton button(String name, String label, Runnable action) {
+    JButton button = new JButton(label);
+    button.setName(name);
+    button.addActionListener(event -> action.run());
+    return button;
+  }
+
+  private static LocalDate toLocalDate(Date value) {
+    return value.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+  }
+
+  private static Date toDate(LocalDate value) {
+    return Date.from(value.atStartOfDay(ZoneId.systemDefault()).toInstant());
+  }
+
+  public JFrame frame() {
+    return frame;
+  }
+
+  /** Shows the window with the focus in the slide list. */
+  public void show() {
+    frame.setVisible(true);
+    slides.list().requestFocusInWindow();
+  }
+
+  /** Shows the view model's state; called on the Swing thread after every change. */
+  public void changed(MainWindowViewModel.State state) {
+    rendering = true;
+    try {
+      greeting.setText(state.greeting());
+      greeting.setVisible(!state.greeting().isEmpty());
+      if (!toLocalDate((Date) date.getValue()).equals(state.serviceDate())) {
+        date.setValue(toDate(state.serviceDate()));
+      }
+      Lines.show(pastDate, state.pastDateLine());
+      newService.setEnabled(state.opened());
+      makeSlides.setEnabled(state.makeSlidesEnabled());
+      slides.show(state.rows(), state.selected());
+      editors.show(state.selected().flatMap(model::editor), state.emptyService());
+      checkForUpdates.setEnabled(state.opened() && !state.checkingForUpdates());
+      note.setText(state.bottomNote());
+      note.setVisible(!state.bottomNote().isEmpty());
+    } finally {
+      rendering = false;
+    }
+    frame.revalidate();
+    frame.repaint();
+  }
+}

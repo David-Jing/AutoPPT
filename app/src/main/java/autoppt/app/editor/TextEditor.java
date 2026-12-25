@@ -1,0 +1,158 @@
+package autoppt.app.editor;
+
+import autoppt.app.main.MainWindowViewModel;
+import autoppt.app.ui.Lines;
+import autoppt.app.ui.UiText;
+import autoppt.core.model.RowId;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+
+/**
+ * The editor of a {@code text-blocks} row, Announcements and Supplications (M3f,
+ * frontend-components TextEditor): the Title and one box per item, each labelled "Item 1", "Item 2"
+ * with its Up, Down and Remove, and "+ Add item" under the last. When the app numbers the items
+ * (numberedItems), the boxes have no Numbered list button. Added 2026-12-25, u4-service-builder
+ * code-generation, Step 16.
+ */
+final class TextEditor implements Editor {
+
+  private final MainWindowViewModel model;
+  private final UiText text;
+  private final TextWarning warnings;
+  private final AddressAsker link;
+  private final RowId id;
+  private final boolean numbered;
+  private final boolean hasTitle;
+  private final JPanel panel = EditorParts.column();
+  private final JLabel heading = EditorParts.heading("editor.heading");
+  private final JTextArea warning = Lines.line("editor.warning");
+  private final JTextField title;
+  private final JPanel itemsPanel = new JPanel();
+  private final JButton addItem;
+  private final List<TextBox> boxes = new ArrayList<>();
+  private List<String> items;
+
+  TextEditor(
+      MainWindowViewModel model,
+      UiText text,
+      TextWarning warnings,
+      AddressAsker link,
+      EditorView view) {
+    this.model = model;
+    this.text = text;
+    this.warnings = warnings;
+    this.link = link;
+    this.id = view.row().id();
+    this.numbered = view.numberedItems();
+    this.hasTitle = view.titleField();
+    this.items = view.row().items();
+    title =
+        EditorParts.titleField(
+            "editor.title", view.titleMaxLength(), typed -> model.setTitle(id, typed));
+    itemsPanel.setLayout(new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
+    addItem = EditorParts.button("text.addItem", text.get("text.addItem"), this::addItem);
+
+    EditorParts.add(panel, heading);
+    EditorParts.add(panel, warning);
+    if (hasTitle) {
+      EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
+      EditorParts.add(panel, title);
+    }
+    EditorParts.add(panel, itemsPanel);
+    EditorParts.add(panel, addItem);
+    buildBoxes();
+    update(view);
+  }
+
+  private void buildBoxes() {
+    itemsPanel.removeAll();
+    boxes.clear();
+    for (int i = 0; i < items.size(); i++) {
+      int index = i;
+      String name = "text.item" + (i + 1);
+      List<JButton> moves =
+          List.of(
+              EditorParts.symbolButton(
+                  name + ".up",
+                  text.get("text.up"),
+                  text.get("text.upName"),
+                  () -> move(Items.moveUp(items, index))),
+              EditorParts.symbolButton(
+                  name + ".down",
+                  text.get("text.down"),
+                  text.get("text.downName"),
+                  () -> move(Items.moveDown(items, index))),
+              EditorParts.button(
+                  name + ".remove",
+                  text.get("text.remove"),
+                  () -> move(Items.remove(items, index))));
+      TextBox box =
+          new TextBox(
+              name,
+              text,
+              warnings,
+              link,
+              !numbered,
+              moves,
+              typed -> {
+                items = Items.set(items, index, typed);
+                model.setItems(id, items);
+              });
+      JPanel framed = box.component();
+      framed.setBorder(BorderFactory.createTitledBorder(text.get("text.item", i + 1)));
+      box.show(items.get(i));
+      EditorParts.add(itemsPanel, framed);
+      boxes.add(box);
+    }
+    itemsPanel.revalidate();
+    itemsPanel.repaint();
+  }
+
+  private void addItem() {
+    move(Items.add(items));
+    // "+ Add item" gives the new box the focus.
+    boxes.getLast().area().requestFocusInWindow();
+  }
+
+  /** An item was added, moved or removed: the boxes are built again in the new order. */
+  private void move(List<String> changed) {
+    if (changed.equals(items)) {
+      return;
+    }
+    items = changed;
+    model.setItems(id, items);
+    buildBoxes();
+  }
+
+  @Override
+  public JComponent component() {
+    return panel;
+  }
+
+  @Override
+  public void update(EditorView view) {
+    heading.setText(view.heading());
+    Lines.show(warning, view.warningLine());
+    EditorParts.setQuietly(title, view.row().title());
+    if (!view.row().items().equals(items)) {
+      items = view.row().items();
+      buildBoxes();
+    }
+  }
+
+  @Override
+  public JComponent firstField() {
+    if (hasTitle) {
+      return title;
+    }
+    return boxes.isEmpty() ? addItem : boxes.getFirst().area();
+  }
+}

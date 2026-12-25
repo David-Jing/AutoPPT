@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.editor.EditorView;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.ui.UiText;
@@ -11,6 +12,7 @@ import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
+import autoppt.core.config.EditorKind;
 import autoppt.core.dates.ServiceDate;
 import autoppt.core.errors.ErrorModel;
 import autoppt.core.fakes.FakeBibleSource;
@@ -42,6 +44,7 @@ import autoppt.core.model.Verse;
 import autoppt.core.model.VerseRange;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.run.MakeSlidesRun;
+import autoppt.core.service.AddSlideMenu;
 import autoppt.core.service.RowSnapshot;
 import autoppt.core.service.ServiceLoad;
 import autoppt.core.service.ServiceSnapshot;
@@ -642,6 +645,94 @@ class MainWindowViewModelTest {
     assertThat(progresses.getLast().state().firstLine())
         .isEqualTo("\u26a0 The run stopped: The internet connection was lost");
     assertThat(covers).containsExactly("cover");
+  }
+
+  // What the slide list and the editors read (added 2026-12-25, Step 16; R6, R10, R11).
+
+  @Test
+  void addSlideListsTheNamedTypesAndThePassageHelpIsThePlainText() {
+    MainWindowViewModel model = opened();
+
+    assertThat(model.addSlideMenu().slides())
+        .containsExactly(new AddSlideMenu.Choice("bible-passage", "Bible Passage"));
+    assertThat(model.addSlideMenu().statics()).isEmpty();
+    assertThat(model.passageHelp())
+        .isEqualTo(
+            "What works: Genesis 1:1-10, John 3:16, 18, Psalm 23; Romans 8:28. What doesn't:"
+                + " Chinese book names, other translations. Separate passages with a semicolon.");
+  }
+
+  @Test
+  void aPassageRowsEditorHasATitleItsWarningLineAndTheScheduleDate() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+
+    EditorView editor = model.editor(row).orElseThrow();
+
+    assertThat(editor.heading()).isEqualTo("Bible Passage");
+    assertThat(editor.kind()).contains(EditorKind.PASSAGE);
+    assertThat(editor.typeGone()).isFalse();
+    assertThat(editor.titleField()).isTrue();
+    assertThat(editor.titleMaxLength()).hasValue(40);
+    assertThat(editor.openingPassage()).isFalse();
+    assertThat(editor.warningLine()).isEqualTo("\u26a0 Choose a passage");
+    assertThat(editor.scheduleDateLine())
+        .isEqualTo("Date: Sunday 4 Oct 2026 (set from the service date)");
+    assertThat(editor.templateId()).isPresent();
+
+    model.setTitle(row, "Monthly Scripture");
+    model.setPassage(row, "John 8:12");
+    EditorView typed = model.editor(row).orElseThrow();
+    assertThat(typed.heading()).isEqualTo("Monthly Scripture");
+    assertThat(typed.warningLine()).isEmpty();
+    assertThat(model.editor(new RowId("not-there"))).isEmpty();
+  }
+
+  @Test
+  void aRowWhoseTypeIsGoneHasTheGoneNoteAndNoEditor() {
+    store.loading(
+        ServiceLoad.loaded(
+            saved(LocalDate.of(2026, 9, 27), RowSnapshot.empty(new RowId("g"), "gone", "Old"))));
+    MainWindowViewModel model = opened();
+
+    EditorView editor = model.editor(new RowId("g")).orElseThrow();
+
+    assertThat(editor.typeGone()).isTrue();
+    assertThat(editor.kind()).isEmpty();
+    assertThat(editor.titleField()).isFalse();
+    assertThat(editor.heading()).isEqualTo("Old");
+    assertThat(editor.warningLine())
+        .isEqualTo("\u26a0 This slide type is no longer available. Remove this row.");
+  }
+
+  @Test
+  void aDraggedRowMovesToTheDropLineAndIsSavedOnce() {
+    MainWindowViewModel model = opened();
+    RowId first = firstRow(model);
+    model.setTitle(first, "One");
+    model.add("bible-passage");
+    model.setTitle(model.state().selected().orElseThrow(), "Two");
+    model.add("bible-passage");
+    model.setTitle(model.state().selected().orElseThrow(), "Three");
+    int saves = store.saved().size();
+
+    // Dropped on the line after the last row.
+    model.moveTo(first, 3);
+    assertThat(model.state().rows())
+        .extracting(MainWindowViewModel.RowView::name)
+        .containsExactly("Two", "Three", "One");
+    assertThat(model.state().selected()).contains(first);
+    assertThat(store.saved()).hasSize(saves + 1);
+
+    // Dropped on the line above the first row.
+    model.moveTo(first, 0);
+    assertThat(model.state().rows())
+        .extracting(MainWindowViewModel.RowView::name)
+        .containsExactly("One", "Two", "Three");
+
+    // Dropped on its own place: nothing moves and nothing is saved.
+    model.moveTo(first, 1);
+    assertThat(store.saved()).hasSize(saves + 2);
   }
 
   @Test

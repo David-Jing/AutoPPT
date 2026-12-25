@@ -1,0 +1,132 @@
+package autoppt.app.editor;
+
+import autoppt.app.editor.TextMarkers.Edit;
+import autoppt.app.ui.Lines;
+import autoppt.app.ui.UiText;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.KeyboardFocusManager;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+
+/**
+ * One text box of the TextEditor table (frontend-components TextEditor, M3f to M3h): the Bold,
+ * Italic, Bullet list, Numbered list and Link buttons, a plain text area that shows the Markdown
+ * markers as typed, and the plain-text warning under it. The buttons write markers through {@link
+ * TextMarkers}; the warning comes from {@link TextWarning}. Added 2026-12-25, u4-service-builder
+ * code-generation, Step 16.
+ */
+final class TextBox {
+
+  private final JPanel panel = new JPanel(new BorderLayout(0, 4));
+  private final JTextArea area = new JTextArea(5, 40);
+  private final JTextArea warning;
+  private final TextWarning warnings;
+
+  /**
+   * @param name the box's stable name; each button's name adds its own part
+   * @param numberedList whether the box offers Numbered list (not when the app numbers the items)
+   * @param extra buttons at the right of the toolbar, for example an item's Up, Down and Remove
+   * @param typed told each change the user makes
+   */
+  TextBox(
+      String name,
+      UiText text,
+      TextWarning warnings,
+      AddressAsker link,
+      boolean numberedList,
+      List<JButton> extra,
+      Consumer<String> typed) {
+    this.warnings = warnings;
+    area.setName(name);
+    area.setLineWrap(true);
+    area.setWrapStyleWord(true);
+    // Every Enter is a new line on the slide (U3 Q9); Tab moves to the next control.
+    area.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
+    area.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
+    area.getAccessibleContext().setAccessibleName(name);
+    warning = Lines.line(name + ".warning");
+    EditorParts.onChange(
+        area,
+        changed -> {
+          showWarning();
+          typed.accept(changed);
+        });
+
+    JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+    tools.add(
+        marker(
+            name + ".bold", text.get("text.bold"), text.get("text.boldName"), TextMarkers::bold));
+    tools.add(
+        marker(
+            name + ".italic",
+            text.get("text.italic"),
+            text.get("text.italicName"),
+            TextMarkers::italic));
+    tools.add(
+        marker(
+            name + ".bullet",
+            text.get("text.bullet"),
+            text.get("text.bulletName"),
+            TextMarkers::bulletList));
+    if (numberedList) {
+      tools.add(
+          marker(
+              name + ".numbered",
+              text.get("text.numbered"),
+              text.get("text.numberedName"),
+              TextMarkers::numberedList));
+    }
+    tools.add(
+        EditorParts.button(
+            name + ".link",
+            text.get("text.link"),
+            () -> link.ask(area).ifPresent(address -> apply(e -> TextMarkers.link(e, address)))));
+    JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+    extra.forEach(right::add);
+    JPanel bar = new JPanel(new BorderLayout());
+    bar.add(tools, BorderLayout.WEST);
+    bar.add(right, BorderLayout.EAST);
+
+    panel.add(bar, BorderLayout.NORTH);
+    panel.add(new JScrollPane(area), BorderLayout.CENTER);
+    panel.add(warning, BorderLayout.SOUTH);
+  }
+
+  private JButton marker(String name, String symbol, String plainName, UnaryOperator<Edit> change) {
+    return EditorParts.symbolButton(name, symbol, plainName, () -> apply(change));
+  }
+
+  /** Writes a button's markers into the box as a user change, and keeps the selection. */
+  private void apply(UnaryOperator<Edit> change) {
+    int start = Math.min(area.getSelectionStart(), area.getSelectionEnd());
+    int end = Math.max(area.getSelectionStart(), area.getSelectionEnd());
+    Edit edit = change.apply(new Edit(area.getText(), start, end));
+    area.setText(edit.text());
+    area.select(edit.start(), edit.end());
+    area.requestFocusInWindow();
+  }
+
+  JPanel component() {
+    return panel;
+  }
+
+  JTextArea area() {
+    return area;
+  }
+
+  /** The model's text, shown without telling it back. */
+  void show(String text) {
+    EditorParts.setQuietly(area, text);
+    showWarning();
+  }
+
+  private void showWarning() {
+    Lines.show(warning, warnings.warning(area.getText()));
+  }
+}

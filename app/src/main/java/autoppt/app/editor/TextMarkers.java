@@ -56,6 +56,19 @@ public final class TextMarkers {
     return eachLine(edit, (line, index) -> (index + 1) + ". " + withoutNumber(line));
   }
 
+  /**
+   * Link: {@code [selected words](address)} in place of the selection, with the cursor after it
+   * (frontend-components TextEditor). The address is the one {@link LinkAddress} accepted. Added
+   * 2026-12-25, Step 16.
+   */
+  public static Edit link(Edit edit, String address) {
+    String text = edit.text();
+    String link = "[" + text.substring(edit.start(), edit.end()) + "](" + address + ")";
+    String linked = text.substring(0, edit.start()) + link + text.substring(edit.end());
+    int after = edit.start() + link.length();
+    return new Edit(linked, after, after);
+  }
+
   private static Edit wrap(Edit edit, String marker) {
     String text = edit.text();
     String wrapped =

@@ -1,15 +1,20 @@
 package autoppt.app.main;
 
 import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.editor.EditorView;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.run.ToUi;
+import autoppt.app.ui.Dates;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.BackgroundWork.TaskListener;
 import autoppt.app.work.TaskKind;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
+import autoppt.core.config.EditorKind;
+import autoppt.core.config.SettingsCheck;
+import autoppt.core.config.SlideType;
 import autoppt.core.config.TemplateRef;
 import autoppt.core.errors.ErrorModel;
 import autoppt.core.model.Hymn;
@@ -21,6 +26,7 @@ import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.run.RunOutcome;
 import autoppt.core.run.RunRequest;
+import autoppt.core.service.AddSlideMenu;
 import autoppt.core.service.PassageProblem;
 import autoppt.core.service.RowSnapshot;
 import autoppt.core.service.ServiceBuilder;
@@ -39,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -351,6 +358,79 @@ public final class MainWindowViewModel {
   /** The row as it is now, for its editor. */
   public Optional<RowSnapshot> row(RowId id) {
     return builder.rows().stream().filter(r -> r.id().equals(id)).findFirst();
+  }
+
+  // What the slide list and the editor panel show (Step 16; R6, R10, R11, R12).
+
+  /** "+ Add slide": the named types in file order, the static ones apart (R11). */
+  public AddSlideMenu addSlideMenu() {
+    return builder.addSlideMenu();
+  }
+
+  /** The `?` pop-up of a passage field (M3c, AC5.2.2). */
+  public String passageHelp() {
+    return text.get("passage.help");
+  }
+
+  /** What the editor panel shows for the row; empty when the row is not in the service. */
+  public Optional<EditorView> editor(RowId id) {
+    return row(id).map(this::editorOf);
+  }
+
+  private EditorView editorOf(RowSnapshot row) {
+    Optional<SlideType> type = current.slideType(row.type());
+    Optional<EditorKind> kind = type.flatMap(SlideType::editorKind);
+    boolean hymn = kind.equals(Optional.of(EditorKind.HYMN));
+    String heading = hymn ? type.flatMap(SlideType::name).orElse("") : builder.rowName(row);
+    LocalDate nextSunday = builder.serviceDate().plusWeeks(1);
+    return new EditorView(
+        row,
+        heading,
+        kind,
+        type.isEmpty(),
+        builder.hasTitleField(row),
+        type.map(SlideType::titleMaxLength).orElse(OptionalInt.empty()),
+        type.filter(t -> t.tags().contains(SettingsCheck.OPENING_PASSAGE_TAG)).isPresent(),
+        type.flatMap(SlideType::numberedItems).orElse(false),
+        hymn && builder.isHymnGone(row),
+        builder.warning(row).map(warning -> text.get("editor.warning", warning)).orElse(""),
+        text.get("schedule.date", Dates.display(nextSunday)),
+        templateId());
+  }
+
+  /** The presentation id of the template in use, when app.yaml has one. */
+  public Optional<String> templateId() {
+    return current.app().template(LANGUAGE).map(TemplateRef::presentationId);
+  }
+
+  /**
+   * A row dragged to a place in the list (W3, FR3.4): {@code dropIndex} is where the drop line was,
+   * counted in the list before the move. Saved once.
+   */
+  public void moveTo(RowId row, int dropIndex) {
+    List<RowSnapshot> rows = builder.rows();
+    int from = -1;
+    for (int i = 0; i < rows.size(); i++) {
+      if (rows.get(i).id().equals(row)) {
+        from = i;
+      }
+    }
+    if (from < 0) {
+      return;
+    }
+    int to = Math.max(0, Math.min(dropIndex, rows.size()));
+    int target = to > from ? to - 1 : to;
+    if (target == from) {
+      return;
+    }
+    for (int at = from; at < target; at++) {
+      builder.moveDown(row);
+    }
+    for (int at = from; at > target; at--) {
+      builder.moveUp(row);
+    }
+    selected = Optional.of(row);
+    edited();
   }
 
   private void edited() {

@@ -1,0 +1,185 @@
+package autoppt.app.editor;
+
+import autoppt.app.ui.Lines;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.util.OptionalInt;
+import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
+import javax.swing.text.JTextComponent;
+
+/**
+ * The small Swing parts every editor is built from: a heading, labelled fields that tell the view
+ * model each change, notes and warning lines (mockups M3, frontend-components). Only FlatLaf's own
+ * fonts and colours are used. Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ */
+final class EditorParts {
+
+  /** Set while the view writes the model's text into a field, so the write is not a change. */
+  private static final String QUIET = "autoppt.quiet";
+
+  private EditorParts() {}
+
+  /** A column of parts, one under the other, each at the left. */
+  static JPanel column() {
+    JPanel panel = new JPanel();
+    panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+    panel.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+    return panel;
+  }
+
+  /** Adds the part with a gap under it. */
+  static void add(JPanel column, JComponent part) {
+    part.setAlignmentX(Component.LEFT_ALIGNMENT);
+    column.add(part);
+    column.add(Box.createVerticalStrut(8));
+  }
+
+  /** The panel's heading, in FlatLaf's own heading style. */
+  static JLabel heading(String name) {
+    JLabel heading = new JLabel();
+    heading.setName(name);
+    heading.putClientProperty("FlatLaf.styleClass", "h3");
+    return heading;
+  }
+
+  /** A visible label above the field it names (M3: "Every field has a visible label above it"). */
+  static JLabel label(String text, JComponent field) {
+    JLabel label = new JLabel(text);
+    label.setLabelFor(field);
+    return label;
+  }
+
+  /** A one-line field that tells {@code typed} every change the user makes. */
+  static JTextField field(String name, Consumer<String> typed) {
+    JTextField field = new JTextField(30);
+    field.setName(name);
+    onChange(field, typed);
+    field.setMaximumSize(new Dimension(Integer.MAX_VALUE, field.getPreferredSize().height));
+    return field;
+  }
+
+  /** A field whose length is limited to the type's most characters, counted as code points. */
+  static JTextField titleField(String name, OptionalInt most, Consumer<String> typed) {
+    JTextField field = field(name, typed);
+    if (most.isPresent()) {
+      ((AbstractDocument) field.getDocument()).setDocumentFilter(new Limit(most.getAsInt()));
+    }
+    return field;
+  }
+
+  /** A wrapping read-only line; hidden while empty. */
+  static JTextArea note(String name, String text) {
+    JTextArea note = Lines.line(name);
+    Lines.show(note, text);
+    return note;
+  }
+
+  static JButton button(String name, String label, Runnable action) {
+    JButton button = new JButton(label);
+    button.setName(name);
+    button.addActionListener(event -> action.run());
+    return button;
+  }
+
+  /** A small button with a symbol for its label and a plain name for its tooltip and reader. */
+  static JButton symbolButton(String name, String symbol, String plainName, Runnable action) {
+    JButton button = button(name, symbol, action);
+    button.setToolTipText(plainName);
+    button.getAccessibleContext().setAccessibleName(plainName);
+    return button;
+  }
+
+  /** Tells {@code typed} each change the user makes; writes by {@link #setQuietly} are not told. */
+  static void onChange(JTextComponent field, Consumer<String> typed) {
+    field
+        .getDocument()
+        .addDocumentListener(
+            new DocumentListener() {
+              @Override
+              public void insertUpdate(DocumentEvent event) {
+                changed();
+              }
+
+              @Override
+              public void removeUpdate(DocumentEvent event) {
+                changed();
+              }
+
+              @Override
+              public void changedUpdate(DocumentEvent event) {
+                changed();
+              }
+
+              private void changed() {
+                if (field.getClientProperty(QUIET) == null) {
+                  typed.accept(field.getText());
+                }
+              }
+            });
+  }
+
+  /**
+   * Shows the model's text without telling it back, and only when it differs, so the caret stays.
+   */
+  static void setQuietly(JTextComponent field, String text) {
+    if (field.getText().equals(text)) {
+      return;
+    }
+    field.putClientProperty(QUIET, Boolean.TRUE);
+    try {
+      field.setText(text);
+    } finally {
+      field.putClientProperty(QUIET, null);
+    }
+  }
+
+  /** Refuses typing past the most characters, counted as code points (R10). */
+  private static final class Limit extends DocumentFilter {
+    private final int most;
+
+    Limit(int most) {
+      this.most = most;
+    }
+
+    @Override
+    public void insertString(FilterBypass bypass, int offset, String added, AttributeSet attributes)
+        throws BadLocationException {
+      replace(bypass, offset, 0, added, attributes);
+    }
+
+    @Override
+    public void replace(
+        FilterBypass bypass, int offset, int length, String added, AttributeSet attributes)
+        throws BadLocationException {
+      String now = bypass.getDocument().getText(0, bypass.getDocument().getLength());
+      String kept = now.substring(0, offset) + now.substring(offset + length);
+      String text = added == null ? "" : added;
+      int room = most - kept.codePointCount(0, kept.length());
+      if (room <= 0) {
+        if (length > 0) {
+          bypass.remove(offset, length);
+        }
+        return;
+      }
+      if (text.codePointCount(0, text.length()) > room) {
+        text = text.substring(0, text.offsetByCodePoints(0, room));
+      }
+      bypass.replace(offset, length, text, attributes);
+    }
+  }
+}

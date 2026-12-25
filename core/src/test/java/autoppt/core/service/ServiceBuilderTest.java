@@ -316,6 +316,20 @@ class ServiceBuilderTest {
   }
 
   @Test
+  void onlyTheTitledEditorsShowATitleFieldAndNeverTheOpeningPassage() {
+    // Added 2026-12-25, Step 16: the rule the editors read (R10).
+    ServiceBuilder builder = builder();
+    builder.add("call-to-worship", Optional.empty());
+    builder.add("chinese-monthly-scripture", Optional.empty());
+
+    List<Boolean> titled = builder.rows().stream().map(builder::hasTitleField).toList();
+
+    assertThat(titled).containsExactly(false, true, true, false, false, false, true);
+    assertThat(builder.hasTitleField(RowSnapshot.empty(new RowId("x"), "gone-type", "Old")))
+        .isFalse();
+  }
+
+  @Test
   void eachRowsSummaryIsItsPassageItsItemCountOrThePictureMark() {
     ServiceBuilder builder = builder();
     builder.setPassage(idOf(builder, 1), "  John 8:12 ");

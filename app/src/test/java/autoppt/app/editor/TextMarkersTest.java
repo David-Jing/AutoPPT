@@ -56,6 +56,14 @@ class TextMarkersTest {
   }
 
   @Test
+  void linkWritesTheSelectedWordsAndTheAddressWithTheCursorAfterIt() {
+    // Added 2026-12-25, Step 16.
+    Edit edit = TextMarkers.link(new Edit("Give online today", 0, 11), "https://example.org");
+
+    assertThat(edit).isEqualTo(new Edit("[Give online](https://example.org) today", 34, 34));
+  }
+
+  @Test
   void numberedListRenumbersLinesThatAlreadyStartWithANumber() {
     String moved = "3. Choir\n1. Tea\n12. Prayer\n2024 was good";
 
