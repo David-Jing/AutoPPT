@@ -95,10 +95,10 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 4: `MakeSlidesRun`: the Trash line, support facts, the time line and one run at a time, test-first (R19, R21, R23, R26; D6; C3; FR15.3, NFR1.1, FR3.9; US12.4, US15.1; AC12.4.2, AC15.1.x)
 
-- [ ] Tests first: after a stop after the copy other than a lost connection, when `trashCopy` worked, the notices gain "The unfinished PPT was moved to the Trash."; after a lost connection, or when the Trash failed, nothing more (R19). The stop's message stays the first notice (R21).
-- [ ] Tests first: new record `autoppt.core.run.SupportFacts(errorCode, exceptionClass, Optional<RowId> row, Optional<String> canonicalReference)` and `RunOutcome.support` (`Optional<SupportFacts>`, present only on a STOPPED run; C3): `PortFailure.code()` and the class name for a port failure, `UNEXPECTED` and the class name for any other exception, the row being checked or written, and the reference ESV returned when the row's passage was fetched. No exception message.
-- [ ] Tests first: `MakeSlidesRun` takes U2's `MonotonicClock` through its constructor, and its `run end` INFO line gains `rows=<n> slides=<n> seconds=<n>` (D6). A second `run` while one goes is refused (R23).
-- [ ] Then the code; `RunFactory` and `AppModule` pass the clock; the existing `RunOutcome` callers (`SliceViewModel`, the tests) take the new field. About 8 new tests.
+- [x] Tests first: after a stop after the copy other than a lost connection, when `trashCopy` worked, the notices gain "The unfinished PPT was moved to the Trash."; after a lost connection, or when the Trash failed, nothing more (R19). The stop's message stays the first notice (R21).
+- [x] Tests first: new record `autoppt.core.run.SupportFacts(errorCode, exceptionClass, Optional<RowId> row, Optional<String> canonicalReference)` and `RunOutcome.support` (`Optional<SupportFacts>`, present only on a STOPPED run; C3): `PortFailure.code()` and the class name for a port failure, `UNEXPECTED` and the class name for any other exception, the row being checked or written, and the reference ESV returned when the row's passage was fetched. No exception message.
+- [x] Tests first: `MakeSlidesRun` takes U2's `MonotonicClock` through its constructor, and its `run end` INFO line gains `rows=<n> slides=<n> seconds=<n>` (D6). A second `run` while one goes is refused (R23).
+- [x] Then the code; `RunFactory` and `AppModule` pass the clock; the existing `RunOutcome` callers (`SliceViewModel`, the tests) take the new field. About 8 new tests.
 
 ### Step 5: `UserSettings` additions, test-after (R25, R27, W5 step 4, W9; C9; S3; US14.1, US10.2; AC14.1.x, AC10.2.3)
 

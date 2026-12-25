@@ -39,6 +39,7 @@ import autoppt.core.run.RunRequest;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
+import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import java.net.URI;
 import java.nio.file.Path;
@@ -133,7 +134,8 @@ class SliceViewModelTest {
                 new HymnLayout(
                     TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts(), new Random(1)),
                 new TextBlockLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
-                new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
+                new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                MonotonicClock.system());
     return new SliceViewModel(background, runs, auth, settings, monitor, new UiText());
   }
 
@@ -281,7 +283,9 @@ class SliceViewModelTest {
     model.makeSlides();
 
     assertThat(last().rowLine()).isEqualTo("\u2013 Skipped");
-    assertThat(last().notices()).containsExactly(COULD_NOT_MAKE);
+    // The copy was moved to the Trash, so the run says so (R19; Changed 2026-12-25, U4 Step 4).
+    assertThat(last().notices())
+        .containsExactly(COULD_NOT_MAKE, "The unfinished PPT was moved to the Trash.");
     assertThat(last().link()).isEmpty();
     assertThat(last().tryAgainShown()).isTrue();
     assertThat(last().tryAgainEnabled()).isTrue();
@@ -468,7 +472,8 @@ class SliceViewModelTest {
     // A work that delivers the end before it frees the kind: the click must still be refused.
     stepped.deliver(TaskKind.RUN);
     SliceViewModel.State ended = model.state();
-    assertThat(ended.notices()).containsExactly(COULD_NOT_MAKE);
+    assertThat(ended.notices())
+        .containsExactly(COULD_NOT_MAKE, "The unfinished PPT was moved to the Trash.");
     assertThat(ended.tryAgainEnabled()).isTrue();
     int changes = states.size();
 

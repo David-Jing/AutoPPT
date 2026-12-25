@@ -169,7 +169,8 @@ public final class AppModule extends AbstractModule {
       TemplateCopyPort copier,
       SlideWriterPort writer,
       BibleSource bible,
-      RetryOnce retry) {
+      RetryOnce retry,
+      MonotonicClock clock) {
     // The layouts are made for each run; HymnLayout gets a new unseeded generator (D3).
     return snapshot -> {
       TextMeasurer measurer = TextMeasurer.bundled();
@@ -183,7 +184,8 @@ public final class AppModule extends AbstractModule {
           new PassageLayout(measurer, snapshot.layout(), snapshot.fonts()),
           new HymnLayout(measurer, snapshot.layout(), snapshot.fonts(), hymnGenerator()),
           new TextBlockLayout(measurer, snapshot.layout(), snapshot.fonts()),
-          new SimpleSlideLayout(measurer, snapshot.layout(), snapshot.fonts()));
+          new SimpleSlideLayout(measurer, snapshot.layout(), snapshot.fonts()),
+          clock);
     };
   }
 

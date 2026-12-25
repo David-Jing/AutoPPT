@@ -40,6 +40,7 @@ import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
+import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import java.io.IOException;
 import java.net.URI;
@@ -231,7 +232,8 @@ class PortCallsOffUiThreadTest {
                 new HymnLayout(
                     TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts(), new Random(1)),
                 new TextBlockLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
-                new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()));
+                new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                MonotonicClock.system());
     SliceViewModel model = new SliceViewModel(work, runs, auth, settings, monitor, new UiText());
     settings.saveName("Grace");
     ConfigurationSnapshot configuration = new Configuration(libraryFake).load();

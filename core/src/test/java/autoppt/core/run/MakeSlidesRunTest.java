@@ -43,6 +43,7 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.run.RunRequest.Row;
 import autoppt.core.testing.U2;
+import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import java.net.URI;
 import java.time.LocalDate;
@@ -54,6 +55,9 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -169,6 +173,16 @@ class MakeSlidesRunTest {
       SlideWriterPort writer,
       ConfigurationSnapshot config,
       BiConsumer<Level, String> log) {
+    return newRun(google, source, writer, config, log, () -> 0L);
+  }
+
+  private static MakeSlidesRun newRun(
+      FakeGoogleSlides google,
+      BibleSource source,
+      SlideWriterPort writer,
+      ConfigurationSnapshot config,
+      BiConsumer<Level, String> log,
+      MonotonicClock clock) {
     TextMeasurer measurer = TextMeasurer.bundled();
     return new MakeSlidesRun(
         google,
@@ -181,6 +195,7 @@ class MakeSlidesRunTest {
         new HymnLayout(measurer, config.layout(), config.fonts(), new Random(1)),
         new TextBlockLayout(measurer, config.layout(), config.fonts()),
         new SimpleSlideLayout(measurer, config.layout(), config.fonts()),
+        clock,
         log);
   }
 
@@ -283,8 +298,195 @@ class MakeSlidesRunTest {
     assertThat(events.events()).doesNotContain("done r1").endsWith("skipped r1", "ended STOPPED");
     assertThat(events.outcome().stopReason()).contains(kind);
     assertThat(events.outcome().link()).isEmpty();
-    assertThat(events.outcome().notices()).containsExactly(COULD_NOT_MAKE);
+    assertThat(events.outcome().notices()).containsExactly(COULD_NOT_MAKE, TRASHED);
     assertThat(events.outcome().tryAgain()).isTrue();
+  }
+
+  // The Trash line, the support facts, the time line and one run at a time (R19, R21, R23, R26,
+  // D6; Changed 2026-12-25, u4-service-builder code-generation, Step 4).
+
+  private static final String TRASHED = "The unfinished PPT was moved to the Trash.";
+
+  @Test
+  void aStopAfterTheCopyWhoseTrashWorkedSaysSoAfterTheStopsMessage() {
+    slides.writeFailures().failAlways(Kind.SignInExpired);
+
+    run("John 8:12");
+
+    assertThat(slides.trashed()).containsExactly("copy1");
+    assertThat(listener.outcome().notices())
+        .containsExactly("\u26a0 Please sign in with Google again.", TRASHED);
+  }
+
+  @Test
+  void aStopAfterTheCopyWhoseTrashFailedSaysNothingMore() {
+    slides.writeFailures().failAlways(Kind.ServerBusy);
+    slides.trashFailures().failNext(Kind.ServerBusy);
+
+    run("John 8:12");
+
+    assertThat(listener.outcome().notices()).containsExactly(COULD_NOT_MAKE);
+  }
+
+  @Test
+  void aLostConnectionAfterTheCopyLeavesItAndSaysNothingAboutTheTrash() {
+    slides.writeFailures().failAlways(Kind.ConnectionLost);
+
+    run("John 8:12");
+
+    assertThat(slides.trashed()).isEmpty();
+    assertThat(listener.outcome().notices()).containsExactly("The internet connection was lost");
+  }
+
+  @Test
+  void aStoppedRunCarriesTheSupportFactsOfThePortFailureAndTheRowBeingWritten() {
+    slides.writeFailures().failAlways(Kind.ServerBusy);
+
+    run("Ps 23:1");
+
+    assertThat(listener.outcome().support())
+        .contains(
+            new SupportFacts(
+                "ServerBusy",
+                PortFailure.class.getName(),
+                Optional.of(ROW),
+                Optional.of("Psalm 23:1")));
+  }
+
+  @Test
+  void anUnexpectedErrorGivesTheUnexpectedCodeAndTheClassNameButNoMessage() {
+    SlideWriterPort throwing =
+        new SlideWriterPort() {
+          @Override
+          public List<SlideRef> writeRow(SlidesFile target, PlannedRow row) {
+            throw new IllegalStateException("secret detail");
+          }
+
+          @Override
+          public void finish(SlidesFile target, List<SlideRef> orderedSlides) {}
+
+          @Override
+          public void markFinished(SlidesFile target) {}
+
+          @Override
+          public URI link(SlidesFile target) {
+            return URI.create("https://example.com/p");
+          }
+        };
+
+    runWith(bible, throwing).run(request("John 8:12"), listener);
+
+    SupportFacts support = listener.outcome().support().orElseThrow();
+    assertThat(support.errorCode()).isEqualTo("UNEXPECTED");
+    assertThat(support.exceptionClass()).isEqualTo(IllegalStateException.class.getName());
+    assertThat(support.row()).contains(ROW);
+    assertThat(support.toString()).doesNotContain("secret detail");
+  }
+
+  @Test
+  void aStopWhileFetchingNamesTheRowButNoReferenceAndAStopBeforeAnyRowNamesNone() {
+    bible.failing("John 8:12", Kind.ConnectionLost);
+
+    run("John 8:12");
+
+    assertThat(listener.outcome().support())
+        .contains(
+            new SupportFacts(
+                "ConnectionLost", PortFailure.class.getName(), Optional.of(ROW), Optional.empty()));
+
+    RecordingRunListener template = new RecordingRunListener();
+    slides.accessFailures().failNext(Kind.AccessDenied);
+    newRun(slides, bible, slides, CONFIG, (level, line) -> {}).run(request("John 8:12"), template);
+
+    assertThat(template.outcome().support())
+        .contains(
+            new SupportFacts(
+                "AccessDenied", PortFailure.class.getName(), Optional.empty(), Optional.empty()));
+  }
+
+  @Test
+  void aFinishedRunAndARunThatMadeNoPptCarryNoSupportFacts() {
+    run("John 8:12");
+    assertThat(listener.outcome().support()).isEmpty();
+
+    RecordingRunListener nothing = new RecordingRunListener();
+    newRun(slides, bible, slides, CONFIG, (level, line) -> {})
+        .run(request("Hezekiah 1:1"), nothing);
+    assertThat(nothing.outcome().support()).isEmpty();
+  }
+
+  @Test
+  void theRunEndLineGivesTheRowsTheSlidesMadeAndTheWholeSeconds() {
+    AtomicLong reads = new AtomicLong();
+    MonotonicClock clock = () -> reads.getAndIncrement() * 6_400_000_000L;
+
+    newRun(slides, bible, slides, CONFIG, this::keep, clock).run(request("John 8:12"), listener);
+
+    assertThat(lines)
+        .contains("INFO run end outcome=FINISHED how=finished rows=1 slides=1 seconds=6");
+    assertThat(reads.get()).isEqualTo(2);
+  }
+
+  @Test
+  void aStoppedRunMadeNoSlides() {
+    slides.writeFailures().failAlways(Kind.ServerBusy);
+
+    newRun(slides, bible, slides, CONFIG, this::keep).run(request("John 8:12"), listener);
+
+    assertThat(lines).anyMatch(line -> line.startsWith("INFO run end outcome=STOPPED"));
+    assertThat(lines).anyMatch(line -> line.endsWith(" rows=1 slides=0 seconds=0"));
+  }
+
+  @Test
+  void aSecondRunWhileOneGoesIsRefusedAndTheFirstGoesOn() throws Exception {
+    CountDownLatch writing = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    SlideWriterPort waiting =
+        new SlideWriterPort() {
+          @Override
+          public List<SlideRef> writeRow(SlidesFile target, PlannedRow row) throws PortFailure {
+            writing.countDown();
+            try {
+              release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+            return slides.writeRow(target, row);
+          }
+
+          @Override
+          public void finish(SlidesFile target, List<SlideRef> orderedSlides) throws PortFailure {
+            slides.finish(target, orderedSlides);
+          }
+
+          @Override
+          public void markFinished(SlidesFile target) throws PortFailure {
+            slides.markFinished(target);
+          }
+
+          @Override
+          public URI link(SlidesFile target) {
+            return slides.link(target);
+          }
+        };
+    Thread first = new Thread(() -> runWith(bible, waiting).run(request("John 8:12"), listener));
+    first.start();
+    assertThat(writing.await(10, TimeUnit.SECONDS)).isTrue();
+
+    RecordingRunListener second = new RecordingRunListener();
+    newRun(slides, bible, slides, CONFIG, this::keep).run(request("Ps 23:1"), second);
+    release.countDown();
+    first.join(10_000);
+
+    assertThat(second.events()).containsExactly("ended STOPPED");
+    assertThat(second.outcome().notices())
+        .containsExactly("Something went wrong. Try Make slides again.");
+    assertThat(lines).contains("WARN run refused another run is going");
+    assertThat(listener.events()).containsExactly("started r1", "done r1", "ended FINISHED");
+
+    RecordingRunListener after = new RecordingRunListener();
+    newRun(slides, bible, slides, CONFIG, (level, line) -> {}).run(request("Ps 23:1"), after);
+    assertThat(after.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
   }
 
   @Test
@@ -491,7 +693,9 @@ class MakeSlidesRunTest {
         assertThat(events.outcome().notices()).as(failedCall).containsExactly(NEW_SETUP_FILE);
         assertThat(google.trashed()).as(failedCall).isEmpty();
       } else {
-        assertThat(events.outcome().notices()).as(failedCall).containsExactly(COULD_NOT_MAKE);
+        assertThat(events.outcome().notices())
+            .as(failedCall)
+            .containsExactly(COULD_NOT_MAKE, TRASHED);
         assertThat(google.trashed()).as(failedCall).containsExactly("copy1");
       }
     }
@@ -536,7 +740,7 @@ class MakeSlidesRunTest {
     assertThat(slides.trashed()).containsExactly("copy1");
     assertThat(listener.outcome().stopReason()).contains(Kind.SignInExpired);
     assertThat(listener.outcome().notices())
-        .containsExactly("\u26a0 Please sign in with Google again.");
+        .containsExactly("\u26a0 Please sign in with Google again.", TRASHED);
     assertThat(listener.outcome().tryAgain()).isFalse();
   }
 
@@ -549,7 +753,9 @@ class MakeSlidesRunTest {
 
     assertThat(slides.calls()).endsWith("markFinished", "trashCopy");
     assertThat(slides.copyState()).isEqualTo(SlidesFile.State.IN_PROGRESS);
-    assertMadeNothing(listener, Kind.ServerBusy);
+    assertThat(listener.outcome().stopReason()).contains(Kind.ServerBusy);
+    assertThat(listener.outcome().notices()).containsExactly(COULD_NOT_MAKE);
+    assertThat(listener.outcome().tryAgain()).isTrue();
   }
 
   @Test
@@ -644,7 +850,7 @@ class MakeSlidesRunTest {
         .contains(
             "WARN run problem row=\"r1\" ref=\"Psalms 1-100\" kind=TooLarge code=ESV_PASSAGE_PARTIAL"
                 + " reason=\"This passage is too long for one request. Choose a shorter passage.\"",
-            "INFO run end outcome=FINISHED how=nothing made");
+            "INFO run end outcome=FINISHED how=nothing made rows=1 slides=0 seconds=0");
   }
 
   @Test
@@ -664,7 +870,10 @@ class MakeSlidesRunTest {
       assertThat(line).doesNotContain("\n", "\r", "\u2028", "\u2029");
     }
     assertThat(lines).filteredOn(line -> line.contains("row=")).hasSize(5);
-    assertThat(lines).last().isEqualTo("INFO run end outcome=FINISHED how=finished");
+    assertThat(lines)
+        .last()
+        .asString()
+        .matches("INFO run end outcome=FINISHED how=finished rows=1 slides=\\d+ seconds=0");
   }
 
   @Test
@@ -683,7 +892,8 @@ class MakeSlidesRunTest {
     assertThat(lines.get(5))
         .matches("INFO run write row=\"r1\" ref=\"John 8:12; Ps 23:1\" slides=\\d+");
     assertThat(lines.get(6)).isEqualTo("INFO run row done row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
-    assertThat(lines.get(7)).isEqualTo("INFO run end outcome=FINISHED how=finished");
+    assertThat(lines.get(7))
+        .matches("INFO run end outcome=FINISHED how=finished rows=1 slides=\\d+ seconds=0");
     assertNoPassageTextOrSecret();
   }
 
@@ -751,7 +961,7 @@ class MakeSlidesRunTest {
 
     run("John 8:12");
 
-    assertThat(listener.outcome().notices()).containsExactly("Your Google Drive is full");
+    assertThat(listener.outcome().notices()).containsExactly("Your Google Drive is full", TRASHED);
     assertThat(listener.outcome().tryAgain()).isFalse();
     assertThat(listener.outcome().stopReason()).contains(Kind.DriveFull);
     assertThat(slides.trashed()).containsExactly("copy1");
@@ -1032,6 +1242,9 @@ class MakeSlidesRunTest {
     assertThat(listener.events()).containsExactly("skipped r1", "skipped h", "ended STOPPED");
     assertThat(listener.outcome().notices()).containsExactly(SETTING_MISSING);
     assertThat(listener.outcome().tryAgain()).isFalse();
+    // No port failed and nothing was thrown: the run's own code, no class (Step 4, R26).
+    assertThat(listener.outcome().support())
+        .contains(new SupportFacts("SETTING_MISSING", "", Optional.empty(), Optional.empty()));
     assertThat(lines)
         .contains(
             "WARN run setting missing file=config/layout.yaml type=\"bible-passage\""

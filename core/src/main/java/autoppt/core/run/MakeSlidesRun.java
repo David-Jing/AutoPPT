@@ -28,6 +28,7 @@ import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
 import autoppt.core.run.RunRequest.Row;
+import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import java.net.URI;
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,8 +98,18 @@ public final class MakeSlidesRun {
   private final TextBlockLayout textBlockLayout;
   private final SimpleSlideLayout simpleSlideLayout;
 
+  /** Times the run for its end line (D6). */
+  private final MonotonicClock clock;
+
   /** Where each log line goes: the class logger, or a test's list. */
   private final BiConsumer<Level, String> log;
+
+  /**
+   * Whether a run is going in this app. A run object is made for each run, so the guard is shared
+   * by all of them: a second run while one goes is refused (R23; Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 4).
+   */
+  private static final AtomicBoolean RUNNING = new AtomicBoolean();
 
   /** A run over these ports; the notes clear and the row writes go through {@code retry}. */
   public MakeSlidesRun(
@@ -110,7 +122,8 @@ public final class MakeSlidesRun {
       PassageLayout passageLayout,
       HymnLayout hymnLayout,
       TextBlockLayout textBlockLayout,
-      SimpleSlideLayout simpleSlideLayout) {
+      SimpleSlideLayout simpleSlideLayout,
+      MonotonicClock clock) {
     this(
         reader,
         copier,
@@ -122,6 +135,7 @@ public final class MakeSlidesRun {
         hymnLayout,
         textBlockLayout,
         simpleSlideLayout,
+        clock,
         (level, line) -> LOG.atLevel(level).log("{}", line));
   }
 
@@ -137,7 +151,9 @@ public final class MakeSlidesRun {
       HymnLayout hymnLayout,
       TextBlockLayout textBlockLayout,
       SimpleSlideLayout simpleSlideLayout,
+      MonotonicClock clock,
       BiConsumer<Level, String> log) {
+    this.clock = clock;
     this.log = log;
     this.reader = reader;
     this.copier = copier;
@@ -151,12 +167,17 @@ public final class MakeSlidesRun {
     this.simpleSlideLayout = simpleSlideLayout;
   }
 
-  /** A stop: the kind, the plain notice for the status area, and whether to offer Try again. */
+  /**
+   * A stop: the kind, the plain notices for the status area, whether to offer Try again, and the
+   * code and exception class for the support facts (R26).
+   */
   private static final class Stop extends Exception {
     private static final long serialVersionUID = 1L;
     final Kind kind;
     final List<String> notices;
     final boolean tryAgain;
+    String code = "";
+    String exceptionClass = "";
 
     Stop(Kind kind, List<String> notices) {
       this(kind, notices, notices.contains(Messages.get("run.newSetupFile")));
@@ -168,20 +189,56 @@ public final class MakeSlidesRun {
       this.notices = notices;
       this.tryAgain = tryAgain;
     }
+
+    /** The stop of a port failure: its code and its class name, never its message. */
+    Stop because(PortFailure failure) {
+      code = failure.code();
+      exceptionClass = failure.getClass().getName();
+      return this;
+    }
+
+    /** The stop of any other exception: the UNEXPECTED code and its class name. */
+    Stop because(RuntimeException e) {
+      code = SupportFacts.UNEXPECTED;
+      exceptionClass = e.getClass().getName();
+      return this;
+    }
+
+    /** A stop by the run's own rule, with no exception. */
+    Stop coded(String ownCode) {
+      code = ownCode;
+      return this;
+    }
   }
 
-  /** A row that checked out fine: its layout kind and its plan. */
-  private record Prepared(Row row, LayoutKind kind, PlannedRow plan) {}
+  /**
+   * A row that checked out fine: its layout kind, its plan, and the reference ESV returned for its
+   * passage, if it has one.
+   */
+  private record Prepared(Row row, LayoutKind kind, PlannedRow plan, Optional<String> reference) {}
 
   /** What one run has done so far. */
   private static final class Attempt {
     final Set<RowId> rowsEnded = new HashSet<>();
     final List<Prepared> prepared = new ArrayList<>();
+    int rows;
+    long startNanos;
+    int slidesMade;
     SlidesFile copy;
     URI link;
     boolean finished;
     boolean ended;
     boolean tryAgain;
+
+    /** The row being checked or written, and its fetched reference, for the support facts. */
+    RowId atRow;
+
+    String atReference;
+
+    void at(RowId row, String reference) {
+      atRow = row;
+      atReference = reference;
+    }
   }
 
   /**
@@ -192,7 +249,41 @@ public final class MakeSlidesRun {
    * is sent exactly once.
    */
   public void run(RunRequest request, RunListener listener) {
+    if (!RUNNING.compareAndSet(false, true)) {
+      refused(listener);
+      return;
+    }
+    try {
+      runAlone(request, listener);
+    } finally {
+      RUNNING.set(false);
+    }
+  }
+
+  /**
+   * A second run while one goes ends at once, STOPPED, with no row event. The app never asks for
+   * one: Make slides is off while a run goes (R16, R23).
+   */
+  private void refused(RunListener listener) {
+    log.accept(Level.WARN, "run refused another run is going");
+    SupportFacts support =
+        new SupportFacts("RUN_ALREADY_GOING", "", Optional.empty(), Optional.empty());
+    safely(
+        () ->
+            listener.runEnded(
+                new RunOutcome(
+                    RunOutcome.Kind.STOPPED,
+                    Optional.empty(),
+                    Optional.of(Kind.Unexpected),
+                    List.of(Messages.get("run.unexpected")),
+                    false,
+                    Optional.of(support))));
+  }
+
+  private void runAlone(RunRequest request, RunListener listener) {
     Attempt attempt = new Attempt();
+    attempt.rows = request.rows().size();
+    attempt.startNanos = clock.nanoTime();
     log.accept(Level.INFO, startLog(request));
     try {
       TemplateInfo template = readTemplate(request.templateId(), attempt);
@@ -231,7 +322,7 @@ public final class MakeSlidesRun {
           attempt.copy != null
               ? afterCopy(Kind.Unexpected, attempt)
               : new Stop(Kind.Unexpected, List.of(Messages.get("run.unexpected")));
-      stopped(listener, request, attempt, stop);
+      stopped(listener, request, attempt, stop.because(e));
     }
   }
 
@@ -239,6 +330,12 @@ public final class MakeSlidesRun {
     for (Row row : request.rows()) {
       rowSkipped(listener, row, "kind=" + stop.kind, attempt);
     }
+    SupportFacts support =
+        new SupportFacts(
+            stop.code,
+            stop.exceptionClass,
+            Optional.ofNullable(attempt.atRow),
+            Optional.ofNullable(attempt.atReference));
     end(
         listener,
         attempt,
@@ -247,7 +344,8 @@ public final class MakeSlidesRun {
             Optional.empty(),
             Optional.of(stop.kind),
             stop.notices,
-            stop.tryAgain),
+            stop.tryAgain,
+            Optional.of(support)),
         "stopped " + stop.kind);
   }
 
@@ -258,13 +356,14 @@ public final class MakeSlidesRun {
     } catch (PortFailure failure) {
       log.accept(Level.WARN, "run template" + codeKind(failure));
       if (STOPS_A_GOOGLE_CALL.contains(failure.kind())) {
-        throw stop(failure.kind(), attempt);
+        throw stop(failure.kind(), attempt).because(failure);
       }
       if (failure.kind() == Kind.TimedOut) {
         // Not a template that is not shared: the generic message, with Try again (item 21).
-        throw new Stop(Kind.TimedOut, List.of(Messages.get("run.couldNotMake")), true);
+        throw new Stop(Kind.TimedOut, List.of(Messages.get("run.couldNotMake")), true)
+            .because(failure);
       }
-      throw new Stop(failure.kind(), List.of(Messages.get("run.shareTemplate")));
+      throw new Stop(failure.kind(), List.of(Messages.get("run.shareTemplate"))).because(failure);
     }
   }
 
@@ -331,7 +430,8 @@ public final class MakeSlidesRun {
       log.accept(Level.WARN, missingLog(item.file(), item.slideTypeKey(), item.key()));
     }
     if (!missing.isEmpty()) {
-      throw new Stop(Kind.Malformed, List.of(Messages.get("run.settingMissing")));
+      throw new Stop(Kind.Malformed, List.of(Messages.get("run.settingMissing")))
+          .coded("SETTING_MISSING");
     }
   }
 
@@ -342,18 +442,32 @@ public final class MakeSlidesRun {
     // Work on the row begins: the progress view shows it from here (Q14).
     log.accept(Level.INFO, "run row start " + rowRef(row));
     safely(() -> listener.rowStarted(row.id()));
+    attempt.at(row.id(), null);
+    Optional<Prepared> prepared = prepareRow(row, date, template, listener, attempt);
+    // The row is no longer being checked; a stop out of it keeps it for the support facts.
+    attempt.at(null, null);
+    return prepared;
+  }
+
+  private Optional<Prepared> prepareRow(
+      Row row, ServiceDate date, TemplateInfo template, RunListener listener, Attempt attempt)
+      throws Stop {
     // The settings check has already found the type and its kind.
     SlideType type = config.slideType(row.slideType()).orElseThrow();
     LayoutKind kind = LayoutKind.of(type.layoutKind()).orElseThrow();
     String tag = type.tags().getFirst();
     OptionalDouble scale = type.titleSmallScale();
     List<Passage> pieces = List.of();
+    Optional<String> reference = Optional.empty();
     if (kind == LayoutKind.PASSAGE || kind == LayoutKind.REFERENCE_PASSAGE) {
       Optional<List<Passage>> fetched = fetch(row, listener, attempt);
       if (fetched.isEmpty()) {
         return Optional.empty();
       }
       pieces = fetched.get();
+      reference =
+          Optional.of(String.join("; ", pieces.stream().map(Passage::canonicalReference).toList()));
+      attempt.at(row.id(), reference.get());
     }
     try {
       PlannedRow plan =
@@ -380,7 +494,7 @@ public final class MakeSlidesRun {
                     template);
           };
       log.accept(Level.INFO, layoutLog(row, type.key(), plan));
-      return Optional.of(new Prepared(row, kind, plan));
+      return Optional.of(new Prepared(row, kind, plan, reference));
     } catch (LayoutException e) {
       log.accept(Level.WARN, layoutFailedLog(row, e));
       problem(listener, row, "Layout", e.reason().name(), e.getMessage(), attempt);
@@ -399,7 +513,7 @@ public final class MakeSlidesRun {
       } catch (PortFailure failure) {
         log.accept(Level.INFO, passageLog(row.id(), piece) + codeKind(failure));
         if (STOPS_THE_RUN.contains(failure.kind())) {
-          throw stop(failure.kind(), attempt);
+          throw stop(failure.kind(), attempt).because(failure);
         }
         String reason = passageReason(failure.kind(), piece);
         attempt.tryAgain |= reason.equals(Messages.get("run.newSetupFile"));
@@ -442,21 +556,25 @@ public final class MakeSlidesRun {
       log.accept(Level.WARN, "run copy" + codeKind(failure));
       boolean share = failure.kind() == Kind.AccessDenied || failure.kind() == Kind.NotFound;
       throw new Stop(
-          failure.kind(),
-          List.of(share ? Messages.get("run.shareTemplate") : stopNotice(failure.kind())));
+              failure.kind(),
+              List.of(share ? Messages.get("run.shareTemplate") : stopNotice(failure.kind())))
+          .because(failure);
     }
     try {
       attempt.link = writer.link(copy);
       clearNotes(copy);
       List<SlideRef> written = new ArrayList<>();
       for (Prepared prepared : attempt.prepared) {
+        attempt.at(prepared.row().id(), prepared.reference().orElse(null));
         written.addAll(write(prepared, copy));
+        attempt.at(null, null);
       }
       writer.finish(copy, written);
       writer.markFinished(copy);
       attempt.finished = true;
+      attempt.slidesMade = written.size();
     } catch (PortFailure failure) {
-      throw afterCopy(failure.kind(), attempt);
+      throw afterCopy(failure.kind(), attempt).because(failure);
     }
     endFinishedRows(listener, attempt);
     end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
@@ -528,25 +646,29 @@ public final class MakeSlidesRun {
    * The stop for any failure after the copy (all or nothing, changed 2026-12-06). A lost connection
    * keeps its message and leaves the copy marked in progress; an expired sign-in and a full Drive
    * keep their messages; every other failure gives the generic message with Try again. Except for a
-   * lost connection the copy is moved to the Trash, and a failed Trash adds nothing: the copy stays
-   * marked in progress.
+   * lost connection the copy is moved to the Trash: when that worked, "The unfinished PPT was moved
+   * to the Trash." follows the stop's message (R19; Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 4). A failed Trash adds nothing: the copy stays marked in progress.
    */
   private Stop afterCopy(Kind kind, Attempt attempt) {
     if (kind == Kind.ConnectionLost) {
       return stop(kind, attempt);
     }
+    boolean trashed = false;
     try {
       copier.trashCopy(attempt.copy);
+      trashed = true;
       log.accept(Level.INFO, "run copy trashed");
     } catch (PortFailure failure) {
       log.accept(Level.WARN, "run copy trash failed" + codeKind(failure));
     } catch (RuntimeException e) {
       log.accept(Level.ERROR, "run copy trash failed\n" + SAFE_TEXT.format(e));
     }
-    if (kind == Kind.SignInExpired || kind == Kind.DriveFull) {
-      return stop(kind, attempt);
-    }
-    return new Stop(kind, List.of(Messages.get("run.couldNotMake")), true);
+    boolean ownMessage = kind == Kind.SignInExpired || kind == Kind.DriveFull;
+    String message = ownMessage ? stopNotice(kind) : Messages.get("run.couldNotMake");
+    List<String> notices =
+        trashed ? List.of(message, Messages.get("run.copyTrashed")) : List.of(message);
+    return new Stop(kind, notices, !ownMessage);
   }
 
   private void rowSkipped(RunListener listener, Row row, String why, Attempt attempt) {
@@ -732,7 +854,20 @@ public final class MakeSlidesRun {
       return;
     }
     attempt.ended = true;
-    log.accept(Level.INFO, "run end outcome=" + outcome.kind() + " how=" + how);
+    // D6: the rows, the slides made and the run's time in whole seconds; nothing is shown.
+    long seconds = (clock.nanoTime() - attempt.startNanos) / 1_000_000_000L;
+    log.accept(
+        Level.INFO,
+        "run end outcome="
+            + outcome.kind()
+            + " how="
+            + how
+            + " rows="
+            + attempt.rows
+            + " slides="
+            + attempt.slidesMade
+            + " seconds="
+            + seconds);
     safely(() -> listener.runEnded(outcome));
   }
 }
