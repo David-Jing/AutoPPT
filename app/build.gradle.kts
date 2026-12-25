@@ -12,6 +12,8 @@ dependencies {
     implementation(libs.logback.classic)
     implementation(libs.jul.to.slf4j)
     implementation(libs.jackson.databind)
+    // The text box warning parses Markdown as the layout does (U4 Step 15, TextWarning).
+    implementation(libs.commonmark)
 
     testImplementation(testFixtures(project(":core")))
 }

@@ -20,6 +20,7 @@ import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.FakeServiceStore;
 import autoppt.core.fakes.FakeSlidesCleaner;
 import autoppt.core.files.AppDataLocation;
+import autoppt.core.files.FailingPrivateFiles;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.layout.HymnLayout;
@@ -107,12 +108,14 @@ class MainWindowViewModelTest {
   private final List<ProgressViewModel> progresses = new ArrayList<>();
   private final List<String> events = new ArrayList<>();
   private UserSettings settings;
+  private FailingPrivateFiles disk;
   private ConfigurationSnapshot config;
 
   @BeforeEach
   void setUp() throws Exception {
     AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT"));
-    PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
+    disk = FailingPrivateFiles.at(location, PlatformPermissions.forThisSystem());
+    PrivateFiles files = disk.files();
     files.createFolders();
     settings = new UserSettings(location, files);
     settings.saveName("Grace");
@@ -576,6 +579,23 @@ class MainWindowViewModelTest {
     assertThat(events).containsExactly("open " + COPY_LINK);
     assertThat(settings.nameSuggestions()).containsExactly("Peter");
     assertThat(model.state().makeSlidesEnabled()).isTrue();
+  }
+
+  @Test
+  void aFailedSuggestionsSaveOpensTheErrorDialogAfterTheFinishedRun() throws Exception {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setPassage(row, "John 8:12");
+    model.setRoleName(row, "{Leader}", "Peter");
+    disk.failWrites(true);
+
+    model.makeSlides();
+
+    assertThat(progresses.getFirst().state().openInBrowser()).isTrue();
+    assertThat(events).containsExactly("open " + COPY_LINK);
+    assertThat(errors).containsExactly("\u26a0 Something went wrong. | Error code: UNEXPECTED");
+    assertThat(settings.nameSuggestions()).isEmpty();
+    assertThat(settings.name()).contains("Grace");
   }
 
   @Test
