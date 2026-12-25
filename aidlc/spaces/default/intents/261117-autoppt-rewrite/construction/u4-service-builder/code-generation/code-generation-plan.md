@@ -75,6 +75,12 @@ Inputs: `unit-of-work.md` (U4), `functional-spec.md` (W1 to W9, SM1 to SM4, R1 t
 
 Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the code, then tidying while green) for `ServiceBuilder`, the new `MakeSlidesRun` rules, `ErrorModel` and the pure checks they lean on (`SlideType`, `SettingsCheck`, `EditorKind`, `Titles`, `SimpleSlideLayout`): Steps 1 to 4 and 7 to 11. Implement then test for `UserSettings` and `ServiceStore` (Steps 5 and 12), `SlidesCleaner` (Step 6) and everything in `app` (Steps 13 to 18). The runner is already in place (JUnit Jupiter through Gradle in every module, U2); the first test-first run is the exact command in `unit-test-instructions.md`, and no runner bootstrap step is needed. Standard strategy: 5 to 8 tests per component, unit tests plus integration tests at the key boundaries (the run against the port fakes in `MakeSlidesRunTest`, `SlidesCleaner` against recorded Drive requests, and the main window's view model against the fakes). The 80% line floor on `core` stays as it is. No test opens a window (`cicd-pipeline.md`, Q2 A). The project's existing patterns are reused: records with checks in the compact constructor, enums with `Optional<...> of(String)` like `LayoutKind`, Guice constructor injection, `BackgroundWork` tasks with results posted to the Swing thread, hand-written fakes in `testFixtures`, and no registries, listeners on `ServiceBuilder`, or mocking library.
 
+## Decisions
+
+(Added 2026-12-25, u4-service-builder code-generation, Step 17.)
+
+- **Link with nothing selected** (asked after Step 16): the question was whether the Link button, with nothing selected, (A) writes `[](address)` as frontend-components TextEditor says, (B) uses the address as the words, or (C) is off until words are selected. David answered "A". With nothing selected, Link writes `[](address)`; `TextMarkers.link` already does this, so no code changed.
+
 ## Steps
 
 ### Step 1: Slide-type `name` and `numberedItems`, and the test copies, test-first (Q9 A, Q10 A, Q11 A, Q13; FR9.3, FR13.3; C5, C7; R11, R15; S4; NFR12.2; US4.1, US9.1; AC4.1.1)
@@ -165,8 +171,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 17: The dialogs (Swing views), test-after (M4 to M8c, frontend-components ProgressDialog to LibraryDownloadDialog; R3, R18 to R20, R28, R31; S7; US12.1, US12.2, US14.1, US15.1, US18.4; AC12.2.x, AC18.4.1)
 
-- [ ] New thin Swing dialogs: `ProgressDialog` (over `ProgressViewModel`; Escape does nothing during a run; "Link copied"), `ErrorDialog`, `SettingsDialog`, `ConfirmDialog` (New service, Cancel the default), `QuitDuringRunDialog` ("Slides are being made. Quit anyway?", Keep making slides the default and on Escape, Quit anyway; R31), `ReplaceSetupResultDialog`, `LibraryDownloadDialog`, and the Link address dialog. Each sets its default button with `JRootPane.setDefaultButton` and Escape with `OrderedFocus.onEscape` (S7); every button gets a `setName(...)`.
-- [ ] Tests after: none open a window; the dialogs' rules are in their view models (Steps 14 and 15).
+- [x] New thin Swing dialogs: `ProgressDialog` (over `ProgressViewModel`; Escape does nothing during a run; "Link copied"), `ErrorDialog`, `SettingsDialog`, `ConfirmDialog` (New service, Cancel the default), `QuitDuringRunDialog` ("Slides are being made. Quit anyway?", Keep making slides the default and on Escape, Quit anyway; R31), `ReplaceSetupResultDialog`, `LibraryDownloadDialog`, and the Link address dialog. Each sets its default button with `JRootPane.setDefaultButton` and Escape with `OrderedFocus.onEscape` (S7); every button gets a `setName(...)`.
+- [x] Tests after: none open a window; the dialogs' rules are in their view models (Steps 14 and 15).
 
 ### Step 18: Switch to the main window and remove the slice, test-after (W1, W5 step 4, W9 step 6, R31; D3 closing, D8; S1; NFR2.1, NFR9.2; functional-spec Scope; cicd-pipeline "Rewritten, not removed"; US3.4, US15.3, US18.4)
 
