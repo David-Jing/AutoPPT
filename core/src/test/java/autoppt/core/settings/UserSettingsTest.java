@@ -83,6 +83,109 @@ class UserSettingsTest {
     assertThat(after.get("futureField").isNull()).isTrue();
   }
 
+  // U4's settings (functional-spec R25, R27, W5 step 4, W9; contract C9; Changed 2026-12-25,
+  // u4-service-builder code-generation, Step 5).
+
+  @Test
+  void withNoFileEachSettingHasItsDefault() {
+    assertThat(settings.theme()).isEqualTo(UserSettings.Theme.LIGHT);
+    assertThat(settings.deleteLastWeeks()).isTrue();
+    assertThat(settings.windowBounds()).isEmpty();
+    assertThat(settings.nameSuggestions()).isEmpty();
+  }
+
+  @Test
+  void eachSettingIsSavedAndReadBack() throws IOException {
+    settings.saveTheme(UserSettings.Theme.DARK);
+    settings.saveDeleteLastWeeks(false);
+    settings.saveWindowBounds(new UserSettings.WindowBounds(-20, 40, 1100, 700));
+
+    assertThat(settings.theme()).isEqualTo(UserSettings.Theme.DARK);
+    assertThat(settings.deleteLastWeeks()).isFalse();
+    assertThat(settings.windowBounds()).contains(new UserSettings.WindowBounds(-20, 40, 1100, 700));
+    assertThat(savedFile().get("theme").asText()).isEqualTo("dark");
+    assertThat(savedFile().get("windowBounds").get("width").asInt()).isEqualTo(1100);
+
+    settings.saveTheme(UserSettings.Theme.LIGHT);
+    settings.saveDeleteLastWeeks(true);
+    assertThat(settings.theme()).isEqualTo(UserSettings.Theme.LIGHT);
+    assertThat(settings.deleteLastWeeks()).isTrue();
+  }
+
+  @Test
+  void aValueThatIsNotOneTheAppKnowsReadsAsTheDefault() throws IOException {
+    Files.writeString(
+        location.settingsFile(),
+        "{\"theme\":\"blue\",\"deleteLastWeeks\":\"no\",\"nameSuggestions\":\"Grace\","
+            + "\"windowBounds\":{\"x\":1,\"y\":2,\"width\":0,\"height\":600}}");
+
+    assertThat(settings.theme()).isEqualTo(UserSettings.Theme.LIGHT);
+    assertThat(settings.deleteLastWeeks()).isTrue();
+    assertThat(settings.windowBounds()).isEmpty();
+    assertThat(settings.nameSuggestions()).isEmpty();
+
+    Files.writeString(location.settingsFile(), "{\"windowBounds\":{\"x\":1,\"y\":2,\"width\":9}}");
+    assertThat(settings.windowBounds()).isEmpty();
+  }
+
+  @Test
+  void eachSaveKeepsTheOtherSettingsAndUnknownKeys() throws IOException {
+    Files.writeString(location.settingsFile(), "{\"userName\":\"Grace\",\"futureField\":[1,2]}");
+
+    settings.saveTheme(UserSettings.Theme.DARK);
+    settings.saveDeleteLastWeeks(false);
+    settings.saveWindowBounds(new UserSettings.WindowBounds(0, 0, 900, 600));
+    settings.addSuggestions(java.util.List.of("Ben"));
+
+    assertThat(settings.name()).contains("Grace");
+    assertThat(settings.theme()).isEqualTo(UserSettings.Theme.DARK);
+    assertThat(settings.deleteLastWeeks()).isFalse();
+    assertThat(settings.windowBounds()).contains(new UserSettings.WindowBounds(0, 0, 900, 600));
+    assertThat(settings.nameSuggestions()).containsExactly("Ben");
+    assertThat(savedFile().get("futureField").toString()).isEqualTo("[1,2]");
+  }
+
+  @Test
+  void suggestionsAreNewestFirstAndANameAlreadyThereMovesToTheFrontWithItsNewSpelling()
+      throws IOException {
+    settings.addSuggestions(java.util.List.of("Grace", "Ben"));
+    settings.addSuggestions(java.util.List.of("  ruth ", "BEN"));
+
+    assertThat(settings.nameSuggestions()).containsExactly("ruth", "BEN", "Grace");
+  }
+
+  @Test
+  void emptyNamesAndRepeatsInOneRunAreNotKept() throws IOException {
+    settings.addSuggestions(java.util.List.of("", "  ", "Grace", "grace "));
+
+    assertThat(settings.nameSuggestions()).containsExactly("Grace");
+
+    settings.addSuggestions(java.util.List.of(" ", ""));
+    assertThat(settings.nameSuggestions()).containsExactly("Grace");
+  }
+
+  @Test
+  void onlyTheNewest30SuggestionsAreKept() throws IOException {
+    java.util.List<String> old = new java.util.ArrayList<>();
+    for (int i = 1; i <= 30; i++) {
+      old.add("Name " + i);
+    }
+    settings.addSuggestions(old);
+
+    settings.addSuggestions(java.util.List.of("Newest"));
+
+    assertThat(settings.nameSuggestions())
+        .hasSize(UserSettings.MOST_SUGGESTIONS)
+        .startsWith("Newest", "Name 1")
+        .doesNotContain("Name 30");
+  }
+
+  @Test
+  void aWindowWithNoSizeIsRefused() {
+    assertThatThrownBy(() -> new UserSettings.WindowBounds(0, 0, 0, 600))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
   @Test
   void aVersionNumberAnOlderAppWroteIsKeptAndAnUnreadableFileKeepsNothing() throws IOException {
     Files.writeString(location.settingsFile(), "{\"schemaVersion\":2,\"theme\":\"dark\"}");

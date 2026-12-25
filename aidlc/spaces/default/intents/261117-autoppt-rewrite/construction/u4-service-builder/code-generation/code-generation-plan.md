@@ -102,8 +102,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 5: `UserSettings` additions, test-after (R25, R27, W5 step 4, W9; C9; S3; US14.1, US10.2; AC14.1.x, AC10.2.3)
 
-- [ ] `UserSettings` reads and writes, keeping every other key as today (C9): `theme` (`light` or `dark`, light when absent), `deleteLastWeeks` (on when absent), `windowBounds` (x, y, width, height; empty when absent) and `nameSuggestions` (newest first, at most 30; `addSuggestions(names)` puts each name at the front, compared without case and surrounding spaces, and drops empty names; R27). Every write goes through `PrivateFiles.writeAtomically`.
-- [ ] Tests after in `UserSettingsTest`: each value's default, a round trip of each, unknown keys kept, the 30 limit, a name moved to the front, empty names dropped. About 8 new tests.
+- [x] `UserSettings` reads and writes, keeping every other key as today (C9): `theme` (`light` or `dark`, light when absent), `deleteLastWeeks` (on when absent), `windowBounds` (x, y, width, height; empty when absent) and `nameSuggestions` (newest first, at most 30; `addSuggestions(names)` puts each name at the front, compared without case and surrounding spaces, and drops empty names; R27). Every write goes through `PrivateFiles.writeAtomically`.
+- [x] Tests after in `UserSettingsTest`: each value's default, a round trip of each, unknown keys kept, the 30 limit, a name moved to the front, empty names dropped. About 8 new tests.
 
 ### Step 6: `SlidesCleaner` in `google`, test-after (W7; S6; C2, C11; NFR10.1, NFR11.5; US12.3, US12.4; AC12.3.x, AC12.4.x)
 
