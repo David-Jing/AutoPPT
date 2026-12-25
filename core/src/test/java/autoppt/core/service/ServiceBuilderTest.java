@@ -10,6 +10,9 @@ import autoppt.core.config.LayoutSettings;
 import autoppt.core.config.Preset;
 import autoppt.core.config.PresetRow;
 import autoppt.core.config.SlideType;
+import autoppt.core.dates.ServiceDate;
+import autoppt.core.model.Hymn;
+import autoppt.core.model.HymnBlock;
 import autoppt.core.model.RowId;
 import java.time.Clock;
 import java.time.Instant;
@@ -48,7 +51,7 @@ class ServiceBuilderTest {
         Optional.ofNullable(title),
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
-        Optional.empty());
+        "text-blocks".equals(editor) ? Optional.of(false) : Optional.empty());
   }
 
   private static final List<SlideType> TYPES =
@@ -95,9 +98,14 @@ class ServiceBuilderTest {
           type("doxology", "Doxology", "autoppt:static doxology", "static", null, null));
 
   private static ConfigurationSnapshot config(List<PresetRow> rows, List<String> skipped) {
+    return config(TYPES, rows, skipped);
+  }
+
+  private static ConfigurationSnapshot config(
+      List<SlideType> types, List<PresetRow> rows, List<String> skipped) {
     return new ConfigurationSnapshot(
         new AppConfig(List.of()),
-        TYPES,
+        types,
         new Preset(rows, skipped),
         new LayoutSettings(
             Optional.empty(),
@@ -373,5 +381,255 @@ class ServiceBuilderTest {
     assertThatThrownBy(() -> builder.setTitle(stranger, "x"))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> builder.remove(stranger)).isInstanceOf(IllegalArgumentException.class);
+  }
+
+  // Warnings, hymn rows, check results and the date (R6 to R9, R12; W4, W8 step 4; Changed
+  // 2026-12-25, u4-service-builder code-generation, Step 10).
+
+  private static final String TYPE_GONE =
+      "This slide type is no longer available. Remove this row.";
+  private static final String SETTING_MISSING =
+      "A setting is missing from the shared library. Ask the developer.";
+
+  private static SlideType noMaxLength() {
+    return new SlideType(
+        "no-max",
+        Optional.of("No Max"),
+        List.of("autoppt:title-text 1"),
+        "header",
+        Optional.of("header"),
+        Optional.empty(),
+        OptionalInt.empty(),
+        OptionalDouble.of(0.8),
+        Optional.empty());
+  }
+
+  private static SlideType unnumbered() {
+    return new SlideType(
+        "unnumbered",
+        Optional.of("Unnumbered"),
+        List.of("autoppt:title-text 2"),
+        "text-blocks",
+        Optional.of("text-blocks"),
+        Optional.empty(),
+        OptionalInt.of(40),
+        OptionalDouble.of(0.8),
+        Optional.empty());
+  }
+
+  private ServiceBuilder builderWith(List<SlideType> types) {
+    ServiceBuilder builder =
+        new ServiceBuilder(config(types, List.of(), List.of()), WEDNESDAY, (level, line) -> {});
+    builder.newService();
+    return builder;
+  }
+
+  private static Hymn hymn(String id, String title, String firstLine) {
+    return new Hymn(
+        id,
+        title,
+        "en",
+        List.of(),
+        List.of(new HymnBlock(List.of(firstLine))),
+        Optional.empty(),
+        Optional.empty(),
+        "sha-" + id);
+  }
+
+  private static ServiceSnapshot savedService(RowSnapshot... rows) {
+    LocalDate date = LocalDate.of(2026, 9, 20);
+    return new ServiceSnapshot(
+        new ServiceDate(date, date.plusWeeks(1), "September 20th, 2026"),
+        List.of(rows),
+        Map.of("future", "kept"));
+  }
+
+  private static RowSnapshot row(ServiceBuilder builder, RowId id) {
+    return builder.rows().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+  }
+
+  @Test
+  void aSavedServiceOpensAsItWasLeftWithItsDateRowsAndUnknownKeys() {
+    ServiceBuilder builder = builder();
+    RowSnapshot passage =
+        RowSnapshot.empty(new RowId("p"), "bible-passage", "Reading").withPassage("John 1:1");
+
+    builder.open(savedService(passage));
+
+    assertThat(builder.serviceDate()).isEqualTo(LocalDate.of(2026, 9, 20));
+    assertThat(builder.rows()).containsExactly(passage);
+    assertThat(builder.snapshot().unknownKeys()).containsExactly(Map.entry("future", "kept"));
+  }
+
+  @Test
+  void aRowWhoseTypeIsGoneIsKeptWithItsSettingsAndWarnsToBeRemoved() {
+    ServiceBuilder builder = builder();
+    RowSnapshot titled =
+        RowSnapshot.empty(new RowId("g1"), "retired", "Old title").withPassage("John 1:1");
+    RowSnapshot untitled = RowSnapshot.empty(new RowId("g2"), "retired", "");
+
+    builder.open(savedService(titled, untitled));
+
+    assertThat(builder.rows()).containsExactly(titled, untitled);
+    assertThat(builder.rowName(titled)).isEqualTo("Old title");
+    assertThat(builder.rowName(untitled)).isEqualTo("Slide no longer available");
+    assertThat(builder.warning(titled)).contains(TYPE_GONE);
+  }
+
+  @Test
+  void aTypeLackingASettingTheEditorReadsWarnsThatASettingIsMissing() {
+    ServiceBuilder builder = builderWith(List.of(TYPES.get(6), noMaxLength(), unnumbered()));
+    RowId nameless = builder.add("nameless", Optional.empty());
+    RowId noMax = builder.add("no-max", Optional.empty());
+    RowId noNumbers = builder.add("unnumbered", Optional.empty());
+
+    assertThat(builder.warning(row(builder, nameless))).contains(SETTING_MISSING);
+    assertThat(builder.warning(row(builder, noMax))).contains(SETTING_MISSING);
+    assertThat(builder.warning(row(builder, noNumbers))).contains(SETTING_MISSING);
+  }
+
+  @Test
+  void aHymnRowWithNoHymnAndAPassageRowWithAnEmptyFieldWarnAndOthersDoNot() {
+    ServiceBuilder builder = builder();
+    RowId passage = idOf(builder, 1);
+    builder.setPassage(passage, " ; ");
+
+    assertThat(builder.warning(builder.rows().get(3))).contains("Choose a hymn");
+    assertThat(builder.warning(row(builder, passage))).contains("Choose a passage");
+    assertThat(builder.warning(builder.rows().get(2))).isEmpty();
+    assertThat(builder.warning(builder.rows().get(4))).isEmpty();
+
+    builder.setPassage(passage, "John 8:12");
+    assertThat(builder.warning(row(builder, passage))).isEmpty();
+  }
+
+  @Test
+  void theFirstWarningThatAppliesIsShownAMissingSettingBeforeNoHymn() {
+    SlideType namelessHymn =
+        new SlideType(
+            "hymn",
+            Optional.empty(),
+            List.of("autoppt:hymn-background"),
+            "hymn",
+            Optional.of("hymn"),
+            Optional.empty(),
+            OptionalInt.of(40),
+            OptionalDouble.of(0.8),
+            Optional.empty());
+    ServiceBuilder builder = builderWith(List.of(namelessHymn));
+    RowId hymnRow = builder.add("hymn", Optional.empty());
+
+    assertThat(builder.warning(row(builder, hymnRow))).contains(SETTING_MISSING);
+  }
+
+  @Test
+  void aCheckResultShowsForTheTextItWasMadeForAndIsDroppedWhenTheTextChanges() {
+    ServiceBuilder builder = builder();
+    RowId passage = idOf(builder, 1);
+    builder.setPassage(passage, "Jhon 3:16");
+
+    assertThat(
+            builder.applyCheck(
+                passage, "Jhon 3:16", Optional.of(PassageProblem.notFound("Jhon 3:16"))))
+        .isTrue();
+    assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
+
+    builder.setPassage(passage, "Jhon 3:16");
+    assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
+
+    builder.setPassage(passage, "John 3:16");
+    assertThat(builder.warning(row(builder, passage))).isEmpty();
+  }
+
+  @Test
+  void aLateResultForOlderTextIsIgnored() {
+    ServiceBuilder builder = builder();
+    RowId passage = idOf(builder, 1);
+    builder.setPassage(passage, "Psalm 1-150");
+
+    assertThat(builder.applyCheck(passage, "Psalm 1-150", Optional.of(PassageProblem.tooLarge())))
+        .isTrue();
+    assertThat(builder.warning(row(builder, passage)))
+        .contains("This passage is too long for one request. Choose a shorter passage.");
+
+    builder.setPassage(passage, "Psalm 23");
+    assertThat(builder.applyCheck(passage, "Psalm 1-150", Optional.of(PassageProblem.tooLarge())))
+        .isFalse();
+    assertThat(builder.warning(row(builder, passage))).isEmpty();
+    assertThat(builder.applyCheck(passage, "Psalm 23", Optional.empty())).isTrue();
+    assertThat(builder.warning(row(builder, passage))).isEmpty();
+  }
+
+  @Test
+  void aChosenHymnKeepsItsIdAndACopyAndFollowsTheSharedVersion() {
+    ServiceBuilder builder = builder();
+    RowId hymnRow = idOf(builder, 3);
+
+    builder.chooseHymn(hymnRow, hymn("amazing", "Amazing Grace", "Amazing grace"));
+
+    RowSnapshot chosen = row(builder, hymnRow);
+    assertThat(chosen.hymnId()).contains("amazing");
+    assertThat(chosen.hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", List.of(new HymnBlock(List.of("Amazing grace")))));
+    assertThat(builder.rowName(chosen)).isEqualTo("Hymn: Amazing Grace");
+    assertThat(builder.warning(chosen)).isEmpty();
+    assertThat(builder.isHymnGone(chosen)).isFalse();
+
+    builder.matchHymns(List.of(hymn("amazing", "Amazing Grace (new)", "How sweet the sound")));
+
+    RowSnapshot refreshed = row(builder, hymnRow);
+    assertThat(refreshed.hymnCopy().orElseThrow().title()).isEqualTo("Amazing Grace (new)");
+    assertThat(refreshed.hymnCopy().orElseThrow().blocks().getFirst().lines())
+        .containsExactly("How sweet the sound");
+  }
+
+  @Test
+  void aHymnGoneFromTheLibraryKeepsItsCopyUntilItComesBack() {
+    ServiceBuilder builder = builder();
+    RowId hymnRow = idOf(builder, 3);
+    builder.chooseHymn(hymnRow, hymn("amazing", "Amazing Grace", "Amazing grace"));
+
+    builder.matchHymns(List.of(hymn("other", "Other", "x")));
+
+    RowSnapshot gone = row(builder, hymnRow);
+    assertThat(builder.isHymnGone(gone)).isTrue();
+    assertThat(gone.hymnCopy().orElseThrow().title()).isEqualTo("Amazing Grace");
+    assertThat(builder.warning(gone)).isEmpty();
+    assertThat(builder.rowName(gone)).isEqualTo("Hymn: Amazing Grace");
+
+    builder.matchHymns(List.of(hymn("amazing", "Amazing Grace", "Amazing grace")));
+    assertThat(builder.isHymnGone(row(builder, hymnRow))).isFalse();
+  }
+
+  @Test
+  void aDateBeforeTodayInTheComputersTimeZoneHasPassed() {
+    ServiceBuilder builder = builder();
+
+    builder.setDate(LocalDate.of(2026, 9, 20));
+    assertThat(builder.dateHasPassed()).isTrue();
+    builder.setDate(LocalDate.of(2026, 9, 23));
+    assertThat(builder.dateHasPassed()).isFalse();
+    builder.setDate(LocalDate.of(2026, 9, 27));
+    assertThat(builder.dateHasPassed()).isFalse();
+
+    ServiceBuilder lateSunday = builder(SUNDAY_NIGHT);
+    lateSunday.setDate(LocalDate.of(2026, 9, 27));
+    assertThat(lateSunday.dateHasPassed()).isFalse();
+  }
+
+  @Test
+  void afterTheConfigurationChangesEveryRowIsWarnedByTheNewOne() {
+    ServiceBuilder builder = builder();
+    RowSnapshot announcements = builder.rows().get(2);
+    assertThat(builder.warning(announcements)).isEmpty();
+
+    builder.configurationChanged(
+        config(
+            TYPES.stream().filter(t -> !t.key().equals("announcements")).toList(),
+            PRESET,
+            List.of()));
+
+    assertThat(builder.rows()).contains(announcements);
+    assertThat(builder.warning(announcements)).contains(TYPE_GONE);
   }
 }

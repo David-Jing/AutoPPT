@@ -127,8 +127,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 10: `ServiceBuilder`, warnings, hymn rows, check results and the date, test-first (R6 to R9, R12; W4, W8 step 4; US3.3, US3.4, US5.5, US7.1; AC3.3.1, AC3.3.2, AC3.4.1, AC5.5.1, AC5.5.2, AC7.1.1)
 
-- [ ] Tests first in `ServiceBuilderTest`: the row warnings in R9's order (a type that is gone, a missing `name`, `titleMaxLength` or `numberedItems`, no hymn, an empty passage field, the last check's `NotFound` or `TooLarge`); a gone type's row kept with its settings and named by its saved title, else "Slide no longer available" (R6); a check result kept with the text it was made for, dropped when the text changes, a late result for older text ignored (R8); hymn rows matched by id with the library's hymns, the copy refreshed when found and used when gone (R12); the past-date line when the date is before today in the computer's time zone (R7).
-- [ ] Then the code. About 8 tests.
+- [x] Tests first in `ServiceBuilderTest`: the row warnings in R9's order (a type that is gone, a missing `name`, `titleMaxLength` or `numberedItems`, no hymn, an empty passage field, the last check's `NotFound` or `TooLarge`); a gone type's row kept with its settings and named by its saved title, else "Slide no longer available" (R6); a check result kept with the text it was made for, dropped when the text changes, a late result for older text ignored (R8); hymn rows matched by id with the library's hymns, the copy refreshed when found and used when gone (R12); the past-date line when the date is before today in the computer's time zone (R7).
+- [x] Then the code. About 8 tests.
 
 ### Step 11: `ServiceBuilder.toRunRequest`, test-first (R14, R15; FR9.3, FR9.6; US9.1, US9.3, US12.1; AC9.1.1, AC9.3.1, AC12.1.1)
 

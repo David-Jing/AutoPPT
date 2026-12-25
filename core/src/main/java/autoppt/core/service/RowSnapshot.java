@@ -105,6 +105,23 @@ public record RowSnapshot(
         unknownKeys);
   }
 
+  /** The chosen hymn's id and its copy as last seen (R12; added 2026-12-25, Step 10). */
+  public RowSnapshot withHymn(String newHymnId, HymnCopy newCopy) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        passage,
+        Optional.of(newHymnId),
+        Optional.of(newCopy),
+        items,
+        text,
+        source,
+        names,
+        speaker,
+        unknownKeys);
+  }
+
   public RowSnapshot withItems(List<String> newItems) {
     return new RowSnapshot(
         id,

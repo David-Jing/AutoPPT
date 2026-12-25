@@ -11,10 +11,12 @@ import autoppt.core.config.SlideType;
 import autoppt.core.dates.ServiceDate;
 import autoppt.core.dates.ServiceDates;
 import autoppt.core.log.LogRef;
+import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +31,9 @@ import org.slf4j.event.Level;
 
 /**
  * The one service being built: its date and its rows in list order (functional-spec R1 to R3, W2,
- * W3, R10, R11). Added 2026-12-25, u4-service-builder code-generation, Step 9.
+ * W3, R10, R11). Added 2026-12-25, u4-service-builder code-generation, Step 9. Step 10 added the
+ * saved service, the row warnings (R6 to R9), the passage check results (R8), the hymn rows (R12)
+ * and the past date (R7).
  *
  * <p>Used on the Swing thread only, and only by the main window's view model; it has no locks and
  * no listeners (performance-design D2, D5). A save or a run gets a {@link #snapshot()}.
@@ -49,13 +53,23 @@ public final class ServiceBuilder {
           EditorKind.SERMON_HEADER,
           EditorKind.TITLE_ONLY);
 
-  private final ConfigurationSnapshot config;
+  /** The last passage check of a row and the field text it was made for (R8). */
+  private record Check(String text, Optional<PassageProblem> problem) {}
+
+  private ConfigurationSnapshot config;
+  private final Clock clock;
   private final ServiceDates dates;
   private final BiConsumer<Level, String> log;
 
   private LocalDate serviceDate;
   private final List<RowSnapshot> rows = new ArrayList<>();
   private Map<String, Object> unknownKeys = Map.of();
+
+  /** Each passage row's last check, in memory for the session only (FR5.11). */
+  private final Map<RowId, Check> checks = new HashMap<>();
+
+  /** The shared library's hymns as last read, by id (R12). */
+  private final Map<String, Hymn> library = new HashMap<>();
 
   /** An empty service on the coming Sunday; {@link #newService()} fills it. */
   public ServiceBuilder(ConfigurationSnapshot config, Clock clock) {
@@ -65,6 +79,7 @@ public final class ServiceBuilder {
   /** For tests: the log lines go to {@code log}. */
   ServiceBuilder(ConfigurationSnapshot config, Clock clock, BiConsumer<Level, String> log) {
     this.config = config;
+    this.clock = clock;
     this.dates = new ServiceDates(clock);
     this.log = log;
     this.serviceDate = dates.today().serviceDate();
@@ -89,11 +104,32 @@ public final class ServiceBuilder {
     serviceDate = dates.today().serviceDate();
     unknownKeys = Map.of();
     rows.clear();
+    checks.clear();
     for (PresetRow presetRow : config.normalPreset().rows()) {
       // Configuration has already left out a preset row whose type is not known.
       SlideType type = config.slideType(presetRow.type()).orElseThrow();
       rows.add(newRow(type, presetRow.title()));
     }
+  }
+
+  /**
+   * The saved service, as it was left (W1, AC3.4.1): its date, its rows and the keys this app does
+   * not know. A row whose type is no longer in slide-types.yaml stays with its settings (R6).
+   */
+  public void open(ServiceSnapshot saved) {
+    serviceDate = saved.serviceDate().serviceDate();
+    unknownKeys = saved.unknownKeys();
+    rows.clear();
+    rows.addAll(saved.rows());
+    checks.clear();
+  }
+
+  /**
+   * The configuration read again after Check for updates (W8 step 4). The rows stay as they are;
+   * their names and warnings follow the new configuration.
+   */
+  public void configurationChanged(ConfigurationSnapshot newConfig) {
+    config = newConfig;
   }
 
   public LocalDate serviceDate() {
@@ -103,6 +139,11 @@ public final class ServiceBuilder {
   /** The date picker sets the service date (W3). */
   public void setDate(LocalDate date) {
     serviceDate = date;
+  }
+
+  /** Whether the date is before today in the computer's time zone, for the past-date line (R7). */
+  public boolean dateHasPassed() {
+    return serviceDate.isBefore(LocalDate.now(clock));
   }
 
   /** The rows in list order. */
@@ -141,6 +182,7 @@ public final class ServiceBuilder {
   public Optional<RowId> remove(RowId id) {
     int at = indexOf(id);
     rows.remove(at);
+    checks.remove(id);
     if (rows.isEmpty()) {
       return Optional.empty();
     }
@@ -170,7 +212,12 @@ public final class ServiceBuilder {
     change(id, row -> row.withTitle(cut(config.slideType(row.type()), title)));
   }
 
+  /** Sets the passage field; a check made for other text no longer counts (R8). */
   public void setPassage(RowId id, String passage) {
+    Check check = checks.get(id);
+    if (check != null && !check.text().equals(passage)) {
+      checks.remove(id);
+    }
     change(id, row -> row.withPassage(passage));
   }
 
@@ -199,6 +246,86 @@ public final class ServiceBuilder {
 
   public void setSpeaker(RowId id, String speaker) {
     change(id, row -> row.withSpeaker(speaker));
+  }
+
+  // Passage checks (W4, R8).
+
+  /**
+   * Keeps the result of a passage check made for {@code checkedText}, and returns true. A result
+   * for text the field no longer holds comes too late: it is ignored, and false is returned.
+   */
+  public boolean applyCheck(RowId id, String checkedText, Optional<PassageProblem> problem) {
+    if (!rows.get(indexOf(id)).passage().equals(checkedText)) {
+      return false;
+    }
+    checks.put(id, new Check(checkedText, problem));
+    return true;
+  }
+
+  // Hymn rows (R12).
+
+  /** The hymn chosen in the picker: the row keeps its id and a copy of its title and blocks. */
+  public void chooseHymn(RowId id, Hymn hymn) {
+    library.put(hymn.hymnId(), hymn);
+    change(id, row -> row.withHymn(hymn.hymnId(), copyOf(hymn)));
+  }
+
+  /**
+   * The library as just read (opening the main window, after Check for updates): each hymn row
+   * found by id has its copy refreshed to the shared version; a row whose hymn is gone keeps its
+   * copy.
+   */
+  public void matchHymns(List<Hymn> hymns) {
+    library.clear();
+    hymns.forEach(hymn -> library.put(hymn.hymnId(), hymn));
+    for (int i = 0; i < rows.size(); i++) {
+      RowSnapshot row = rows.get(i);
+      Optional<Hymn> shared = row.hymnId().map(library::get);
+      if (shared.isPresent()) {
+        rows.set(i, row.withHymn(shared.get().hymnId(), copyOf(shared.get())));
+      }
+    }
+  }
+
+  /** Whether the row's hymn is no longer in the shared library, so its copy is used (R12). */
+  public boolean isHymnGone(RowSnapshot row) {
+    return row.hymnId().isPresent() && !library.containsKey(row.hymnId().get());
+  }
+
+  // Row warnings (R9).
+
+  /**
+   * The row's warning, the first that applies: the type is gone (R6); the type lacks a setting the
+   * editor reads; no hymn is chosen; the passage field is empty; the last check of the field as it
+   * is now found a problem. Empty when none applies.
+   */
+  public Optional<String> warning(RowSnapshot row) {
+    Optional<SlideType> found = config.slideType(row.type());
+    if (found.isEmpty()) {
+      return Optional.of(Messages.get("run.typeGone"));
+    }
+    SlideType type = found.get();
+    if (lacksASetting(type)) {
+      return Optional.of(Messages.get("run.settingMissing"));
+    }
+    Optional<EditorKind> editor = type.editorKind();
+    if (editor.equals(Optional.of(EditorKind.HYMN)) && row.hymnId().isEmpty()) {
+      return Optional.of(Messages.get("run.chooseHymn"));
+    }
+    boolean passage =
+        editor.equals(Optional.of(EditorKind.PASSAGE))
+            || editor.equals(Optional.of(EditorKind.REFERENCE_PASSAGE));
+    if (!passage) {
+      return Optional.empty();
+    }
+    if (row.passage().replace(";", "").isBlank()) {
+      return Optional.of(Messages.get("run.choosePassage"));
+    }
+    Check check = checks.get(row.id());
+    if (check == null || !check.text().equals(row.passage())) {
+      return Optional.empty();
+    }
+    return check.problem().map(ServiceBuilder::reason);
   }
 
   // What the slide list and "+ Add slide" show (frontend-components SlideList, R11).
@@ -298,6 +425,27 @@ public final class ServiceBuilder {
   private static boolean hasTitleField(SlideType type) {
     boolean titled = type.editorKind().map(TITLED::contains).orElse(false);
     return titled && !type.tags().contains(SettingsCheck.OPENING_PASSAGE_TAG);
+  }
+
+  /**
+   * R9 item 1: the type has no name, a type with a Title field has no titleMaxLength, or a type
+   * whose editor is text-blocks has no numberedItems.
+   */
+  private static boolean lacksASetting(SlideType type) {
+    return type.name().isEmpty()
+        || (hasTitleField(type) && type.titleMaxLength().isEmpty())
+        || (type.hasTextBlocksEditor() && type.numberedItems().isEmpty());
+  }
+
+  private static String reason(PassageProblem problem) {
+    return switch (problem.kind()) {
+      case NOT_FOUND -> Messages.get("run.notFound", problem.piece());
+      case TOO_LARGE -> Messages.get("run.tooLarge");
+    };
+  }
+
+  private static HymnCopy copyOf(Hymn hymn) {
+    return new HymnCopy(hymn.title(), hymn.blocks());
   }
 
   private static String titleOr(RowSnapshot row, String key) {
