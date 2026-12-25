@@ -16,13 +16,13 @@ Inputs: U4 `performance-design.md` (D1 to D8), `security-design.md` (S1 to S8), 
 | `MakeSlidesRun` | core | changed: early Problems, clean-up, Trash line, support facts, time line | background (`RUN`) | D6, D7, S2, R19, R22, R24 | test-first for the new rules |
 | `RunRequest`, `RunOutcome` | core | changed records (`deleteLastWeeks`; `support`) | any | C3 | through `MakeSlidesRun` |
 | `SupportFacts` | core | new record | any | C3, S2 | through `MakeSlidesRun` |
-| `SlideType`, `Configuration`, `SettingsCheck` | core | changed: `name`, `numberedItems`, `sermon-header` and `catechism` editors | any | S4 | test-first (pure checks) |
-| `Titles`, `SimpleSlideLayout` | core | changed: the Sermon Header by its editor | any | functional-spec (Q12) | test-first |
+| `SlideType`, `Configuration`, `SettingsCheck` | core | changed: `name`, `numberedItems`, the `sermon` and `catechism` editors, and `passageTag`, required and checked like `tag` for the `sermon` editor only (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) | any | S4 | test-first (pure checks) |
+| `Titles`, `SimpleSlideLayout` | core | changed: the Sermon Header slide by the `sermon` editor; the Sermon's passage slides on its `passageTag` (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) | any | functional-spec (Q12, R34) | test-first |
 | `SlidesCleanerPort` | core | exists (U2 reserved it) | background | S6 | fake in `testFixtures` |
 | `SlidesCleaner` | google | new | background (`RUN`) | S6 | WireMock |
 | `TaskKind` | app | changed: six new kinds | n/a | D1 | through the view models |
 | `MainWindow` and `MainWindowViewModel` | app | new; the only caller of `ServiceBuilder` | view model on the Swing thread | D3, D4, D5 | view model without Swing |
-| Editors (Passage, Hymn picker, Text, Catechism, Quote, Schedule, Header, Title-only, notes) | app | new; call `MainWindowViewModel` | Swing thread | D5, S5 (Link) | view models without Swing where they have rules (Link, Text warning, Schedule) |
+| Editors (Passage, Hymn picker, Text, Catechism, Quote, Schedule, Header, Sermon, Title-only, notes; Sermon added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) | app | new; call `MainWindowViewModel` | Swing thread | D5, S5 (Link) | view models without Swing where they have rules (Link, Text warning, Schedule) |
 | `ProgressDialog` and `ProgressViewModel` | app | new; a `RunListener` | Swing thread | D8 | view model without Swing |
 | `ErrorDialog`, `SettingsDialog`, `ConfirmDialog`, `ReplaceSetupResultDialog`, `LibraryDownloadDialog` | app | new | Swing thread | S7 | view models without Swing |
 | `RunFactory`, `AppModule` | app | changed: `SlidesCleanerPort` and `MonotonicClock` passed to `MakeSlidesRun`, the new view models | n/a | D6, D7 | the existing wiring test |

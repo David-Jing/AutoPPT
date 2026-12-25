@@ -101,9 +101,15 @@ class StatusIconTest {
   }
 
   @Test
-  void eachIconSaysWhatItMeans() {
-    assertThat(StatusIcon.WARNING.description()).isEqualTo("Warning");
-    assertThat(StatusIcon.DONE.description()).isEqualTo("Done");
-    assertThat(StatusIcon.PROBLEM.description()).isEqualTo("Problem");
+  void eachIconSaysWhatItMeansByItsMessageKey() {
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+    UiText text = new UiText();
+
+    assertThat(StatusIcon.WARNING.key()).isEqualTo("status.warning");
+    assertThat(StatusIcon.DONE.key()).isEqualTo("status.done");
+    assertThat(StatusIcon.PROBLEM.key()).isEqualTo("status.problem");
+    assertThat(text.get(StatusIcon.WARNING.key())).isEqualTo("Warning");
+    assertThat(text.get(StatusIcon.DONE.key())).isEqualTo("Done");
+    assertThat(text.get(StatusIcon.PROBLEM.key())).isEqualTo("Problem");
   }
 }

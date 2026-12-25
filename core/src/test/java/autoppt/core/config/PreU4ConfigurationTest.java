@@ -73,8 +73,9 @@ class PreU4ConfigurationTest {
     List<Missing> expected = new ArrayList<>();
     for (SlideType type : config.slideTypes()) {
       expected.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "name"));
-      // The Sermon Header is known by its editor (U4 Step 2, Q12 A). Before U4 its editor is
-      // header, so it is an ordinary header here, whose measured title needs titleSmallScale.
+      // Before U4 sermon-header's editor and layout kind are header, so it is an ordinary header
+      // here, whose measured title needs titleSmallScale (Changed 2026-12-25, u4-service-builder
+      // code-generation, Step 20 feedback 3: the sermon-header editor is gone).
       if (type.key().equals("sermon-header")) {
         expected.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleSmallScale"));
       }

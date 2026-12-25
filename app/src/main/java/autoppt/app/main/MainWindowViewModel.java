@@ -619,7 +619,9 @@ public final class MainWindowViewModel {
     Optional<SlideType> type = current.slideType(row.type());
     Optional<EditorKind> kind = type.flatMap(SlideType::editorKind);
     boolean hymn = kind.equals(Optional.of(EditorKind.HYMN));
-    String heading = hymn ? type.flatMap(SlideType::name).orElse("") : builder.rowName(row);
+    // The type's name, hymn rows included (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 3).
+    String heading = builder.listName(row);
     LocalDate nextSunday = builder.serviceDate().plusWeeks(1);
     return new EditorView(
         row,
@@ -1029,7 +1031,7 @@ public final class MainWindowViewModel {
     RunRequest built = builder.toRunRequest(service, template.get(), false);
     List<ProgressViewModel.Row> rows = new ArrayList<>();
     for (RowSnapshot row : service.rows()) {
-      rows.add(new ProgressViewModel.Row(row.id(), builder.rowName(row), row.passage()));
+      rows.add(new ProgressViewModel.Row(row.id(), builder.progressName(row), row.passage()));
     }
     ProgressViewModel progress =
         new ProgressViewModel(
@@ -1189,7 +1191,7 @@ public final class MainWindowViewModel {
     for (RowSnapshot row : builder.rows()) {
       rows.add(
           new RowView(
-              row.id(), builder.rowName(row), builder.rowSummary(row), builder.warning(row)));
+              row.id(), builder.listName(row), builder.rowSummary(row), builder.warning(row)));
     }
     boolean empty = opened && rows.isEmpty();
     return new State(

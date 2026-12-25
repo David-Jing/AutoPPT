@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import autoppt.app.RecordingAuth;
 import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.editor.EditorPanel;
 import autoppt.app.editor.EditorView;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
@@ -36,6 +37,7 @@ import autoppt.core.log.Redactor;
 import autoppt.core.model.BoxSize;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBlock;
+import autoppt.core.model.LibraryFile;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Placeholder;
 import autoppt.core.model.RefreshResult;
@@ -56,6 +58,8 @@ import autoppt.core.settings.UserSettings.WindowBounds;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
+import java.awt.Component;
+import java.awt.Container;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -68,6 +72,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import javax.swing.JTextField;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -295,8 +300,10 @@ class MainWindowViewModelTest {
     assertThat(model.state().serviceDate()).isEqualTo(LocalDate.of(2026, 9, 20));
     assertThat(model.state().rows())
         .containsExactly(
+            // Named by its type, not its title (Changed 2026-12-25, u4-service-builder
+            // code-generation, Step 20 feedback 3).
             new MainWindowViewModel.RowView(
-                new RowId("r1"), "Reading", "John 8:12", Optional.empty()));
+                new RowId("r1"), "Bible Passage", "John 8:12", Optional.empty()));
     assertThat(model.state().pastDateLine())
         .isEqualTo(
             "This date has passed. Choose New service to start this week's service, or change the"
@@ -791,7 +798,9 @@ class MainWindowViewModelTest {
     model.setTitle(row, "Monthly Scripture");
     model.setPassage(row, "John 8:12");
     EditorView typed = model.editor(row).orElseThrow();
-    assertThat(typed.heading()).isEqualTo("Monthly Scripture");
+    // The heading is the type's name (Changed 2026-12-25, u4-service-builder code-generation,
+    // Step 20 feedback 3).
+    assertThat(typed.heading()).isEqualTo("Bible Passage");
     assertThat(typed.warningLine()).isEmpty();
     assertThat(model.editor(new RowId("not-there"))).isEmpty();
   }
@@ -808,9 +817,71 @@ class MainWindowViewModelTest {
     assertThat(editor.typeGone()).isTrue();
     assertThat(editor.kind()).isEmpty();
     assertThat(editor.titleField()).isFalse();
-    assertThat(editor.heading()).isEqualTo("Old");
+    // The saved title is on the right in the list (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 3).
+    assertThat(editor.heading()).isEqualTo("Slide no longer available");
+    assertThat(model.state().rows())
+        .extracting(MainWindowViewModel.RowView::name, MainWindowViewModel.RowView::summary)
+        .containsExactly(tuple("Slide no longer available", "Old"));
     assertThat(editor.warningLine())
         .isEqualTo("\u26a0 This slide type is no longer available. Remove this row.");
+  }
+
+  /** A bible passage (the preset's row) and the sermon, in place of ConfigFiles' types. */
+  private static final String SERMON_TYPES =
+      ConfigFiles.TYPES
+          + "  - key: sermon\n    name: \"Sermon\"\n    tag: \"autoppt:title-text 13\"\n"
+          + "    passageTag: \"autoppt:title-text 4\"\n    layoutKind: sermon\n"
+          + "    editor: sermon\n    titleMaxLength: 120\n    titleSmallScale: 0.8\n";
+
+  @Test
+  void theSermonsEditorHasItsTitleSpeakerAndPassageAndTheRowShowsItsTitle() throws Exception {
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+    library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-sermon", 1, SERMON_TYPES));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    model.add("sermon");
+    RowId sermon = model.state().selected().orElseThrow();
+
+    EditorView view = model.editor(sermon).orElseThrow();
+    assertThat(view.heading()).isEqualTo("Sermon");
+    assertThat(view.kind()).contains(EditorKind.SERMON);
+    assertThat(view.titleField()).isTrue();
+    assertThat(view.warningLine()).isEmpty();
+
+    EditorPanel panel = new EditorPanel(model, new UiText(), null, null);
+    panel.show(Optional.of(view), "");
+    field(panel.component(), "editor.title").setText("The Light");
+    field(panel.component(), "header.speaker").setText("Pastor Lee");
+    field(panel.component(), "editor.passage").setText("John 8:12");
+
+    RowSnapshot typed = model.row(sermon).orElseThrow();
+    assertThat(typed.title()).isEqualTo("The Light");
+    assertThat(typed.speaker()).isEqualTo("Pastor Lee");
+    assertThat(typed.passage()).isEqualTo("John 8:12");
+    assertThat(model.state().rows().getLast())
+        .isEqualTo(
+            new MainWindowViewModel.RowView(sermon, "Sermon", "The Light", Optional.empty()));
+  }
+
+  /** The text field with this component name inside the container. */
+  private static JTextField field(Container container, String name) {
+    return find(container, name).orElseThrow(() -> new AssertionError("no text field " + name));
+  }
+
+  private static Optional<JTextField> find(Container container, String name) {
+    for (Component child : container.getComponents()) {
+      if (child instanceof JTextField found && name.equals(found.getName())) {
+        return Optional.of(found);
+      }
+      if (child instanceof Container inner) {
+        Optional<JTextField> deeper = find(inner, name);
+        if (deeper.isPresent()) {
+          return deeper;
+        }
+      }
+    }
+    return Optional.empty();
   }
 
   @Test
@@ -824,19 +895,16 @@ class MainWindowViewModelTest {
     model.setTitle(model.state().selected().orElseThrow(), "Three");
     int saves = store.saved().size();
 
-    // Dropped on the line after the last row.
+    // Dropped on the line after the last row. The rows are told apart by their titles (Changed
+    // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
     model.moveTo(first, 3);
-    assertThat(model.state().rows())
-        .extracting(MainWindowViewModel.RowView::name)
-        .containsExactly("Two", "Three", "One");
+    assertThat(titles(model)).containsExactly("Two", "Three", "One");
     assertThat(model.state().selected()).contains(first);
     assertThat(store.saved()).hasSize(saves + 1);
 
     // Dropped on the line above the first row.
     model.moveTo(first, 0);
-    assertThat(model.state().rows())
-        .extracting(MainWindowViewModel.RowView::name)
-        .containsExactly("One", "Two", "Three");
+    assertThat(titles(model)).containsExactly("One", "Two", "Three");
 
     // Dropped on its own place: nothing moves and nothing is saved.
     model.moveTo(first, 1);
@@ -846,8 +914,9 @@ class MainWindowViewModelTest {
   // Undo and redo (added 2026-12-25, u4-service-builder code-generation, Step 20 feedback;
   // written before the code).
 
-  private static List<String> names(MainWindowViewModel model) {
-    return model.state().rows().stream().map(MainWindowViewModel.RowView::name).toList();
+  /** Each listed row's title, in list order. */
+  private static List<String> titles(MainWindowViewModel model) {
+    return model.state().rows().stream().map(view -> title(model, view.id())).toList();
   }
 
   private static String title(MainWindowViewModel model, RowId row) {
@@ -865,12 +934,12 @@ class MainWindowViewModelTest {
     model.setTitle(third, "Three");
     model.select(second);
     model.remove(second);
-    assertThat(names(model)).containsExactly("Bible Passage", "Three");
+    assertThat(titles(model)).containsExactly("", "Three");
     int saves = store.saved().size();
 
     model.undo();
 
-    assertThat(names(model)).containsExactly("Bible Passage", "Two", "Three");
+    assertThat(titles(model)).containsExactly("", "Two", "Three");
     assertThat(model.state().selected()).contains(third);
     assertThat(store.saved()).hasSize(saves + 1);
     assertThat(store.saved().getLast().rows())
@@ -878,7 +947,7 @@ class MainWindowViewModelTest {
         .containsExactly("", "Two", "Three");
 
     model.redo();
-    assertThat(names(model)).containsExactly("Bible Passage", "Three");
+    assertThat(titles(model)).containsExactly("", "Three");
     assertThat(store.saved()).hasSize(saves + 2);
   }
 
@@ -1000,7 +1069,7 @@ class MainWindowViewModelTest {
     model.redo();
 
     assertThat(store.saved()).hasSize(saves);
-    assertThat(names(model)).containsExactly("Reading");
+    assertThat(titles(model)).containsExactly("Reading");
   }
 
   @Test

@@ -18,12 +18,14 @@ import javax.swing.Icon;
  * painted, so they stay sharp on a high-density screen, and their colours are fixed, so they look
  * the same in both themes and on every platform. An icon is {@value #DEFAULT_SIZE} pixels unless
  * {@link #sized(Font)} gives it a font's size. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2.
+ * code-generation, Step 20 feedback 2. The words for what each means are in messages.properties,
+ * read through {@link UiText} by their {@link #key()} (Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 3).
  */
 public enum StatusIcon implements Icon {
-  WARNING("Warning"),
-  DONE("Done"),
-  PROBLEM("Problem");
+  WARNING("status.warning"),
+  DONE("status.done"),
+  PROBLEM("status.problem");
 
   static final int DEFAULT_SIZE = 14;
 
@@ -35,15 +37,15 @@ public enum StatusIcon implements Icon {
   private static final Color GREEN = new Color(0x2E9E44);
   private static final Color RED = new Color(0xD93025);
 
-  private final String description;
+  private final String key;
 
-  StatusIcon(String description) {
-    this.description = description;
+  StatusIcon(String key) {
+    this.key = key;
   }
 
-  /** What the icon means, for a screen reader. */
-  public String description() {
-    return description;
+  /** The message key of what the icon means, for a screen reader. */
+  public String key() {
+    return key;
   }
 
   /** This icon as large as the font's size in points. */

@@ -20,8 +20,8 @@ import java.util.OptionalDouble;
  * lines at that size, cut at the last whole word that fits, with "…". The small size is the {Title}
  * box's own template size times the slide type's {@code titleSmallScale}, rounded down to a whole
  * point (U3 Q13). The Sermon Header's title is never measured: template size, as many lines as it
- * needs (Q35 A). Its caller knows it by its editor and asks for {@link #unmeasured(String)} (Q12 A;
- * Changed 2026-12-25, u4-service-builder code-generation, Step 2: it was known here by its tag).
+ * needs (Q35 A). Its caller knows it by its layout kind and asks for {@link #unmeasured(String)}
+ * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
  */
 final class Titles {
 

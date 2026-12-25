@@ -11,7 +11,8 @@ import java.util.OptionalInt;
  * worked out by the main window's view model so the Swing editors hold no rules. Added 2026-12-25,
  * u4-service-builder code-generation, Step 16.
  *
- * @param heading the panel's heading: the row's name, or the type's name for a hymn row
+ * @param heading the panel's heading: the type's name, as in the slide list (Changed 2026-12-25,
+ *     u4-service-builder code-generation, Step 20 feedback 3)
  * @param kind the type's editor; empty when the type is gone or has no editor the app knows
  * @param typeGone the row's slide type is no longer in the shared library (R6)
  * @param titleField the row has a Title field (R10)

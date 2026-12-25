@@ -33,7 +33,9 @@ class SettingsCheckTest {
    * One type of each layout kind; every titleMaxLength and name line is different so one can be
    * removed. The Catechism is laid out as text blocks but has its own editor, so it needs no
    * numberedItems (Changed 2026-12-25, u4-service-builder code-generation, Step 1: names,
-   * numberedItems and the Catechism; reference-titled-passage is now sermon-passage).
+   * numberedItems and the Catechism). The Sermon Header and Sermon Passage are one sermon type with
+   * a passageTag, and the reference-titled passage is Call to Worship (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 3).
    */
   private static final String TYPES =
       """
@@ -49,9 +51,9 @@ class SettingsCheckTest {
           layoutKind: passage
           titleMaxLength: 31
           titleSmallScale: 0.81
-        - key: sermon-passage
-          name: "Sermon Passage"
-          tag: "autoppt:title-text 2"
+        - key: call-to-worship
+          name: "Call to Worship"
+          tag: "autoppt:title-text 4"
           layoutKind: reference-passage
           titleMaxLength: 32
           titleSmallScale: 0.82
@@ -61,12 +63,14 @@ class SettingsCheckTest {
           layoutKind: header
           titleMaxLength: 33
           titleSmallScale: 0.83
-        - key: sermon-header
-          name: "Sermon Header"
+        - key: sermon
+          name: "Sermon"
           tag: "autoppt:title-text 13"
-          layoutKind: header
-          editor: sermon-header
+          passageTag: "autoppt:title-text 4"
+          layoutKind: sermon
+          editor: sermon
           titleMaxLength: 120
+          titleSmallScale: 0.79
         - key: announcements
           name: "Announcements"
           tag: "autoppt:title-text 3"
@@ -228,13 +232,24 @@ class SettingsCheckTest {
                 required("opening-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
             paged("opening-passage"),
             Stream.of(
-                required("sermon-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 32"),
-                required("sermon-passage", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.82"),
-                required("sermon-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
+                required("call-to-worship", TYPES_FILE, "titleMaxLength", "titleMaxLength: 32"),
+                required("call-to-worship", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.82"),
+                required("call-to-worship", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
                 required(
-                    "sermon-passage", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
-                required("sermon-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
-            paged("sermon-passage"),
+                    "call-to-worship", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
+                required("call-to-worship", LAYOUT_FILE, "verseGap", "verseGap: 12")),
+            paged("call-to-worship"),
+            // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the sermon
+            // needs its passageTag and what its passage slides need.
+            Stream.of(
+                required(
+                    "sermon", TYPES_FILE, "passageTag", "passageTag: \"autoppt:title-text 4\""),
+                required("sermon", TYPES_FILE, "titleMaxLength", "titleMaxLength: 120"),
+                required("sermon", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.79"),
+                required("sermon", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
+                required("sermon", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
+                required("sermon", LAYOUT_FILE, "verseGap", "verseGap: 12")),
+            paged("sermon"),
             Stream.of(
                 required("hymn", TYPES_FILE, "titleMaxLength", "titleMaxLength: 37"),
                 required("hymn", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.87"),
@@ -269,7 +284,6 @@ class SettingsCheckTest {
                 required("worship-header", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.83")),
             titleMeasured("worship-header"),
             Stream.of(
-                required("sermon-header", TYPES_FILE, "titleMaxLength", "titleMaxLength: 120"),
                 required(
                     "chinese-monthly-scripture",
                     TYPES_FILE,
@@ -335,42 +349,50 @@ class SettingsCheckTest {
   }
 
   @Test
-  void theOpeningPassageNeedsNoTitleValuesAndTheSermonHeaderNoSmallScale() throws PortFailure {
-    // Neither type has a titleSmallScale line in TYPES (Q13).
+  void theOpeningPassageNeedsNoTitleValues() throws PortFailure {
+    // It has no titleSmallScale line in TYPES (Q13). Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 3: the Sermon Header, the other such type, is gone.
     ConfigurationSnapshot config = config();
 
     assertThat(config.slideType("opening-passage").orElseThrow().titleSmallScale()).isEmpty();
-    assertThat(config.slideType("sermon-header").orElseThrow().titleSmallScale()).isEmpty();
-    assertThat(SettingsCheck.missing(config, service(config, "opening-passage", "sermon-header")))
-        .isEmpty();
+    assertThat(SettingsCheck.missing(config, service(config, "opening-passage"))).isEmpty();
   }
 
-  // The Sermon Header is known by its editor, not by the tag autoppt:title-text 13 (Q12 A;
-  // Changed 2026-12-25, u4-service-builder code-generation, Step 2).
+  // The sermon's second tag (Added 2026-12-25, u4-service-builder code-generation, Step 20
+  // feedback 3). Whether each tag is in the template is checked by the layout when the row is made.
 
   @Test
-  void aHeaderEditorOnTheTitleText13TagNeedsTheSmallScaleLikeAnyMeasuredTitle() throws PortFailure {
-    Map<String, String> files = files();
-    files.put(TYPES_FILE, TYPES.replace("editor: sermon-header", "editor: header"));
-    ConfigurationSnapshot config = load(files);
+  void aSermonWithoutItsPassageTagIsReportedWithTheFileTheTypeAndTheKey() throws PortFailure {
+    ConfigurationSnapshot config =
+        configWithout(TYPES_FILE, "passageTag: \"autoppt:title-text 4\"");
 
-    assertThat(SettingsCheck.missing(config, service(config, "sermon-header")))
-        .containsExactly(new Missing(TYPES_FILE, "sermon-header", "titleSmallScale"));
+    assertThat(config.slideType("sermon").orElseThrow().passageTag()).isEmpty();
+    assertThat(SettingsCheck.missing(config, service(config, "sermon")))
+        .containsExactly(new Missing(TYPES_FILE, "sermon", "passageTag"));
   }
 
   @Test
-  void aSermonHeaderEditorOnAnotherTagNeedsNoSmallScaleAndNoWidthValues() throws PortFailure {
+  void onlyTheSermonNeedsAPassageTag() throws PortFailure {
+    ConfigurationSnapshot config = config();
+
+    assertThat(config.slideType("sermon").orElseThrow().passageTag())
+        .contains("autoppt:title-text 4");
+    assertThat(config.slideType("call-to-worship").orElseThrow().passageTag()).isEmpty();
+    assertThat(SettingsCheck.missing(config, config.slideTypes())).isEmpty();
+  }
+
+  @Test
+  void aSermonLayoutWithoutTheSermonEditorStillNeedsItsPassageTag() throws PortFailure {
     Map<String, String> files = files();
     files.put(
         TYPES_FILE,
-        TYPES.replace(
-            "    tag: \"autoppt:title-text 13\"\n", "    tag: \"autoppt:title-text 1\"\n"));
-    files.put(LAYOUT_FILE, LAYOUT.replace("sideInset: 7.2\n", ""));
+        TYPES
+            .replace("    editor: sermon\n", "    editor: header\n")
+            .replace("    passageTag: \"autoppt:title-text 4\"\n", ""));
     ConfigurationSnapshot config = load(files);
 
-    assertThat(config.slideType("sermon-header").orElseThrow().tags())
-        .containsExactly("autoppt:title-text 1");
-    assertThat(SettingsCheck.missing(config, service(config, "sermon-header"))).isEmpty();
+    assertThat(SettingsCheck.missing(config, service(config, "sermon")))
+        .containsExactly(new Missing(TYPES_FILE, "sermon", "passageTag"));
   }
 
   @Test
@@ -400,26 +422,14 @@ class SettingsCheckTest {
         .isEmpty();
   }
 
-  @Test
-  void theSermonHeaderWhoseTitleIsNeverMeasuredNeedsNoWidthValues() throws PortFailure {
-    Map<String, String> files = files();
-    files.put(LAYOUT_FILE, LAYOUT.replace("sideInset: 7.2\n", ""));
-    files.put(
-        FONTS_FILE,
-        FONTS.replace("    widthScale: 1.0\n", "").replace("    widthScale: 1.01\n", ""));
-    ConfigurationSnapshot config = load(files);
-
-    assertThat(SettingsCheck.missing(config, service(config, "sermon-header"))).isEmpty();
-  }
-
   /** Every type's name line in TYPES (Q10 A: every type needs a name, whatever its kind). */
   static Stream<Arguments> names() {
     return Stream.of(
         Arguments.of("opening-passage", "name: \"Opening Passage\""),
         Arguments.of("bible-passage", "name: \"Bible Passage\""),
-        Arguments.of("sermon-passage", "name: \"Sermon Passage\""),
+        Arguments.of("call-to-worship", "name: \"Call to Worship\""),
         Arguments.of("worship-header", "name: \"Worship Header\""),
-        Arguments.of("sermon-header", "name: \"Sermon Header\""),
+        Arguments.of("sermon", "name: \"Sermon\""),
         Arguments.of("announcements", "name: \"Announcements\""),
         Arguments.of("catechism", "name: \"Catechism\""),
         Arguments.of("spiritual-wisdom", "name: \"Spiritual Wisdom\""),
@@ -490,8 +500,10 @@ class SettingsCheckTest {
 
     assertThat(
             SettingsCheck.missing(
-                config, service(config, "sermon-header", "worship-header", "announcements")))
+                config, service(config, "sermon", "worship-header", "announcements")))
         .containsExactly(
+            new Missing(FONTS_FILE, "sermon", "metrics.Century Gothic Bold.lineHeight"),
+            new Missing(FONTS_FILE, "sermon", "metrics.Century Gothic Bold.widthScale"),
             new Missing(FONTS_FILE, "worship-header", "metrics.Century Gothic Bold.widthScale"),
             new Missing(FONTS_FILE, "announcements", "metrics.Century Gothic Bold.lineHeight"),
             new Missing(FONTS_FILE, "announcements", "metrics.Century Gothic Bold.widthScale"));

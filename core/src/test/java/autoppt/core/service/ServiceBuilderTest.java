@@ -29,7 +29,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The service and its rows (functional-spec W2, W3, R1 to R3, R10, R11; performance-design D2, D5).
- * Added 2026-12-25, u4-service-builder code-generation, Step 9.
+ * Added 2026-12-25, u4-service-builder code-generation, Step 9. Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 3: the slide list names a row by its type,
+ * with the row's main setting on the right; the Sermon Header is the sermon.
  */
 class ServiceBuilderTest {
 
@@ -52,7 +54,8 @@ class ServiceBuilderTest {
         Optional.ofNullable(title),
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
-        "text-blocks".equals(editor) ? Optional.of(false) : Optional.empty());
+        "text-blocks".equals(editor) ? Optional.of(false) : Optional.empty(),
+        Optional.empty());
   }
 
   private static final List<SlideType> TYPES =
@@ -289,13 +292,13 @@ class ServiceBuilderTest {
   }
 
   @Test
-  void eachRowIsNamedInTheListByItsTitleOrItsTypesName() {
+  void theProgressDialogNamesEachRowByItsTitleOrItsTypesName() {
     ServiceBuilder builder = builder();
     RowId reference = builder.add("call-to-worship", Optional.empty());
     builder.setTitle(reference, "Typed but never shown");
     RowId unnamed = builder.add("nameless", Optional.empty());
 
-    List<String> names = builder.rows().stream().map(builder::rowName).toList();
+    List<String> names = builder.rows().stream().map(builder::progressName).toList();
 
     // The Opening Passage has no Title field, the announcements keep their default title, the
     // hymn has none chosen, a reference-titled passage shows its type's name, and a type with no
@@ -310,9 +313,129 @@ class ServiceBuilderTest {
             "Call to Worship",
             "Unnamed slide");
     builder.setTitle(idOf(builder, 1), "  ");
-    assertThat(builder.rowName(builder.rows().get(1))).isEqualTo("Bible Passage");
+    assertThat(builder.progressName(builder.rows().get(1))).isEqualTo("Bible Passage");
     builder.setTitle(unnamed, "Old header");
-    assertThat(builder.rowName(builder.rows().get(6))).isEqualTo("Old header");
+    assertThat(builder.progressName(builder.rows().get(6))).isEqualTo("Old header");
+  }
+
+  // The slide list: the type's name on the left, the row's main setting on the right (Added
+  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3; written before the code).
+
+  private static SlideType sermon() {
+    return new SlideType(
+        "sermon",
+        Optional.of("Sermon"),
+        List.of("autoppt:title-text 13"),
+        "sermon",
+        Optional.of("sermon"),
+        Optional.empty(),
+        OptionalInt.of(120),
+        OptionalDouble.of(0.8),
+        Optional.empty(),
+        Optional.of("autoppt:title-text 4"));
+  }
+
+  private ServiceBuilder listBuilder() {
+    List<SlideType> types = new ArrayList<>(TYPES);
+    types.add(
+        type(
+            "bible-verse-memorization",
+            "Bible Verse Memorization",
+            "autoppt:title-text 2",
+            "passage",
+            "passage",
+            null));
+    types.add(typed("catechism", "text-blocks", "catechism", null));
+    types.add(typed("worship-header", "header", "header", null));
+    types.add(typed("next-week-schedule", "schedule", "schedule", null));
+    types.add(sermon());
+    return builderWith(types);
+  }
+
+  @Test
+  void aRowIsNamedByItsTypeNeverItsTypedTitle() {
+    ServiceBuilder builder = listBuilder();
+    RowId verse = builder.add("bible-verse-memorization", Optional.empty());
+    RowId hymnRow = builder.add("hymn", Optional.empty());
+    RowId notices = builder.add("announcements", Optional.empty());
+    RowId sermon = builder.add("sermon", Optional.empty());
+    RowId unnamed = builder.add("nameless", Optional.empty());
+    builder.setTitle(verse, "BIBLE VERSE MEMORIZATION Q&A #25");
+    builder.chooseHymn(hymnRow, hymn("amazing", "Amazing Grace", "Amazing grace"));
+    builder.setTitle(notices, "News");
+    builder.setTitle(sermon, "The Light");
+    builder.setTitle(unnamed, "Old header");
+
+    assertThat(builder.rows())
+        .extracting(builder::listName)
+        .containsExactly(
+            "Bible Verse Memorization", "Hymn", "Announcements", "Sermon", "Unnamed slide");
+  }
+
+  @Test
+  void aRowsMainSettingIsOnTheRight() {
+    ServiceBuilder builder = listBuilder();
+    RowId verse = builder.add("bible-verse-memorization", Optional.empty());
+    RowId hymnRow = builder.add("hymn", Optional.empty());
+    RowId noHymn = builder.add("hymn", Optional.empty());
+    RowId notices = builder.add("announcements", Optional.empty());
+    RowId catechism = builder.add("catechism", Optional.empty());
+    RowId header = builder.add("worship-header", Optional.empty());
+    RowId sermon = builder.add("sermon", Optional.empty());
+    RowId schedule = builder.add("next-week-schedule", Optional.empty());
+    RowId statics = builder.add("lords-prayer", Optional.empty());
+    builder.setTitle(verse, "BIBLE VERSE MEMORIZATION Q&A #25");
+    builder.setPassage(verse, " John 3:16 ");
+    builder.chooseHymn(hymnRow, hymn("amazing", "Amazing Grace", "Amazing grace"));
+    builder.setItems(notices, List.of("a", "b", "c"));
+    builder.setTitle(catechism, "Catechism (this week)");
+    builder.setTitle(header, "Worship");
+    builder.setTitle(sermon, "The Light");
+    builder.setPassage(sermon, "John 8:12");
+
+    assertThat(builder.rowSummary(row(builder, verse))).isEqualTo("John 3:16");
+    assertThat(builder.rowSummary(row(builder, hymnRow))).isEqualTo("Amazing Grace");
+    assertThat(builder.rowSummary(row(builder, noHymn))).isEmpty();
+    assertThat(builder.rowSummary(row(builder, notices))).isEqualTo("(3)");
+    assertThat(builder.rowSummary(row(builder, catechism))).isEqualTo("Catechism (this week)");
+    assertThat(builder.rowSummary(row(builder, header))).isEqualTo("Worship");
+    assertThat(builder.rowSummary(row(builder, sermon))).isEqualTo("The Light");
+    assertThat(builder.rowSummary(row(builder, schedule))).isEmpty();
+    assertThat(builder.rowSummary(row(builder, statics))).isEmpty();
+  }
+
+  @Test
+  void aSermonRowWarnsOnlyForAPassageTheCheckFoundFaultyNeverForAnEmptyOne() {
+    ServiceBuilder builder = listBuilder();
+    RowId sermon = builder.add("sermon", Optional.empty());
+
+    assertThat(builder.hasTitleField(row(builder, sermon))).isTrue();
+    assertThat(builder.warning(row(builder, sermon))).isEmpty();
+    builder.setPassage(sermon, " ; ");
+    assertThat(builder.warning(row(builder, sermon))).isEmpty();
+
+    builder.setPassage(sermon, "Jhon 3:16");
+    builder.applyCheck(sermon, "Jhon 3:16", Optional.of(PassageProblem.notFound("Jhon 3:16")));
+    assertThat(builder.warning(row(builder, sermon))).contains("We couldn't find 'Jhon 3:16'");
+
+    builder.setPassage(sermon, "");
+    assertThat(builder.warning(row(builder, sermon))).isEmpty();
+  }
+
+  @Test
+  void aSermonRowHandsTheRunItsTitleSpeakerAndPassage() {
+    ServiceBuilder builder = listBuilder();
+    RowId sermon = builder.add("sermon", Optional.empty());
+    builder.setTitle(sermon, "x".repeat(130));
+    builder.setSpeaker(sermon, "Pastor Lee");
+    builder.setPassage(sermon, "John 8:12");
+
+    RunRequest.Row row = runRow(builder.toRunRequest(builder.snapshot(), "t1", true), sermon);
+
+    assertThat(row.slideType()).isEqualTo("sermon");
+    assertThat(row.title()).isEqualTo("x".repeat(120));
+    assertThat(row.speaker()).isEqualTo("Pastor Lee");
+    assertThat(row.passage()).isEqualTo("John 8:12");
   }
 
   @Test
@@ -330,7 +453,7 @@ class ServiceBuilderTest {
   }
 
   @Test
-  void eachRowsSummaryIsItsPassageItsItemCountOrThePictureMark() {
+  void theSummaryOfAPassageItemListHymnOrPictureRowIsItsMainSetting() {
     ServiceBuilder builder = builder();
     builder.setPassage(idOf(builder, 1), "  John 8:12 ");
     builder.setItems(idOf(builder, 2), List.of("a", "b", "c", "d", "e"));
@@ -416,6 +539,7 @@ class ServiceBuilderTest {
         Optional.empty(),
         OptionalInt.empty(),
         OptionalDouble.of(0.8),
+        Optional.empty(),
         Optional.empty());
   }
 
@@ -429,6 +553,7 @@ class ServiceBuilderTest {
         Optional.empty(),
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
+        Optional.empty(),
         Optional.empty());
   }
 
@@ -486,8 +611,14 @@ class ServiceBuilderTest {
     builder.open(savedService(titled, untitled));
 
     assertThat(builder.rows()).containsExactly(titled, untitled);
-    assertThat(builder.rowName(titled)).isEqualTo("Old title");
-    assertThat(builder.rowName(untitled)).isEqualTo("Slide no longer available");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the list's name
+    // says the type is gone, with the saved title on the right.
+    assertThat(builder.listName(titled)).isEqualTo("Slide no longer available");
+    assertThat(builder.rowSummary(titled)).isEqualTo("Old title");
+    assertThat(builder.listName(untitled)).isEqualTo("Slide no longer available");
+    assertThat(builder.rowSummary(untitled)).isEmpty();
+    assertThat(builder.progressName(titled)).isEqualTo("Old title");
+    assertThat(builder.progressName(untitled)).isEqualTo("Slide no longer available");
     assertThat(builder.warning(titled)).contains(TYPE_GONE);
   }
 
@@ -530,6 +661,7 @@ class ServiceBuilderTest {
             Optional.empty(),
             OptionalInt.of(40),
             OptionalDouble.of(0.8),
+            Optional.empty(),
             Optional.empty());
     ServiceBuilder builder = builderWith(List.of(namelessHymn));
     RowId hymnRow = builder.add("hymn", Optional.empty());
@@ -586,7 +718,9 @@ class ServiceBuilderTest {
     assertThat(chosen.hymnId()).contains("amazing");
     assertThat(chosen.hymnCopy())
         .contains(new HymnCopy("Amazing Grace", List.of(new HymnBlock(List.of("Amazing grace")))));
-    assertThat(builder.rowName(chosen)).isEqualTo("Hymn: Amazing Grace");
+    assertThat(builder.progressName(chosen)).isEqualTo("Hymn: Amazing Grace");
+    assertThat(builder.listName(chosen)).isEqualTo("Hymn");
+    assertThat(builder.rowSummary(chosen)).isEqualTo("Amazing Grace");
     assertThat(builder.warning(chosen)).isEmpty();
     assertThat(builder.isHymnGone(chosen)).isFalse();
 
@@ -610,7 +744,8 @@ class ServiceBuilderTest {
     assertThat(builder.isHymnGone(gone)).isTrue();
     assertThat(gone.hymnCopy().orElseThrow().title()).isEqualTo("Amazing Grace");
     assertThat(builder.warning(gone)).isEmpty();
-    assertThat(builder.rowName(gone)).isEqualTo("Hymn: Amazing Grace");
+    assertThat(builder.progressName(gone)).isEqualTo("Hymn: Amazing Grace");
+    assertThat(builder.rowSummary(gone)).isEqualTo("Amazing Grace");
 
     builder.matchHymns(List.of(hymn("amazing", "Amazing Grace", "Amazing grace")));
     assertThat(builder.isHymnGone(row(builder, hymnRow))).isFalse();
@@ -698,7 +833,8 @@ class ServiceBuilderTest {
         Optional.empty(),
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
-        Optional.ofNullable(numbered));
+        Optional.ofNullable(numbered),
+        Optional.empty());
   }
 
   private ServiceBuilder runBuilder() {
@@ -707,7 +843,7 @@ class ServiceBuilderTest {
     types.add(typed("catechism", "text-blocks", "catechism", null));
     types.add(typed("spiritual-wisdom", "quote", "quote", null));
     types.add(typed("next-week-schedule", "schedule", "schedule", null));
-    types.add(typed("sermon-header", "header", "sermon-header", null));
+    types.add(sermon());
     return builderWith(types);
   }
 
@@ -785,12 +921,12 @@ class ServiceBuilderTest {
   }
 
   @Test
-  void aCatechismQuoteScheduleAndSermonHeaderHandTheirOwnFields() {
+  void aCatechismQuoteScheduleAndSermonHandTheirOwnFields() {
     ServiceBuilder builder = runBuilder();
     RowId catechism = builder.add("catechism", Optional.empty());
     RowId quote = builder.add("spiritual-wisdom", Optional.empty());
     RowId schedule = builder.add("next-week-schedule", Optional.empty());
-    RowId sermon = builder.add("sermon-header", Optional.empty());
+    RowId sermon = builder.add("sermon", Optional.empty());
     builder.setText(catechism, "Q1. What is ...?\n\n1. Not numbered by the app");
     builder.setText(quote, "Be humble");
     builder.setSource(quote, "Thomas");

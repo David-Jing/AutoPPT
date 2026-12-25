@@ -120,14 +120,34 @@ class MakeSlidesRunTest {
         Optional.empty(),
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
+        Optional.empty(),
         Optional.empty());
+  }
+
+  /**
+   * The sermon type: the header on title-text 13, then the passage on {@code passageTag} (Added
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
+   */
+  private static SlideType sermon(String passageTag) {
+    return new SlideType(
+        "sermon",
+        Optional.of("Sermon"),
+        List.of("autoppt:title-text 13"),
+        "sermon",
+        Optional.of("sermon"),
+        Optional.empty(),
+        OptionalInt.of(120),
+        OptionalDouble.of(0.8),
+        Optional.empty(),
+        Optional.of(passageTag));
   }
 
   /** One slide type of each layout kind (contract C7). */
   private static final List<SlideType> TYPES =
       List.of(
           type(PASSAGE_TYPE, TAG, "passage"),
-          type("sermon-passage", "autoppt:title-text 4", "reference-passage"),
+          type("call-to-worship", "autoppt:title-text 4", "reference-passage"),
+          sermon("autoppt:title-text 4"),
           type("hymn", "autoppt:hymn-background", "hymn"),
           type("announcements", "autoppt:title-text 3", "text-blocks"),
           type("spiritual-wisdom", "autoppt:title-text 5", "quote"),
@@ -1014,8 +1034,9 @@ class MakeSlidesRunTest {
 
     assertThat(lines)
         .contains(
-            "WARN run problem row=\"r1\" ref=\"Psalms 1-100\" kind=TooLarge code=ESV_PASSAGE_PARTIAL"
-                + " reason=\"This passage is too long for one request. Choose a shorter passage.\"",
+            "WARN run problem row=\"r1\" ref=\"Psalms 1-100\" kind=TooLarge"
+                + " code=ESV_PASSAGE_PARTIAL reason=\"This passage is too long for one request."
+                + " Choose a shorter passage.\"",
             "INFO run end outcome=FINISHED how=nothing made rows=1 slides=0 seconds=0");
   }
 
@@ -1177,6 +1198,7 @@ class MakeSlidesRunTest {
             titled("s5", "autoppt:title-text 5"),
             titled("s1", "autoppt:title-text 1"),
             titled("s9", "autoppt:title-text 9"),
+            titled("s13", "autoppt:title-text 13"),
             new TemplateSlide("sch", List.of("autoppt:schedule"), List.of(), Set.of()),
             new TemplateSlide("cr", List.of("autoppt:static creed 1"), List.of(), Set.of())),
         List.of(new ScheduleRole("Presider", "{Presider}")),
@@ -1210,7 +1232,7 @@ class MakeSlidesRunTest {
   private static RunRequest wholeService() {
     return request(
         Row.passage(new RowId("p"), PASSAGE_TYPE, TITLE_TEXT, "John 8:12"),
-        Row.passage(new RowId("rp"), "sermon-passage", "", "Ps 23:1"),
+        Row.passage(new RowId("rp"), "call-to-worship", "", "Ps 23:1"),
         hymnRow("h"),
         textRow("a", "announcements", NOTICE_TEXT, ""),
         textRow("q", "spiritual-wisdom", QUOTE_TEXT, "Thomas Kempis"),
@@ -1312,56 +1334,106 @@ class MakeSlidesRunTest {
             "ended FINISHED");
   }
 
+  // The sermon (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3): one
+  // row makes the Sermon Header slide, then the passage slides when the field is not empty.
+
+  private static Row sermonRow(String id, String passage) {
+    return new Row(
+        new RowId(id),
+        "sermon",
+        "The Light of the World",
+        passage,
+        Optional.empty(),
+        "",
+        "",
+        Map.of(),
+        "Pastor Lee");
+  }
+
   @Test
-  void aSermonHeaderRowIsKnownByItsEditorAndWritesItsSpeakerWithNoDate() {
-    // Q12 A (Changed 2026-12-25, u4-service-builder code-generation, Step 2): on the same
-    // title-text 1 slide as the Worship Header, the editor alone makes it the Sermon Header.
-    SlideType sermon =
-        new SlideType(
-            "sermon-header",
-            Optional.of("Sermon Header"),
-            List.of("autoppt:title-text 1"),
-            "header",
-            Optional.of("sermon-header"),
-            Optional.empty(),
-            OptionalInt.of(120),
-            OptionalDouble.empty(),
-            Optional.empty());
-    List<SlideType> types = new ArrayList<>(TYPES);
-    types.add(sermon);
+  void aSermonRowWithAPassageMakesTheHeaderSlideThenThePassageSlidesOnTheirOwnTags() {
     FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
-    RunRequest service =
-        request(
-            new Row(
-                new RowId("sh"),
-                "sermon-header",
-                "The Light of the World",
-                "",
-                Optional.empty(),
-                "",
-                "",
-                Map.of(),
-                "Pastor Lee"),
-            new Row(
-                new RowId("w"),
-                "worship-header",
-                "Worship",
-                "",
-                Optional.empty(),
-                "",
-                "",
-                Map.of(),
-                "Pastor Lee"));
 
-    newRun(google, bible, google, config(LAYOUT_VALUES, types), (level, line) -> {})
-        .run(service, listener);
+    newRun(google, bible, google, CONFIG, (level, line) -> {})
+        .run(request(sermonRow("s", "John 8:12; Ps 23:1")), listener);
 
-    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
-    assertThat(google.writtenRows().get(0).slides().getFirst().replacements())
+    assertThat(listener.events()).containsExactly("started s", "done s", "ended FINISHED");
+    assertThat(bible.queries()).containsExactly("John 8:12", "Ps 23:1");
+    assertThat(google.writtenRows()).hasSize(1);
+    PlannedRow planned = google.writtenRows().getFirst();
+    assertThat(planned.slides())
+        .extracting(slide -> slide.templateTag())
+        .containsExactly("autoppt:title-text 13", "autoppt:title-text 4", "autoppt:title-text 4");
+    assertThat(planned.slides().get(0).replacements())
         .containsExactlyInAnyOrderEntriesOf(
             Map.of("{Title}", "THE LIGHT OF THE WORLD", "{Text}", "Pastor Lee"));
-    assertThat(google.writtenRows().get(1).slides().getFirst().replacements())
-        .containsEntry("{Text}", "September 20th, 2026");
+    // Each chapter is titled with its reference and has no reference line.
+    assertThat(planned.slides().get(1).replacements())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of("{Title}", "JOHN 8:12", "{Text}", "12\tI am the light"));
+    assertThat(planned.slides().get(2).replacements())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of("{Title}", "PSALM 23:1", "{Text}", "1\tThe Lord"));
+    assertThat(google.finishedOrder()).hasSize(3);
+  }
+
+  @Test
+  void aSermonRowWithAnEmptyPassageMakesOnlyTheHeaderSlideAndAsksTheEsvNothing() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, bible, google, CONFIG, this::keep)
+        .run(request(sermonRow("s", "  ;  ")), listener);
+
+    assertThat(listener.events()).containsExactly("started s", "done s", "ended FINISHED");
+    assertThat(listener.outcome().link()).isPresent();
+    assertThat(bible.queries()).isEmpty();
+    assertThat(google.writtenRows().getFirst().slides())
+        .extracting(slide -> slide.templateTag())
+        .containsExactly("autoppt:title-text 13");
+    assertThat(lines).noneMatch(line -> line.startsWith("WARN run problem"));
+  }
+
+  @Test
+  void aSermonPassageThatIsNotFoundIsARowProblemAndNoPptIsMade() {
+    newRun(slides, bible, slides, CONFIG, (level, line) -> {})
+        .run(request(sermonRow("s", "Hezekiah 1:1")), listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "started s", "problem s We couldn't find 'Hezekiah 1:1'", "ended FINISHED");
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+  }
+
+  @Test
+  void aPassageTagThatIsNotInTheTemplateMakesTheSermonRowAProblem() {
+    List<SlideType> types = new ArrayList<>(TYPES);
+    types.set(2, sermon("autoppt:title-text 7"));
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, bible, google, config(LAYOUT_VALUES, types), this::keep)
+        .run(request(sermonRow("s", "John 8:12")), listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "started s",
+            "problem s Couldn't measure the slide. Ask the developer.",
+            "ended FINISHED");
+    assertThat(lines)
+        .contains(
+            "WARN run layout cannot-measure row=\"s\" ref=\"John 8:12\" reason=TAG_MISSING"
+                + " tag=autoppt:title-text 7");
+  }
+
+  @Test
+  void aStopWhileWritingASermonRowNamesItsFetchedReferenceForSupport() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+    google.writeFailures().failNext(Kind.DriveFull);
+
+    newRun(google, bible, google, CONFIG, (level, line) -> {})
+        .run(request(sermonRow("s", "Ps 23:1")), listener);
+
+    assertThat(listener.outcome().support().orElseThrow().canonicalReference())
+        .contains("Psalm 23:1");
   }
 
   @Test
@@ -1456,6 +1528,7 @@ class MakeSlidesRunTest {
         Optional.empty(),
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
+        Optional.empty(),
         Optional.empty());
   }
 
@@ -1517,7 +1590,7 @@ class MakeSlidesRunTest {
         .run(
             request(
                 Row.passage(new RowId("e1"), PASSAGE_TYPE, "", ""),
-                Row.passage(new RowId("e2"), "sermon-passage", "", "  ;  "),
+                Row.passage(new RowId("e2"), "call-to-worship", "", "  ;  "),
                 Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")),
             listener);
 

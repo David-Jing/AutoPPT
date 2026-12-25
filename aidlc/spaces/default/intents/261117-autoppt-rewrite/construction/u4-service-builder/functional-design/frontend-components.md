@@ -11,7 +11,7 @@ MainWindow (M2)                         MainWindowViewModel
 +-- TopBar                              date, New service, Make slides
 |   +-- DatePicker, PastDateLine
 +-- SlideList (left, 320 to 450 px)     SlideListViewModel
-|   +-- RowRenderer (handle, name, summary, warning)
+|   +-- RowRenderer (Done or Warning icon, name, main setting)
 |   +-- AddSlideMenu, Remove, Move up, Move down
 +-- EditorPanel (right, scrolls)        one editor at a time, by the type's editor
 |   +-- PassageEditor (passage, reference-passage)
@@ -20,7 +20,8 @@ MainWindow (M2)                         MainWindowViewModel
 |   +-- CatechismEditor (catechism)
 |   +-- QuoteEditor (quote)
 |   +-- ScheduleEditor (schedule)
-|   +-- HeaderEditor (header, sermon-header)
+|   +-- HeaderEditor (header)
+|   +-- SermonEditor (sermon)
 |   +-- TitleOnlyEditor (title-only)
 |   +-- StaticNote (static), GoneTypeNote (a type that is gone)
 +-- BottomBar                           Check for updates, Settings, sign-in line, notes, greeting
@@ -37,6 +38,8 @@ LibraryDownloadDialog (W8 full download) a ProgressListener
 
 <!-- Text fallback: the main window holds the top bar, the slide list on the left, the editor panel on the right with one editor for the selected row, and the bottom bar, with U2's connection cover over all of it. The progress, error, Settings, New service confirmation, Replace setup file result and library download dialogs open over it. The sign-in-again step is U2's wizard step. -->
 
+(Hierarchy changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: what RowRenderer shows, and the SermonEditor for the `sermon` editor.)
+
 Every view model is built through Guice constructor injection, holds no Swing type, and is tested without a window. Background work (saving, passage checks, Make slides, Check for updates, Replace setup file, reading the schedule roles) runs off the Swing thread through U2's `BackgroundWork`, and each result is moved to the Swing thread by the view (contract C1, C3). U2's temporary `SliceWindow` and its view model, and U3's `S2Rows` with the `-Ps2Rows` option, are removed; the wizard's Finish and the sign-in-again step open `MainWindow`.
 
 ## Components
@@ -51,11 +54,11 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | Default button | None. Make slides starts only with a click, or Space while it has the focus; it has no keyboard shortcut (W6 step 1, R30). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 
 - **Top bar:** the date picker at the left, then New service and Make slides at the right. Make slides is off when the service has no rows or a run goes (R16). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2: the greeting moved to the bottom bar)
-- **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year), its text left aligned. It is as wide as the widest date it can show (the widest day name, day and month), so its text never scrolls sideways (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback; left aligned: Step 20 feedback 2). Under it, the past-date line of R7 when the date is before today.
+- **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year), its text left aligned, and still left aligned after a theme change (FlatLaf's `Spinner.editorAlignment` set to leading; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). It is as wide as the widest date it can show (the widest day name, day and month), so its text never scrolls sideways (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback; left aligned: Step 20 feedback 2). Under it, the past-date line of R7 when the date is before today.
 - **Undo and redo:** the platform's keys (Cmd+Z and Cmd+Shift+Z on macOS, Ctrl+Z and Ctrl+Y on Windows) undo and redo the typing in a focused text field, and anywhere else the last change to the service (R32). There is no menu or button for them. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 - **New service:** opens the ConfirmDialog (R3).
 - **Bottom bar:** Check for updates, Settings, "Signed in with Google", and one note at a time: the start-up note (W1), the Check for updates result (W8), or "Changes not saved" with the amber warning icon (R13, R33), the last one winning until it goes away. At its right end, right aligned, the greeting "Hi [name]!". (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2)
-- **Status icons:** every status line on the app's screens shows a colour icon in place of its symbol (R33): an amber triangle (Warning), a green tick (Done) or a red cross (Problem), painted by the app at the line's font size. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2)
+- **Status icons:** every status line on the app's screens, and every slide-list row, shows a colour icon in place of its symbol (R33): an amber triangle (Warning), a green tick (Done) or a red cross (Problem), painted by the app at the line's font size. The words Warning, Done and Problem are screen text in `messages.properties`. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2; slide-list rows and the words: Step 20 feedback 3)
 - **Empty service:** the list shows "(no rows)" and the panel "This service has no slides yet. Choose New service to start from the usual slides, or add slides one at a time with + Add slide." (corner sweep).
 - **While a modal dialog or the cover shows,** nothing behind it takes input.
 
@@ -64,22 +67,22 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | Field | Value |
 |---|---|
 | Purpose | The service's rows in list order, the order the slides are made in. |
-| Row shows | `≡` handle, the row's name, a short summary, and `⚠` with the warning word when it has one (R9). The selected row is highlighted with the theme's accent and marked `▶`. |
+| Row shows | The green Done icon when the row has no warning, or the amber Warning icon when it has one (R9, R33); the row's name; and, at the right, right aligned, its main setting. A screen reader hears the name, the setting, and "Warning" with the reason when there is one. The selected row is highlighted with the theme's accent and marked `▶`. A row is moved by dragging the row itself; it has no drag handle. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
 | Keyboard | Up and Down select; Alt+Up and Alt+Down move; Delete removes; Enter moves focus to the editor; the undo and redo keys undo and redo the last change to the service (R32). |
 | Width | As wide as its widest row (the name and its summary), at least 320 and at most 450 pixels (half the smallest window), with no horizontal scroll bar; only a row wider than that has its name cut with "…". It scrolls up and down. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 
-Row names: the row's title for a row with a Title field ("Monthly Scripture"), "Hymn: [title]" or "Hymn: (none chosen)" for a hymn row, and the slide type's `name` otherwise ("Call to Worship", "Next Week's Schedule", "Lord's Prayer") (R11). An empty title shows the type's `name`. A row whose type has no `name`, or is gone, shows its saved title, else "Unnamed slide" or "Slide no longer available", with its warning (R6, R11).
+Row names: the slide type's `name` from `slide-types.yaml`, never the typed title ("Bible Passage", "Call to Worship", "Sermon", "Next Week's Schedule", "Lord's Prayer") (R11). A row whose type has no `name` is "Unnamed slide", and a row whose type is gone is "Slide no longer available", each with its warning (R6, R11). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
 
-Summaries: the passage field as typed ("John 8:12"), the number of items in brackets for Announcements and Supplications ("(5)"), `✎` for Chinese Monthly Scripture, and nothing for the others.
+Summaries: the row's main setting, right aligned at the right of the row: the passage field as typed for a passage or reference-passage row ("John 8:12"), the hymn's title for a hymn row ("Love Incarnate"), the number of items in brackets for Announcements and Supplications ("(5)"), the typed title for a Catechism or header row, the sermon title for the Sermon row, `✎` for Chinese Monthly Scripture, and nothing for static and schedule rows. A hymn row with no hymn shows nothing there, only its warning icon (R11). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
 
-AddSlideMenu: a `JPopupMenu` of the slide types that have a `name`, by that name, in `slide-types.yaml` order, Call to Worship and Sermon Passage as two entries, and the static types in a "Static slide" submenu (R11). Drag and drop through a `TransferHandler`, showing a line where the row will drop.
+AddSlideMenu: a `JPopupMenu` of the slide types that have a `name`, by that name, in `slide-types.yaml` order, Call to Worship and the Sermon each its own entry (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3), and the static types in a "Static slide" submenu (R11). Drag and drop through a `TransferHandler`, showing a line where the row will drop.
 
 ### PassageEditor (M3a to M3c)
 
 | Field | Value |
 |---|---|
-| Used by | `passage` (Opening Passage, Bible Passage, Bible Verse Memorization, Bible Verse Memorization (Next Week), Prayer of Confession, Offering) and `reference-passage` (Call to Worship, Sermon Passage) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
-| Fields | For `passage`: Title (R10; not for the Opening Passage, known by its tag `autoppt:opening-passage`). For `reference-passage`: no Title; the panel's heading is the type's name. Then Passage, with the `?` help button |
+| Used by | `passage` (Opening Passage, Bible Passage, Bible Verse Memorization, Bible Verse Memorization (Next Week), Prayer of Confession, Offering) and `reference-passage` (Call to Worship) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback; Sermon Passage removed: Step 20 feedback 3, the Sermon has its own editor) |
+| Fields | For `passage`: Title (R10; not for the Opening Passage, known by its tag `autoppt:opening-passage`). For `reference-passage`: no Title. Then Passage, with the `?` help button. The panel's heading is the type's name for every editor, never the typed title (R11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
 | Notes under the field | Opening Passage: "The reference is added after the passage." Reference-titled passage: "The slide title is the passage reference." |
 | Validation | Empty: "⚠ Choose a passage". After a check (W4): "⚠ We couldn't find '[piece]'" or the too-long message, under the field. No passage text is shown (Q2 B). |
 
@@ -140,7 +143,17 @@ A name saved for a role that is no longer in the template is kept in the row and
 
 ### HeaderEditor (M3i)
 
-Title (R10). A type whose editor is `sermon-header` also has Speaker, a one-line field, and no date (AC4.2.3, Q12 A). The Sunday Service and Worship headers have a title only, and a note: "The date is filled in from the service date."
+Title (R10). The Sunday Service and Worship headers have a title only, and a note: "The date is filled in from the service date."
+
+### SermonEditor (M3i)
+
+(Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: it replaces the Sermon Header's use of HeaderEditor, and the Sermon Passage's use of PassageEditor.)
+
+| Field | Value |
+|---|---|
+| Used by | `sermon` (the Sermon) |
+| Fields | Title (R10; up to 120 characters, the type's `titleMaxLength`), Speaker (a one-line field), and Passage, with the `?` help button (the same pop-up as PassageEditor). No date (AC4.2.3, R34). |
+| Validation | The passage field is checked when it loses focus, like every passage field (W4): "⚠ We couldn't find '[piece]'" or the too-long message, under the field. An empty passage field shows no warning: it makes no passage slides (R34). No passage text is shown (Q2 B). |
 
 ### TitleOnlyEditor (M3d)
 

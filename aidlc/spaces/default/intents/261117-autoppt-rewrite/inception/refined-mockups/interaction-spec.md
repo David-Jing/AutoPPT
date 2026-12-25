@@ -56,10 +56,10 @@ States:
 
 | State | Description | Trigger |
 |---|---|---|
-| default | Rows in order, each with a handle, a type and a summary. | A service is open |
+| default | Rows in order, each with the green Done icon, the slide type's name (never the typed title) and, at the right, right aligned, the row's main setting (mockups M2) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). | A service is open |
 | selected | One row highlighted with the accent colour and the `▶` mark. Its settings show on the right. | Click, or arrow keys |
-| warning | A `⚠` and the word of the reason beside the row's summary. | A row cannot be made |
-| dragging | The row follows the pointer, with a line showing where it will drop. | Drag the handle |
+| warning | The amber warning icon in place of the green Done icon; the reason shows in the settings panel, and a screen reader hears it with the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). | A row cannot be made |
+| dragging | The row follows the pointer, with a line showing where it will drop. | Drag the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: there is no drag handle) |
 | empty | The text "(no rows)" and the add button. | A new service with no rows |
 | locked | Greyed and not responding. | A modal dialog or the cover is open |
 

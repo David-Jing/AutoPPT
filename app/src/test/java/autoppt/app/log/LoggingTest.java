@@ -372,8 +372,9 @@ class LoggingTest {
       layoutKind: schedule, editor: schedule}
         - {key: worship-header, name: "Worship Header", tag: "autoppt:title-text 1", \
       layoutKind: header, editor: header, titleMaxLength: 40, titleSmallScale: 0.8}
-        - {key: sermon-header, name: "Sermon Header", tag: "autoppt:title-text 13", \
-      layoutKind: header, editor: sermon-header, titleMaxLength: 120}
+        - {key: sermon, name: "Sermon", tag: "autoppt:title-text 13", \
+      passageTag: "autoppt:title-text 4", layoutKind: sermon, editor: sermon, titleMaxLength: 120, \
+      titleSmallScale: 0.8}
         - {key: chinese-monthly-scripture, name: "Chinese Monthly Scripture", \
       tag: "autoppt:title-text 2", layoutKind: title-only, editor: title-only, \
       titleMaxLength: 40, titleSmallScale: 0.8}
@@ -470,7 +471,8 @@ class LoggingTest {
             "spiritual-wisdom",
             "next-week-schedule",
             "worship-header",
-            "sermon-header",
+            // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+            "sermon",
             "chinese-monthly-scripture",
             "doxology")) {
       model.add(key);

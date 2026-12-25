@@ -25,7 +25,7 @@ Inputs: `wireframes.md` and `user-flow.md` (the rough mockups), `stories.md` (us
 
 ## Conventions
 
-- A box line `┌ ─ ┐` is a window or dialog. `[ Text ]` is a button, with `[ Text ]*` marking the default button. `[____]` is a text field. `▾` is a drop-down. `☑` and `☐` are check boxes, `(•)` and `( )` are radio buttons. `≡` is a drag handle.
+- A box line `┌ ─ ┐` is a window or dialog. `[ Text ]` is a button, with `[ Text ]*` marking the default button. `[____]` is a text field. `▾` is a drop-down. `☑` and `☐` are check boxes, `(•)` and `( )` are radio buttons. A slide-list row has no drag handle: it is moved by dragging the row itself (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
 - State symbols always come with a word: `✔ Done`, `⚠ Problem`, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, and `● Only on this computer`. In these text drawings `⚠` and `✔` stand for the app's colour icons: on screen a warning is an amber triangle, done a green tick, and a Problem row, a stopped run and an error a red cross (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
 - Keyboard: every control is reachable by Tab, Shift+Tab goes back, Enter presses a dialog's default button (the main window has none), and Space toggles a check box or radio button (NFR8). Cmd+Z or Ctrl+Z undoes, and Cmd+Shift+Z or Ctrl+Y redoes (functional-spec R32) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback).
 
@@ -184,49 +184,53 @@ Size (starting value): a fixed 560 by 420 pixel window, centred. One step per sc
 Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and remembers its size and position (Q2). The left list is as wide as its widest row (the name and its summary), at least 320 and at most 450 pixels, with no horizontal scroll bar, and the settings panel takes the rest. The right panel scrolls when a window is small. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 
 ```
-┌ AutoPPT ─────────────────────────────────────────────────────────────────────────┐
-│ Sunday 22 Nov 2026 ▾                      [ New service ]  [ Make slides ▸ ]     │
-├────────────────────────────────┬─────────────────────────────────────────────────┤
-│ ≡ Opening Passage   John 8:12  │ Hymn                                            │
-│ ≡ Offering          Ps 96:8-9  │                                                 │
-│ ≡ Sunday Service Header        │ Choose a hymn                                   │
-│ ≡ Monthly Scripture            │ [ Love Incarnate                            ▾ ] │
-│ ≡ Chinese Monthly Scripture ✎  │                                                 │
-│ ≡ Announcements            (5) │ Lyrics                ● Only on this computer   │
-│ ≡ Catechism                    │ ┌─────────────────────────────────────────────┐ │
-│ ≡ Spiritual Wisdom             │ │ Love incarnate, Love divine …               │ │
-│ ≡ Worship Header               │ │ …                                           │ │
-│▶≡ Hymn: Love Incarnate         │ │                                             │ │
-│ ⚠ Hymn: (none chosen)          │ │ …                                           │ │
-│ ≡ Next Week's Schedule         │ └─────────────────────────────────────────────┘ │
-│                                │ Leave a blank line between parts.               │
-│                                │                                                 │
-│ [ + Add slide ▾ ] [ Remove ]   │ [ Discard my changes ] [ Save for everyone ]    │
-│ [ Move up ] [ Move down ]      │ [ Delete for everyone ]                         │
-├────────────────────────────────┴─────────────────────────────────────────────────┤
-│ Check for updates     Settings     Signed in with Google               Hi Grace! │
-└──────────────────────────────────────────────────────────────────────────────────┘
+┌ AutoPPT ───────────────────────────────────────────────────────────────────────────────────┐
+│ Sunday 22 Nov 2026 ▾                                [ New service ]  [ Make slides ▸ ]     │
+├──────────────────────────────────────────┬─────────────────────────────────────────────────┤
+│ ✔ Opening Passage              John 8:12 │ Hymn                                            │
+│ ✔ Offering                     Ps 96:8-9 │                                                 │
+│ ✔ Sunday Service Header   Sunday Service │ Choose a hymn                                   │
+│ ✔ Bible Passage              Rom 8:13-14 │ [ Love Incarnate                            ▾ ] │
+│ ✔ Chinese Monthly Scripture            ✎ │                                                 │
+│ ✔ Announcements                      (5) │ Lyrics                ● Only on this computer   │
+│ ✔ Catechism        Catechism (this week) │ ┌─────────────────────────────────────────────┐ │
+│ ✔ Worship Header                 Worship │ │ Love incarnate, Love divine …               │ │
+│▶✔ Hymn                    Love Incarnate │ │ …                                           │ │
+│ ⚠ Hymn                                   │ │                                             │ │
+│ ✔ Sermon          The Light of the World │ │ …                                           │ │
+│ ✔ Next Week's Schedule                   │ └─────────────────────────────────────────────┘ │
+│                                          │ Leave a blank line between parts.               │
+│                                          │                                                 │
+│ [ + Add slide ▾ ] [ Remove ]             │ [ Discard my changes ] [ Save for everyone ]    │
+│ [ Move up ] [ Move down ]                │ [ Delete for everyone ]                         │
+├──────────────────────────────────────────┴─────────────────────────────────────────────────┤
+│ Check for updates     Settings     Signed in with Google                         Hi Grace! │
+└────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+(M2 drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: each row shows the green Done icon in place of `≡`, the slide type's name and its main setting at the right; the list is drawn wider so the settings fit. The drawing shows part of the default slide list.)
 
 - **Top bar:** the service date first, at the left with its text left aligned (a drop-down date picker defaulting to the coming Sunday; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2: the greeting moved to the bottom bar), then New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
 - **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **Hymn lyrics:** the lyrics show as pasted, parts separated by a blank line, with no `[Verse 1]` or `[Chorus]` headers, and the hint under them reads "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
-- **List rows:** a drag handle, the slide type, and a short summary. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol.
+- **List rows:** the green Done icon (`✔`) when the row has no warning, or the amber warning icon (`⚠`) when it has one; then the slide type's name from the shared library, never the typed title; and at the right, right aligned, the row's main setting. A passage row shows its passage as typed, a hymn row the hymn's title, Announcements and Supplications their item count "(5)", a Catechism or header row its typed title, the Sermon row its sermon title, and Chinese Monthly Scripture `✎`; static and schedule rows show nothing there. A hymn row with no hymn shows only its warning icon. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
 - **Bottom bar:** Check for updates, Settings, and "Signed in with Google", the wording U2's sign-in step already uses; the app does not ask Google for the account's address (Changed 2026-12-24, u4-service-builder functional-design: was "the signed-in account", drawn as "Signed in as grace@example.com"). One note shows here at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), the result of Check for updates, or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A). At its right end, right aligned, the greeting "Hi [name]!" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
 - **A date that has passed:** a saved service whose date is before today keeps the date, and a line under it says "This date has passed. Choose New service to start this week's service, or change the date." (Changed 2026-12-24, u4-service-builder functional-design, Q4 A).
 - **New service** asks first, as M7 shows (Changed 2026-12-24, u4-service-builder functional-design, Q3 A).
 - **Offering row:** the default slide list includes it (FR3.3).
-- **Reorder:** drag the handle, use the visible Move up and Move down buttons, or select a row and press Alt+Up or Alt+Down (FR3.4; Q6). The buttons sit under the list beside Add and Remove, as in the layout below.
+- **Reorder:** drag the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: there is no drag handle), use the visible Move up and Move down buttons, or select a row and press Alt+Up or Alt+Down (FR3.4; Q6). The buttons sit under the list beside Add and Remove, as in the layout below.
 
 ### M2a. Row warnings
 
 ```
-│ ⚠ Hymn: (none chosen)          │ ⚠ Choose a hymn                                 │
-│ ⚠ Sermon Passage    Jhon 3:16  │ ⚠ We couldn't find 'Jhon 3:16'                  │
+│ ⚠ Hymn                                   │ ⚠ Choose a hymn                                 │
+│ ⚠ Call to Worship              Jhon 3:16 │ ⚠ We couldn't find 'Jhon 3:16'                  │
 ```
 
+(Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: a hymn row with no hymn shows only its warning icon and the type's name, and the second example is a Call to Worship row, because Sermon Passage is no longer a slide type.)
+
 - Make slides stays on. Make slides checks every row again; when a row cannot be made, it is a Problem, the other rows are Skipped and no PPT is made (FR12.3; Changed 2026-12-24, u4-service-builder functional-design).
-- A row whose slide type was taken out of the shared library stays in the list with "⚠ This slide type is no longer available. Remove this row." (Changed 2026-12-24, u4-service-builder functional-design, Q7 A).
+- A row whose slide type was taken out of the shared library stays in the list with "⚠ This slide type is no longer available. Remove this row." (Changed 2026-12-24, u4-service-builder functional-design, Q7 A). The list names it "Slide no longer available" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
 
 ### M2b. Empty service
 
@@ -292,15 +296,16 @@ Each editor fills the right panel. Every field has a visible label above it, and
 ### M3c. Bible Passage
 
 ```
-│ Monthly Scripture                                                     │
+│ Bible Passage                                                         │
 │ Title                                                                 │
 │ [ Monthly Scripture                                                ]  │
 │ Passage                                                               │
 │ [ Romans 8:13-14                                                  ?]  │
 ```
 
+- Every editor's heading is the slide type's name, never the typed title, as in the slide list (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the heading above was "Monthly Scripture").
 - Bible Passage rows (Monthly Scripture), the two Bible Verse Memorization rows (this week and next week, each its own slide type and its own entry in "+ Add slide", laid out the same way; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) and the Prayer of Confession row (its own slide type, laid out the same way; Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
-- Call to Worship and Sermon Passage rows (two reference-titled passage slide types, each its own entry in "+ Add slide"; Changed 2026-12-24, u4-service-builder functional-design, Q11 A) show the passage field only, under their slide type's name; each chapter's slides are titled with its reference, with no reference line (FR5.2; Added 2026-12-08, u3-layout functional-design):
+- Call to Worship rows (a reference-titled passage slide type, its own entry in "+ Add slide"; Changed 2026-12-24, u4-service-builder functional-design, Q11 A) show the passage field only, under their slide type's name; each chapter's slides are titled with its reference, with no reference line (FR5.2; Added 2026-12-08, u3-layout functional-design). The Sermon's passage slides are titled the same way; the Sermon has its own editor (M3i) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: Sermon Passage is no longer a slide type of its own):
 
 ```
 │ Call to Worship                                                       │
@@ -398,14 +403,17 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 │ Source  [ Imitation of Christ by Thomas Kempis                     ]  │
 ```
 
-### M3i. Header and Sermon Header
+### M3i. Header and Sermon
 
 ```
-│ Sermon Header                                                         │
+│ Sermon                                                                │
 │ Title    [                    ]     Speaker  [                    ]   │
+│ Passage                                                               │
+│ [ John 3:1-21                                                     ?]  │
 ```
 
-- The Sermon Header has no date: the slide shows the sermon title and the speaker (FR4.3; Changed 2026-12-08, u3-layout functional-design).
+- The Sermon is one slide type with a title, a speaker and a passage (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: it replaces the Sermon Header and Sermon Passage types). It makes the Sermon Header slide, with the sermon title and the speaker and no date (FR4.3; Changed 2026-12-08, u3-layout functional-design), then the passage slides, each chapter's slides titled with its reference and no reference line, as in M3c.
+- The passage field has the same `?` help and the same check as every passage field. An empty passage field is allowed: it makes no passage slides and shows no warning (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
 - The Header has the title only, and its date fills in automatically.
 
 ### M3j. Next Week's Schedule

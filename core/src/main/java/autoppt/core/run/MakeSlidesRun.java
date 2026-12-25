@@ -52,8 +52,10 @@ import org.slf4j.event.Level;
  * <ol>
  *   <li>check access and read the template;
  *   <li>make a Problem of every row that can't be made: its slide type is gone or has no name, no
- *       hymn is chosen, or the passage field is empty (R22; Changed 2026-12-25, u4-service-builder
- *       code-generation, Step 3: a type that is gone was a stop of the whole run);
+ *       hymn is chosen, or the passage field of a passage row is empty (R22; Changed 2026-12-25,
+ *       u4-service-builder code-generation, Step 3: a type that is gone was a stop of the whole
+ *       run). A sermon row with an empty passage is no Problem: it makes its header slide only
+ *       (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3);
  *   <li>the settings check of the other rows, once, before any passage is fetched: a missing
  *       setting or a layout kind that is not known ends the run with "A setting is missing from the
  *       shared library. Ask the developer.";
@@ -222,7 +224,7 @@ public final class MakeSlidesRun {
 
   /**
    * A row that checked out fine: its layout kind, its plan, and the reference ESV returned for its
-   * passage, if it has one.
+   * passage, if it has one (a sermon row with an empty passage has none).
    */
   private record Prepared(Row row, LayoutKind kind, PlannedRow plan, Optional<String> reference) {}
 
@@ -468,7 +470,10 @@ public final class MakeSlidesRun {
     OptionalDouble scale = type.titleSmallScale();
     List<Passage> pieces = List.of();
     Optional<String> reference = Optional.empty();
-    if (kind == LayoutKind.PASSAGE || kind == LayoutKind.REFERENCE_PASSAGE) {
+    // A sermon row fetches only when its passage field is not blank (Changed 2026-12-25,
+    // u4-service-builder code-generation, Step 20 feedback 3).
+    boolean sermonPassage = kind == LayoutKind.SERMON && !pieces(row.passage()).isEmpty();
+    if (kind == LayoutKind.PASSAGE || kind == LayoutKind.REFERENCE_PASSAGE || sermonPassage) {
       Optional<List<Passage>> fetched = fetch(row, listener, attempt);
       if (fetched.isEmpty()) {
         return Optional.empty();
@@ -489,18 +494,8 @@ public final class MakeSlidesRun {
             case TEXT_BLOCKS, QUOTE ->
                 textBlockLayout.layout(
                     row.id(), kind, tag, row.title(), scale, row.text(), sourceOf(row), template);
-            case HEADER, SCHEDULE, TITLE_ONLY, STATIC ->
-                simpleSlideLayout.layout(
-                    row.id(),
-                    kind,
-                    type.editorKind(),
-                    type.tags(),
-                    row.title(),
-                    scale,
-                    row.speaker(),
-                    row.roles(),
-                    date,
-                    template);
+            case HEADER, SCHEDULE, TITLE_ONLY, STATIC -> simple(row, kind, type, date, template);
+            case SERMON -> sermon(row, type, pieces, date, template);
           };
       log.accept(Level.INFO, layoutLog(row, type.key(), plan));
       return Optional.of(new Prepared(row, kind, plan, reference));
@@ -509,6 +504,49 @@ public final class MakeSlidesRun {
       problem(listener, row, "Layout", e.reason().name(), e.getMessage(), attempt);
       return Optional.empty();
     }
+  }
+
+  /** The slides of a header, schedule, title-only, static or Sermon Header slide. */
+  private PlannedRow simple(
+      Row row, LayoutKind kind, SlideType type, ServiceDate date, TemplateInfo template)
+      throws LayoutException {
+    return simpleSlideLayout.layout(
+        row.id(),
+        kind,
+        type.tags(),
+        row.title(),
+        type.titleSmallScale(),
+        row.speaker(),
+        row.roles(),
+        date,
+        template);
+  }
+
+  /**
+   * The sermon row's slides: the Sermon Header on the type's tag, then, when the passage was
+   * fetched, its reference-titled passage slides on the type's passageTag, all in the one row's
+   * plan. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+   */
+  private PlannedRow sermon(
+      Row row, SlideType type, List<Passage> pieces, ServiceDate date, TemplateInfo template)
+      throws LayoutException {
+    PlannedRow header = simple(row, LayoutKind.SERMON, type, date, template);
+    if (pieces.isEmpty()) {
+      return header;
+    }
+    // The settings check has already found the passageTag.
+    PlannedRow passage =
+        passageLayout.layout(
+            row.id(),
+            LayoutKind.REFERENCE_PASSAGE,
+            type.passageTag().orElseThrow(),
+            Optional.empty(),
+            type.titleSmallScale(),
+            pieces,
+            template);
+    List<PlannedSlide> slides = new ArrayList<>(header.slides());
+    slides.addAll(passage.slides());
+    return new PlannedRow(row.id(), slides);
   }
 
   /** The row's passage pieces, or empty when one cannot be fetched (the row is then a Problem). */

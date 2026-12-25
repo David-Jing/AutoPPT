@@ -45,7 +45,11 @@ public final class ServiceBuilder {
 
   private static final Logger LOG = LoggerFactory.getLogger(ServiceBuilder.class);
 
-  /** The editors whose rows have a Title field (R10); the Opening Passage is the one exception. */
+  /**
+   * The editors whose rows have a Title field (R10); the Opening Passage is the one exception.
+   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the sermon takes
+   * the Sermon Header's place.
+   */
   private static final Set<EditorKind> TITLED =
       Set.of(
           EditorKind.PASSAGE,
@@ -53,7 +57,7 @@ public final class ServiceBuilder {
           EditorKind.CATECHISM,
           EditorKind.QUOTE,
           EditorKind.HEADER,
-          EditorKind.SERMON_HEADER,
+          EditorKind.SERMON,
           EditorKind.TITLE_ONLY);
 
   /** The last passage check of a row and the field text it was made for (R8). */
@@ -310,7 +314,9 @@ public final class ServiceBuilder {
   /**
    * The row's warning, the first that applies: the type is gone (R6); the type lacks a setting the
    * editor reads; no hymn is chosen; the passage field is empty; the last check of the field as it
-   * is now found a problem. Empty when none applies.
+   * is now found a problem. Empty when none applies. A sermon row's passage may be empty, so only
+   * the check of a filled field warns (Changed 2026-12-25, u4-service-builder code-generation, Step
+   * 20 feedback 3).
    */
   public Optional<String> warning(RowSnapshot row) {
     Optional<SlideType> found = config.slideType(row.type());
@@ -328,11 +334,11 @@ public final class ServiceBuilder {
     boolean passage =
         editor.equals(Optional.of(EditorKind.PASSAGE))
             || editor.equals(Optional.of(EditorKind.REFERENCE_PASSAGE));
-    if (!passage) {
+    if (!passage && !editor.equals(Optional.of(EditorKind.SERMON))) {
       return Optional.empty();
     }
     if (row.passage().replace(";", "").isBlank()) {
-      return Optional.of(Messages.get("run.choosePassage"));
+      return passage ? Optional.of(Messages.get("run.choosePassage")) : Optional.empty();
     }
     Check check = checks.get(row.id());
     if (check == null || !check.text().equals(row.passage())) {
@@ -434,11 +440,26 @@ public final class ServiceBuilder {
   // What the slide list and "+ Add slide" show (frontend-components SlideList, R11).
 
   /**
-   * The row's name in the slide list: its title for a row with a Title field, "Hymn: [title]" or
-   * "Hymn: (none chosen)" for a hymn row, otherwise its type's name. A row whose type has no name,
-   * or is gone, shows its saved title, else "Unnamed slide" or "Slide no longer available".
+   * The row's name in the slide list and at the head of its editor: its type's name, never its
+   * title; "Unnamed slide" for a type with no name and "Slide no longer available" for a type that
+   * is gone. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
    */
-  public String rowName(RowSnapshot row) {
+  public String listName(RowSnapshot row) {
+    Optional<SlideType> type = config.slideType(row.type());
+    if (type.isEmpty()) {
+      return Messages.get("service.typeGone");
+    }
+    return type.get().name().orElseGet(() -> Messages.get("service.unnamed"));
+  }
+
+  /**
+   * The row's name in the progress dialog: its title for a row with a Title field, "Hymn: [title]"
+   * or "Hymn: (none chosen)" for a hymn row, otherwise its type's name. A row whose type has no
+   * name, or is gone, shows its saved title, else "Unnamed slide" or "Slide no longer available".
+   * It was the slide list's name too (Changed 2026-12-25, u4-service-builder code-generation, Step
+   * 20 feedback 3).
+   */
+  public String progressName(RowSnapshot row) {
     Optional<SlideType> type = config.slideType(row.type());
     if (type.isEmpty()) {
       return titleOr(row, "service.typeGone");
@@ -467,19 +488,28 @@ public final class ServiceBuilder {
   }
 
   /**
-   * The row's short summary in the slide list: the passage field as typed, the number of items in
-   * brackets, "✎" for Chinese Monthly Scripture, and nothing for the others.
+   * The row's main setting, at the right in the slide list: the passage field as typed; the chosen
+   * hymn's title (the shared one, else its copy's); the number of items in brackets; the typed
+   * title of a Catechism, header or sermon row; "✎" for Chinese Monthly Scripture; the saved title
+   * of a row whose type is gone; nothing for the others. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 3.
    */
   public String rowSummary(RowSnapshot row) {
-    Optional<EditorKind> editor = config.slideType(row.type()).flatMap(SlideType::editorKind);
+    Optional<SlideType> type = config.slideType(row.type());
+    if (type.isEmpty()) {
+      return row.title().strip();
+    }
+    Optional<EditorKind> editor = type.get().editorKind();
     if (editor.isEmpty()) {
       return "";
     }
     return switch (editor.get()) {
       case PASSAGE, REFERENCE_PASSAGE -> row.passage().strip();
+      case HYMN -> hymnOf(row).map(Hymn::title).orElse("");
       case TEXT_BLOCKS -> Messages.get("service.itemCount", row.items().size());
+      case CATECHISM, HEADER, SERMON -> row.title().strip();
       case TITLE_ONLY -> Messages.get("service.toDoMark");
-      case HYMN, CATECHISM, QUOTE, SCHEDULE, HEADER, SERMON_HEADER, STATIC -> "";
+      case QUOTE, SCHEDULE, STATIC -> "";
     };
   }
 

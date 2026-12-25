@@ -1,6 +1,5 @@
 package autoppt.core.layout;
 
-import autoppt.core.config.EditorKind;
 import autoppt.core.config.FontMap;
 import autoppt.core.config.LayoutKind;
 import autoppt.core.config.LayoutSettings;
@@ -18,7 +17,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 
@@ -27,10 +25,11 @@ import java.util.OptionalInt;
  *
  * <ul>
  *   <li>A header (Sunday Service, Worship) writes its title in {Title} and the service date in
- *       {Text}, "September 27th, 2026" with the ending raised. The Sermon Header (its type's editor
- *       {@code sermon-header}; Changed 2026-12-25, u4-service-builder code-generation, Step 2, Q12
- *       A: it was known by its slide's tag) writes the sermon title and the speaker instead, and no
- *       date.
+ *       {Text}, "September 27th, 2026" with the ending raised.
+ *   <li>The Sermon Header, the first slide of the sermon layout kind, writes the sermon title and
+ *       the speaker, and no date; the run adds the passage slides after it (Changed 2026-12-25,
+ *       u4-service-builder code-generation, Step 20 feedback 3: it was a header with the editor
+ *       sermon-header).
  *   <li>Next week's schedule writes each of the template's roles, or emptyRoleText for an empty
  *       one, and next week's date in {Date}.
  *   <li>Chinese Monthly Scripture writes only its title, leaves {Text} empty and puts the reminder
@@ -63,13 +62,13 @@ public final class SimpleSlideLayout {
   /**
    * The row's slides.
    *
-   * @param kind {@code HEADER}, {@code SCHEDULE}, {@code TITLE_ONLY} or {@code STATIC}
-   * @param editor the slide type's editor; {@code SERMON_HEADER} makes a header the Sermon Header
-   *     (Q12 A; Changed 2026-12-25, u4-service-builder code-generation, Step 2)
+   * @param kind {@code HEADER}, {@code SCHEDULE}, {@code TITLE_ONLY}, {@code STATIC} or {@code
+   *     SERMON}, which gives the Sermon Header slide only (Changed 2026-12-25, u4-service-builder
+   *     code-generation, Step 20 feedback 3)
    * @param tags the slide type's tags; a static type may have several, the others one
    * @param title the row's title as typed; not used for {@code SCHEDULE} and {@code STATIC}
-   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines (Q13);
-   *     empty for a type whose title is never measured
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines (Q13); not
+   *     used for the Sermon Header, whose title is never measured
    * @param speaker the Sermon Header's speaker; not used for the other kinds
    * @param roles each role's name by its placeholder key; used for {@code SCHEDULE} only
    * @throws LayoutException with the plain reason when a title cannot be measured or a setting is
@@ -78,7 +77,6 @@ public final class SimpleSlideLayout {
   public PlannedRow layout(
       RowId row,
       LayoutKind kind,
-      Optional<EditorKind> editor,
       List<String> tags,
       String title,
       OptionalDouble titleSmallScale,
@@ -87,14 +85,10 @@ public final class SimpleSlideLayout {
       ServiceDate date,
       TemplateInfo template)
       throws LayoutException {
-    boolean sermonHeader = editor.filter(EditorKind.SERMON_HEADER::equals).isPresent();
     List<PlannedSlide> slides =
         switch (kind) {
-          case HEADER ->
-              List.of(
-                  sermonHeader
-                      ? sermonHeader(tags.getFirst(), title, speaker, template)
-                      : header(tags.getFirst(), title, titleSmallScale, date, template));
+          case HEADER -> List.of(header(tags.getFirst(), title, titleSmallScale, date, template));
+          case SERMON -> List.of(sermonHeader(tags.getFirst(), title, speaker, template));
           case SCHEDULE -> List.of(schedule(tags.getFirst(), roles, date, template));
           case TITLE_ONLY -> List.of(titleOnly(tags.getFirst(), title, titleSmallScale, template));
           case STATIC -> tags.stream().map(SimpleSlideLayout::copied).toList();

@@ -11,16 +11,20 @@ import java.util.Optional;
  *
  * <p>One fact comes from the template, which this check does not read, so it reads it from the
  * slide type's tag (contract C10), the configuration's only sign of the template slide it uses: the
- * Opening Passage's slide ("autoppt:opening-passage") has no {Title}. The Sermon Header, known by
- * its editor {@code sermon-header}, has a title that is never written small (Q35 A; Q12 A, Changed
- * 2026-12-25, u4-service-builder code-generation, Step 2: it was known by the tag
- * "autoppt:title-text 13"). Every other type of a kind but static and schedule has a {Title}. The
- * fonts a box uses are also in the template, so each font value is needed for every font fonts.yaml
- * maps, and only where it is used (Step 3 Q1 C): a kind whose body text is paged needs the height
- * values (safetyMargin, lineHeight) and the width values (sideInset, widthScale); a type whose
- * title is measured, every type that needs titleSmallScale (U3 Q13), needs the width values. Every
- * type also needs its name, and a type whose editor is text-blocks its numberedItems (Changed
- * 2026-12-25, u4-service-builder code-generation, Step 1).
+ * Opening Passage's slide ("autoppt:opening-passage") has no {Title}. Every other type of a kind
+ * but static and schedule has a {Title}. The fonts a box uses are also in the template, so each
+ * font value is needed for every font fonts.yaml maps, and only where it is used (Step 3 Q1 C): a
+ * kind whose body text is paged needs the height values (safetyMargin, lineHeight) and the width
+ * values (sideInset, widthScale); a type whose title is measured, every type that needs
+ * titleSmallScale (U3 Q13), needs the width values. Every type also needs its name, and a type
+ * whose editor is text-blocks its numberedItems (Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 1).
+ *
+ * <p>The sermon makes a header slide, whose title is never written small, then passage slides like
+ * a reference-titled passage, whose reference titles are measured. So it needs titleSmallScale, the
+ * values a reference-titled passage needs, and its passageTag (Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 3). Whether each tag is in the template is
+ * found by the layout when the row is made.
  */
 public final class SettingsCheck {
 
@@ -54,6 +58,11 @@ public final class SettingsCheck {
         missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "numberedItems"));
       }
       Optional<LayoutKind> kind = LayoutKind.of(type.layoutKind());
+      // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+      boolean sermon = type.hasSermonEditor() || kind.filter(LayoutKind.SERMON::equals).isPresent();
+      if (sermon && type.passageTag().isEmpty()) {
+        missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "passageTag"));
+      }
       if (kind.isEmpty()) {
         missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), type.layoutKind()));
       } else {
@@ -67,7 +76,7 @@ public final class SettingsCheck {
   private static void check(
       ConfigurationSnapshot config, SlideType type, LayoutKind kind, List<Missing> missing) {
     LayoutSettings layout = config.layout();
-    boolean titleIsMeasured = hasTitle(type, kind) && !type.isSermonHeader();
+    boolean titleIsMeasured = hasTitle(type, kind);
     if (hasTitle(type, kind) && type.titleMaxLength().isEmpty()) {
       missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleMaxLength"));
     }
@@ -81,7 +90,7 @@ public final class SettingsCheck {
         need(missing, type, "referenceRightIndent", layout.referenceRightIndent());
         need(missing, type, "verseGap", layout.verseGap());
       }
-      case REFERENCE_PASSAGE -> {
+      case REFERENCE_PASSAGE, SERMON -> {
         need(missing, type, "verseTextStart", layout.verseTextStart());
         need(missing, type, "verseNumberScale", layout.verseNumberScale());
         need(missing, type, "verseGap", layout.verseGap());
@@ -129,7 +138,7 @@ public final class SettingsCheck {
    */
   private static boolean isPaged(LayoutKind kind) {
     return switch (kind) {
-      case PASSAGE, REFERENCE_PASSAGE, HYMN, TEXT_BLOCKS, QUOTE -> true;
+      case PASSAGE, REFERENCE_PASSAGE, HYMN, TEXT_BLOCKS, QUOTE, SERMON -> true;
       case HEADER, STATIC, SCHEDULE, TITLE_ONLY -> false;
     };
   }

@@ -2,6 +2,8 @@ package autoppt.app.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.formdev.flatlaf.util.SystemInfo;
+import java.awt.GraphicsEnvironment;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -99,6 +101,15 @@ class FieldUndoTest {
     assertThat(KEYS.redo())
         .hasSize(2)
         .contains(KeyStroke.getKeyStroke(KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK));
+  }
+
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3. */
+  @Test
+  void withNoScreenThisComputersKeysAreTheOnesItsPlatformWouldGive() {
+    int mask = SystemInfo.isMacOS ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK;
+
+    assertThat(GraphicsEnvironment.isHeadless()).isTrue();
+    assertThat(UndoKeys.platform()).isEqualTo(UndoKeys.of(mask, SystemInfo.isMacOS));
   }
 
   @Test

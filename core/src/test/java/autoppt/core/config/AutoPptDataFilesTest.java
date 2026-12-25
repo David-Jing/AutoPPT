@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,7 +31,10 @@ import org.junit.jupiter.api.Test;
  * and U4's changes (each Unit's functional-spec, "The AutoPPTData changes") to AutoPPTData: these
  * copies already have them (U3 plan Step 14; U4 plan Step 1, Changed 2026-12-25, u4-service-builder
  * code-generation). The copies also have the two Bible Verse Memorization types and their two
- * preset rows. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+ * preset rows. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback. They have
+ * one sermon type and preset row in place of the Sermon Header and Sermon Passage, Catechism on
+ * title-text 2 and Call to Worship on title-text 4. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 3.
  */
 @U2
 class AutoPptDataFilesTest {
@@ -86,12 +90,11 @@ class AutoPptDataFilesTest {
             "bible-verse-memorization",
             "bible-verse-memorization-next-week",
             "call-to-worship",
-            "sermon-passage",
             "prayer-of-confession",
             "offering",
             "sunday-service-header",
             "worship-header",
-            "sermon-header",
+            "sermon",
             "announcements",
             "supplications",
             "catechism",
@@ -125,12 +128,13 @@ class AutoPptDataFilesTest {
     // The template's layouts as S2 read them (U3 Q18, Q19): title-text 3 is unused, title-text 5
     // is Prayer of Confession's alone, and the Offering has its own slide.
     for (String key :
-        List.of("bible-passage", "announcements", "supplications", "spiritual-wisdom")) {
+        List.of(
+            "bible-passage", "announcements", "supplications", "spiritual-wisdom", "catechism")) {
       assertThat(config.slideType(key).orElseThrow().tags())
           .as(key)
           .containsExactly("autoppt:title-text 2");
     }
-    assertThat(config.slideType("catechism").orElseThrow().tags())
+    assertThat(config.slideType("call-to-worship").orElseThrow().tags())
         .containsExactly("autoppt:title-text 4");
     assertThat(config.slideType("offering").orElseThrow().tags())
         .containsExactly("autoppt:offering");
@@ -155,7 +159,7 @@ class AutoPptDataFilesTest {
         .contains("本月金句");
 
     assertThat(config.normalPreset().skippedKeys()).isEmpty();
-    assertThat(config.normalPreset().rows()).hasSize(25);
+    assertThat(config.normalPreset().rows()).hasSize(24);
     assertThat(config.normalPreset().rows().getFirst().type()).isEqualTo("opening-passage");
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: the two
     // memorization rows (6th and 8th) use their own types.
@@ -167,17 +171,19 @@ class AutoPptDataFilesTest {
             new PresetRow(
                 "bible-verse-memorization-next-week",
                 Optional.of("BIBLE VERSE MEMORIZATION (NEXT WEEK)")));
-    // Q11 A: Call to Worship and Sermon Passage are two types, and their rows have no title.
+    // Q11 A: the Call to Worship row has no title; so does the one sermon row, where the Sermon
+    // Header and Sermon Passage rows were.
     assertThat(config.normalPreset().rows().get(11))
         .isEqualTo(new PresetRow("call-to-worship", Optional.empty()));
     assertThat(config.normalPreset().rows().get(15))
         .isEqualTo(new PresetRow("prayer-of-confession", Optional.of("Prayer of Confession")));
-    assertThat(config.normalPreset().rows().get(18))
-        .isEqualTo(new PresetRow("sermon-passage", Optional.empty()));
+    assertThat(config.normalPreset().rows().get(17))
+        .isEqualTo(new PresetRow("sermon", Optional.empty()));
     assertThat(config.normalPreset().rows().getLast().type()).isEqualTo("next-week-schedule");
     assertThat(config.normalPreset().rows())
         .extracting(PresetRow::type)
-        .doesNotContain("holy-communion");
+        .containsOnlyOnce("sermon")
+        .doesNotContain("holy-communion", "sermon-header", "sermon-passage");
 
     // The layout values and font metrics are tuned over time, so only their presence is checked.
     // sourceIndent is in the file and no longer read (BR8.1); an absent value is read as missing.
@@ -202,7 +208,10 @@ class AutoPptDataFilesTest {
   void tagsFollowTheTemplateContractAndEveryPresetRowNamesAKnownType() throws PortFailure {
     ConfigurationSnapshot config = load();
 
-    List<String> tags = config.slideTypes().stream().flatMap(t -> t.tags().stream()).toList();
+    List<String> tags =
+        config.slideTypes().stream()
+            .flatMap(t -> Stream.concat(t.tags().stream(), t.passageTag().stream()))
+            .toList();
     assertThat(tags).allMatch(tag -> TAG.matcher(tag).matches(), "follows contract C10");
     Map<String, Set<String>> typesByTag = new HashMap<>();
     for (SlideType type : config.slideTypes()) {
@@ -248,12 +257,11 @@ class AutoPptDataFilesTest {
     names.put("bible-verse-memorization", "Bible Verse Memorization");
     names.put("bible-verse-memorization-next-week", "Bible Verse Memorization (Next Week)");
     names.put("call-to-worship", "Call to Worship");
-    names.put("sermon-passage", "Sermon Passage");
     names.put("prayer-of-confession", "Prayer of Confession");
     names.put("offering", "Offering");
     names.put("sunday-service-header", "Sunday Service Header");
     names.put("worship-header", "Worship Header");
-    names.put("sermon-header", "Sermon Header");
+    names.put("sermon", "Sermon");
     names.put("announcements", "Announcements");
     names.put("supplications", "Supplications");
     names.put("catechism", "Catechism");
@@ -279,14 +287,23 @@ class AutoPptDataFilesTest {
         default -> assertThat(type.numberedItems()).as(type.key()).isEmpty();
       }
     }
-    for (String key : List.of("call-to-worship", "sermon-passage")) {
-      SlideType type = config.slideType(key).orElseThrow();
-      assertThat(type.tags()).as(key).containsExactly("autoppt:title-text 2");
-      assertThat(type.layoutKind()).as(key).isEqualTo("reference-passage");
-      assertThat(type.editor()).as(key).contains("reference-passage");
-      assertThat(type.defaultTitle()).as(key).isEmpty();
-    }
-    assertThat(config.slideType("sermon-header").orElseThrow().editor()).contains("sermon-header");
+    SlideType call = config.slideType("call-to-worship").orElseThrow();
+    assertThat(call.tags()).containsExactly("autoppt:title-text 4");
+    assertThat(call.layoutKind()).isEqualTo("reference-passage");
+    assertThat(call.editor()).contains("reference-passage");
+    assertThat(call.defaultTitle()).isEmpty();
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+    SlideType sermon = config.slideType("sermon").orElseThrow();
+    assertThat(sermon.tags()).containsExactly("autoppt:title-text 13");
+    assertThat(sermon.passageTag()).contains("autoppt:title-text 4");
+    assertThat(sermon.layoutKind()).isEqualTo("sermon");
+    assertThat(sermon.editor()).contains("sermon");
+    assertThat(sermon.defaultTitle()).isEmpty();
+    assertThat(config.slideTypes())
+        .filteredOn(type -> type.passageTag().isPresent())
+        .containsExactly(sermon);
+    assertThat(config.slideType("sermon-header")).isEmpty();
+    assertThat(config.slideType("sermon-passage")).isEmpty();
     SlideType catechism = config.slideType("catechism").orElseThrow();
     assertThat(catechism.editor()).contains("catechism");
     assertThat(catechism.layoutKind()).isEqualTo("text-blocks");
@@ -299,7 +316,9 @@ class AutoPptDataFilesTest {
       throws PortFailure {
     ConfigurationSnapshot config = load();
 
-    // Q13: every type with a {Title} but sermon-header; the opening passage has no {Title}.
+    // Q13: every type with a {Title}; the opening passage has no {Title}. The sermon's scale is
+    // for its passage slides' reference titles (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 3).
     List<String> measured =
         List.of(
             "bible-passage",
@@ -307,11 +326,11 @@ class AutoPptDataFilesTest {
             "bible-verse-memorization",
             "bible-verse-memorization-next-week",
             "call-to-worship",
-            "sermon-passage",
             "prayer-of-confession",
             "offering",
             "sunday-service-header",
             "worship-header",
+            "sermon",
             "announcements",
             "supplications",
             "catechism",
@@ -328,7 +347,7 @@ class AutoPptDataFilesTest {
         assertThat(type.titleSmallScale()).as(type.key()).isEmpty();
       }
     }
-    assertThat(config.slideType("sermon-header").orElseThrow().titleMaxLength()).hasValue(120);
+    assertThat(config.slideType("sermon").orElseThrow().titleMaxLength()).hasValue(120);
     assertThat(config.slideType("opening-passage").orElseThrow().titleMaxLength()).isEmpty();
   }
 }

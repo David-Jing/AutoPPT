@@ -41,7 +41,8 @@ public record RunRequest(
    * @param text a text-block or quote row's Markdown
    * @param source a quote's source; blank for none
    * @param roles a schedule row's names by role placeholder key
-   * @param speaker a Sermon Header row's speaker
+   * @param speaker a sermon row's speaker (Changed 2026-12-25, u4-service-builder code-generation,
+   *     Step 20 feedback 3)
    */
   public record Row(
       RowId id,

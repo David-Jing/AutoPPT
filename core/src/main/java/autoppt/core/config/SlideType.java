@@ -25,6 +25,10 @@ import java.util.OptionalInt;
  *     1, 2, 3 (Supplications), false otherwise. Optional when read; {@link SettingsCheck} reports
  *     it missing for such a type (Q9 A; Changed 2026-12-25, u4-service-builder code-generation,
  *     Step 1)
+ * @param passageTag for the sermon type: the tag of its passage slides, after its {@code tag}
+ *     slide. Optional when read; {@link SettingsCheck} reports it missing for a type whose editor
+ *     or layout kind is sermon (Changed 2026-12-25, u4-service-builder code-generation, Step 20
+ *     feedback 3)
  */
 public record SlideType(
     String key,
@@ -35,7 +39,8 @@ public record SlideType(
     Optional<String> defaultTitle,
     OptionalInt titleMaxLength,
     OptionalDouble titleSmallScale,
-    Optional<Boolean> numberedItems) {
+    Optional<Boolean> numberedItems,
+    Optional<String> passageTag) {
 
   public SlideType {
     Objects.requireNonNull(key, "key");
@@ -57,6 +62,7 @@ public record SlideType(
       throw new IllegalArgumentException("titleSmallScale must be above 0 and at most 1");
     }
     Objects.requireNonNull(numberedItems, "numberedItems");
+    Objects.requireNonNull(passageTag, "passageTag");
   }
 
   /**
@@ -73,10 +79,10 @@ public record SlideType(
   }
 
   /**
-   * Whether the type is the Sermon Header, known by its editor {@code sermon-header} (Q12 A): its
-   * title is never measured and its slide has a speaker and no date.
+   * Whether the type's editor is sermon, so it needs {@code passageTag} (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 3).
    */
-  public boolean isSermonHeader() {
-    return editorKind().filter(EditorKind.SERMON_HEADER::equals).isPresent();
+  public boolean hasSermonEditor() {
+    return editorKind().filter(EditorKind.SERMON::equals).isPresent();
   }
 }

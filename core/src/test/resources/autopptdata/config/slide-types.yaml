@@ -7,14 +7,18 @@
 # Several types may share one layout tag. A static type that spans several template slides
 # lists its tags in order under "tags"; every other type has one "tag".
 # Every type with a {Title} has titleMaxLength: the most characters its title may have (the
-# hymn counter not counted). Every one of them but sermon-header also has titleSmallScale: a
+# hymn counter not counted). Every one of them also has titleSmallScale: a
 # title too long for one line is written on 2 lines at its {Title} box's size times this,
-# rounded down to a whole point (0.8 turns 72 pt into 57, 45 into 36 and 40 into 32).
+# rounded down to a whole point (0.8 turns 72 pt into 57, 45 into 36 and 40 into 32). The
+# sermon's own title is never made smaller; its titleSmallScale is for its passage slides'
+# titles. passageTag, the tag of those slides, is required for the sermon editor only.
+# (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
 # Every type has a name: what the app shows in the slide list and in "+ Add slide".
 # Every type whose editor is text-blocks has numberedItems: true when the app numbers its
 # items 1, 2, 3 (Supplications), false otherwise. The Catechism has its own editor, catechism:
 # one title and one body. (Changed 2026-12-24, u4-service-builder functional-design)
-# The titleMaxLength values other than sermon-header's 120 are working values for now.
+# The titleMaxLength values other than sermon's 120 are working values for now. (Changed
+# 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
 # Read-only in the app. The developer edits this file.
 schemaVersion: 1
 types:
@@ -50,20 +54,13 @@ types:
     defaultTitle: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
     titleMaxLength: 40
     titleSmallScale: 0.8
-  # Changed 2026-12-24 (u4-service-builder functional-design, Q11 A): Call to Worship and
-  # Sermon Passage are two types. Each chapter's slides are titled with its reference and
-  # have no reference line.
+  # Changed 2026-12-24 (u4-service-builder functional-design, Q11 A): Call to Worship is its own
+  # type. Each chapter's slides are titled with its reference and have no reference line.
+  # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): the Sermon
+  # Passage is now part of the Sermon type below.
   - key: call-to-worship
     name: "Call to Worship"
-    tag: "autoppt:title-text 2"
-    layoutKind: reference-passage
-    editor: reference-passage
-    defaultTitle: null
-    titleMaxLength: 40
-    titleSmallScale: 0.8
-  - key: sermon-passage
-    name: "Sermon Passage"
-    tag: "autoppt:title-text 2"
+    tag: "autoppt:title-text 4" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): was title-text 2
     layoutKind: reference-passage
     editor: reference-passage
     defaultTitle: null
@@ -103,13 +100,20 @@ types:
     defaultTitle: null
     titleMaxLength: 40
     titleSmallScale: 0.8
-  - key: sermon-header
-    name: "Sermon Header"
-    tag: "autoppt:title-text 13" # Changed 2026-12-08: sermon title in {Title}, speaker in {Text}, no date
-    layoutKind: header
-    editor: sermon-header # a title and a speaker, no date (Changed 2026-12-24, Q12 A)
+  # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): Sermon Header and
+  # Sermon Passage are one type. Its first slide is the Sermon Header on tag (the title at the
+  # template size, the speaker, no date); then, when the passage field is not empty, the passage
+  # slides on passageTag, each chapter's slides titled with its reference and no reference line.
+  # titleSmallScale is for those reference titles only.
+  - key: sermon
+    name: "Sermon"
+    tag: "autoppt:title-text 13"
+    passageTag: "autoppt:title-text 4"
+    layoutKind: sermon
+    editor: sermon
     defaultTitle: null
-    titleMaxLength: 120 # written at the template size on as many lines as it needs
+    titleMaxLength: 120
+    titleSmallScale: 0.8
   - key: announcements
     name: "Announcements"
     tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 3
@@ -130,7 +134,7 @@ types:
     numberedItems: true # the app numbers the items 1, 2, 3 (Changed 2026-12-24, Q9 A)
   - key: catechism
     name: "Catechism"
-    tag: "autoppt:title-text 4"
+    tag: "autoppt:title-text 2" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): was title-text 4
     layoutKind: text-blocks
     editor: catechism # one title and one body, no items (Changed 2026-12-24, Q13)
     defaultTitle: null # each preset row gives its own title

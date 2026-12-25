@@ -12,7 +12,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The editor kinds of slide-types.yaml (contract C7; Q12 A, Q13). Added 2026-12-25,
- * u4-service-builder code-generation, Step 2.
+ * u4-service-builder code-generation, Step 2. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 3.
  */
 class EditorKindTest {
 
@@ -26,7 +27,7 @@ class EditorKindTest {
     "quote, QUOTE",
     "schedule, SCHEDULE",
     "header, HEADER",
-    "sermon-header, SERMON_HEADER",
+    "sermon, SERMON",
     "title-only, TITLE_ONLY",
     "static, STATIC"
   })
@@ -35,7 +36,7 @@ class EditorKindTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"Sermon-Header", "sermon_header", "SERMON_HEADER", " catechism", "", "x"})
+  @ValueSource(strings = {"Sermon", "sermon-header", "SERMON", " catechism", "", "x"})
   void aStringThatIsNotOneOfTheEditorsAsWrittenGivesNoEditor(String written) {
     assertThat(EditorKind.of(written)).isEmpty();
   }
@@ -50,11 +51,12 @@ class EditorKindTest {
         Optional.empty(),
         OptionalInt.empty(),
         OptionalDouble.empty(),
+        Optional.empty(),
         Optional.empty());
   }
 
   @ParameterizedTest
-  @CsvSource({"sermon-header, SERMON_HEADER", "text-blocks, TEXT_BLOCKS", "catechism, CATECHISM"})
+  @CsvSource({"sermon, SERMON", "text-blocks, TEXT_BLOCKS", "catechism, CATECHISM"})
   void aSlideTypeKnowsItsEditorKind(String written, EditorKind kind) {
     assertThat(withEditor(Optional.of(written)).editorKind()).contains(kind);
   }

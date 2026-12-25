@@ -106,7 +106,9 @@ public final class EditorPanel {
       case CATECHISM -> new CatechismEditor(model, text, warnings, link, view);
       case QUOTE -> new QuoteEditor(model, text, warnings, link, view);
       case SCHEDULE -> new ScheduleEditor(model, text, roles, view);
-      case HEADER, SERMON_HEADER -> new HeaderEditor(model, text, view);
+      case HEADER -> new HeaderEditor(model, text, view);
+      // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+      case SERMON -> new SermonEditor(model, text, view);
       case TITLE_ONLY -> new TitleOnlyEditor(model, text, view);
       case STATIC -> new StaticNote(text, view);
     };

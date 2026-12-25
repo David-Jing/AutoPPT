@@ -19,7 +19,9 @@ class LayoutKindTest {
     "header, HEADER",
     "static, STATIC",
     "schedule, SCHEDULE",
-    "title-only, TITLE_ONLY"
+    "title-only, TITLE_ONLY",
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+    "sermon, SERMON"
   })
   void eachKindIsReadFromItsSlideTypesString(String written, LayoutKind kind) {
     assertThat(LayoutKind.of(written)).contains(kind);

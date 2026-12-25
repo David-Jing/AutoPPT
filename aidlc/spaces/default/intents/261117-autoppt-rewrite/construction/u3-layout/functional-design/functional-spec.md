@@ -95,7 +95,7 @@ Text version: every run starts with no background used (Q16 A). Each hymn picks 
 5. Work out each `ChapterRun`'s `referenceText` (BR2.7): ESV's own reference for a piece within one chapter that is not continuous, otherwise the full chapter and verses. Continuity and the list form come from ESV's parsed ranges, never from gaps in the returned verse numbers (Q28; Changed 2026-12-12).
 6. For a row of layout kind `passage` (Bible Passage, Opening Passage, Offering), add the chapter's reference paragraph at the end of each `ChapterRun`, right-aligned with `indentEnd = referenceRightIndent` (BR2.4).
 7. Paginate each `ChapterRun` on its own with W3, units = whole verses, with the reference line counted on and kept to the last slide, never on a slide of its own (BR2.2, BR3.1, BR3.2; Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
-8. Title each slide: the row's title as typed on every slide (Bible Passage, Offering; empty when cleared), the chapter's `referenceText` (layout kind `reference-passage`), or none (Opening Passage) (BR2.5, BR2.6), in capitals (BR6.1).
+8. Title each slide: the row's title as typed on every slide (Bible Passage, Offering; empty when cleared), the chapter's `referenceText` (layout kind `reference-passage`, and the passage slides of a row of layout kind `sermon`; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3), or none (Opening Passage) (BR2.5, BR2.6), in capitals (BR6.1).
 
 Example: "Genesis 1-2" on a Monthly Scripture row gives slides titled MONTHLY SCRIPTURE, the last of chapter 1 ending "—Genesis 1:1–31", then slides titled MONTHLY SCRIPTURE for chapter 2 ending "—Genesis 2:1–25". On a Call to Worship row it gives slides titled GENESIS 1:1-31, then GENESIS 2:1-25, with no reference line. "John 3:16, 18" on a Call to Worship row gives one slide titled JOHN 3:16, 18 (Changed 2026-12-09, u3-layout functional-design, review-01 R-04 and Assumption 2).
 
@@ -140,7 +140,7 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 ### W5. Simple slides (SimpleSlideLayout) and dates (ServiceDates)
 
 1. Header (Sunday Service, Worship): title in `{Title}`, `ServiceDate.headerText` in `{Text}` (BR7.1).
-2. Sermon Header: sermon title in `{Title}`, speaker in `{Text}`, no date, on `autoppt:title-text 13` (BR7.2).
+2. Sermon (layout kind `sermon`): first the Sermon Header slide, sermon title in `{Title}`, speaker in `{Text}`, no date, on the type's `tag`, `autoppt:title-text 13` (BR7.2); then the passage slides on the type's `passageTag`, `autoppt:title-text 4`, laid out by W1 as a reference-titled passage, and none when the passage field is empty (BR2.6). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: one `sermon` type replaces `sermon-header` and `sermon-passage`)
 3. Next Week's Schedule: one value per role, `emptyRoleText` for an empty role, and next week's date (BR7.5, BR7.4).
 4. Chinese Monthly Scripture: title only on `autoppt:title-text 2`, empty `{Text}`, reminder in the notes (BR7.6).
 5. Static: copied as they are (BR7.7).
@@ -376,6 +376,8 @@ types:
     defaultTitle: null
 ```
 
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the file above, and the list and the two paragraphs before it, are `slide-types.yaml` as written at U3. U4 changed it since; its functional-spec lists every change. Today one `sermon` type (layout kind and editor `sermon`) replaces `sermon-header` and the Sermon Passage: its `tag`, `autoppt:title-text 13`, is the Sermon Header slide, and its new `passageTag`, `autoppt:title-text 4`, is the reference-titled passage slides. It has `titleMaxLength: 120` for the sermon title and `titleSmallScale: 0.8`, used only by the passage slides' reference titles; the sermon title is still never made smaller. `catechism` is on `autoppt:title-text 2`, and `call-to-worship`, the Call to Worship type that replaced `reference-titled-passage` at U4, is on `autoppt:title-text 4`.)
+
 Hymns (Q6): a hymn file has no block headers such as `[v1]` and no `arrangement`; the blocks are separated by blank lines, in the order sung. Nothing in `config/` mentions either, so no config line changes for it (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
 ### `config/presets/normal.yaml`
@@ -398,6 +400,8 @@ Then change five rows:
 | 12 | `type: bible-passage`, `title: "Call to Worship"` | `type: reference-titled-passage`, `title: "Call to Worship"` |
 | 16 | `type: bible-passage`, `title: "Prayer of Confession"` | `type: prayer-of-confession # Changed 2026-12-19 (u3-layout code-generation, Q19): was bible-passage`, `title: "Prayer of Confession"` (Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) |
 | 19 | `type: bible-passage`, `title: "Sermon Passage"` | `type: reference-titled-passage`, `title: "Sermon Passage"` |
+
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: this table is `presets/normal.yaml` as changed at U3. Today row 12 is `type: call-to-worship` with no title, and the Sermon Header row and row 19 are one `type: sermon` row; U4's functional-spec lists the changes.)
 
 "Monthly Scripture" (row 3) stays as it is and shows as MONTHLY SCRIPTURE (FQ18 A).
 
@@ -449,6 +453,8 @@ rows:
   - type: next-week-schedule
 ```
 
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: today the `sermon-header` row and the `reference-titled-passage` row titled "Sermon Passage" above are one `type: sermon` row, and the `reference-titled-passage` row titled "Call to Worship" is `type: call-to-worship`.)
+
 ### `config/layout.yaml` and `config/fonts.yaml`
 
 No setting has a fallback any more (Q38 C): every setting a slide type uses must be in the file **before the first U3 build is used**, or Make slides makes no slides and shows "A setting is missing from the shared library. Ask the developer." The U2 build ignores keys it does not know, so all of these can be added now. Keep `sourceIndent` as it is (see above).
@@ -470,6 +476,8 @@ No setting has a fallback any more (Q38 C): every setting a slide type uses must
 | `lineHeight` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.23, present for both fonts |
 | `widthScale` | fonts.yaml, per font | every font fonts.yaml maps, for the five paged kinds and every type whose title is measured (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C) | (unchanged) | 1.0, present for both fonts |
 | `titleMaxLength` | slide-types.yaml, per type | every type with a `{Title}` | your value per type; 120 for sermon-header (40 for the rest as working values) | missing: add |
+
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: this table is the settings as listed at U3. Today the `sermon` type takes the place of `sermon-header`: it has `titleMaxLength: 120` and also `titleSmallScale` 0.8, used only by its passage slides' reference titles, and its passage slides need the same settings as the `reference-passage` kind (BR8.4).)
 
 In `config/layout.yaml` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13: there is no small title size line, and these are the exact lines):
 

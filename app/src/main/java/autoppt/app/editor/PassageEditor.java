@@ -45,7 +45,27 @@ final class PassageEditor implements Editor {
     title =
         EditorParts.titleField(
             "editor.title", view.titleMaxLength(), typed -> model.setTitle(id, typed));
-    passage = EditorParts.field("editor.passage", typed -> model.setPassage(id, typed));
+    passage = passageField(model, id);
+
+    EditorParts.add(panel, heading);
+    if (hasTitle) {
+      EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
+      EditorParts.add(panel, title);
+    }
+    EditorParts.add(panel, EditorParts.label(text.get("editor.passage"), passage));
+    EditorParts.add(panel, withHelp(model, text, passage));
+    EditorParts.add(panel, warning);
+    Optional<String> note = note(view, text);
+    note.ifPresent(line -> EditorParts.add(panel, EditorParts.note("editor.passageNote", line)));
+    update(view);
+  }
+
+  /**
+   * A passage field, checked when it loses focus (W4). The sermon editor uses it too (Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
+   */
+  static JTextField passageField(MainWindowViewModel model, RowId id) {
+    JTextField passage = EditorParts.field("editor.passage", typed -> model.setPassage(id, typed));
     passage.addFocusListener(
         new FocusAdapter() {
           @Override
@@ -55,26 +75,23 @@ final class PassageEditor implements Editor {
             }
           }
         });
+    return passage;
+  }
+
+  /**
+   * The passage field with its {@code ?} help button at its right (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 3).
+   */
+  static JPanel withHelp(MainWindowViewModel model, UiText text, JTextField passage) {
     JButton help = EditorParts.button("editor.passageHelp", text.get("editor.help"), () -> {});
     help.getAccessibleContext().setAccessibleName(text.get("editor.helpName"));
     help.setToolTipText(text.get("editor.helpName"));
     help.addActionListener(event -> showHelp(help, model.passageHelp()));
-
-    EditorParts.add(panel, heading);
-    if (hasTitle) {
-      EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
-      EditorParts.add(panel, title);
-    }
-    EditorParts.add(panel, EditorParts.label(text.get("editor.passage"), passage));
     JPanel field = new JPanel(new BorderLayout(8, 0));
     field.add(passage, BorderLayout.CENTER);
     field.add(help, BorderLayout.EAST);
     field.setMaximumSize(new Dimension(Integer.MAX_VALUE, passage.getPreferredSize().height + 4));
-    EditorParts.add(panel, field);
-    EditorParts.add(panel, warning);
-    Optional<String> note = note(view, text);
-    note.ifPresent(line -> EditorParts.add(panel, EditorParts.note("editor.passageNote", line)));
-    update(view);
+    return field;
   }
 
   private static Optional<String> note(EditorView view, UiText text) {

@@ -110,7 +110,9 @@ public final class Configuration {
                 optionalText(node, "defaultTitle"),
                 optionalWholeNumber(node, "titleMaxLength"),
                 optionalScale(node, "titleSmallScale"),
-                optionalBoolean(node, "numberedItems")));
+                optionalBoolean(node, "numberedItems"),
+                // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+                optionalText(node, "passageTag")));
       } catch (IllegalArgumentException e) {
         throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE", e);
       }

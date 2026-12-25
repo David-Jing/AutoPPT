@@ -23,7 +23,8 @@ import java.util.Optional;
  * @param text one Markdown text (catechism body, quote)
  * @param source a quote's source
  * @param names a schedule row's names by role placeholder key
- * @param speaker the Sermon Header's speaker
+ * @param speaker the sermon's speaker (Changed 2026-12-25, u4-service-builder code-generation, Step
+ *     20 feedback 3)
  * @param unknownKeys every key of the row in service.json this app does not know, as read, so a
  *     save writes it back (contract C9). A value may be null
  */

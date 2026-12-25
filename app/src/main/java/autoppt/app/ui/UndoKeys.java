@@ -1,6 +1,7 @@
 package autoppt.app.ui;
 
 import com.formdev.flatlaf.util.SystemInfo;
+import java.awt.GraphicsEnvironment;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
@@ -39,9 +40,20 @@ public record UndoKeys(KeyStroke undo, List<KeyStroke> redo) {
     return new UndoKeys(KeyStroke.getKeyStroke(KeyEvent.VK_Z, menuMask), redo);
   }
 
-  /** This computer's keys. It reads the toolkit, which fails with no screen. */
+  /**
+   * This computer's keys. With a screen the shortcut key is the toolkit's; with none the toolkit
+   * cannot be asked, so it is the one it would give: Command on macOS, else Ctrl. Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+   */
   public static UndoKeys platform() {
-    return of(Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx(), SystemInfo.isMacOS);
+    return of(menuMask(), SystemInfo.isMacOS);
+  }
+
+  private static int menuMask() {
+    if (!GraphicsEnvironment.isHeadless()) {
+      return Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+    }
+    return SystemInfo.isMacOS ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK;
   }
 
   /** Binds the keys on the component, under one of {@link JComponent}'s input-map conditions. */

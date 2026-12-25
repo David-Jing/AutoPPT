@@ -58,8 +58,10 @@ class StatusLineTest {
     line.show("\u26a0 Something went wrong.", StatusIcon.PROBLEM);
 
     assertThat(text(line).getText()).isEqualTo("Something went wrong.");
+    // The word is the status.problem message (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 3).
     assertThat(line.getAccessibleContext().getAccessibleName())
-        .isEqualTo("Problem Something went wrong.");
+        .isEqualTo(new UiText().get("status.problem") + " Something went wrong.");
   }
 
   @Test

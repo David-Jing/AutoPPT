@@ -3,8 +3,10 @@
 # The developer corrects it here as a data change. This is the only preset the app reads.
 # Each row names a slide-type key from slide-types.yaml; a row whose key is not there is
 # skipped and reported. Bible passage and catechism rows give their own title; a
-# reference-titled passage row (call-to-worship, sermon-passage) has no title: its slides are
+# reference-titled passage row (call-to-worship) has no title: its slides are
 # titled with the passage reference (Changed 2026-12-24, u4-service-builder functional-design).
+# The sermon row has no title either; the operator types it (Changed 2026-12-25,
+# u4-service-builder code-generation, Step 20 feedback 3).
 # Every slide title is shown in capitals.
 # Changed 2026-12-08 (u3-layout functional-design).
 schemaVersion: 1
@@ -32,8 +34,7 @@ rows:
   - type: prayer-of-confession # Changed 2026-12-19 (u3-layout code-generation, Q19): was bible-passage
     title: "Prayer of Confession"
   - type: apostles-creed
-  - type: sermon-header
-  - type: sermon-passage
+  - type: sermon # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): was sermon-header and sermon-passage
   - type: hymn
   - type: offering
   - type: hymn

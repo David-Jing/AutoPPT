@@ -117,7 +117,9 @@ public final class MainWindow {
     JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(date, Dates.PATTERN);
     dateEditor.getFormat().setDateFormatSymbols(DateFormatSymbols.getInstance(Dates.LOCALE));
     date.setEditor(dateEditor);
-    // A spinner's editor aligns its text right by default.
+    // A spinner's editor aligns its text right by default. Themes keeps it left after a theme is
+    // applied; this covers the window before then (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 3).
     dateEditor.getTextField().setHorizontalAlignment(JTextField.LEFT);
     fitWidestDate(dateEditor.getTextField());
     dates.setCalendarField(Calendar.DAY_OF_MONTH);

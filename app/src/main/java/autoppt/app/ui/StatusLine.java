@@ -18,6 +18,11 @@ public final class StatusLine extends JPanel {
 
   private static final long serialVersionUID = 1L;
 
+  /**
+   * The icons' words (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
+   */
+  private static final UiText TEXT = new UiText();
+
   private final JLabel mark = new JLabel();
   private final JTextArea line;
 
@@ -48,8 +53,7 @@ public final class StatusLine extends JPanel {
     mark.setVisible(split.icon().isPresent());
     line.setText(split.text());
     getAccessibleContext()
-        .setAccessibleName(
-            split.icon().map(icon -> icon.description() + " ").orElse("") + split.text());
+        .setAccessibleName(split.icon().map(icon -> word(icon) + " ").orElse("") + split.text());
     setVisible(!split.text().isEmpty());
   }
 
@@ -74,6 +78,10 @@ public final class StatusLine extends JPanel {
     label.setText(split.text());
     label
         .getAccessibleContext()
-        .setAccessibleDescription(split.icon().map(StatusIcon::description).orElse(null));
+        .setAccessibleDescription(split.icon().map(StatusLine::word).orElse(null));
+  }
+
+  private static String word(StatusIcon icon) {
+    return TEXT.get(icon.key());
   }
 }

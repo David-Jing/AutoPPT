@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test;
  * line at the template size, else two at the small size (the {Title} box's size times the type's
  * titleSmallScale, rounded down), else cut at a whole word with "…". Only the width is measured,
  * with sideInset and widthScale. The sermon title is never measured: its caller, which knows it by
- * its editor, asks for it unmeasured (Changed 2026-12-25, u4-service-builder code-generation, Step
- * 2).
+ * its layout kind, asks for it unmeasured (Changed 2026-12-25, u4-service-builder code-generation,
+ * Step 20 feedback 3).
  */
 class TitlesTest {
 
@@ -185,8 +185,8 @@ class TitlesTest {
 
   @Test
   void theSermonTitleIsNeverMeasuredSoItIsNeitherSmallNorCut() {
-    // The Sermon Header is known by its editor, so its caller asks for the title unmeasured
-    // (Q12 A; Changed 2026-12-25, u4-service-builder code-generation, Step 2).
+    // The Sermon Header is known by its layout kind, so its caller asks for the title unmeasured
+    // (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
     String sermon = "  the long sermon title that would never fit in a narrow box on two lines ";
 
     Title title = titles().unmeasured(sermon);
