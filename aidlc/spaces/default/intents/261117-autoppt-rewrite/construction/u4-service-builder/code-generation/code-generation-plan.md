@@ -117,8 +117,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 8: `ErrorModel`, test-first (R26, R28, R13; S1, S2; FR15.2, FR15.3, NFR9.3; US15.1; AC15.1.1 to AC15.1.3)
 
-- [ ] Tests first in new `autoppt.core.errors.ErrorModelTest`: `supportText(...)` from fixed fields only, through `Redactor`: "AutoPPT [version]", `os.name` and `os.version`, `java.version`, the error code, the exception class name, and the affected row's name in the list, its passage field and the reference ESV returned; no exception message and no stack trace. For a stopped run the facts come from `SupportFacts`; for a failure outside a run (a failed save) there is no row. Its own codes `SERVICE_SAVE_FAILED`, `SERVICE_READ_FAILED` and `UNEXPECTED`. The plain summaries of R13 and R28 ("Your changes couldn't be saved on this computer…", "Something went wrong…") and what to try.
-- [ ] Then `autoppt.core.errors.ErrorModel` and its `core` message keys. About 8 tests.
+- [x] Tests first in new `autoppt.core.errors.ErrorModelTest`: `supportText(...)` from fixed fields only, through `Redactor`: "AutoPPT [version]", `os.name` and `os.version`, `java.version`, the error code, the exception class name, and the affected row's name in the list, its passage field and the reference ESV returned; no exception message and no stack trace. For a stopped run the facts come from `SupportFacts`; for a failure outside a run (a failed save) there is no row. Its own codes `SERVICE_SAVE_FAILED`, `SERVICE_READ_FAILED` and `UNEXPECTED`. The plain summaries of R13 and R28 ("Your changes couldn't be saved on this computer…", "Something went wrong…") and what to try.
+- [x] Then `autoppt.core.errors.ErrorModel` and its `core` message keys. About 8 tests.
 
 ### Step 9: `ServiceBuilder`, the service and its rows, test-first (W2, W3, R1 to R3, R10, R11; D2; US3.1, US3.2, US4.1; AC3.1.1 to AC3.1.3, AC3.2.1 to AC3.2.3, AC4.1.1 to AC4.1.3)
 
