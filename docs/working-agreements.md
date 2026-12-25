@@ -9,10 +9,12 @@ Standing rules David set for the assistant (orchestrator), the AI-DLC CLI sessio
 | AI-DLC CLI session (all turns, including simple ones) | `claude-opus-5.5` |
 | Orchestrator (the dashboard assistant) | `claude-opus-5.5` |
 | Reviewers (every pre-commit and design review) | `claude-opus-5.5` |
-| Main worker, complex or cross-module tasks | `claude-opus-5.5` |
+| Main worker for implementation and coding work | `claude-sonnet-5.6` (Changed 2026-12-25: was `claude-opus-5.5`). In AI-DLC this is the `developer` agent, set with `aidlc config models --agent developer --model claude-sonnet-5.6 --project --yes`. |
+| Every other AI-DLC agent (architect, architecture-reviewer, aws-platform, compliance, composer, delivery, design, devsecops, operations, pipeline-deploy, product, product-lead, quality) | `claude-opus-5.5`, set for each agent in `aidlc.settings.json` (Added 2026-12-25) |
 | Helper subagents outside the CLI session, straightforward tasks | `claude-sonnet-5.6` (Changed 2026-12-24: was `claude-sonnet-5.5`) |
 
 - Pass `--model` explicitly on every `kiro-cli` call and every subagent. Never rely on a default model.
+- Every agent uses `high` effort (Changed 2026-12-25): pass `--effort high` on every `kiro-cli` call and `reasoning_effort: high` on every subagent. Each of the 14 AI-DLC agents has `high` set for it in `aidlc.settings.json`, because Kiro ignores a group effort.
 - `gpt-5.6-sol` is no longer used for reviews (changed 2026-12-06 to save tokens).
 
 ## Design assumptions

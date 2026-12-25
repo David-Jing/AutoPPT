@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "models": {
+    "schemaVersion": 1,
+    "groups": {
+      "deciding": {
+        "effort": "high"
+      },
+      "reviewing": {
+        "effort": "high"
+      },
+      "writing-up": {
+        "effort": "high"
+      }
+    },
+    "agents": {
+      "architect": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "architecture-reviewer": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "aws-platform": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "compliance": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "composer": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "delivery": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "design": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "developer": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-sonnet-5.6"
+        }
+      },
+      "devsecops": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "operations": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "pipeline-deploy": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "product": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "product-lead": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      },
+      "quality": {
+        "effort": "high",
+        "model": {
+          "kiro-ide": "claude-opus-5.5"
+        }
+      }
+    }
+  }
+}
