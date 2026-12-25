@@ -21,6 +21,7 @@ public final class FakeServiceStore extends ServiceStore {
   private ServiceLoad load = ServiceLoad.none();
   private final List<ServiceSnapshot> saved = new ArrayList<>();
   private boolean savesFail;
+  private boolean loadFails;
 
   public FakeServiceStore() {
     // The file store's own location is never used: load and save are replaced below.
@@ -42,6 +43,14 @@ public final class FakeServiceStore extends ServiceStore {
     savesFail = fail;
   }
 
+  /**
+   * Every load throws an unexpected error until set back to false. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 13.
+   */
+  public synchronized void loadFails(boolean fail) {
+    loadFails = fail;
+  }
+
   /** The services saved, in order. */
   public synchronized List<ServiceSnapshot> saved() {
     return List.copyOf(saved);
@@ -49,6 +58,9 @@ public final class FakeServiceStore extends ServiceStore {
 
   @Override
   public synchronized ServiceLoad load() {
+    if (loadFails) {
+      throw new IllegalStateException("cannot read");
+    }
     return load;
   }
 

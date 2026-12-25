@@ -28,5 +28,18 @@ public enum TaskKind {
   /** One connection check at once (the cover's Try again). */
   PROBE,
   /** The long-lived connection monitor loop. */
-  CONNECTION_MONITOR
+  CONNECTION_MONITOR,
+  // The main window (U4 performance-design D1; added 2026-12-25, u4-service-builder Step 13).
+  /** Writing service.json; one at a time, a change during a save queues one more (D3). */
+  SERVICE_SAVE,
+  /** Writing settings.json from the main window and Settings (D3). */
+  SETTINGS_SAVE,
+  /** Reading service.json, the name and the hymns when the main window opens. */
+  SERVICE_LOAD,
+  /** One passage check of one field; the rest wait (D4). */
+  PASSAGE_CHECK,
+  /** Check for updates, with the full download when it is needed (W8). */
+  CHECK_FOR_UPDATES,
+  /** Reading the schedule roles from the template, once per session. */
+  SCHEDULE_ROLES
 }
