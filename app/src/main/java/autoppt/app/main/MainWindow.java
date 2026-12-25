@@ -4,12 +4,16 @@ import autoppt.app.editor.EditorPanel;
 import autoppt.app.ui.Dates;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.UiText;
+import autoppt.app.ui.UndoKeys;
+import autoppt.app.ui.Widths;
 import autoppt.core.settings.UserSettings;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.FontMetrics;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
+import java.awt.Insets;
 import java.awt.Rectangle;
 import java.text.DateFormatSymbols;
 import java.time.LocalDate;
@@ -30,22 +34,29 @@ import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.SpinnerDateModel;
 import javax.swing.WindowConstants;
 
 /**
  * The main window (M2, frontend-components MainWindow), a thin Swing view over {@link
  * MainWindowViewModel}. The top bar has the greeting, the date picker with the past-date line under
- * it, New service and Make slides, the default button. The slide list is on the left, 320 pixels
- * wide, the editor panel on the right, and the bottom bar has Check for updates, Settings, "Signed
- * in with Google" and the one note. It opens at 1100 by 700, centred, and cannot be made smaller
- * than 900 by 600. Every interactive part has a stable name. It holds no rules: what it shows comes
- * from {@link MainWindowViewModel.State}, and every action goes to the view model.
+ * it, New service and Make slides. The slide list is on the left, the editor panel on the right,
+ * and the bottom bar has Check for updates, Settings, "Signed in with Google" and the one note. It
+ * opens at 1100 by 700, centred, and cannot be made smaller than 900 by 600. Every interactive part
+ * has a stable name. It holds no rules: what it shows comes from {@link MainWindowViewModel.State},
+ * and every action goes to the view model.
+ *
+ * <p>Make slides has no key of its own and is never the default button: only a click, or Space
+ * while it has the focus, starts it. The date picker is as wide as its widest date, and the slide
+ * list as wide as its rows. The undo and redo keys take back and make again the changes of the
+ * service, except in a text field, which undoes its own typing.
  *
  * <p>Built and used on the Swing thread only. The screen flow opens it, places it at its saved size
  * and position, and gives it the closing steps and the connection cover; New service and Settings
  * call the actions given here, which open their dialogs. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16 (Changed 2026-12-25, Step 18).
+ * code-generation, Step 16 (Changed 2026-12-25, Step 18). Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback.
  */
 public final class MainWindow {
 
@@ -60,6 +71,12 @@ public final class MainWindow {
     /** The window's close button: the closing steps of W5 step 4. */
     void close();
   }
+
+  /**
+   * Room beside the widest date for the caret. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback.
+   */
+  private static final int DATE_MARGIN = 8;
 
   private final MainWindowViewModel model;
   private final EditorPanel editors;
@@ -97,6 +114,7 @@ public final class MainWindow {
     JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(date, Dates.PATTERN);
     dateEditor.getFormat().setDateFormatSymbols(DateFormatSymbols.getInstance(Dates.LOCALE));
     date.setEditor(dateEditor);
+    fitWidestDate(dateEditor.getTextField());
     dates.setCalendarField(Calendar.DAY_OF_MONTH);
     date.addChangeListener(
         event -> {
@@ -106,6 +124,8 @@ public final class MainWindow {
         });
     newService = button("main.newService", text.get("main.newService"), actions::newService);
     makeSlides = button("main.makeSlides", text.get("main.makeSlides"), model::makeSlides);
+    // Making slides is always a deliberate click: no look and feel may make Enter press it.
+    makeSlides.setDefaultCapable(false);
     checkForUpdates =
         button("main.checkForUpdates", text.get("main.checkForUpdates"), model::checkForUpdates);
     settings = button("main.settings", text.get("main.settings"), actions::settings);
@@ -154,10 +174,30 @@ public final class MainWindow {
     frame.getContentPane().add(north, BorderLayout.NORTH);
     frame.getContentPane().add(middle, BorderLayout.CENTER);
     frame.getContentPane().add(south, BorderLayout.SOUTH);
-    frame.getRootPane().setDefaultButton(makeSlides);
+    // A focused text field takes these keys for its own typing before they reach the window.
+    UndoKeys.platform()
+        .bind(frame.getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, model::undo, model::redo);
     frame.setMinimumSize(new Dimension(WindowPlace.MIN_WIDTH, WindowPlace.MIN_HEIGHT));
     frame.setSize(new Dimension(WindowPlace.WIDTH, WindowPlace.HEIGHT));
     frame.setLocationRelativeTo(null);
+  }
+
+  /**
+   * Makes the date field wide enough for the widest date it can show, in its own font, so the date
+   * is never scrolled sideways. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback.
+   */
+  private static void fitWidestDate(JTextField field) {
+    FontMetrics metrics = field.getFontMetrics(field.getFont());
+    Insets insets = field.getInsets();
+    int width =
+        Widths.widest(Dates.everyDisplay(), metrics::stringWidth)
+            + insets.left
+            + insets.right
+            + DATE_MARGIN;
+    Dimension size = new Dimension(width, field.getPreferredSize().height);
+    field.setPreferredSize(size);
+    field.setMaximumSize(size);
   }
 
   private static JButton button(String name, String label, Runnable action) {

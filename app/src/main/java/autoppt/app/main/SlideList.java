@@ -1,12 +1,15 @@
 package autoppt.app.main;
 
 import autoppt.app.ui.UiText;
+import autoppt.app.ui.Widths;
 import autoppt.core.model.RowId;
 import autoppt.core.service.AddSlideMenu;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Insets;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
@@ -37,16 +40,50 @@ import javax.swing.TransferHandler;
  * removes; Enter moves the focus to the editor. A row is dragged by a {@link TransferHandler}, with
  * the list's own line where the row will drop. Every change goes to {@link MainWindowViewModel}.
  * Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ *
+ * <p>The list is as wide as its widest row, between {@link #LEAST_WIDTH} and {@link #MOST_WIDTH},
+ * and never scrolls sideways; a row wider than that has its name cut with "…" and keeps its
+ * summary. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
  */
 final class SlideList {
 
   private static final String LIST = "list";
   private static final String EMPTY = "empty";
 
+  /**
+   * The design's width, which fits the buttons under the list. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback.
+   */
+  private static final int LEAST_WIDTH = 320;
+
+  /**
+   * Half of the smallest window ({@link WindowPlace#MIN_WIDTH}): the other half still holds the
+   * editor's heading and its one-line fields. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback.
+   */
+  private static final int MOST_WIDTH = WindowPlace.MIN_WIDTH / 2;
+
+  private static final int HEIGHT = 400;
+
   private final MainWindowViewModel model;
   private final UiText text;
   private final DefaultListModel<MainWindowViewModel.RowView> rows = new DefaultListModel<>();
-  private final JList<MainWindowViewModel.RowView> list = new JList<>(rows);
+
+  /**
+   * The rows are always as wide as the list's view, so there is nothing to scroll sideways. Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
+  private final JList<MainWindowViewModel.RowView> list =
+      new JList<>(rows) {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+          return true;
+        }
+      };
+
+  private final JScrollPane scroll = new JScrollPane(list);
   private final CardLayout cards = new CardLayout();
   private final JPanel shown = new JPanel(cards);
   private final JPanel panel = new JPanel(new BorderLayout(0, 8));
@@ -82,7 +119,7 @@ final class SlideList {
     noRows.setName("main.noRows");
     noRows.setVerticalAlignment(JLabel.TOP);
     noRows.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-    JScrollPane scroll = new JScrollPane(list);
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     shown.add(scroll, LIST);
     shown.add(noRows, EMPTY);
 
@@ -103,7 +140,7 @@ final class SlideList {
     buttons.add(second, BorderLayout.SOUTH);
 
     panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-    panel.setPreferredSize(new Dimension(320, 400));
+    panel.setPreferredSize(new Dimension(LEAST_WIDTH, HEIGHT));
     panel.add(shown, BorderLayout.CENTER);
     panel.add(buttons, BorderLayout.SOUTH);
   }
@@ -195,12 +232,38 @@ final class SlideList {
         list.ensureIndexIsVisible(index);
       }
       cards.show(shown, shownRows.isEmpty() ? EMPTY : LIST);
+      fitWidth();
       boolean any = index >= 0;
       remove.setEnabled(any);
       moveUp.setEnabled(any && index > 0);
       moveDown.setEnabled(any && index < shownRows.size() - 1);
     } finally {
       rendering = false;
+    }
+  }
+
+  /**
+   * Widens or narrows the panel to the widest row, drawn as it is widest (selected and focused),
+   * with room for the vertical scroll bar and the borders. The window is laid out again only when
+   * the width changes. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
+  private void fitWidth() {
+    int widest = 0;
+    for (int i = 0; i < rows.size(); i++) {
+      Component row =
+          list.getCellRenderer().getListCellRendererComponent(list, rows.get(i), i, true, true);
+      widest = Math.max(widest, row.getPreferredSize().width);
+    }
+    int around = 0;
+    for (JComponent part : List.of(panel, scroll, list)) {
+      Insets insets = part.getInsets();
+      around += insets.left + insets.right;
+    }
+    int needed = widest + scroll.getVerticalScrollBar().getPreferredSize().width + around;
+    int width = Widths.clamp(needed, LEAST_WIDTH, MOST_WIDTH);
+    if (panel.getPreferredSize().width != width) {
+      panel.setPreferredSize(new Dimension(width, HEIGHT));
+      panel.revalidate();
     }
   }
 

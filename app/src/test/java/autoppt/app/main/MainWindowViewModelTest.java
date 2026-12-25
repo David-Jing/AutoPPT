@@ -843,6 +843,191 @@ class MainWindowViewModelTest {
     assertThat(store.saved()).hasSize(saves + 2);
   }
 
+  // Undo and redo (added 2026-12-25, u4-service-builder code-generation, Step 20 feedback;
+  // written before the code).
+
+  private static List<String> names(MainWindowViewModel model) {
+    return model.state().rows().stream().map(MainWindowViewModel.RowView::name).toList();
+  }
+
+  private static String title(MainWindowViewModel model, RowId row) {
+    return model.row(row).orElseThrow().title();
+  }
+
+  @Test
+  void undoOfARemoveBringsTheRowBackAtItsPlaceAndSaves() {
+    MainWindowViewModel model = opened();
+    model.add("bible-passage");
+    RowId second = model.state().selected().orElseThrow();
+    model.setTitle(second, "Two");
+    model.add("bible-passage");
+    RowId third = model.state().selected().orElseThrow();
+    model.setTitle(third, "Three");
+    model.select(second);
+    model.remove(second);
+    assertThat(names(model)).containsExactly("Bible Passage", "Three");
+    int saves = store.saved().size();
+
+    model.undo();
+
+    assertThat(names(model)).containsExactly("Bible Passage", "Two", "Three");
+    assertThat(model.state().selected()).contains(third);
+    assertThat(store.saved()).hasSize(saves + 1);
+    assertThat(store.saved().getLast().rows())
+        .extracting(RowSnapshot::title)
+        .containsExactly("", "Two", "Three");
+
+    model.redo();
+    assertThat(names(model)).containsExactly("Bible Passage", "Three");
+    assertThat(store.saved()).hasSize(saves + 2);
+  }
+
+  @Test
+  void undoTakesBackAddMovesTheDateAHymnAndNewServiceOneAtATime() {
+    MainWindowViewModel model = opened();
+    Hymn hymn =
+        new Hymn(
+            "h1", "Hymn One", "en", List.of(), List.of(), Optional.empty(), Optional.empty(), "s");
+    List<ServiceSnapshot> before = new ArrayList<>();
+    before.add(store.saved().getLast());
+    model.add("bible-passage");
+    RowId added = model.state().selected().orElseThrow();
+    before.add(store.saved().getLast());
+    model.moveUp(added);
+    before.add(store.saved().getLast());
+    model.moveDown(added);
+    before.add(store.saved().getLast());
+    model.moveTo(added, 0);
+    before.add(store.saved().getLast());
+    model.setDate(LocalDate.of(2026, 10, 4));
+    before.add(store.saved().getLast());
+    model.chooseHymn(added, hymn);
+    before.add(store.saved().getLast());
+    model.newService();
+
+    for (int i = before.size() - 1; i >= 0; i--) {
+      model.undo();
+      assertThat(store.saved().getLast()).as("step " + i).isEqualTo(before.get(i));
+    }
+    assertThat(model.state().rows()).hasSize(1);
+    assertThat(model.state().serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
+  }
+
+  @Test
+  void typingInOneFieldIsOneStepAndTypingInAnotherRowIsAnother() {
+    MainWindowViewModel model = opened();
+    RowId first = firstRow(model);
+    model.add("bible-passage");
+    RowId second = model.state().selected().orElseThrow();
+    model.setTitle(first, "a");
+    model.setTitle(first, "ab");
+    model.setTitle(first, "abc");
+    model.setTitle(second, "x");
+    model.setTitle(second, "xy");
+
+    model.undo();
+    assertThat(title(model, second)).isEmpty();
+    assertThat(title(model, first)).isEqualTo("abc");
+
+    model.undo();
+    assertThat(title(model, first)).isEmpty();
+
+    model.undo();
+    assertThat(model.state().rows()).hasSize(1);
+    // The added row is gone: the row now last is selected.
+    assertThat(model.state().selected()).contains(first);
+  }
+
+  @Test
+  void typingInOneItemIsOneStepAndAddingMovingOrRemovingAnItemIsItsOwn() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setItems(row, List.of(""));
+    model.setItems(row, List.of("x"));
+    model.setItems(row, List.of("xy"));
+    model.setItems(row, List.of("xy", ""));
+    model.setItems(row, List.of("xy", "z"));
+    model.setItems(row, List.of("z", "xy"));
+
+    List<List<String>> undone = new ArrayList<>();
+    for (int i = 0; i < 5; i++) {
+      model.undo();
+      undone.add(model.row(row).orElseThrow().items());
+    }
+
+    assertThat(undone)
+        .containsExactly(
+            List.of("xy", "z"), List.of("xy", ""), List.of("xy"), List.of(""), List.of());
+  }
+
+  @Test
+  void aNewChangeAfterUndoClearsRedoAndUndoingTheRemovalOfTheOnlyRowSelectsIt() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setTitle(row, "One");
+    model.undo();
+    model.redo();
+    assertThat(title(model, row)).isEqualTo("One");
+
+    model.undo();
+    model.setPassage(row, "John 8:12");
+    model.redo();
+    assertThat(title(model, row)).isEmpty();
+    assertThat(model.row(row).orElseThrow().passage()).isEqualTo("John 8:12");
+
+    model.remove(row);
+    assertThat(model.state().selected()).isEmpty();
+    model.undo();
+    assertThat(model.state().selected()).contains(row);
+  }
+
+  @Test
+  void withNothingToUndoOrNothingChangedUndoDoesNothingAndSavesNothing() {
+    store.loading(ServiceLoad.loaded(goodService()));
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    // Opening, selecting, a passage check, Check for updates and a change that leaves the service
+    // as it was record nothing.
+    model.select(row);
+    model.passageFieldLeft(row);
+    model.checkForUpdates();
+    model.moveUp(row);
+    model.setTitle(row, "Reading");
+    assertThat(bible.queries()).containsExactly("John 8:12");
+    int saves = store.saved().size();
+
+    model.undo();
+    model.redo();
+
+    assertThat(store.saved()).hasSize(saves);
+    assertThat(names(model)).containsExactly("Reading");
+  }
+
+  @Test
+  void undoIsRefusedWhileClosing() {
+    MainWindowViewModel model = opened();
+    model.add("bible-passage");
+    model.close(
+        new WindowBounds(10, 20, 1000, 650),
+        new MainWindowViewModel.Closing() {
+          @Override
+          public boolean quitAnyway() {
+            return true;
+          }
+
+          @Override
+          public void quit() {
+            events.add("quit");
+          }
+        });
+    int saves = store.saved().size();
+
+    model.undo();
+
+    assertThat(model.state().rows()).hasSize(2);
+    assertThat(store.saved()).hasSize(saves);
+  }
+
   @Test
   void aSignInStopOffersSignInAgainWhichClosesTheDialogAndOpensTheSignInStep() {
     MainWindowViewModel model = opened();

@@ -10,7 +10,7 @@ Inputs: `functional-spec.md`, `mockups.md`, `interaction-spec.md`, `design-syste
 MainWindow (M2)                         MainWindowViewModel
 +-- TopBar                              greeting, date, New service, Make slides
 |   +-- DatePicker, PastDateLine
-+-- SlideList (left, 320 px)            SlideListViewModel
++-- SlideList (left, 320 to 450 px)     SlideListViewModel
 |   +-- RowRenderer (handle, name, summary, warning)
 |   +-- AddSlideMenu, Remove, Move up, Move down
 +-- EditorPanel (right, scrolls)        one editor at a time, by the type's editor
@@ -48,10 +48,11 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | Purpose | The one window where the service is built and Make slides starts. |
 | Size | Opens at the saved size and position, or 1100 by 700 centred; resizes freely; minimum 900 by 600; the size and position are saved on close (W1, W5). |
 | State | the service (rows, date), the selected row, save state (Saved, Saving, Failing), the bottom-bar note, whether a run or a check is going |
-| Default button | Make slides |
+| Default button | None. Make slides starts only with a click, or Space while it has the focus; it has no keyboard shortcut (W6 step 1, R30). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 
 - **Top bar:** "Hi [name]", the date picker, New service, Make slides. Make slides is off when the service has no rows or a run goes (R16).
-- **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year). Under it, the past-date line of R7 when the date is before today.
+- **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year). It is as wide as the widest date it can show (the widest day name, day and month), so its text never scrolls sideways (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). Under it, the past-date line of R7 when the date is before today.
+- **Undo and redo:** the platform's keys (Cmd+Z and Cmd+Shift+Z on macOS, Ctrl+Z and Ctrl+Y on Windows) undo and redo the typing in a focused text field, and anywhere else the last change to the service (R32). There is no menu or button for them. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 - **New service:** opens the ConfirmDialog (R3).
 - **Bottom bar:** Check for updates, Settings, "Signed in with Google", and one note at a time: the start-up note (W1), the Check for updates result (W8), or "⚠ Changes not saved" (R13), the last one winning until it goes away.
 - **Empty service:** the list shows "(no rows)" and the panel "This service has no slides yet. Choose New service to start from the usual slides, or add slides one at a time with + Add slide." (corner sweep).
@@ -63,7 +64,8 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 |---|---|
 | Purpose | The service's rows in list order, the order the slides are made in. |
 | Row shows | `≡` handle, the row's name, a short summary, and `⚠` with the warning word when it has one (R9). The selected row is highlighted with the theme's accent and marked `▶`. |
-| Keyboard | Up and Down select; Alt+Up and Alt+Down move; Delete removes; Enter moves focus to the editor. |
+| Keyboard | Up and Down select; Alt+Up and Alt+Down move; Delete removes; Enter moves focus to the editor; the undo and redo keys undo and redo the last change to the service (R32). |
+| Width | As wide as its widest row (the name and its summary), at least 320 and at most 450 pixels (half the smallest window), with no horizontal scroll bar; only a row wider than that has its name cut with "…". It scrolls up and down. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 
 Row names: the row's title for a row with a Title field ("Monthly Scripture"), "Hymn: [title]" or "Hymn: (none chosen)" for a hymn row, and the slide type's `name` otherwise ("Call to Worship", "Next Week's Schedule", "Lord's Prayer") (R11). An empty title shows the type's `name`. A row whose type has no `name`, or is gone, shows its saved title, else "Unnamed slide" or "Slide no longer available", with its warning (R6, R11).
 
@@ -75,7 +77,7 @@ AddSlideMenu: a `JPopupMenu` of the slide types that have a `name`, by that name
 
 | Field | Value |
 |---|---|
-| Used by | `passage` (Opening Passage, Bible Passage, Prayer of Confession, Offering) and `reference-passage` (Call to Worship, Sermon Passage) |
+| Used by | `passage` (Opening Passage, Bible Passage, Bible Verse Memorization, Bible Verse Memorization (Next Week), Prayer of Confession, Offering) and `reference-passage` (Call to Worship, Sermon Passage) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 | Fields | For `passage`: Title (R10; not for the Opening Passage, known by its tag `autoppt:opening-passage`). For `reference-passage`: no Title; the panel's heading is the type's name. Then Passage, with the `?` help button |
 | Notes under the field | Opening Passage: "The reference is added after the passage." Reference-titled passage: "The slide title is the passage reference." |
 | Validation | Empty: "⚠ Choose a passage". After a check (W4): "⚠ We couldn't find '[piece]'" or the too-long message, under the field. No passage text is shown (Q2 B). |
@@ -212,8 +214,8 @@ Shown only when Check for updates needs the full download (W8): "Downloading the
 
 | Screen | Tab order | First focus | Default button | Escape |
 |---|---|---|---|---|
-| Main window | top bar (date, New service, Make slides), slide list, list buttons, editor fields, bottom bar | the slide list | Make slides | nothing |
-| Editor | its fields top to bottom, each box's buttons before the box | the first field when a row is chosen by keyboard | (the window's) | closes an open `?` pop-up |
+| Main window | top bar (date, New service, Make slides), slide list, list buttons, editor fields, bottom bar | the slide list | none (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | nothing |
+| Editor | its fields top to bottom, each box's buttons before the box | the first field when a row is chosen by keyboard | none (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | closes an open `?` pop-up |
 | Progress dialog | its enabled buttons | Close once on | Close | nothing during a run, closes after |
 | Error dialog | Copy details, Open log folder, OK | OK | OK | closes |
 | Settings | top to bottom, Close last | the option | Close | closes |

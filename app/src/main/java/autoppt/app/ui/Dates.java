@@ -2,6 +2,7 @@ package autoppt.app.ui;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -23,5 +24,15 @@ public final class Dates {
 
   public static String display(LocalDate date) {
     return FORMAT.format(date);
+  }
+
+  /**
+   * Every day of 28 years as written, which holds every day name with every day and month: what the
+   * date picker measures to find its widest text. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback.
+   */
+  public static List<String> everyDisplay() {
+    LocalDate first = LocalDate.of(2024, 1, 1);
+    return first.datesUntil(first.plusYears(28)).map(Dates::display).toList();
   }
 }

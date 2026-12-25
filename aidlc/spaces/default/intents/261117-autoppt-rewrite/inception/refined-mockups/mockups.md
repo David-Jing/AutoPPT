@@ -21,13 +21,13 @@ Inputs: `wireframes.md` and `user-flow.md` (the rough mockups), `stories.md` (us
 
 ## Proposed here (starting values, finalised in code)
 
-- **Dialog and window sizes:** the sizes named in this file (start-up 420 by 240, confirmations 440 by 200, Settings 480 by 400, progress 520 by 420, wizard 560 by 420, and the 320-pixel list width) are starting values. They are finalised in code. The main window's 1100 by 700 start and 900 by 600 minimum are decided (Q2).
+- **Dialog and window sizes:** the sizes named in this file (start-up 420 by 240, confirmations 440 by 200, Settings 480 by 400, progress 520 by 420, wizard 560 by 420) are starting values; the list's width follows its rows, from 320 to 450 pixels (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). They are finalised in code. The main window's 1100 by 700 start and 900 by 600 minimum are decided (Q2).
 
 ## Conventions
 
 - A box line `┌ ─ ┐` is a window or dialog. `[ Text ]` is a button, with `[ Text ]*` marking the default button. `[____]` is a text field. `▾` is a drop-down. `☑` and `☐` are check boxes, `(•)` and `( )` are radio buttons. `≡` is a drag handle.
 - State symbols always come with a word: `✔ Done`, `⚠ Problem`, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, and `● Only on this computer`.
-- Keyboard: every control is reachable by Tab, Shift+Tab goes back, Enter presses the default button, and Space toggles a check box or radio button (NFR8).
+- Keyboard: every control is reachable by Tab, Shift+Tab goes back, Enter presses a dialog's default button (the main window has none), and Space toggles a check box or radio button (NFR8). Cmd+Z or Ctrl+Z undoes, and Cmd+Shift+Z or Ctrl+Y redoes (functional-spec R32) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback).
 
 ## M0. Start-up screen (stories US1.1, US1.2, US16.2; FR1, FR16)
 
@@ -181,11 +181,11 @@ Size (starting value): a fixed 560 by 420 pixel window, centred. One step per sc
 
 ## M2. Main window (stories US3.1 to US3.5, US4.1; FR3, FR4)
 
-Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and remembers its size and position (Q2). The left list is 320 pixels wide and the settings panel takes the rest. The right panel scrolls when a window is small.
+Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and remembers its size and position (Q2). The left list is as wide as its widest row (the name and its summary), at least 320 and at most 450 pixels, with no horizontal scroll bar, and the settings panel takes the rest. The right panel scrolls when a window is small. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 
 ```
 ┌ AutoPPT ─────────────────────────────────────────────────────────────────────────┐
-│ Hi Grace    Sunday 22 Nov 2026 ▾          [ New service ]  [ Make slides ▸ ]*    │
+│ Hi Grace    Sunday 22 Nov 2026 ▾          [ New service ]  [ Make slides ▸ ]     │
 ├────────────────────────────────┬─────────────────────────────────────────────────┤
 │ ≡ Opening Passage   John 8:12  │ Hymn                                            │
 │ ≡ Offering          Ps 96:8-9  │                                                 │
@@ -208,7 +208,7 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top bar:** "Hi [name]" first, then the service date (a drop-down date picker defaulting to the coming Sunday), New service, and Make slides as the default button (FR3.1, FR3.2). There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
+- **Top bar:** "Hi [name]" first, then the service date (a drop-down date picker defaulting to the coming Sunday), New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
 - **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **Hymn lyrics:** the lyrics show as pasted, parts separated by a blank line, with no `[Verse 1]` or `[Chorus]` headers, and the hint under them reads "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 - **List rows:** a drag handle, the slide type, and a short summary. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol.
@@ -299,7 +299,7 @@ Each editor fills the right panel. Every field has a visible label above it, and
 │ [ Romans 8:13-14                                                  ?]  │
 ```
 
-- Bible Passage rows (Monthly Scripture, Bible Verse Memorization) and the Prayer of Confession row (its own slide type, laid out the same way; Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
+- Bible Passage rows (Monthly Scripture), the two Bible Verse Memorization rows (this week and next week, each its own slide type and its own entry in "+ Add slide", laid out the same way; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) and the Prayer of Confession row (its own slide type, laid out the same way; Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
 - Call to Worship and Sermon Passage rows (two reference-titled passage slide types, each its own entry in "+ Add slide"; Changed 2026-12-24, u4-service-builder functional-design, Q11 A) show the passage field only, under their slide type's name; each chapter's slides are titled with its reference, with no reference line (FR5.2; Added 2026-12-08, u3-layout functional-design):
 
 ```
@@ -684,7 +684,7 @@ After the user picks a new setup file in Settings, the new file goes through the
 
 ## Responsive behaviour (window size only)
 
-- The app is a desktop window with no phone or tablet layout (wireframes.md; design document D1). The main window's smallest size is 900 by 600. At that size the list stays at 320 pixels wide, the right panel scrolls vertically, and no control is hidden. Dialogs keep their starting sizes, which are finalised in code, and centre over the main window.
+- The app is a desktop window with no phone or tablet layout (wireframes.md; design document D1). The main window's smallest size is 900 by 600. At that size the list is still as wide as its widest row, at most 450 pixels, the right panel scrolls vertically, and no control is hidden (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). Dialogs keep their starting sizes, which are finalised in code, and centre over the main window.
 
 ## Assumptions & Open Questions
 

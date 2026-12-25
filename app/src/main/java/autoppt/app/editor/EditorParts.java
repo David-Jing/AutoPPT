@@ -1,5 +1,6 @@
 package autoppt.app.editor;
 
+import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -104,8 +105,14 @@ final class EditorParts {
     return button;
   }
 
-  /** Tells {@code typed} each change the user makes; writes by {@link #setQuietly} are not told. */
+  /**
+   * Tells {@code typed} each change the user makes; writes by {@link #setQuietly} are not told.
+   * Every editable field of the editors comes through here, so here it also gets its own undo and
+   * redo ({@link FieldUndo}). Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback.
+   */
   static void onChange(JTextComponent field, Consumer<String> typed) {
+    FieldUndo.install(field);
     field
         .getDocument()
         .addDocumentListener(
@@ -135,6 +142,8 @@ final class EditorParts {
 
   /**
    * Shows the model's text without telling it back, and only when it differs, so the caret stays.
+   * The field's undo history is then dropped, since it belonged to the text before. Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
    */
   static void setQuietly(JTextComponent field, String text) {
     if (field.getText().equals(text)) {
@@ -146,6 +155,7 @@ final class EditorParts {
     } finally {
       field.putClientProperty(QUIET, null);
     }
+    FieldUndo.forget(field);
   }
 
   /** Refuses typing past the most characters, counted as code points (R10). */

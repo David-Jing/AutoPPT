@@ -125,6 +125,35 @@ David applies these to `/Users/david/Documents/AutoPPTData` himself (nothing her
 
 A service saved before these changes keeps its two reference-titled rows as rows whose slide type is gone (R6) until the operator removes them; New service brings the new rows.
 
+**Step 20 feedback additions** (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback: David's "I don't see Bible Verse Memorization in the add-slide dropdown"). The orchestrator applies these to AutoPPTData; after them both files are again byte-identical to the test copies.
+
+9. In `config/slide-types.yaml`, right after the `bible-passage` entry, add:
+
+   ```yaml
+     # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): Bible Verse
+     # Memorization this week and next week are their own types, so "+ Add slide" lists them.
+     - key: bible-verse-memorization
+       name: "Bible Verse Memorization"
+       tag: "autoppt:title-text 2"
+       layoutKind: passage
+       editor: passage
+       defaultTitle: "BIBLE VERSE MEMORIZATION"
+       titleMaxLength: 40
+       titleSmallScale: 0.8
+     - key: bible-verse-memorization-next-week
+       name: "Bible Verse Memorization (Next Week)"
+       tag: "autoppt:title-text 2"
+       layoutKind: passage
+       editor: passage
+       defaultTitle: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
+       titleMaxLength: 40
+       titleSmallScale: 0.8
+   ```
+
+10. In `config/presets/normal.yaml`, row 6 `  - type: bible-passage` (with `title: "BIBLE VERSE MEMORIZATION"`) becomes `  - type: bible-verse-memorization # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): was bible-passage`, and row 8 `  - type: bible-passage` (with `title: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"`) becomes `  - type: bible-verse-memorization-next-week` with the same comment. Each keeps its `title:` line.
+
+A service saved before change 10 keeps its two Bible Verse Memorization rows as Bible Passage rows with their titles; they still make the same slides. New service brings the new rows.
+
 ## Data the Unit keeps
 
 Shapes only. The files are in contract C9; both are written by a temporary file and a rename (NFR11), carry no `schemaVersion`, and keep every key they do not know (contract C9 rules).
@@ -183,7 +212,7 @@ Passage text is never saved: the service keeps the passage field as typed, and t
 - **Type in an editor:** the row's settings and summary change at once, and the service is saved (W5).
 - **Change the date:** the date picker sets `serviceDate`; the past-date line goes away when the date is today or later (R7).
 
-Every change is saved (W5). There is no undo.
+Every change is saved (W5), and can be undone (R32). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 
 ### W4. Checking a passage field
 
@@ -201,7 +230,7 @@ Every change is saved (W5). There is no undo.
 
 ### W6. Making slides
 
-1. The user presses Make slides (the main window's default button). It is off while a run goes and when the service has no rows (R16).
+1. The user clicks Make slides, or presses Space while it has the focus. It has no keyboard shortcut and is not the main window's default button, so Enter never starts it. It is off while a run goes and when the service has no rows (R16). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 2. `ServiceBuilder` builds the `RunRequest`: the template id from the configuration, the service date, and each row in list order (R14). The progress dialog opens over the main window and blocks it (M4).
 3. `MakeSlidesRun` (U3) runs: the template read, the row checks of R22, the settings check, then each row fetched and laid out. Every row that can't be made is a Problem, the rows that checked out fine are Skipped, and no PPT is made (FR12.3, U3 Q11).
 4. When every row checked out: copy, clear the notes, write each row, finish and mark finished (U3).
@@ -355,8 +384,9 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 - **R27. Name suggestions** (FR10.2). After a run that finished with a PPT, every name typed in a schedule row joins `nameSuggestions`: newest first, a name already there moves to the front (compared without case and surrounding spaces), and only 30 are kept. Every schedule field suggests from this one list. Empty names are not kept.
 - **R28. The error dialog** (M5) opens for a runtime problem outside a run: the first failed save (R13), and an unexpected failure of background work in the main window ("Something went wrong. Try again. If it keeps happening, contact the developer."). It has a plain summary, what to try, Copy details for support, Open log folder and OK (the default; Escape closes it) (FR15.2).
 - **R29. Plain words.** No U4 screen says "GitHub", "repo", "commit", "API" or "token"; the output is "PPT" or "slides", never "deck"; the setup file is "Setup file" (FR15.7, NFR18). All U4 text is in the app's resource files (FR13.6).
-- **R30. Keyboard.** Every control is reachable by Tab and Shift+Tab; Enter presses the default button; Alt+Up and Alt+Down move the selected row; Delete removes it; the `?` help button opens with Enter or Space (AC18.4.1, AC5.2.2). Dialog defaults and Escape follow interaction-spec.md's table.
+- **R30. Keyboard.** Every control is reachable by Tab and Shift+Tab; in a dialog, Enter presses its default button; the main window has no default button, and no key starts Make slides (W6 step 1); Alt+Up and Alt+Down move the selected row; Delete removes it; the `?` help button opens with Enter or Space (AC18.4.1, AC5.2.2). Dialog defaults and Escape follow interaction-spec.md's table. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 - **R31. Quitting during a run.** Quitting the app while Make slides runs (closing the main window, Cmd+Q, or closing from the taskbar) first asks "Slides are being made. Quit anyway?" with Keep making slides (the default; Escape keeps making slides) and Quit anyway. Keep making slides changes nothing. Quit anyway saves the service and settings as usual, then stops the run where it is: a copy already made stays in Drive marked in progress, and the next finished run moves it to the Trash (FR12.5); last week's PPT is not touched (Changed 2026-12-24, u4-service-builder nfr-design, Q6).
+- **R32. Undo and redo.** Undo is Cmd+Z on macOS and Ctrl+Z on Windows; redo is Cmd+Shift+Z on macOS and Ctrl+Y (or Ctrl+Shift+Z) on Windows. In a focused text field they undo and redo the typing in that field only. Anywhere else in the main window they undo and redo the last change to the service as a whole: add, remove, move, drag and drop, New service, choosing a hymn, the date, and the typing in a field, where one run of typing in one field of one row is one step. Up to 50 steps are kept, in memory only, and they are gone when the app closes. An undone or redone change is saved like any other change (W5, R13), and the selected row stays when it is still there. Opening the window, selecting a row, a passage check and the hymn refresh after Check for updates are not steps. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback: David's "I want to be avalaible CTRL-Z whenever possible (undoing slide delete, text insert, etc.)")
 
 ## Error handling and corner sweep
 

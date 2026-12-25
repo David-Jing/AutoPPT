@@ -1,0 +1,234 @@
+# Frontend Components: u4-service-builder
+
+The screens and parts U4 builds in the `app` module, in Java Swing with FlatLaf. A **view model** holds a screen's state and talks to `core`, with no Swing in it, so a test can run it without a window. The workflows and rules behind these screens are in `functional-spec.md` (W1 to W9, R1 to R30), and the look of each screen is in `mockups.md` (M2 to M8).
+
+Inputs: `functional-spec.md`, `mockups.md`, `interaction-spec.md`, `design-system-mapping.md`, `accessibility-checklist.md`, `components.md` (`ScreenViews`, `SlideEditors`), U2's `frontend-components.md`, and `functional-design-questions.md` (Q1 to Q5, Q8).
+
+## Component hierarchy
+
+```
+MainWindow (M2)                         MainWindowViewModel
++-- TopBar                              greeting, date, New service, Make slides
+|   +-- DatePicker, PastDateLine
++-- SlideList (left, 320 px)            SlideListViewModel
+|   +-- RowRenderer (handle, name, summary, warning)
+|   +-- AddSlideMenu, Remove, Move up, Move down
++-- EditorPanel (right, scrolls)        one editor at a time, by the type's editor
+|   +-- PassageEditor (passage, reference-passage)
+|   +-- HymnPicker (hymn, read-only)
+|   +-- TextEditor (text-blocks)
+|   +-- CatechismEditor (catechism)
+|   +-- QuoteEditor (quote)
+|   +-- ScheduleEditor (schedule)
+|   +-- HeaderEditor (header, sermon-header)
+|   +-- TitleOnlyEditor (title-only)
+|   +-- StaticNote (static), GoneTypeNote (a type that is gone)
++-- BottomBar                           Check for updates, Settings, sign-in line, notes
++-- ConnectionCover (U2, over the whole window)
+ProgressDialog (M4)                     ProgressViewModel (a RunListener)
+ErrorDialog (M5)                        ErrorViewModel (from ErrorModel)
+SettingsDialog (M6)                     SettingsViewModel
+ConfirmDialog (M7: New service)         plain
+QuitDuringRunDialog                     plain (Changed 2026-12-24, u4-service-builder nfr-design, Q6)
+ReplaceSetupResultDialog (M8c)          plain
+SignInAgainStep (M8b, U2's wizard step) U2's WizardViewModel
+LibraryDownloadDialog (W8 full download) a ProgressListener
+```
+
+<!-- Text fallback: the main window holds the top bar, the slide list on the left, the editor panel on the right with one editor for the selected row, and the bottom bar, with U2's connection cover over all of it. The progress, error, Settings, New service confirmation, Replace setup file result and library download dialogs open over it. The sign-in-again step is U2's wizard step. -->
+
+Every view model is built through Guice constructor injection, holds no Swing type, and is tested without a window. Background work (saving, passage checks, Make slides, Check for updates, Replace setup file, reading the schedule roles) runs off the Swing thread through U2's `BackgroundWork`, and each result is moved to the Swing thread by the view (contract C1, C3). U2's temporary `SliceWindow` and its view model, and U3's `S2Rows` with the `-Ps2Rows` option, are removed; the wizard's Finish and the sign-in-again step open `MainWindow`.
+
+## Components
+
+### MainWindow (M2)
+
+| Field | Value |
+|---|---|
+| Purpose | The one window where the service is built and Make slides starts. |
+| Size | Opens at the saved size and position, or 1100 by 700 centred; resizes freely; minimum 900 by 600; the size and position are saved on close (W1, W5). |
+| State | the service (rows, date), the selected row, save state (Saved, Saving, Failing), the bottom-bar note, whether a run or a check is going |
+| Default button | Make slides |
+
+- **Top bar:** "Hi [name]", the date picker, New service, Make slides. Make slides is off when the service has no rows or a run goes (R16).
+- **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year). Under it, the past-date line of R7 when the date is before today.
+- **New service:** opens the ConfirmDialog (R3).
+- **Bottom bar:** Check for updates, Settings, "Signed in with Google", and one note at a time: the start-up note (W1), the Check for updates result (W8), or "⚠ Changes not saved" (R13), the last one winning until it goes away.
+- **Empty service:** the list shows "(no rows)" and the panel "This service has no slides yet. Choose New service to start from the usual slides, or add slides one at a time with + Add slide." (corner sweep).
+- **While a modal dialog or the cover shows,** nothing behind it takes input.
+
+### SlideList and RowRenderer
+
+| Field | Value |
+|---|---|
+| Purpose | The service's rows in list order, the order the slides are made in. |
+| Row shows | `≡` handle, the row's name, a short summary, and `⚠` with the warning word when it has one (R9). The selected row is highlighted with the theme's accent and marked `▶`. |
+| Keyboard | Up and Down select; Alt+Up and Alt+Down move; Delete removes; Enter moves focus to the editor. |
+
+Row names: the row's title for a row with a Title field ("Monthly Scripture"), "Hymn: [title]" or "Hymn: (none chosen)" for a hymn row, and the slide type's `name` otherwise ("Call to Worship", "Next Week's Schedule", "Lord's Prayer") (R11). An empty title shows the type's `name`. A row whose type has no `name`, or is gone, shows its saved title, else "Unnamed slide" or "Slide no longer available", with its warning (R6, R11).
+
+Summaries: the passage field as typed ("John 8:12"), the number of items in brackets for Announcements and Supplications ("(5)"), `✎` for Chinese Monthly Scripture, and nothing for the others.
+
+AddSlideMenu: a `JPopupMenu` of the slide types that have a `name`, by that name, in `slide-types.yaml` order, Call to Worship and Sermon Passage as two entries, and the static types in a "Static slide" submenu (R11). Drag and drop through a `TransferHandler`, showing a line where the row will drop.
+
+### PassageEditor (M3a to M3c)
+
+| Field | Value |
+|---|---|
+| Used by | `passage` (Opening Passage, Bible Passage, Prayer of Confession, Offering) and `reference-passage` (Call to Worship, Sermon Passage) |
+| Fields | For `passage`: Title (R10; not for the Opening Passage, known by its tag `autoppt:opening-passage`). For `reference-passage`: no Title; the panel's heading is the type's name. Then Passage, with the `?` help button |
+| Notes under the field | Opening Passage: "The reference is added after the passage." Reference-titled passage: "The slide title is the passage reference." |
+| Validation | Empty: "⚠ Choose a passage". After a check (W4): "⚠ We couldn't find '[piece]'" or the too-long message, under the field. No passage text is shown (Q2 B). |
+
+- The `?` button is reached by Tab and opens with Enter or Space a pop-up: "What works: Genesis 1:1-10, John 3:16, 18, Psalm 23; Romans 8:28. What doesn't: Chinese book names, other translations. Separate passages with a semicolon." Escape or a click away closes it, and focus goes back to the `?` button (AC5.2.2).
+- The check runs when the field loses focus (W4). The Offering's title starts as "Offering" (AC5.7.2).
+
+### HymnPicker (M3e, read-only in U4)
+
+| Field | Value |
+|---|---|
+| Fields | "Choose a hymn": an editable, filtering `JComboBox` of the shared hymns; "Lyrics": a read-only text area with a scroll bar |
+| Search | Typing filters by title, other titles (`aliases`) and first line, ignoring case and surrounding spaces (AC7.1.1). |
+| Lyrics | The chosen hymn's blocks, each line as written, a blank line between blocks. Nothing can be typed in them. |
+| States | no hymn ("⚠ Choose a hymn"); a hymn chosen; the hymn gone from the library (its copy shown, with "This hymn is no longer in the shared library. Its lyrics are kept for this service.", R12); no hymns in the library ("No hymns yet. Choose Check for updates.") |
+
+There are no Discard my changes, Save for everyone or Delete for everyone buttons and no "New hymn…" entry in U4; U5 adds them beside this picker.
+
+### TextEditor (M3f)
+
+| Field | Value |
+|---|---|
+| Used by | `text-blocks`: Announcements and Supplications (several items). The Catechism has its own editor (CatechismEditor, Q13). |
+| Fields | Title (R10); one box per item, each with Bold, Italic, Bullet list, Numbered list, Link, and for several items Up, Down and Remove; "+ Add item" under the last item |
+| Box | A plain text area that shows the Markdown markers as typed (Q1 A). Pasted text goes in exactly as it is. |
+
+The buttons write markers into the box (Q1 A):
+
+| Button | What it writes |
+|---|---|
+| Bold | `**` before and after the selected words; with no selection, `****` with the cursor in the middle |
+| Italic | `*` before and after the selection, the same way |
+| Bullet list | `- ` at the start of each selected line (the cursor's line when nothing is selected) |
+| Numbered list | `1. `, `2. `, `3. ` at the start of the selected lines, counting from 1; lines that already start with a number are renumbered, so pressing it again after moving lines renumbers them (FR9.6) |
+| Link | Asks "Web address" in a small dialog (OK the default, Escape cancels), then writes `[selected words](address)`; an empty address writes nothing |
+
+- Every Enter is a new line on the slide, and a blank line starts a new paragraph (U3 Q9). Underline is not offered.
+- **The warning** (U3 Q8 B): under the box, "⚠ Some of this can't be shown on the slides and will appear as plain text." shows while the box holds anything the layout writes as plain text: a heading (`#`), a block quote (`>`), a code block or inline code, HTML, a horizontal line, an image, or a line that starts and ends with `|` (a pasted table) (AC9.1.2). It goes away as soon as the text no longer has one. Make slides shows no warning.
+- For a type with `numberedItems: true` (Supplications), the app numbers the items (functional-spec R15, Q9 A): each box shows "Item 1", "Item 2" above it, has no Numbered list button, and the user types no numbers. "+ Add item" adds an empty box after the last and gives it focus; Up and Down move an item, and the item labels renumber.
+
+### CatechismEditor (M3g)
+
+Used by a type whose editor is `catechism` (Q13). Title (R10) and Body: one TextEditor box with the same Bold, Italic, Bullet list, Numbered list and Link buttons and the same warning, and no "+ Add item", Up, Down or Remove, because a Catechism row has exactly one catechism. The default slide list has two Catechism rows, this week and next week, each with its own title and body (FR9.4). `numberedItems` does not apply.
+
+### QuoteEditor (M3h)
+
+Title (default "SPIRITUAL WISDOM AND PROFOUND SAYINGS"), Quote (one TextEditor box with the same buttons and warning), and Source, a one-line field. The source line is written by the layout with "— " in front (AC9.4.2); the user types the source only.
+
+### ScheduleEditor (M3j)
+
+| Field | Value |
+|---|---|
+| Date line | "Date: Sunday 29 Nov 2026 (set from the service date)", the Sunday after the service date (FR10.2, `ServiceDates`) |
+| Fields | One editable `JComboBox` per role in the template, labelled with the template's own left-column text, in template order (AC10.1.1). Each suggests from `nameSuggestions` (R27). |
+| Note | "One field for each role in the template. An empty field prints N/A." |
+| Loading | The roles come from `TemplateReaderPort.read`, read once per session the first time a schedule row is shown, off the Swing thread; meanwhile "Getting the roles from the slide template…". A failure shows "Couldn't get the roles from the slide template." with Try again; a lost connection shows the cover. |
+
+A name saved for a role that is no longer in the template is kept in the row and handed to the run, which uses only the template's roles.
+
+### HeaderEditor (M3i)
+
+Title (R10). A type whose editor is `sermon-header` also has Speaker, a one-line field, and no date (AC4.2.3, Q12 A). The Sunday Service and Worship headers have a title only, and a note: "The date is filled in from the service date."
+
+### TitleOnlyEditor (M3d)
+
+Title (default 本月金句) and the note "This slide is made with an empty body. Add the Chinese verse picture in Google Slides after making the slides." (AC11.1.1).
+
+### StaticNote (M3k) and GoneTypeNote
+
+StaticNote: the type's name and "This slide is copied as it is and has no settings." GoneTypeNote: "⚠ This slide type is no longer available. Remove this row." and a Remove button (R6).
+
+### ProgressDialog (M4)
+
+| Field | Value |
+|---|---|
+| Purpose | Shows a Make slides run row by row. Modal over the main window. |
+| Size | 520 by 420 as a starting value; the row list scrolls. |
+| View model | `ProgressViewModel` implements `RunListener`; it keeps each row's state and the outcome, and holds no run rules (contract C3). |
+| Rows | Symbol, word, the row's name and, for Problem and To do, the reason or instruction (R17). |
+| Count | A bar and "[n] of [N] rows finished". |
+| First line | none while running; "⚠ No slides were made. Fix the rows marked Problem, then choose Make slides again." (R18); "⚠ The run stopped: [message]" (R19) |
+| Summary lines | `RunOutcome.notices` as the run wrote them, except, after a stop, the first notice, which is the stop's message and shows only in the first line: the clean-up lines (W7) and "The unfinished PPT was moved to the Trash." (R19); the dialog adds none of its own (R21) |
+| Buttons | Open in browser, Copy link, Copy details for support (a stopped run), Open log folder (a stopped run), Try again (whenever the outcome offers it, R20), Sign in again (a sign-in stop), Close |
+| Keyboard | During the run Escape does nothing and Close is off; after it Close is the default and Escape closes. |
+
+Copy link puts the link on the clipboard and says "Link copied" beside the button. Copy details for support builds the support text of R26 from `RunOutcome.support` through `ErrorModel`.
+
+### ErrorDialog (M5)
+
+A modal dialog from `ErrorModel` (R28): a plain summary with `⚠`, a line saying what to try, and Copy details for support, Open log folder and OK (the default; Escape closes it). Copy details puts the support text of R26 on the clipboard; Open log folder opens the `logs` folder in the system's file browser.
+
+### SettingsDialog (M6)
+
+| Control | Behaviour |
+|---|---|
+| ☑ Delete last week's slides when I make new ones | Saved when it changes (W9). On at first. |
+| Your name | Saved when Settings closes; an empty name keeps the saved name. |
+| Theme: (•) Light ( ) Dark | Applies at once to every open window and is saved (R25). |
+| Replace setup file | A file chooser, then the checks, then ReplaceSetupResultDialog (W9 step 5). |
+| Sign out of Google | Signs out, closes Settings and opens the sign-in-again step (W9 step 6). |
+| AutoPPT [version] | At the bottom, left (AC14.2.1). |
+| Close | The default button; Escape closes. |
+
+There is no Reload all hymns button and no language selector in U4 (U5 adds the button; FR13.6). The dialog is 480 by 360 as a starting value until U5 adds its button.
+
+### ConfirmDialog (M7, New service)
+
+"Start a new service?" titled, the text "Everything typed in this service will be cleared.", and Cancel (the default, with focus) and New service. Escape cancels (R3).
+
+### QuitDuringRunDialog
+
+(Added 2026-12-24, u4-service-builder nfr-design, Q6.) Shown when the app is quit while Make slides runs (R31): the text "Slides are being made. Quit anyway?", and Keep making slides (the default, with focus) and Quit anyway. Escape keeps making slides. A modal dialog over whichever window is in front, 440 by 160 as a starting value.
+
+### ReplaceSetupResultDialog (M8c)
+
+"✔ Setup file replaced." or "⚠ [the plain reason from the checks]", for example "⚠ The scripture key doesn't work. Ask the developer for a new setup file.", with OK as the default; Escape closes it.
+
+### LibraryDownloadDialog
+
+Shown only when Check for updates needs the full download (W8): "Downloading the shared library…" with a progress bar by bytes read and no buttons; Escape does nothing. It closes when the download ends.
+
+## Interaction flows
+
+| Flow | Steps |
+|---|---|
+| Build the week's service | Open the app (the service as left, or a new one); change the date if the past-date line shows, or choose New service and confirm; select each row and fill it in; see warnings in the list; press Make slides. |
+| Make slides | Make slides; the progress dialog shows each row; a finished run opens the PPT in the browser; Close. |
+| Fix a Problem | The dialog says no slides were made; Close; fix the rows marked ⚠; Make slides again. |
+| A stopped run | The dialog says why; Try again or Sign in again when offered, otherwise Close. |
+| Check for updates | Check for updates; the bottom bar says checking, then the result; hymn rows follow the shared versions. |
+| Settings | Settings; change the option, name or theme; Replace setup file or Sign out when needed; Close. |
+
+## Keyboard and focus
+
+| Screen | Tab order | First focus | Default button | Escape |
+|---|---|---|---|---|
+| Main window | top bar (date, New service, Make slides), slide list, list buttons, editor fields, bottom bar | the slide list | Make slides | nothing |
+| Editor | its fields top to bottom, each box's buttons before the box | the first field when a row is chosen by keyboard | (the window's) | closes an open `?` pop-up |
+| Progress dialog | its enabled buttons | Close once on | Close | nothing during a run, closes after |
+| Error dialog | Copy details, Open log folder, OK | OK | OK | closes |
+| Settings | top to bottom, Close last | the option | Close | closes |
+| New service confirmation | Cancel, New service | Cancel | Cancel | cancels |
+| Link address dialog | the field, OK, Cancel | the field | OK | cancels |
+
+Every field has a visible label above it, and every state shows a symbol and a word as well as any colour (NFR8). Text contrast is at least 4.5:1 in the light and the dark theme (R25).
+
+## Text and wording
+
+All text in this file is the screen's text and goes in the app's resource files (FR13.6). None of it says "GitHub", "repo", "commit", "API", "token" or "deck" (R29). The slide-type names for the list and the "+ Add slide" menu come from each type's `name` in `slide-types.yaml`, which the developer keeps (R11, Q10 A).
+
+## Assumptions & Open Questions
+
+- [assumption] The date picker is a `JSpinner` with a date model (design-system-mapping.md left it "decided when coding").
+- [assumption] The dialog sizes are starting values, finalised in code (mockups.md).
+- The other assumptions (the Sermon Header's tag rules, numbers typed in a Supplications item, the names for a row the app cannot name, and the "Signed in with Google" line) are in `functional-spec.md`.
+- None otherwise.

@@ -102,7 +102,11 @@ final class TextBox {
     return EditorParts.symbolButton(name, symbol, plainName, () -> apply(change));
   }
 
-  /** Writes a button's markers into the box as a user change, and keeps the selection. */
+  /**
+   * Writes a button's markers into the box as a user change, and keeps the selection. It is the
+   * operator's own change, so the box keeps its history and one undo takes the markers out again.
+   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
   private void apply(UnaryOperator<Edit> change) {
     int start = Math.min(area.getSelectionStart(), area.getSelectionEnd());
     int end = Math.max(area.getSelectionStart(), area.getSelectionEnd());

@@ -648,6 +648,43 @@ class ServiceBuilderTest {
     assertThat(builder.warning(announcements)).contains(TYPE_GONE);
   }
 
+  // Going back to an earlier service, for undo and redo (Added 2026-12-25, u4-service-builder
+  // code-generation, Step 20 feedback).
+
+  @Test
+  void restoringARemovedRowBringsTheServiceBackWithItsPassageCheck() {
+    ServiceBuilder builder = builder();
+    RowId passage = idOf(builder, 1);
+    builder.setPassage(passage, "Jhon 3:16");
+    builder.applyCheck(passage, "Jhon 3:16", Optional.of(PassageProblem.notFound("Jhon 3:16")));
+    ServiceSnapshot earlier = builder.snapshot();
+    builder.remove(passage);
+    builder.setDate(LocalDate.of(2026, 10, 4));
+
+    builder.restore(earlier);
+
+    assertThat(builder.snapshot()).isEqualTo(earlier);
+    assertThat(builder.serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
+    assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
+  }
+
+  @Test
+  void aPassageCheckCountsAfterARestoreOnlyForTheTextItWasMadeFor() {
+    ServiceBuilder builder = builder();
+    RowId passage = idOf(builder, 1);
+    builder.setPassage(passage, "John 3:16");
+    ServiceSnapshot good = builder.snapshot();
+    builder.setPassage(passage, "Jhon 3:16");
+    builder.applyCheck(passage, "Jhon 3:16", Optional.of(PassageProblem.notFound("Jhon 3:16")));
+    ServiceSnapshot misspelled = builder.snapshot();
+
+    builder.restore(good);
+    assertThat(builder.warning(row(builder, passage))).isEmpty();
+
+    builder.restore(misspelled);
+    assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
+  }
+
   // What a row hands the run (R14, R15; FR9.3, FR9.6; Changed 2026-12-25, u4-service-builder
   // code-generation, Step 11).
 

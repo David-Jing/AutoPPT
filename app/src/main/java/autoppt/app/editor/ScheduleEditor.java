@@ -43,6 +43,12 @@ final class ScheduleEditor implements Editor {
   private List<String> shownSuggestions = List.of();
   private Map<String, String> names;
 
+  /**
+   * Set while {@link #showNames} writes the drop-downs, so those writes are not changes. Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
+  private boolean showing;
+
   ScheduleEditor(
       MainWindowViewModel model, UiText text, ScheduleRolesViewModel roles, EditorView view) {
     this.model = model;
@@ -86,7 +92,7 @@ final class ScheduleEditor implements Editor {
       EditorParts.onChange(typed, name -> model.setRoleName(id, role.placeholderKey(), name));
       combo.addActionListener(
           event -> {
-            if (combo.getSelectedItem() instanceof String picked) {
+            if (!showing && combo.getSelectedItem() instanceof String picked) {
               model.setRoleName(id, role.placeholderKey(), picked);
             }
           });
@@ -123,6 +129,28 @@ final class ScheduleEditor implements Editor {
     Lines.show(warning, view.warningLine());
     Lines.show(dateLine, view.scheduleDateLine());
     names = view.row().names();
+    showNames();
+  }
+
+  /**
+   * Writes a name that is not what its drop-down shows, as after an undo of the service. Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
+  private void showNames() {
+    for (int i = 0; i < combos.size(); i++) {
+      JComboBox<String> combo = combos.get(i);
+      JTextField typed = (JTextField) combo.getEditor().getEditorComponent();
+      String name = names.getOrDefault(shownRoles.get(i).placeholderKey(), "");
+      if (!typed.getText().equals(name)) {
+        showing = true;
+        try {
+          EditorParts.setQuietly(typed, name);
+          combo.setSelectedItem(name);
+        } finally {
+          showing = false;
+        }
+      }
+    }
   }
 
   @Override

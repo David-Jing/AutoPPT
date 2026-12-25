@@ -32,6 +32,24 @@ types:
     defaultTitle: null # each preset row gives its own title
     titleMaxLength: 40
     titleSmallScale: 0.8
+  # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): Bible Verse
+  # Memorization this week and next week are their own types, so "+ Add slide" lists them.
+  - key: bible-verse-memorization
+    name: "Bible Verse Memorization"
+    tag: "autoppt:title-text 2"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: "BIBLE VERSE MEMORIZATION"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
+  - key: bible-verse-memorization-next-week
+    name: "Bible Verse Memorization (Next Week)"
+    tag: "autoppt:title-text 2"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   # Changed 2026-12-24 (u4-service-builder functional-design, Q11 A): Call to Worship and
   # Sermon Passage are two types. Each chapter's slides are titled with its reference and
   # have no reference line.

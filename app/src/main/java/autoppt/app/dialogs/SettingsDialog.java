@@ -1,6 +1,7 @@
 package autoppt.app.dialogs;
 
 import autoppt.app.settings.SettingsViewModel;
+import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
 import autoppt.core.errors.ErrorModel;
@@ -33,6 +34,9 @@ import javax.swing.event.DocumentListener;
  * setup file and Sign out of Google, and at the bottom "AutoPPT [version]" and Close, the default
  * button. Escape and the close button close it, which saves a changed name. There is no Reload all
  * hymns button in U4. Added 2026-12-25, u4-service-builder code-generation, Step 17.
+ *
+ * <p>The name field has its own undo and redo ({@link FieldUndo}). Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback.
  */
 public final class SettingsDialog implements SettingsViewModel.Listener {
 
@@ -76,6 +80,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
         });
     name.setName("settings.name");
     name.getDocument().addDocumentListener(new Typed());
+    FieldUndo.install(name);
     light = new JRadioButton(text.get("settings.light"));
     light.setName("settings.themeLight");
     dark = new JRadioButton(text.get("settings.dark"));
@@ -153,6 +158,8 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
       deleteLastWeeks.setSelected(state.deleteLastWeeks());
       if (!name.getText().equals(state.name())) {
         name.setText(state.name());
+        // The name as read is not typing: undo must not blank it.
+        FieldUndo.forget(name);
       }
       light.setSelected(state.theme() == Theme.LIGHT);
       dark.setSelected(state.theme() == Theme.DARK);

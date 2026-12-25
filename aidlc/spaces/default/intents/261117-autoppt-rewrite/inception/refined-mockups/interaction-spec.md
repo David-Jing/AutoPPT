@@ -188,7 +188,7 @@ Behaviour: a "Step n of 4" marker, Back at the left and Next or Finish at the ri
 
 ## Responsive Behaviour
 
-The app is a desktop window only. The main window shrinks to 900 by 600, where the list stays 320 pixels wide and the right panel scrolls. Dialogs keep fixed sizes (mockups.md).
+The app is a desktop window only. The main window shrinks to 900 by 600, where the list stays as wide as its widest row (320 to 450 pixels, never scrolled sideways) and the right panel scrolls (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). Dialogs keep fixed sizes (mockups.md).
 
 ## Assumptions & Open Questions
 

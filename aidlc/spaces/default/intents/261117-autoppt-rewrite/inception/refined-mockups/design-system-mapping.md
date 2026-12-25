@@ -19,10 +19,10 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Screen element | Swing class | Notes |
 |---|---|---|
 | Main window | `JFrame` | Opens at 1100 by 700, minimum 900 by 600, saves its size and position (Q2) |
-| List and settings split | `JSplitPane` with a fixed left width of 320 | The divider is fixed in the first version (proposed) |
+| List and settings split | `BorderLayout`: the list on the west, as wide as its widest row (320 to 450), the editor panel taking the rest | No horizontal scroll bar on the list (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 | Slide list | `JList` in a `JScrollPane`, with drag and drop through a `TransferHandler`, and visible Add, Remove, Move up and Move down `JButton`s under it (Q6) | A custom row renderer draws the handle, type and summary |
 | Row warning mark | A symbol and a word in the row renderer | Q5 |
-| Top bar | `JPanel` with a `JLabel` greeting, a date picker and `JButton`s (no order `JComboBox`: removed 2026-12-04 with the Holy Communion preset) | Make slides is the frame's default button |
+| Top bar | `JPanel` with a `JLabel` greeting, a date picker and `JButton`s (no order `JComboBox`: removed 2026-12-04 with the Holy Communion preset) | The frame has no default button: Make slides starts only with a click or Space (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 | Date picker | A `JSpinner` with a date model, or a small date field with a drop-down calendar | proposed; decided when coding |
 | Bottom bar | `JPanel` with `JButton` links | Check for updates, Settings, and a `JLabel` for the account |
 | Settings panel | `JPanel` in a `JScrollPane` | Swapped by the row's slide type |
@@ -47,7 +47,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 |---|---|---|
 | Spacing unit | 8 pixels | Gaps between controls, padding in dialogs |
 | Main window | 1100 by 700, minimum 900 by 600 | Q2 |
-| Left list width | 320 pixels | Slide list |
+| Left list width | Its widest row, 320 to 450 pixels (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | Slide list |
 | Dialog widths | 420 to 560 pixels, starting values finalised in code (Q6) | Start-up 420, confirmations 440, Settings 480, progress 520, wizard 560 |
 | Type | The look-and-feel's default font and size | No custom font; the PPT's own fonts are in the template, not the app |
 | Corner and border style | The theme's default | No custom styling |

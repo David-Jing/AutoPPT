@@ -29,7 +29,8 @@ import org.junit.jupiter.api.Test;
  * AutoPPTData repository's {@code config/} folder. That is untrue until the developer applies U3's
  * and U4's changes (each Unit's functional-spec, "The AutoPPTData changes") to AutoPPTData: these
  * copies already have them (U3 plan Step 14; U4 plan Step 1, Changed 2026-12-25, u4-service-builder
- * code-generation).
+ * code-generation). The copies also have the two Bible Verse Memorization types and their two
+ * preset rows. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
  */
 @U2
 class AutoPptDataFilesTest {
@@ -82,6 +83,8 @@ class AutoPptDataFilesTest {
         .containsExactly(
             "opening-passage",
             "bible-passage",
+            "bible-verse-memorization",
+            "bible-verse-memorization-next-week",
             "call-to-worship",
             "sermon-passage",
             "prayer-of-confession",
@@ -101,6 +104,24 @@ class AutoPptDataFilesTest {
             "apostles-creed",
             "doxology",
             "benediction");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: Bible Verse
+    // Memorization this week and next week are passage types of their own.
+    Map<String, List<String>> memorization = new LinkedHashMap<>();
+    memorization.put(
+        "bible-verse-memorization",
+        List.of("Bible Verse Memorization", "BIBLE VERSE MEMORIZATION"));
+    memorization.put(
+        "bible-verse-memorization-next-week",
+        List.of("Bible Verse Memorization (Next Week)", "BIBLE VERSE MEMORIZATION (NEXT WEEK)"));
+    memorization.forEach(
+        (key, nameAndTitle) -> {
+          SlideType type = config.slideType(key).orElseThrow();
+          assertThat(type.tags()).as(key).containsExactly("autoppt:title-text 2");
+          assertThat(type.layoutKind()).as(key).isEqualTo("passage");
+          assertThat(type.editor()).as(key).contains("passage");
+          assertThat(type.name()).as(key).contains(nameAndTitle.get(0));
+          assertThat(type.defaultTitle()).as(key).contains(nameAndTitle.get(1));
+        });
     // The template's layouts as S2 read them (U3 Q18, Q19): title-text 3 is unused, title-text 5
     // is Prayer of Confession's alone, and the Offering has its own slide.
     for (String key :
@@ -136,6 +157,16 @@ class AutoPptDataFilesTest {
     assertThat(config.normalPreset().skippedKeys()).isEmpty();
     assertThat(config.normalPreset().rows()).hasSize(25);
     assertThat(config.normalPreset().rows().getFirst().type()).isEqualTo("opening-passage");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: the two
+    // memorization rows (6th and 8th) use their own types.
+    assertThat(config.normalPreset().rows().get(5))
+        .isEqualTo(
+            new PresetRow("bible-verse-memorization", Optional.of("BIBLE VERSE MEMORIZATION")));
+    assertThat(config.normalPreset().rows().get(7))
+        .isEqualTo(
+            new PresetRow(
+                "bible-verse-memorization-next-week",
+                Optional.of("BIBLE VERSE MEMORIZATION (NEXT WEEK)")));
     // Q11 A: Call to Worship and Sermon Passage are two types, and their rows have no title.
     assertThat(config.normalPreset().rows().get(11))
         .isEqualTo(new PresetRow("call-to-worship", Optional.empty()));
@@ -213,6 +244,9 @@ class AutoPptDataFilesTest {
     Map<String, String> names = new LinkedHashMap<>();
     names.put("opening-passage", "Opening Passage");
     names.put("bible-passage", "Bible Passage");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+    names.put("bible-verse-memorization", "Bible Verse Memorization");
+    names.put("bible-verse-memorization-next-week", "Bible Verse Memorization (Next Week)");
     names.put("call-to-worship", "Call to Worship");
     names.put("sermon-passage", "Sermon Passage");
     names.put("prayer-of-confession", "Prayer of Confession");
@@ -269,6 +303,9 @@ class AutoPptDataFilesTest {
     List<String> measured =
         List.of(
             "bible-passage",
+            // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+            "bible-verse-memorization",
+            "bible-verse-memorization-next-week",
             "call-to-worship",
             "sermon-passage",
             "prayer-of-confession",

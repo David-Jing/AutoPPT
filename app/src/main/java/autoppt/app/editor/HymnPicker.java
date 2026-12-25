@@ -1,6 +1,7 @@
 package autoppt.app.editor;
 
 import autoppt.app.main.MainWindowViewModel;
+import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.UiText;
 import autoppt.core.model.Hymn;
@@ -94,19 +95,26 @@ final class HymnPicker implements Editor {
         });
   }
 
-  /** Puts the hymns in the drop-down and keeps what is typed. */
+  /**
+   * Puts the hymns in the drop-down and keeps what is typed, so the search field's undo history
+   * stays. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
   private void fill(List<Hymn> hymns) {
     filtering = true;
     try {
-      String text = typed.getText();
-      int caret = typed.getCaretPosition();
-      choices.removeAllElements();
-      for (Hymn hymn : hymns) {
-        choices.addElement(new Choice(hymn));
-      }
-      choices.setSelectedItem(null);
-      EditorParts.setQuietly(typed, text);
-      typed.setCaretPosition(Math.min(caret, text.length()));
+      FieldUndo.unrecorded(
+          typed,
+          () -> {
+            String text = typed.getText();
+            int caret = typed.getCaretPosition();
+            choices.removeAllElements();
+            for (Hymn hymn : hymns) {
+              choices.addElement(new Choice(hymn));
+            }
+            choices.setSelectedItem(null);
+            EditorParts.setQuietly(typed, text);
+            typed.setCaretPosition(Math.min(caret, text.length()));
+          });
     } finally {
       filtering = false;
     }
@@ -117,6 +125,8 @@ final class HymnPicker implements Editor {
       return;
     }
     if (combo.getSelectedItem() instanceof Choice choice) {
+      // The field now shows the chosen title: the search typed before it is done with.
+      FieldUndo.forget(typed);
       model.chooseHymn(id, choice.hymn());
     }
   }

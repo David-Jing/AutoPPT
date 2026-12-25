@@ -49,6 +49,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Function;
+import java.util.stream.IntStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -60,6 +62,11 @@ import org.slf4j.LoggerFactory;
  * every slow task (reading and saving the service, a passage check, Check for updates) runs through
  * {@link BackgroundWork}, and its end comes back on the Swing thread. After each change it tells
  * the view the whole state again.
+ *
+ * <p>It keeps the service from before each of the operator's changes, so {@link #undo()} and {@link
+ * #redo()} can go back and forward through them; opening, selecting, passage check results and the
+ * hymn refresh after Check for updates are not steps. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback.
  */
 public final class MainWindowViewModel {
 
@@ -165,6 +172,9 @@ public final class MainWindowViewModel {
   private Optional<RowId> selected = Optional.empty();
   private String note = "";
   private List<Hymn> hymns = List.of();
+
+  // Undo and redo, for as long as the window is open; never saved.
+  private final UndoHistory history = new UndoHistory();
 
   // Saving (D3).
   // Set when the hymns or settings read threw before service.json was read. It is then not written
@@ -275,6 +285,7 @@ public final class MainWindowViewModel {
       Listener viewListener, ConfigurationSnapshot snapshot, Optional<String> startNote) {
     listener = Objects.requireNonNull(viewListener, "listener");
     builder = new ServiceBuilder(snapshot, clock);
+    history.clear();
     current = snapshot;
     note = startNote.orElse("");
     changed();
@@ -372,8 +383,12 @@ public final class MainWindowViewModel {
     if (refused()) {
       return;
     }
-    builder.newService();
-    builder.matchHymns(hymns);
+    record(
+        Optional.empty(),
+        () -> {
+          builder.newService();
+          builder.matchHymns(hymns);
+        });
     waitingChecks.clear();
     selectFirst();
     edited();
@@ -389,7 +404,7 @@ public final class MainWindowViewModel {
     if (refused()) {
       return;
     }
-    selected = Optional.of(builder.add(typeKey, selected));
+    record(Optional.empty(), () -> selected = Optional.of(builder.add(typeKey, selected)));
     edited();
   }
 
@@ -398,7 +413,9 @@ public final class MainWindowViewModel {
     if (refused()) {
       return;
     }
+    ServiceSnapshot before = builder.snapshot();
     Optional<RowId> next = builder.remove(row);
+    history.record(before, Optional.empty());
     waitingChecks.remove(row);
     if (selected.equals(Optional.of(row))) {
       selected = next;
@@ -407,57 +424,162 @@ public final class MainWindowViewModel {
   }
 
   public void moveUp(RowId row) {
-    edit(() -> builder.moveUp(row));
+    edit(Optional.empty(), () -> builder.moveUp(row));
   }
 
   public void moveDown(RowId row) {
-    edit(() -> builder.moveDown(row));
+    edit(Optional.empty(), () -> builder.moveDown(row));
   }
 
   public void setDate(LocalDate date) {
-    edit(() -> builder.setDate(date));
+    edit(Optional.empty(), () -> builder.setDate(date));
   }
 
   public void setTitle(RowId row, String title) {
-    edit(() -> builder.setTitle(row, title));
+    edit(field(row, "title"), () -> builder.setTitle(row, title));
   }
 
   public void setPassage(RowId row, String passage) {
-    edit(() -> builder.setPassage(row, passage));
+    edit(field(row, "passage"), () -> builder.setPassage(row, passage));
   }
 
   public void setItems(RowId row, List<String> items) {
-    edit(() -> builder.setItems(row, items));
+    if (refused()) {
+      return;
+    }
+    edit(itemField(row, items), () -> builder.setItems(row, items));
   }
 
   public void setText(RowId row, String body) {
-    edit(() -> builder.setText(row, body));
+    edit(field(row, "text"), () -> builder.setText(row, body));
   }
 
   public void setSource(RowId row, String source) {
-    edit(() -> builder.setSource(row, source));
+    edit(field(row, "source"), () -> builder.setSource(row, source));
   }
 
   public void setRoleName(RowId row, String placeholderKey, String name) {
-    edit(() -> builder.setRoleName(row, placeholderKey, name));
+    edit(
+        field(row, "names/" + placeholderKey),
+        () -> builder.setRoleName(row, placeholderKey, name));
   }
 
   public void setSpeaker(RowId row, String speaker) {
-    edit(() -> builder.setSpeaker(row, speaker));
+    edit(field(row, "speaker"), () -> builder.setSpeaker(row, speaker));
   }
 
   /** The hymn picked in the read-only picker (R12). */
   public void chooseHymn(RowId row, Hymn hymn) {
-    edit(() -> builder.chooseHymn(row, hymn));
+    edit(Optional.empty(), () -> builder.chooseHymn(row, hymn));
   }
 
-  /** One change of the service, shown and saved; refused while closing. */
-  private void edit(Runnable change) {
+  /**
+   * One change of the service, shown and saved; refused while closing. Typing with the same edit
+   * key is one undo step. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
+  private void edit(Optional<String> editKey, Runnable change) {
     if (refused()) {
       return;
     }
-    change.run();
+    record(editKey, change);
     edited();
+  }
+
+  // Undo and redo (added 2026-12-25, u4-service-builder code-generation, Step 20 feedback).
+
+  /**
+   * Takes back the operator's last change of the service; it is saved like any other change.
+   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
+  public void undo() {
+    goTo(history::undo);
+  }
+
+  /**
+   * Makes again the change the last undo took back. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback.
+   */
+  public void redo() {
+    goTo(history::redo);
+  }
+
+  /**
+   * Shows and saves the service the history gives for the one there is now. The selected row stays
+   * when it is still there; else the row now at its place, or the last one, is selected. Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
+  private void goTo(Function<ServiceSnapshot, Optional<ServiceSnapshot>> step) {
+    if (refused()) {
+      return;
+    }
+    Optional<ServiceSnapshot> other = step.apply(builder.snapshot());
+    if (other.isEmpty()) {
+      return;
+    }
+    int place = selected.map(this::placeOf).orElse(0);
+    builder.restore(other.get());
+    builder.matchHymns(hymns);
+    List<RowSnapshot> rows = builder.rows();
+    if (selected.filter(id -> placeOf(id) >= 0).isEmpty()) {
+      selected =
+          rows.isEmpty()
+              ? Optional.empty()
+              : Optional.of(rows.get(Math.clamp(place, 0, rows.size() - 1)).id());
+    }
+    edited();
+  }
+
+  /**
+   * Runs one change by the operator and keeps the service as it was before it for undo, unless the
+   * change left it as it was. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback.
+   */
+  private void record(Optional<String> editKey, Runnable change) {
+    ServiceSnapshot before = builder.snapshot();
+    change.run();
+    if (!builder.snapshot().equals(before)) {
+      history.record(before, editKey);
+    }
+  }
+
+  /**
+   * The edit key of one field of one row. Changed 2026-12-25, u4-service-builder code-generation,
+   * Step 20 feedback.
+   */
+  private static Optional<String> field(RowId row, String name) {
+    return Optional.of(row.value() + "/" + name);
+  }
+
+  /**
+   * Typing changes one item's text, and that item is the field. Adding, moving or removing an item
+   * changes more than that, so it has no key and is an undo step of its own. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback.
+   */
+  private Optional<String> itemField(RowId row, List<String> items) {
+    List<String> now = row(row).map(RowSnapshot::items).orElse(List.of());
+    if (now.size() != items.size()) {
+      return Optional.empty();
+    }
+    List<Integer> changed =
+        IntStream.range(0, items.size())
+            .filter(i -> !items.get(i).equals(now.get(i)))
+            .boxed()
+            .toList();
+    return changed.size() == 1 ? field(row, "items/" + changed.getFirst()) : Optional.empty();
+  }
+
+  /**
+   * The row's place in the list; -1 when it is not in the service. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback.
+   */
+  private int placeOf(RowId id) {
+    List<RowSnapshot> rows = builder.rows();
+    for (int i = 0; i < rows.size(); i++) {
+      if (rows.get(i).id().equals(id)) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   /** Settings closed with a new name: the greeting changes now (W9 step 3, AC14.1.2). */
@@ -527,27 +649,25 @@ public final class MainWindowViewModel {
     if (refused()) {
       return;
     }
-    List<RowSnapshot> rows = builder.rows();
-    int from = -1;
-    for (int i = 0; i < rows.size(); i++) {
-      if (rows.get(i).id().equals(row)) {
-        from = i;
-      }
-    }
+    int from = placeOf(row);
     if (from < 0) {
       return;
     }
-    int to = Math.max(0, Math.min(dropIndex, rows.size()));
+    int to = Math.max(0, Math.min(dropIndex, builder.rows().size()));
     int target = to > from ? to - 1 : to;
     if (target == from) {
       return;
     }
-    for (int at = from; at < target; at++) {
-      builder.moveDown(row);
-    }
-    for (int at = from; at > target; at--) {
-      builder.moveUp(row);
-    }
+    record(
+        Optional.empty(),
+        () -> {
+          for (int at = from; at < target; at++) {
+            builder.moveDown(row);
+          }
+          for (int at = from; at > target; at--) {
+            builder.moveUp(row);
+          }
+        });
     selected = Optional.of(row);
     edited();
   }

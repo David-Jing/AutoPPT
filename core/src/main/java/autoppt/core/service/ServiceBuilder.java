@@ -37,7 +37,9 @@ import org.slf4j.event.Level;
  * and the past date (R7). Step 11 added what the rows hand the run (R14, R15).
  *
  * <p>Used on the Swing thread only, and only by the main window's view model; it has no locks and
- * no listeners (performance-design D2, D5). A save or a run gets a {@link #snapshot()}.
+ * no listeners (performance-design D2, D5). A save or a run gets a {@link #snapshot()}, and undo
+ * goes back to one with {@link #restore} (Changed 2026-12-25, u4-service-builder code-generation,
+ * Step 20 feedback).
  */
 public final class ServiceBuilder {
 
@@ -118,11 +120,20 @@ public final class ServiceBuilder {
    * not know. A row whose type is no longer in slide-types.yaml stays with its settings (R6).
    */
   public void open(ServiceSnapshot saved) {
-    serviceDate = saved.serviceDate().serviceDate();
-    unknownKeys = saved.unknownKeys();
-    rows.clear();
-    rows.addAll(saved.rows());
+    restore(saved);
     checks.clear();
+  }
+
+  /**
+   * Goes back to an earlier copy of this service, for undo and redo: its date, its rows and the
+   * keys this app does not know. The passage check results are kept; each counts only for the text
+   * it was made for. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   */
+  public void restore(ServiceSnapshot earlier) {
+    serviceDate = earlier.serviceDate().serviceDate();
+    unknownKeys = earlier.unknownKeys();
+    rows.clear();
+    rows.addAll(earlier.rows());
   }
 
   /**
@@ -178,12 +189,13 @@ public final class ServiceBuilder {
 
   /**
    * Takes the row out at once, with no question (R3), and returns the row to select next: the one
-   * now in its place, else the one before it, else none.
+   * now in its place, else the one before it, else none. The row's last passage check is kept, so
+   * that undo brings its warning back with it. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback.
    */
   public Optional<RowId> remove(RowId id) {
     int at = indexOf(id);
     rows.remove(at);
-    checks.remove(id);
     if (rows.isEmpty()) {
       return Optional.empty();
     }
