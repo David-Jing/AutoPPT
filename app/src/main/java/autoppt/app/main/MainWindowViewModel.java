@@ -653,30 +653,39 @@ public final class MainWindowViewModel {
     }
   }
 
+  /**
+   * The settings save with the window's place, after the final service save (D3). When Settings'
+   * own save still runs, the same kind is refused; the window's place is then saved as the next
+   * task of the service-save kind, which the final save has just freed. `UserSettings` writes one
+   * change at a time, so the two saves never lose each other's change (Changed 2026-12-25, after
+   * the code-generation review: the window's place used to go unsaved then).
+   */
   private void settingsSave() {
-    WindowBounds bounds = closingBounds;
-    boolean started =
-        work.run(
-            TaskKind.SETTINGS_SAVE,
-            context -> {
-              settings.saveWindowBounds(bounds);
-              return null;
-            },
-            new TaskListener<Void>() {
-              @Override
-              public void succeeded(Void nothing) {
-                closing.quit();
-              }
-
-              @Override
-              public void failed(PortFailure failure) {
-                LOG.warn("window size not saved code={}", failure.code());
-                closing.quit();
-              }
-            });
-    if (!started) {
+    if (!boundsSave(TaskKind.SETTINGS_SAVE) && !boundsSave(TaskKind.SERVICE_SAVE)) {
       closing.quit();
     }
+  }
+
+  private boolean boundsSave(TaskKind kind) {
+    WindowBounds bounds = closingBounds;
+    return work.run(
+        kind,
+        context -> {
+          settings.saveWindowBounds(bounds);
+          return null;
+        },
+        new TaskListener<Void>() {
+          @Override
+          public void succeeded(Void nothing) {
+            closing.quit();
+          }
+
+          @Override
+          public void failed(PortFailure failure) {
+            LOG.warn("window size not saved code={}", failure.code());
+            closing.quit();
+          }
+        });
   }
 
   /** True once the window is closing. */

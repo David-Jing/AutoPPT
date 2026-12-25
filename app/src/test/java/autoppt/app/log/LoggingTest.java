@@ -27,11 +27,19 @@ import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.layout.TextMeasurer;
 import autoppt.core.log.Redactor;
 import autoppt.core.log.RedactorHolder;
+import autoppt.core.model.BoxSize;
 import autoppt.core.model.Hymn;
+import autoppt.core.model.HymnBackground;
 import autoppt.core.model.HymnBlock;
 import autoppt.core.model.LibraryFile;
+import autoppt.core.model.Passage;
+import autoppt.core.model.Placeholder;
 import autoppt.core.model.RowId;
+import autoppt.core.model.ScheduleRole;
 import autoppt.core.model.TemplateInfo;
+import autoppt.core.model.TemplateSlide;
+import autoppt.core.model.Verse;
+import autoppt.core.model.VerseRange;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.run.MakeSlidesRun;
@@ -67,6 +75,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.AfterEach;
@@ -391,7 +400,8 @@ class LoggingTest {
         };
     FakeLibrarySync library =
         ConfigFiles.libraryWithConfig(new FakeLibrarySync())
-            .withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b2", 1, EVERY_EDITOR));
+            .withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b2", 1, EVERY_EDITOR))
+            .withFile(new LibraryFile(Configuration.LAYOUT, "d2", 1, EVERY_LAYOUT));
     Hymn hymn =
         new Hymn(
             "h1",
@@ -408,9 +418,17 @@ class LoggingTest {
     files.createFolders();
     UserSettings settings = new UserSettings(location, files);
     CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
-    FakeGoogleSlides slides =
-        new FakeGoogleSlides(new TemplateInfo("t1", List.of(), List.of(), List.of()));
-    FakeBibleSource bible = new FakeBibleSource();
+    // A slide for every type, so the run reaches FINISHED and writes every row (changed
+    // 2026-12-25 after the code-generation review: the run used to end with nothing made).
+    FakeGoogleSlides slides = new FakeGoogleSlides(everySlide());
+    FakeBibleSource bible =
+        new FakeBibleSource()
+            .with(
+                new Passage(
+                    "John 8:12",
+                    "John 8:12",
+                    List.of(new VerseRange(43008012, 43008012)),
+                    List.of(new Verse(8, 12, "I am the light"))));
     RunFactory runs =
         snapshot ->
             new MakeSlidesRun(
@@ -462,7 +480,7 @@ class LoggingTest {
       RowId id = view.id();
       model.setTitle(id, text.apply("Title"));
       // The passage reference as typed may be logged, quoted and cut (NFR9.2, FR15.4).
-      model.setPassage(id, "Jhon 3:16");
+      model.setPassage(id, "John 8:12");
       model.passageFieldLeft(id);
       model.setItems(id, List.of(text.apply("Item"), text.apply("Item")));
       model.setText(id, text.apply("Body"));
@@ -475,9 +493,54 @@ class LoggingTest {
     model.makeSlides();
 
     String written = Files.readString(logFile, StandardCharsets.UTF_8).substring(before);
-    assertThat(written).contains("run end");
+    // The whole run happened: the copy, every row written, finished, and the clean-up.
+    assertThat(written).contains("run end outcome=FINISHED how=finished rows=11");
+    assertThat(slides.writtenRows()).hasSize(11);
     assertThat(typed).isNotEmpty().allSatisfy(value -> assertThat(written).doesNotContain(value));
     assertThat(written).doesNotContain(mark);
+  }
+
+  /** Every layout value the eleven kinds above read, as in the shared library's layout.yaml. */
+  private static final String EVERY_LAYOUT =
+      """
+      schemaVersion: 1
+      verseGap: 12
+      safetyMargin: 0
+      sourceIndent: 6
+      referenceRightIndent: 36
+      emptyRoleText: "N/A"
+      sideInset: 7.2
+      verseTextStart: 0
+      verseNumberScale: 0.65
+      blockGap: 12
+      paragraphGap: 12
+      hymnSplitFrom: 0.4
+      hymnSplitTo: 0.8
+      """;
+
+  private static Placeholder box(String name) {
+    return new Placeholder(
+        name, Optional.of(new BoxSize(800, 400, 28)), Optional.of("Century Gothic"));
+  }
+
+  private static TemplateSlide titled(String id, String tag) {
+    return new TemplateSlide(id, List.of(tag), List.of(box("{Title}"), box("{Text}")), Set.of());
+  }
+
+  /** A slide for each tag of {@link #EVERY_EDITOR}, one hymn background and the one role. */
+  private static TemplateInfo everySlide() {
+    return new TemplateInfo(
+        "t1",
+        List.of(
+            titled("s2", "autoppt:title-text 2"),
+            titled("bg0", "autoppt:hymn-background"),
+            titled("s4", "autoppt:title-text 4"),
+            new TemplateSlide("sch", List.of("autoppt:schedule"), List.of(), Set.of()),
+            titled("s1", "autoppt:title-text 1"),
+            titled("s13", "autoppt:title-text 13"),
+            new TemplateSlide("dox", List.of("autoppt:static doxology"), List.of(), Set.of())),
+        List.of(new ScheduleRole("Leader", "{Leader}")),
+        List.of(new HymnBackground(0, "bg0")));
   }
 
   /** The main window's side, with nothing shown. */

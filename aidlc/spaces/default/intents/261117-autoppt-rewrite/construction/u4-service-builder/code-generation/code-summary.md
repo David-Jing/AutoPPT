@@ -54,13 +54,13 @@ Technical choices made under David's standing delegation, each recorded step by 
 ## Test coverage
 
 - Full `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-25, after a sync on its own: passed, every task executed (49 of 49). Spotless, compile, every module's tests, the `core` 80% line floor and the bundled-font check. `./gradlew --stop` ran afterwards.
-- Tests: 844, no failures: `core` 553, `app` 163, `google` 71, `library` 31, `esv` 26.
+- Tests: 844, no failures: `core` 553, `app` 163, `google` 71, `library` 31, `esv` 26. After the review's fixes, the full `./gradlew build --no-daemon` passed again with 846: `core` 554 (the two-thread `UserSettings` save), `app` 164 (closing while Settings' own save runs); `LoggingTest`'s typed-text case now runs to FINISHED. `core` line coverage unchanged at 95.5%.
 - `core` line coverage (JaCoCo): 2976 of 3116 lines, 95.5% (floor 80%).
 - Test-first for `ServiceBuilder`, the new `MakeSlidesRun` rules, `ErrorModel` and the configuration and title checks (Steps 1 to 4 and 7 to 11); test-after for `UserSettings`, `ServiceStore`, `SlidesCleaner` and every `app` class (Steps 5, 6, 12 to 18), as the Testing Contract says. No test opens a window.
 
 ## How to run U4's tests
 
-`unit-test-instructions.md` gives the commands. Sync the scratch copy, then from `/Users/david/Documents/AutoPPT-u3-scratch` run `./gradlew build --no-daemon` for the whole build, or one module's tests with `--tests` and the class names. Four class names in that file's table were written before the code and differ from the built packages: `ErrorViewModelTest` is in `autoppt.app.error`, and `LinkAddressTest`, `TextMarkersTest`, `TextWarningTest` and `ScheduleRolesViewModelTest` are in `autoppt.app.editor` (not `editors`).
+`unit-test-instructions.md` gives the commands. Sync the scratch copy, then from `/Users/david/Documents/AutoPPT-u3-scratch` run `./gradlew build --no-daemon` for the whole build, or one module's tests with `--tests` and the class names. Its class names match the built packages (`ErrorViewModelTest` in `autoppt.app.error`; `LinkAddressTest`, `TextMarkersTest`, `TextWarningTest` and `ScheduleRolesViewModelTest` in `autoppt.app.editor`; corrected after Step 19).
 
 ## Tests written but not executed in this stage
 

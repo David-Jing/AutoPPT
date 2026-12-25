@@ -154,7 +154,7 @@ public class UserSettings {
    * name already there moves to the front, compared without case and surrounding spaces, with the
    * spelling just used; empty names are not kept; only {@link #MOST_SUGGESTIONS} are kept.
    */
-  public void addSuggestions(List<String> typed) throws IOException {
+  public synchronized void addSuggestions(List<String> typed) throws IOException {
     List<String> names = new ArrayList<>();
     for (String name : typed) {
       add(names, name == null ? "" : name.strip());
@@ -180,8 +180,13 @@ public class UserSettings {
     }
   }
 
-  /** Reads the file, changes it and writes it back, keeping every other key. */
-  private void update(Consumer<ObjectNode> change) throws IOException {
+  /**
+   * Reads the file, changes it and writes it back, keeping every other key. One change at a time,
+   * so two saves from different threads (a run's name suggestions and the closing save of the
+   * window place) never lose each other's change (Changed 2026-12-25, u4-service-builder
+   * code-generation, after its review).
+   */
+  private synchronized void update(Consumer<ObjectNode> change) throws IOException {
     ObjectNode root = readRoot().orElseGet(SafeParsing.json()::createObjectNode);
     change.accept(root);
     files.writeAtomically(

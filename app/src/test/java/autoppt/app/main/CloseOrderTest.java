@@ -7,6 +7,7 @@ import autoppt.app.connection.ConnectionMonitor;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.ui.UiText;
+import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
 import autoppt.core.config.Configuration;
@@ -219,6 +220,18 @@ class CloseOrderTest {
   @Test
   void aFailedFinalSaveIsLoggedAndTheAppStillQuitsWithoutTheErrorDialog() {
     store.savesFail(true);
+
+    model.close(BOUNDS, new Host(false));
+
+    assertThat(events).containsExactly("quit");
+    assertThat(settings.windowBounds()).contains(BOUNDS);
+  }
+
+  @Test
+  void aSettingsSaveStillRunningWhenTheWindowClosesDoesNotStopTheWindowPlaceBeingSaved() {
+    // Added 2026-12-25 after the code-generation review: Settings' own save may still run.
+    work.hold(TaskKind.SETTINGS_SAVE);
+    work.run(TaskKind.SETTINGS_SAVE, context -> null, BackgroundWork.TaskListener.ignoring());
 
     model.close(BOUNDS, new Host(false));
 

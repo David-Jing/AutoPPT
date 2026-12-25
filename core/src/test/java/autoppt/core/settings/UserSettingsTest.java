@@ -32,6 +32,46 @@ class UserSettingsTest {
   }
 
   @Test
+  void savesFromTwoThreadsAtOnceLoseNeitherChange() throws Exception {
+    // Added 2026-12-25 after the code-generation review: the name suggestions are saved inside
+    // the run while the closing save writes the window bounds, so two saves can overlap.
+    int rounds = 25;
+    Thread names =
+        Thread.ofVirtual()
+            .start(
+                () -> {
+                  for (int i = 0; i < rounds; i++) {
+                    try {
+                      settings.addSuggestions(java.util.List.of("Name" + i));
+                    } catch (IOException e) {
+                      throw new java.io.UncheckedIOException(e);
+                    }
+                  }
+                });
+    Thread bounds =
+        Thread.ofVirtual()
+            .start(
+                () -> {
+                  for (int i = 0; i < rounds; i++) {
+                    try {
+                      settings.saveWindowBounds(new UserSettings.WindowBounds(i, i, 900, 600));
+                      settings.saveDeleteLastWeeks(i % 2 == 0);
+                    } catch (IOException e) {
+                      throw new java.io.UncheckedIOException(e);
+                    }
+                  }
+                });
+    names.join();
+    bounds.join();
+
+    assertThat(settings.nameSuggestions()).hasSize(rounds);
+    assertThat(settings.windowBounds())
+        .contains(new UserSettings.WindowBounds(rounds - 1, rounds - 1, 900, 600));
+    // The last round (24) saves the option on.
+    assertThat(settings.deleteLastWeeks()).isTrue();
+  }
+
+  @Test
   void noFileMeansNoName() {
     assertThat(settings.name()).isEmpty();
   }
