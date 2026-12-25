@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2026-12-25T03:49:50Z — U4 is a `ui` Unit, so produces_kinds limits this stage to performance, security and tech-stack files plus traceability. U3's "log structure and keys only" rule (U3 NFR Q4 A) is extended to U4 in Q1 item 5 rather than asked, because U4 adds typed personal text (schedule names) that FR15.4 already keeps out of logs.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations

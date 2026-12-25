@@ -1,0 +1,25 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u4-service-builder",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14", "NFR15", "NFR16", "NFR17", "NFR18"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.1, NFR1.2" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.1, NFR2.2" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.1, NFR3.2, NFR3.3" },
+    { "id": "NFR4", "status": "N/A", "target": "U4 adds no system-specific code; the CI runners cover it, and each platform's app is delivered by u7-packaging" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.1" },
+    { "id": "NFR6", "status": "N/A", "target": "slide quality is measured over 4 Sundays after launch" },
+    { "id": "NFR7", "status": "N/A", "target": "legacy retirement is checked after launch" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.1, NFR8.2" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.1, NFR9.2, NFR9.3" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.1" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.1, NFR11.2, NFR11.3, NFR11.4, NFR11.5" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.1, NFR12.2" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.1, NFR13.2, NFR13.3" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.1" },
+    { "id": "NFR15", "status": "OK", "target": "NFR15.1" },
+    { "id": "NFR16", "status": "OK", "target": "NFR16.1" },
+    { "id": "NFR17", "status": "N/A", "target": "release safety is delivered by u7-packaging" },
+    { "id": "NFR18", "status": "OK", "target": "NFR18.1" }
+  ]
+}
