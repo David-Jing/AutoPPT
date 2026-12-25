@@ -13,6 +13,7 @@ import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeGoogleAuth;
 import autoppt.core.fakes.FakeGoogleSlides;
 import autoppt.core.fakes.FakeLibrarySync;
+import autoppt.core.fakes.FakeSlidesCleaner;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
@@ -34,6 +35,7 @@ import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
+import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
 import autoppt.core.run.MakeSlidesRun;
@@ -233,6 +235,7 @@ class PortCallsOffUiThreadTest {
                     TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts(), new Random(1)),
                 new TextBlockLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
                 new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                guard.guard(SlidesCleanerPort.class, new FakeSlidesCleaner()),
                 MonotonicClock.system());
     SliceViewModel model = new SliceViewModel(work, runs, auth, settings, monitor, new UiText());
     settings.saveName("Grace");
@@ -259,6 +262,9 @@ class PortCallsOffUiThreadTest {
     assertThat(events).contains("copy");
     assertNoCallOnTheUiThread(
         "UserSettings.name",
+        "UserSettings.deleteLastWeeks",
+        "SlidesCleanerPort.mostRecentEarlier",
+        "SlidesCleanerPort.leftoversInProgress",
         "TemplateReaderPort.checkAccess",
         "TemplateCopyPort.copyTemplate",
         "SlideWriterPort.writeRow",

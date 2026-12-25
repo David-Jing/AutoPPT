@@ -58,6 +58,12 @@ public final class UiThreadGuard {
         check("UserSettings.saveName");
         super.saveName(typedName);
       }
+
+      @Override
+      public boolean deleteLastWeeks() {
+        check("UserSettings.deleteLastWeeks");
+        return super.deleteLastWeeks();
+      }
     };
   }
 

@@ -14,6 +14,7 @@ import autoppt.core.layout.SimpleSlideLayout;
 import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.log.LogRef;
 import autoppt.core.log.SafeThrowableFormatter;
+import autoppt.core.model.DriveFile;
 import autoppt.core.model.Passage;
 import autoppt.core.model.PlannedRow;
 import autoppt.core.model.PlannedSlide;
@@ -25,6 +26,7 @@ import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
+import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
 import autoppt.core.run.RunRequest.Row;
@@ -98,6 +100,9 @@ public final class MakeSlidesRun {
   private final TextBlockLayout textBlockLayout;
   private final SimpleSlideLayout simpleSlideLayout;
 
+  /** The clean-up after a finished run (W7, R24). */
+  private final SlidesCleanerPort cleaner;
+
   /** Times the run for its end line (D6). */
   private final MonotonicClock clock;
 
@@ -123,6 +128,7 @@ public final class MakeSlidesRun {
       HymnLayout hymnLayout,
       TextBlockLayout textBlockLayout,
       SimpleSlideLayout simpleSlideLayout,
+      SlidesCleanerPort cleaner,
       MonotonicClock clock) {
     this(
         reader,
@@ -135,6 +141,7 @@ public final class MakeSlidesRun {
         hymnLayout,
         textBlockLayout,
         simpleSlideLayout,
+        cleaner,
         clock,
         (level, line) -> LOG.atLevel(level).log("{}", line));
   }
@@ -151,8 +158,10 @@ public final class MakeSlidesRun {
       HymnLayout hymnLayout,
       TextBlockLayout textBlockLayout,
       SimpleSlideLayout simpleSlideLayout,
+      SlidesCleanerPort cleaner,
       MonotonicClock clock,
       BiConsumer<Level, String> log) {
+    this.cleaner = cleaner;
     this.clock = clock;
     this.log = log;
     this.reader = reader;
@@ -577,7 +586,62 @@ public final class MakeSlidesRun {
       throw afterCopy(failure.kind(), attempt).because(failure);
     }
     endFinishedRows(listener, attempt);
-    end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
+    List<String> notices = cleanUp(copy, request.deleteLastWeeks());
+    end(listener, attempt, finished(Optional.of(attempt.link), notices), "finished");
+  }
+
+  /**
+   * The clean-up of W7, only after a run that finished with a PPT: after {@code markFinished} and
+   * before {@code runEnded}, so its lines are in the outcome's notices (R24, D7; Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 7). Last week's slides go to the Trash
+   * when the option is on, then every leftover marked in progress. A failure is a line, never a
+   * change to the outcome, and nothing is retried. No file name is logged.
+   */
+  private List<String> cleanUp(SlidesFile justMade, boolean deleteLastWeeks) {
+    List<String> notices = new ArrayList<>();
+    if (deleteLastWeeks) {
+      try {
+        Optional<DriveFile> lastWeek = cleaner.mostRecentEarlier(justMade);
+        if (lastWeek.isPresent()) {
+          cleaner.moveToTrash(lastWeek.get().fileId());
+          log.accept(Level.INFO, "run clean last-week trashed");
+          notices.add(Messages.get("run.lastWeekTrashed", lastWeek.get().name()));
+        } else {
+          log.accept(Level.INFO, "run clean last-week none");
+        }
+      } catch (PortFailure failure) {
+        log.accept(Level.WARN, "run clean last-week failed" + codeKind(failure));
+        notices.add(Messages.get("run.lastWeekFailed"));
+      } catch (RuntimeException e) {
+        log.accept(Level.ERROR, "run clean last-week failed\n" + SAFE_TEXT.format(e));
+        notices.add(Messages.get("run.lastWeekFailed"));
+      }
+    }
+    boolean leftoverFailed = false;
+    try {
+      List<DriveFile> leftovers = cleaner.leftoversInProgress(justMade);
+      int moved = 0;
+      for (DriveFile leftover : leftovers) {
+        try {
+          cleaner.moveToTrash(leftover.fileId());
+          moved++;
+        } catch (PortFailure failure) {
+          log.accept(Level.WARN, "run clean leftover failed" + codeKind(failure));
+          leftoverFailed = true;
+        }
+      }
+      log.accept(Level.INFO, "run clean leftovers=" + leftovers.size() + " trashed=" + moved);
+    } catch (PortFailure failure) {
+      log.accept(Level.WARN, "run clean leftovers failed" + codeKind(failure));
+      leftoverFailed = true;
+    } catch (RuntimeException e) {
+      log.accept(Level.ERROR, "run clean leftovers failed\n" + SAFE_TEXT.format(e));
+      leftoverFailed = true;
+    }
+    if (leftoverFailed) {
+      notices.add(Messages.get("run.leftoverFailed"));
+    }
+    return notices;
   }
 
   /**

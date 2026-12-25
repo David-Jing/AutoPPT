@@ -121,7 +121,7 @@ public final class AppModule extends AbstractModule {
     bind(SlideWriter.class).in(Singleton.class);
     bind(TemplateCopyPort.class).to(SlideWriter.class);
     bind(SlideWriterPort.class).to(SlideWriter.class);
-    // The clean-up after a finished run (W7); used by MakeSlidesRun from U4 Step 7.
+    // The clean-up after a finished run (W7), used by MakeSlidesRun.
     bind(SlidesCleanerPort.class).to(SlidesCleaner.class);
     bind(EsvClient.class).in(Singleton.class);
     bind(BibleSource.class).to(EsvClient.class);
@@ -174,6 +174,7 @@ public final class AppModule extends AbstractModule {
       SlideWriterPort writer,
       BibleSource bible,
       RetryOnce retry,
+      SlidesCleanerPort cleaner,
       MonotonicClock clock) {
     // The layouts are made for each run; HymnLayout gets a new unseeded generator (D3).
     return snapshot -> {
@@ -189,6 +190,7 @@ public final class AppModule extends AbstractModule {
           new HymnLayout(measurer, snapshot.layout(), snapshot.fonts(), hymnGenerator()),
           new TextBlockLayout(measurer, snapshot.layout(), snapshot.fonts()),
           new SimpleSlideLayout(measurer, snapshot.layout(), snapshot.fonts()),
+          cleaner,
           clock);
     };
   }

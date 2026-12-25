@@ -14,6 +14,7 @@ import autoppt.core.dates.ServiceDate;
 import autoppt.core.dates.ServiceDates;
 import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeGoogleSlides;
+import autoppt.core.fakes.FakeSlidesCleaner;
 import autoppt.core.fakes.RecordingRunListener;
 import autoppt.core.layout.HymnLayout;
 import autoppt.core.layout.PassageLayout;
@@ -23,6 +24,7 @@ import autoppt.core.layout.TextMeasurer;
 import autoppt.core.log.Redactor;
 import autoppt.core.log.RedactorHolder;
 import autoppt.core.model.BoxSize;
+import autoppt.core.model.DriveFile;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBackground;
 import autoppt.core.model.HymnBlock;
@@ -41,6 +43,7 @@ import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
+import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.run.RunRequest.Row;
 import autoppt.core.testing.U2;
 import autoppt.core.time.MonotonicClock;
@@ -183,6 +186,17 @@ class MakeSlidesRunTest {
       ConfigurationSnapshot config,
       BiConsumer<Level, String> log,
       MonotonicClock clock) {
+    return newRun(google, source, writer, config, log, clock, new FakeSlidesCleaner());
+  }
+
+  private static MakeSlidesRun newRun(
+      FakeGoogleSlides google,
+      BibleSource source,
+      SlideWriterPort writer,
+      ConfigurationSnapshot config,
+      BiConsumer<Level, String> log,
+      MonotonicClock clock,
+      SlidesCleanerPort cleaner) {
     TextMeasurer measurer = TextMeasurer.bundled();
     return new MakeSlidesRun(
         google,
@@ -195,6 +209,7 @@ class MakeSlidesRunTest {
         new HymnLayout(measurer, config.layout(), config.fonts(), new Random(1)),
         new TextBlockLayout(measurer, config.layout(), config.fonts()),
         new SimpleSlideLayout(measurer, config.layout(), config.fonts()),
+        cleaner,
         clock,
         log);
   }
@@ -203,8 +218,9 @@ class MakeSlidesRunTest {
     return request(Row.passage(ROW, PASSAGE_TYPE, "", field));
   }
 
+  /** A request with "Delete last week's slides when I make new ones" on, its default (C9). */
   private static RunRequest request(Row... rows) {
-    return new RunRequest("t1", DATE, List.of(rows));
+    return new RunRequest("t1", DATE, List.of(rows), true);
   }
 
   private void run(String field) {
@@ -435,6 +451,156 @@ class MakeSlidesRunTest {
 
     assertThat(lines).anyMatch(line -> line.startsWith("INFO run end outcome=STOPPED"));
     assertThat(lines).anyMatch(line -> line.endsWith(" rows=1 slides=0 seconds=0"));
+  }
+
+  // Clean-up after a finished run (W7, R24, D7; Changed 2026-12-25, u4-service-builder
+  // code-generation, Step 7). FakeGoogleSlides's copy is "copy1".
+
+  private static final String LAST_WEEK_TRASHED =
+      "Last week's slides ('Service 20 Sep') were moved to the Trash. You can restore them from"
+          + " there for 30 days.";
+  private static final String LAST_WEEK_FAILED =
+      "Last week's slides couldn't be moved to the Trash.";
+  private static final String LEFTOVER_FAILED =
+      "An unfinished PPT from an earlier run couldn't be moved to the Trash. It will be tried"
+          + " again next time.";
+
+  private final FakeSlidesCleaner cleaner =
+      new FakeSlidesCleaner()
+          .withFile("old0", "Service 13 Sep", SlidesFile.State.FINISHED)
+          .withFile("old1", "Service 20 Sep", SlidesFile.State.FINISHED)
+          .withFile("half1", "Copy of template", SlidesFile.State.IN_PROGRESS);
+
+  private void cleanedRun(SlidesCleanerPort port, RunRequest request) {
+    newRun(slides, bible, slides, CONFIG, this::keep, () -> 0L, port).run(request, listener);
+  }
+
+  private static RunRequest keepingLastWeek(String field) {
+    return new RunRequest("t1", DATE, List.of(Row.passage(ROW, PASSAGE_TYPE, "", field)), false);
+  }
+
+  @Test
+  void aFinishedRunMovesLastWeeksSlidesAndTheLeftoversToTheTrashAndSaysSo() {
+    cleanedRun(cleaner, request("John 8:12"));
+
+    assertThat(cleaner.trashed()).containsExactly("old1", "half1");
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(listener.outcome().link()).isPresent();
+    assertThat(listener.outcome().notices()).containsExactly(LAST_WEEK_TRASHED);
+    assertThat(listener.events()).containsExactly("started r1", "done r1", "ended FINISHED");
+    // The clean-up comes after the copy is marked finished.
+    assertThat(slides.calls()).endsWith("markFinished");
+    for (String line : lines) {
+      assertThat(line).doesNotContain("Service 20 Sep", "Copy of template");
+    }
+  }
+
+  @Test
+  void withTheOptionOffLastWeeksSlidesStayAndOnlyTheLeftoversGo() {
+    cleanedRun(cleaner, keepingLastWeek("John 8:12"));
+
+    assertThat(cleaner.trashed()).containsExactly("half1");
+    assertThat(listener.outcome().notices()).isEmpty();
+  }
+
+  @Test
+  void withNoEarlierFileAndNoLeftoverNothingIsSaid() {
+    cleanedRun(new FakeSlidesCleaner(), request("John 8:12"));
+
+    assertThat(listener.outcome().notices()).isEmpty();
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+  }
+
+  @Test
+  void aFailureToFindLastWeekSaysSoAndTheLeftoversAreStillMoved() {
+    cleaner.failures().failNext(Kind.ServerBusy);
+
+    cleanedRun(cleaner, request("John 8:12"));
+
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(listener.outcome().link()).isPresent();
+    assertThat(listener.outcome().notices()).containsExactly(LAST_WEEK_FAILED);
+    assertThat(cleaner.trashed()).containsExactly("half1");
+  }
+
+  @Test
+  void aFailureToFindTheLeftoversSaysSoOnce() {
+    cleaner.failures().failNext(Kind.ConnectionLost);
+
+    cleanedRun(cleaner, keepingLastWeek("John 8:12"));
+
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(listener.outcome().notices()).containsExactly(LEFTOVER_FAILED);
+    assertThat(cleaner.trashed()).isEmpty();
+  }
+
+  @Test
+  void leftoversThatCannotBeMovedAreSaidOnceAndEachIsTriedOnce() {
+    List<String> tried = new ArrayList<>();
+    SlidesCleanerPort failingMoves =
+        new SlidesCleanerPort() {
+          @Override
+          public Optional<DriveFile> mostRecentEarlier(SlidesFile justMade) {
+            return Optional.empty();
+          }
+
+          @Override
+          public void moveToTrash(String fileId) throws PortFailure {
+            tried.add(fileId);
+            throw PortFailure.of(Kind.ServerBusy);
+          }
+
+          @Override
+          public List<DriveFile> leftoversInProgress(SlidesFile justMade) {
+            return List.of(new DriveFile("half1", "a"), new DriveFile("half2", "b"));
+          }
+        };
+
+    cleanedRun(failingMoves, request("John 8:12"));
+
+    assertThat(tried).containsExactly("half1", "half2");
+    assertThat(listener.outcome().notices()).containsExactly(LEFTOVER_FAILED);
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+  }
+
+  @Test
+  void anUnexpectedErrorInTheCleanUpIsALineAndTheRunStillFinishesWithItsLink() {
+    SlidesCleanerPort throwing =
+        new SlidesCleanerPort() {
+          @Override
+          public Optional<DriveFile> mostRecentEarlier(SlidesFile justMade) {
+            throw new IllegalStateException("boom");
+          }
+
+          @Override
+          public void moveToTrash(String fileId) {}
+
+          @Override
+          public List<DriveFile> leftoversInProgress(SlidesFile justMade) {
+            return List.of();
+          }
+        };
+
+    cleanedRun(throwing, request("John 8:12"));
+
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(listener.outcome().link()).isPresent();
+    assertThat(listener.outcome().notices()).containsExactly(LAST_WEEK_FAILED);
+  }
+
+  @Test
+  void aStoppedRunAndARunThatMadeNoPptCleanNothing() {
+    slides.writeFailures().failAlways(Kind.ServerBusy);
+    cleanedRun(cleaner, request("John 8:12"));
+    assertThat(listener.outcome().kind()).isEqualTo(RunOutcome.Kind.STOPPED);
+
+    RecordingRunListener nothing = new RecordingRunListener();
+    newRun(slides, bible, slides, CONFIG, (level, line) -> {}, () -> 0L, cleaner)
+        .run(request("Hezekiah 1:1"), nothing);
+
+    // Only the run's own copy went to the Trash; last week's PPT and the leftovers are kept.
+    assertThat(cleaner.trashed()).isEmpty();
+    assertThat(nothing.outcome().notices()).isEmpty();
   }
 
   @Test
@@ -865,7 +1031,8 @@ class MakeSlidesRunTest {
 
     newRun(slides, uniqueVerses(), slides, CONFIG, this::keep).run(request(row), listener);
 
-    assertThat(lines).hasSize(7);
+    // Two clean-up lines come before the end line (Step 7).
+    assertThat(lines).hasSize(9);
     for (String line : lines) {
       assertThat(line).doesNotContain("\n", "\r", "\u2028", "\u2029");
     }
@@ -880,7 +1047,7 @@ class MakeSlidesRunTest {
   void aRowThatIsMadeLogsEachStepWithItsReferenceAndNeverThePassageText() {
     loggedRun(uniqueVerses(), slides, "John 8:12; Ps 23:1");
 
-    assertThat(lines).hasSize(8);
+    assertThat(lines).hasSize(10);
     assertThat(lines.get(0)).isEqualTo("INFO run start rows=1 template=t1");
     // The row starts before its passage is fetched (Q14).
     assertThat(lines.get(1)).isEqualTo("INFO run row start row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
@@ -892,7 +1059,10 @@ class MakeSlidesRunTest {
     assertThat(lines.get(5))
         .matches("INFO run write row=\"r1\" ref=\"John 8:12; Ps 23:1\" slides=\\d+");
     assertThat(lines.get(6)).isEqualTo("INFO run row done row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
-    assertThat(lines.get(7))
+    // The clean-up after a finished run (Step 7): no file name, only what happened.
+    assertThat(lines.get(7)).isEqualTo("INFO run clean last-week none");
+    assertThat(lines.get(8)).isEqualTo("INFO run clean leftovers=0 trashed=0");
+    assertThat(lines.get(9))
         .matches("INFO run end outcome=FINISHED how=finished rows=1 slides=\\d+ seconds=0");
     assertNoPassageTextOrSecret();
   }

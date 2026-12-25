@@ -15,8 +15,12 @@ import java.util.Optional;
  * @param templateId the template to copy
  * @param serviceDate the service's date, for the headers and next week's schedule
  * @param rows the rows in list order; at least one
+ * @param deleteLastWeeks "Delete last week's slides when I make new ones", read from UserSettings
+ *     when the request is built (R14, R24; Changed 2026-12-25, u4-service-builder code-generation,
+ *     Step 7)
  */
-public record RunRequest(String templateId, ServiceDate serviceDate, List<Row> rows) {
+public record RunRequest(
+    String templateId, ServiceDate serviceDate, List<Row> rows, boolean deleteLastWeeks) {
   public RunRequest {
     Objects.requireNonNull(templateId, "templateId");
     Objects.requireNonNull(serviceDate, "serviceDate");

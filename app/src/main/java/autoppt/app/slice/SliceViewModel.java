@@ -198,7 +198,15 @@ public final class SliceViewModel {
             TaskKind.RUN,
             context -> {
               ToUi toUi = new ToUi(context);
-              runs.create(configuration).run(request.get(), toUi);
+              // The option is read here, off the Swing thread (U4 Step 7, until Step 18).
+              RunRequest built = request.get();
+              RunRequest withOption =
+                  new RunRequest(
+                      built.templateId(),
+                      built.serviceDate(),
+                      built.rows(),
+                      settings.deleteLastWeeks());
+              runs.create(configuration).run(withOption, toUi);
               return toUi.outcome();
             },
             new TaskListener<RunOutcome>() {
@@ -239,7 +247,8 @@ public final class SliceViewModel {
       // Developer only: the spike S2 rows (U3 Q15).
       rows.addAll(S2Rows.rows());
     }
-    return Optional.of(new RunRequest(template.get(), date, rows));
+    // The delete-last-week option is set when the run starts, off the Swing thread.
+    return Optional.of(new RunRequest(template.get(), date, rows, false));
   }
 
   /**

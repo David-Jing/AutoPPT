@@ -18,6 +18,7 @@ import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeGoogleAuth;
 import autoppt.core.fakes.FakeGoogleSlides;
 import autoppt.core.fakes.FakeLibrarySync;
+import autoppt.core.fakes.FakeSlidesCleaner;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
@@ -29,6 +30,7 @@ import autoppt.core.layout.TextMeasurer;
 import autoppt.core.model.BoxSize;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Placeholder;
+import autoppt.core.model.SlidesFile;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
@@ -83,6 +85,7 @@ class SliceViewModelTest {
   private final AtomicReference<SliceViewModel.State> latest = new AtomicReference<>();
   private ConfigurationSnapshot configuration;
   private UserSettings settings;
+  private final FakeSlidesCleaner cleaner = new FakeSlidesCleaner();
 
   private static TemplateInfo template() {
     Placeholder text =
@@ -135,6 +138,7 @@ class SliceViewModelTest {
                     TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts(), new Random(1)),
                 new TextBlockLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
                 new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                cleaner,
                 MonotonicClock.system());
     return new SliceViewModel(background, runs, auth, settings, monitor, new UiText());
   }
@@ -257,6 +261,37 @@ class SliceViewModelTest {
     assertThat(work.started()).containsExactly(TaskKind.LOAD, TaskKind.RUN);
     model.copyLink();
     assertThat(events).containsExactly("open " + COPY_LINK, "focus passage", "copy " + COPY_LINK);
+  }
+
+  // U4 Step 7 (Changed 2026-12-25): until the main window (Step 18), a slice run also runs the
+  // clean-up, with the saved "Delete last week's slides when I make new ones" option.
+
+  @Test
+  void aFinishedRunMovesLastWeeksSlidesToTheTrashWhileTheOptionIsOnItsDefault() {
+    cleaner.withFile("old1", "Service 20 Sep", SlidesFile.State.FINISHED);
+    SliceViewModel model = opened();
+    model.passageChanged("John 8:12");
+
+    model.makeSlides();
+
+    assertThat(cleaner.trashed()).containsExactly("old1");
+    assertThat(last().notices())
+        .containsExactly(
+            "Last week's slides ('Service 20 Sep') were moved to the Trash. You can restore them"
+                + " from there for 30 days.");
+  }
+
+  @Test
+  void withTheOptionSavedOffLastWeeksSlidesAreKept() throws Exception {
+    settings.saveDeleteLastWeeks(false);
+    cleaner.withFile("old1", "Service 20 Sep", SlidesFile.State.FINISHED);
+    SliceViewModel model = opened();
+    model.passageChanged("John 8:12");
+
+    model.makeSlides();
+
+    assertThat(cleaner.trashed()).isEmpty();
+    assertThat(last().notices()).isEmpty();
   }
 
   @Test
