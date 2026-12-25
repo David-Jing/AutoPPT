@@ -103,12 +103,14 @@ public final class Configuration {
             key,
             new SlideType(
                 key,
+                optionalText(node, "name"),
                 tags,
                 text(node, "layoutKind"),
                 optionalText(node, "editor"),
                 optionalText(node, "defaultTitle"),
                 optionalWholeNumber(node, "titleMaxLength"),
-                optionalScale(node, "titleSmallScale")));
+                optionalScale(node, "titleSmallScale"),
+                optionalBoolean(node, "numberedItems")));
       } catch (IllegalArgumentException e) {
         throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE", e);
       }
@@ -126,6 +128,18 @@ public final class Configuration {
       throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE");
     }
     return OptionalInt.of(value.asInt());
+  }
+
+  /** true or false, or nothing when absent; anything else makes the slide type malformed. */
+  private static Optional<Boolean> optionalBoolean(JsonNode node, String field) throws PortFailure {
+    JsonNode value = node.get(field);
+    if (value == null || value.isNull()) {
+      return Optional.empty();
+    }
+    if (!value.isBoolean()) {
+      throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE");
+    }
+    return Optional.of(value.asBoolean());
   }
 
   /** A number, or nothing when absent; anything else makes the slide type malformed. */

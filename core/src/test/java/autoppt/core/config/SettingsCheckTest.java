@@ -29,57 +29,82 @@ class SettingsCheckTest {
       "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n";
   private static final String NORMAL = "schemaVersion: 1\nrows: []\n";
 
-  /** One type of each layout kind; every titleMaxLength line is different so one can be removed. */
+  /**
+   * One type of each layout kind; every titleMaxLength and name line is different so one can be
+   * removed. The Catechism is laid out as text blocks but has its own editor, so it needs no
+   * numberedItems (Changed 2026-12-25, u4-service-builder code-generation, Step 1: names,
+   * numberedItems and the Catechism; reference-titled-passage is now sermon-passage).
+   */
   private static final String TYPES =
       """
       schemaVersion: 1
       types:
         - key: opening-passage
+          name: "Opening Passage"
           tag: "autoppt:opening-passage"
           layoutKind: passage
         - key: bible-passage
+          name: "Bible Passage"
           tag: "autoppt:title-text 2"
           layoutKind: passage
           titleMaxLength: 31
           titleSmallScale: 0.81
-        - key: reference-titled-passage
+        - key: sermon-passage
+          name: "Sermon Passage"
           tag: "autoppt:title-text 2"
           layoutKind: reference-passage
           titleMaxLength: 32
           titleSmallScale: 0.82
         - key: worship-header
+          name: "Worship Header"
           tag: "autoppt:title-text 1"
           layoutKind: header
           titleMaxLength: 33
           titleSmallScale: 0.83
         - key: sermon-header
+          name: "Sermon Header"
           tag: "autoppt:title-text 13"
           layoutKind: header
           titleMaxLength: 120
         - key: announcements
+          name: "Announcements"
           tag: "autoppt:title-text 3"
           layoutKind: text-blocks
+          editor: text-blocks
           titleMaxLength: 34
           titleSmallScale: 0.84
+          numberedItems: false
+        - key: catechism
+          name: "Catechism"
+          tag: "autoppt:title-text 4"
+          layoutKind: text-blocks
+          editor: catechism
+          titleMaxLength: 38
+          titleSmallScale: 0.88
         - key: spiritual-wisdom
+          name: "Spiritual Wisdom"
           tag: "autoppt:title-text 5"
           layoutKind: quote
           titleMaxLength: 35
           titleSmallScale: 0.85
         - key: chinese-monthly-scripture
+          name: "Chinese Monthly Scripture"
           tag: "autoppt:title-text 2"
           layoutKind: title-only
           titleMaxLength: 36
           titleSmallScale: 0.86
         - key: hymn
+          name: "Hymn"
           tag: "autoppt:hymn-background"
           layoutKind: hymn
           titleMaxLength: 37
           titleSmallScale: 0.87
         - key: next-week-schedule
+          name: "Next Week's Schedule"
           tag: "autoppt:schedule"
           layoutKind: schedule
         - key: lords-prayer
+          name: "Lord's Prayer"
           tag: "autoppt:static lords-prayer 1"
           layoutKind: static
       """;
@@ -202,25 +227,13 @@ class SettingsCheckTest {
                 required("opening-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
             paged("opening-passage"),
             Stream.of(
+                required("sermon-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 32"),
+                required("sermon-passage", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.82"),
+                required("sermon-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
                 required(
-                    "reference-titled-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 32"),
-                required(
-                    "reference-titled-passage",
-                    TYPES_FILE,
-                    "titleSmallScale",
-                    "titleSmallScale: 0.82"),
-                required(
-                    "reference-titled-passage",
-                    LAYOUT_FILE,
-                    "verseTextStart",
-                    "verseTextStart: 0.5"),
-                required(
-                    "reference-titled-passage",
-                    LAYOUT_FILE,
-                    "verseNumberScale",
-                    "verseNumberScale: 0.65"),
-                required("reference-titled-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
-            paged("reference-titled-passage"),
+                    "sermon-passage", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
+                required("sermon-passage", LAYOUT_FILE, "verseGap", "verseGap: 12")),
+            paged("sermon-passage"),
             Stream.of(
                 required("hymn", TYPES_FILE, "titleMaxLength", "titleMaxLength: 37"),
                 required("hymn", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.87"),
@@ -231,8 +244,14 @@ class SettingsCheckTest {
             Stream.of(
                 required("announcements", TYPES_FILE, "titleMaxLength", "titleMaxLength: 34"),
                 required("announcements", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.84"),
+                required("announcements", TYPES_FILE, "numberedItems", "numberedItems: false"),
                 required("announcements", LAYOUT_FILE, "paragraphGap", "paragraphGap: 14")),
             paged("announcements"),
+            Stream.of(
+                required("catechism", TYPES_FILE, "titleMaxLength", "titleMaxLength: 38"),
+                required("catechism", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.88"),
+                required("catechism", LAYOUT_FILE, "paragraphGap", "paragraphGap: 14")),
+            paged("catechism"),
             Stream.of(
                 required("spiritual-wisdom", TYPES_FILE, "titleMaxLength", "titleMaxLength: 35"),
                 required(
@@ -362,6 +381,74 @@ class SettingsCheckTest {
     ConfigurationSnapshot config = load(files);
 
     assertThat(SettingsCheck.missing(config, service(config, "sermon-header"))).isEmpty();
+  }
+
+  /** Every type's name line in TYPES (Q10 A: every type needs a name, whatever its kind). */
+  static Stream<Arguments> names() {
+    return Stream.of(
+        Arguments.of("opening-passage", "name: \"Opening Passage\""),
+        Arguments.of("bible-passage", "name: \"Bible Passage\""),
+        Arguments.of("sermon-passage", "name: \"Sermon Passage\""),
+        Arguments.of("worship-header", "name: \"Worship Header\""),
+        Arguments.of("sermon-header", "name: \"Sermon Header\""),
+        Arguments.of("announcements", "name: \"Announcements\""),
+        Arguments.of("catechism", "name: \"Catechism\""),
+        Arguments.of("spiritual-wisdom", "name: \"Spiritual Wisdom\""),
+        Arguments.of("chinese-monthly-scripture", "name: \"Chinese Monthly Scripture\""),
+        Arguments.of("hymn", "name: \"Hymn\""),
+        Arguments.of("next-week-schedule", "name: \"Next Week's Schedule\""),
+        Arguments.of("lords-prayer", "name: \"Lord's Prayer\""));
+  }
+
+  @ParameterizedTest(name = "{0} needs its name")
+  @MethodSource("names")
+  void everyTypeOfTheServiceNeedsItsName(String type, String line) throws PortFailure {
+    ConfigurationSnapshot config = configWithout(TYPES_FILE, line);
+
+    assertThat(config.slideType(type).orElseThrow().name()).isEmpty();
+    assertThat(SettingsCheck.missing(config, service(config, type)))
+        .containsExactly(new Missing(TYPES_FILE, type, "name"));
+  }
+
+  @Test
+  void aMissingNameIsReportedFirstAndBesideTheTypesOtherMissingSettings() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(
+        TYPES_FILE,
+        TYPES.replace("    name: \"Hymn\"\n", "").replace("    titleMaxLength: 37\n", ""));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(SettingsCheck.missing(config, service(config, "hymn")))
+        .containsExactly(
+            new Missing(TYPES_FILE, "hymn", "name"),
+            new Missing(TYPES_FILE, "hymn", "titleMaxLength"));
+  }
+
+  @Test
+  void numberedItemsIsNeededOnlyWhereTheEditorIsTextBlocks() throws PortFailure {
+    // The Catechism is laid out as text blocks but its editor is catechism (Q13), and the
+    // Spiritual Wisdom quote and every other type have no numberedItems line at all.
+    ConfigurationSnapshot config = config();
+
+    assertThat(config.slideType("announcements").orElseThrow().numberedItems()).contains(false);
+    assertThat(config.slideType("catechism").orElseThrow().numberedItems()).isEmpty();
+    assertThat(
+            SettingsCheck.missing(
+                config, service(config, "catechism", "spiritual-wisdom", "bible-passage")))
+        .isEmpty();
+  }
+
+  @Test
+  void aTypeWithANameAndANumberedItemsItDoesNotNeedIsStillFine() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(
+        TYPES_FILE,
+        TYPES.replace(
+            "    editor: catechism\n", "    editor: catechism\n    numberedItems: true\n"));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(config.slideType("catechism").orElseThrow().numberedItems()).contains(true);
+    assertThat(SettingsCheck.missing(config, service(config, "catechism"))).isEmpty();
   }
 
   @Test

@@ -10,7 +10,8 @@ public final class ConfigFiles {
   public static final String APP =
       "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n    presentationId: \"t1\"\n";
   public static final String TYPES =
-      "schemaVersion: 1\ntypes:\n  - key: bible-passage\n    tag: \"autoppt:title-text 2\"\n"
+      "schemaVersion: 1\ntypes:\n  - key: bible-passage\n    name: \"Bible Passage\"\n"
+          + "    tag: \"autoppt:title-text 2\"\n"
           + "    layoutKind: passage\n    editor: passage\n    titleMaxLength: 40\n"
           + "    titleSmallScale: 0.8\n";
   public static final String NORMAL = "schemaVersion: 1\nrows:\n  - type: bible-passage\n";

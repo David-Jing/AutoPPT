@@ -13,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -26,8 +27,9 @@ import org.junit.jupiter.api.Test;
  * The initial AutoPPTData configuration files parse (plan Step 11). The files under {@code
  * src/test/resources/autopptdata/} are meant to be byte-identical copies of the files in the
  * AutoPPTData repository's {@code config/} folder. That is untrue until the developer applies U3's
- * changes (functional-spec "The AutoPPTData changes") to AutoPPTData: these copies already have
- * them (U3 plan Step 14).
+ * and U4's changes (each Unit's functional-spec, "The AutoPPTData changes") to AutoPPTData: these
+ * copies already have them (U3 plan Step 14; U4 plan Step 1, Changed 2026-12-25, u4-service-builder
+ * code-generation).
  */
 @U2
 class AutoPptDataFilesTest {
@@ -80,7 +82,8 @@ class AutoPptDataFilesTest {
         .containsExactly(
             "opening-passage",
             "bible-passage",
-            "reference-titled-passage",
+            "call-to-worship",
+            "sermon-passage",
             "prayer-of-confession",
             "offering",
             "sunday-service-header",
@@ -133,10 +136,13 @@ class AutoPptDataFilesTest {
     assertThat(config.normalPreset().skippedKeys()).isEmpty();
     assertThat(config.normalPreset().rows()).hasSize(25);
     assertThat(config.normalPreset().rows().getFirst().type()).isEqualTo("opening-passage");
+    // Q11 A: Call to Worship and Sermon Passage are two types, and their rows have no title.
     assertThat(config.normalPreset().rows().get(11))
-        .isEqualTo(new PresetRow("reference-titled-passage", Optional.of("Call to Worship")));
+        .isEqualTo(new PresetRow("call-to-worship", Optional.empty()));
     assertThat(config.normalPreset().rows().get(15))
         .isEqualTo(new PresetRow("prayer-of-confession", Optional.of("Prayer of Confession")));
+    assertThat(config.normalPreset().rows().get(18))
+        .isEqualTo(new PresetRow("sermon-passage", Optional.empty()));
     assertThat(config.normalPreset().rows().getLast().type()).isEqualTo("next-week-schedule");
     assertThat(config.normalPreset().rows())
         .extracting(PresetRow::type)
@@ -199,6 +205,62 @@ class AutoPptDataFilesTest {
   }
 
   @Test
+  void everyTypeHasItsNameAndTheTextBlockEditorsSayWhetherTheAppNumbersTheItems()
+      throws PortFailure {
+    // U4 functional-spec "The AutoPPTData changes" (Q9 A to Q13).
+    ConfigurationSnapshot config = load();
+
+    Map<String, String> names = new LinkedHashMap<>();
+    names.put("opening-passage", "Opening Passage");
+    names.put("bible-passage", "Bible Passage");
+    names.put("call-to-worship", "Call to Worship");
+    names.put("sermon-passage", "Sermon Passage");
+    names.put("prayer-of-confession", "Prayer of Confession");
+    names.put("offering", "Offering");
+    names.put("sunday-service-header", "Sunday Service Header");
+    names.put("worship-header", "Worship Header");
+    names.put("sermon-header", "Sermon Header");
+    names.put("announcements", "Announcements");
+    names.put("supplications", "Supplications");
+    names.put("catechism", "Catechism");
+    names.put("spiritual-wisdom", "Spiritual Wisdom");
+    names.put("chinese-monthly-scripture", "Chinese Monthly Scripture");
+    names.put("hymn", "Hymn");
+    names.put("next-week-schedule", "Next Week's Schedule");
+    names.put("lords-prayer", "Lord's Prayer");
+    names.put("holy-communion", "Holy Communion");
+    names.put("apostles-creed", "Apostles' Creed");
+    names.put("doxology", "Doxology");
+    names.put("benediction", "Benediction");
+    Map<String, String> read = new LinkedHashMap<>();
+    for (SlideType type : config.slideTypes()) {
+      read.put(type.key(), type.name().orElse(null));
+    }
+    assertThat(read).containsExactlyEntriesOf(names);
+
+    for (SlideType type : config.slideTypes()) {
+      switch (type.key()) {
+        case "supplications" -> assertThat(type.numberedItems()).as(type.key()).contains(true);
+        case "announcements" -> assertThat(type.numberedItems()).as(type.key()).contains(false);
+        default -> assertThat(type.numberedItems()).as(type.key()).isEmpty();
+      }
+    }
+    for (String key : List.of("call-to-worship", "sermon-passage")) {
+      SlideType type = config.slideType(key).orElseThrow();
+      assertThat(type.tags()).as(key).containsExactly("autoppt:title-text 2");
+      assertThat(type.layoutKind()).as(key).isEqualTo("reference-passage");
+      assertThat(type.editor()).as(key).contains("reference-passage");
+      assertThat(type.defaultTitle()).as(key).isEmpty();
+    }
+    assertThat(config.slideType("sermon-header").orElseThrow().editor()).contains("sermon-header");
+    SlideType catechism = config.slideType("catechism").orElseThrow();
+    assertThat(catechism.editor()).contains("catechism");
+    assertThat(catechism.layoutKind()).isEqualTo("text-blocks");
+    assertThat(resource(Configuration.SLIDE_TYPES)).doesNotContain("reference-titled-passage");
+    assertThat(resource(Configuration.NORMAL_PRESET)).doesNotContain("reference-titled-passage");
+  }
+
+  @Test
   void everyMeasuredTitleStartsAtTheScaleOf0Point8AndTheSermonTitleAt120Characters()
       throws PortFailure {
     ConfigurationSnapshot config = load();
@@ -207,7 +269,8 @@ class AutoPptDataFilesTest {
     List<String> measured =
         List.of(
             "bible-passage",
-            "reference-titled-passage",
+            "call-to-worship",
+            "sermon-passage",
             "prayer-of-confession",
             "offering",
             "sunday-service-header",

@@ -17,7 +17,8 @@ import java.util.Optional;
  * value is needed for every font fonts.yaml maps, and only where it is used (Step 3 Q1 C): a kind
  * whose body text is paged needs the height values (safetyMargin, lineHeight) and the width values
  * (sideInset, widthScale); a type whose title is measured, every type that needs titleSmallScale
- * (U3 Q13), needs the width values.
+ * (U3 Q13), needs the width values. Every type also needs its name, and a type whose editor is
+ * text-blocks its numberedItems (Changed 2026-12-25, u4-service-builder code-generation, Step 1).
  */
 public final class SettingsCheck {
 
@@ -44,6 +45,15 @@ public final class SettingsCheck {
   public static List<Missing> missing(ConfigurationSnapshot config, List<SlideType> serviceTypes) {
     List<Missing> missing = new ArrayList<>();
     for (SlideType type : serviceTypes.stream().distinct().toList()) {
+      // Every type needs its name, and a type whose editor is text-blocks its numberedItems,
+      // whatever its layout kind (Q9 A, Q10 A; Changed 2026-12-25, u4-service-builder
+      // code-generation, Step 1).
+      if (type.name().isEmpty()) {
+        missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "name"));
+      }
+      if (type.hasTextBlocksEditor() && type.numberedItems().isEmpty()) {
+        missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "numberedItems"));
+      }
       Optional<LayoutKind> kind = LayoutKind.of(type.layoutKind());
       if (kind.isEmpty()) {
         missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), type.layoutKind()));

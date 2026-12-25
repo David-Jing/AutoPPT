@@ -106,19 +106,21 @@ class MakeSlidesRunTest {
   private static SlideType type(String key, String tag, String kind) {
     return new SlideType(
         key,
+        Optional.of(key),
         List.of(tag),
         kind,
         Optional.empty(),
         Optional.empty(),
         OptionalInt.of(40),
-        OptionalDouble.of(0.8));
+        OptionalDouble.of(0.8),
+        Optional.empty());
   }
 
   /** One slide type of each layout kind (contract C7). */
   private static final List<SlideType> TYPES =
       List.of(
           type(PASSAGE_TYPE, TAG, "passage"),
-          type("reference-titled-passage", "autoppt:title-text 4", "reference-passage"),
+          type("sermon-passage", "autoppt:title-text 4", "reference-passage"),
           type("hymn", "autoppt:hymn-background", "hymn"),
           type("announcements", "autoppt:title-text 3", "text-blocks"),
           type("spiritual-wisdom", "autoppt:title-text 5", "quote"),
@@ -828,7 +830,7 @@ class MakeSlidesRunTest {
   private static RunRequest wholeService() {
     return request(
         Row.passage(new RowId("p"), PASSAGE_TYPE, TITLE_TEXT, "John 8:12"),
-        Row.passage(new RowId("rp"), "reference-titled-passage", "", "Ps 23:1"),
+        Row.passage(new RowId("rp"), "sermon-passage", "", "Ps 23:1"),
         hymnRow("h"),
         textRow("a", "announcements", NOTICE_TEXT, ""),
         textRow("q", "spiritual-wisdom", QUOTE_TEXT, "Thomas Kempis"),

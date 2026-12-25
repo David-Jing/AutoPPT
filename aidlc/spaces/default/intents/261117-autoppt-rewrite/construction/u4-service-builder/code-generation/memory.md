@@ -5,9 +5,13 @@
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
+
+- 2026-12-25 (Step 1): AutoPPTData change 2 says to replace the reference-titled-passage entry "with its two comment lines above it"; the test copy has three comment lines about that entry, and all three were replaced. The comment text of changes 5 and 8 was wrapped to fit the files' line length, so the test copies, not the spec's wording, are the byte-for-byte reference.
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
+
+- 2026-12-25: The plan builds the main window's view models and views beside the slice window (Steps 13 to 17) and switches over in one step (Step 18), so every step keeps a full ./gradlew build green and the app starting; the cost is a few steps of code nothing calls yet. Chosen under David's standing delegation (purely technical).
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
 
 ## Open questions

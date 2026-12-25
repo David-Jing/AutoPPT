@@ -233,6 +233,52 @@ class ConfigurationTest {
     }
   }
 
+  // A slide type's name and numberedItems (Changed 2026-12-25, u4-service-builder
+  // code-generation, Step 1; Q9 A, Q10 A): both optional when read, so an older file still loads.
+
+  @Test
+  void aNameIsReadWhenGivenAndMissingWhenAbsentOrBlank() throws PortFailure {
+    String types =
+        TYPES
+            .replace("    defaultTitle: null\n", "    name: \"Bible Passage\"\n")
+            .replace("    editor: null\n", "    editor: null\n    name: \"  \"\n");
+    ConfigurationSnapshot config =
+        new Configuration(library().withFile(file(Configuration.SLIDE_TYPES, types))).load();
+
+    assertThat(config.slideType("bible-passage").orElseThrow().name()).contains("Bible Passage");
+    assertThat(config.slideType("lords-prayer").orElseThrow().name()).isEmpty();
+    assertThat(new Configuration(library()).load().slideType("bible-passage").orElseThrow().name())
+        .isEmpty();
+  }
+
+  @Test
+  void numberedItemsIsReadWhenGivenAndMissingOtherwise() throws PortFailure {
+    for (boolean given : List.of(true, false)) {
+      String types =
+          TYPES.replace("    defaultTitle: null\n", "    numberedItems: " + given + "\n");
+      ConfigurationSnapshot config =
+          new Configuration(library().withFile(file(Configuration.SLIDE_TYPES, types))).load();
+
+      assertThat(config.slideType("bible-passage").orElseThrow().numberedItems())
+          .as("%s", given)
+          .contains(given);
+      assertThat(config.slideType("lords-prayer").orElseThrow().numberedItems()).isEmpty();
+    }
+  }
+
+  @Test
+  void aNumberedItemsThatIsNotTrueOrFalseIsMalformed() {
+    for (String bad : List.of("yes please", "1", "[true]")) {
+      String types = TYPES.replace("    defaultTitle: null\n", "    numberedItems: " + bad + "\n");
+      FakeLibrarySync library = library().withFile(file(Configuration.SLIDE_TYPES, types));
+
+      assertThatThrownBy(() -> new Configuration(library).load())
+          .as(bad)
+          .isInstanceOfSatisfying(
+              PortFailure.class, f -> assertThat(f.code()).isEqualTo("CONFIG_BAD_SLIDE_TYPE"));
+    }
+  }
+
   @Test
   void aTitleMaxLengthBelowOneOrNotAWholeNumberIsMalformed() {
     for (String bad : List.of("0", "-3", "12.5", "long")) {
