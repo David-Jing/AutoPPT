@@ -50,7 +50,7 @@ Inputs: U4 `performance-design.md` (D1 to D8), `security-design.md` (S1 to S8), 
 
 ## Fakes for tests
 
-Every port U4 uses has a hand-written fake in its module's `testFixtures`: U2's existing fakes, plus a new `FakeSlidesCleaner` (records its calls; can be told to fail) and an in-memory `ServiceStore` fake for the view-model tests. No mocking library (team.md).
+Every port U4 uses has a hand-written fake in its module's `testFixtures`: U2's existing fakes, including the `FakeSlidesCleaner` U2 already wrote for the reserved `SlidesCleanerPort` (extended only if a test needs more), plus a new in-memory `ServiceStore` fake for the view-model tests. No mocking library (team.md) (Changed 2026-12-24, u4-service-builder infrastructure-design, review-01: `FakeSlidesCleaner` already exists).
 
 ## Sources
 

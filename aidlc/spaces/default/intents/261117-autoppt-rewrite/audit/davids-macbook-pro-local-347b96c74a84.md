@@ -78976,3 +78976,440 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Question Shows**: sha256:fe268d40846bad581c7a30a839bbff4c500a9ae786eedd852f84def89210c4e3
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-25T04:24:01Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T04:24:01Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: d09b071e
+**Open Questions**: 539fc16b
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-design-questions.md","entries":{"Q1":"62dfefffc5e371a6","Q2":"aaf44d36dac455c2","Consolidated Summary Confirmation":"4713932f5458937d"}}
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-25T04:24:17Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T04:24:17Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 6d13c023
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959, 539fc16b
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-design-questions.md","entries":{"Q1":"62dfefffc5e371a6","Q2":"aaf44d36dac455c2","Consolidated Summary Confirmation":"4713932f5458937d"}}
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T04:24:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u4-service-builder > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-25T04:24:25Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: infrastructure-design
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-design-questions.md
+**Questions SHA-256**: da4f21e3bf637af59b6315ef70da2a8676d56d25e1e9f1f527cbf02ad5fee5f9
+**Hash Scope**: confirmed-content-v2
+**Unit**: u4-service-builder
+**Message Id**: 6d13c023
+**Person Reply**: Conversation language: English\n\nDavid's reply to the open Infrastructure Design summary confirmation (question id 539fc16b), word for word: "Looks correct"\n\nRecord it exactly as the engine directs, then write the U4 Infrastructure Design artifacts and run the stage review (every reviewer on claude-opus-5.5). Fix findings that have no functional, behavioural or user impact; for any that has such impact or needs something David must apply in AutoPPTData, stop and give the question word for word with your recommendation. Record Infrastructure Design complete when the engine allows. STOP before writing the Code Generation plan (David reviews and commits the U4 design first) and at any approval gate. Do NOT approve, commit, run Gradle or edit AutoPPTData. Archive before changing an existing doc and mark changes "(Changed 2026-12-24, u4-service-builder infrastructure-design)"; no regex backreferences; check no line is a bare backslash-one. Report the files written or changed, the review verdict with every finding and what you did, and where you stopped.
+**Summary Authorization Id**: cb03da0610a8067e527cacdd810b156f8146853438ca86b6c65d83758b33abf8
+**Git Name**: David Jing
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T04:25:02Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md
+**Context**: construction > u4-service-builder > infrastructure-design > infrastructure-specification.md
+**Summary Authorization Id**: cb03da0610a8067e527cacdd810b156f8146853438ca86b6c65d83758b33abf8
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T04:25:02Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/monitoring-design.md
+**Context**: construction > u4-service-builder > infrastructure-design > monitoring-design.md
+**Summary Authorization Id**: cb03da0610a8067e527cacdd810b156f8146853438ca86b6c65d83758b33abf8
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T04:25:18Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md
+**Context**: construction > u4-service-builder > infrastructure-design > cicd-pipeline.md
+**Summary Authorization Id**: cb03da0610a8067e527cacdd810b156f8146853438ca86b6c65d83758b33abf8
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T04:25:19Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/traceability.json
+**Context**: construction > u4-service-builder > infrastructure-design > traceability.json
+**Summary Authorization Id**: cb03da0610a8067e527cacdd810b156f8146853438ca86b6c65d83758b33abf8
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_FIRED
+**Fire id**: 76f44e22
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_PASSED
+**Fire id**: 76f44e22
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md
+**Duration ms**: 58
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_FIRED
+**Fire id**: c28a1ff9
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/monitoring-design.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_PASSED
+**Fire id**: c28a1ff9
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/monitoring-design.md
+**Duration ms**: 58
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_FIRED
+**Fire id**: 0024862e
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_PASSED
+**Fire id**: 0024862e
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md
+**Duration ms**: 57
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_FIRED
+**Fire id**: 68d29fbc
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_PASSED
+**Fire id**: 68d29fbc
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/traceability.json
+**Duration ms**: 57
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_FIRED
+**Fire id**: 19cbc558
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_PASSED
+**Fire id**: 19cbc558
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md
+**Duration ms**: 58
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_FIRED
+**Fire id**: 709bf296
+**Sensor ID**: traceability
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: SENSOR_PASSED
+**Fire id**: 709bf296
+**Sensor ID**: traceability
+**Stage slug**: infrastructure-design
+**Unit**: u4-service-builder
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/traceability.json
+**Duration ms**: 60
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-25T04:25:21Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-service-builder
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:2fcabfaaba6ec8425482ca7beeb1355b4534e06cf440e9dffd41b47f0cd4af6f
+**Request Id**: review:30aba9b789e64d62fa7731ecd1d399bc
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u4-service-builder/9278a64acb49c14c/1.30aba9b789e64d62fa7731ecd1d399bc.review.md
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-25T04:25:27Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-service-builder
+**Iteration**: 1
+**Retry**: pending-request
+**Artifact Fingerprint**: sha256:2fcabfaaba6ec8425482ca7beeb1355b4534e06cf440e9dffd41b47f0cd4af6f
+**Request Id**: review:30aba9b789e64d62fa7731ecd1d399bc
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u4-service-builder/9278a64acb49c14c/1.30aba9b789e64d62fa7731ecd1d399bc.review.md
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-25T04:25:48Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-25T04:28:22Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Message**: **Reviewer:** aidlc-architecture-reviewer-agent\n\n**Verdict: READY.** One Major and two Minor findings. All three are internal and can be fixed from the documents. None changes what an operator sees or
+**Review File Digest**: .aidlc-engine/reviews/infrastructure-design/units/u4-service-builder/9278a64acb49c14c/1.30aba9b789e64d62fa7731ecd1d399bc.review.md=091d87345fc5613a4c56825e82cf340098aab2f3ed718ac8294b0a0609f04478
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T04:28:27Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc-engine/reviews/infrastructure-design/units/u4-service-builder/9278a64acb49c14c/1.30aba9b789e64d62fa7731ecd1d399bc.review.md
+**Context**: .aidlc-engine > reviews > infrastructure-design > units > u4-service-builder > 9278a64acb49c14c > 1.30aba9b789e64d62fa7731ecd1d399bc.review.md
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-25T04:28:29Z
+**Event**: REVIEW_COMPLETED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-service-builder
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:2fcabfaaba6ec8425482ca7beeb1355b4534e06cf440e9dffd41b47f0cd4af6f
+**Artifact Fingerprint**: sha256:2fcabfaaba6ec8425482ca7beeb1355b4534e06cf440e9dffd41b47f0cd4af6f
+**Request Id**: review:30aba9b789e64d62fa7731ecd1d399bc
+**Review Record**: .aidlc-engine/reviews/infrastructure-design/units/u4-service-builder/9278a64acb49c14c/1.json
+**Review Record Digest**: sha256:94e5a4839a955994cab260cbc9b6fe73889880a413abc59cbbd3502a420088bd
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T04:28:32Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: nfr-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/logical-components.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T04:28:33Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/logical-components.md
+**Context**: construction > u4-service-builder > nfr-design > logical-components.md
+**Summary Authorization Id**: 475b0305113e6fde1ae9e682a881695283196783967ca89de303ab1f15b4e4bd
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T04:28:34Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: infrastructure-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T04:28:37Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md
+**Context**: construction > u4-service-builder > infrastructure-design > cicd-pipeline.md
+**Summary Authorization Id**: cb03da0610a8067e527cacdd810b156f8146853438ca86b6c65d83758b33abf8
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T04:28:38Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: infrastructure-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T04:28:40Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md
+**Context**: construction > u4-service-builder > infrastructure-design > cicd-pipeline.md
+**Summary Authorization Id**: cb03da0610a8067e527cacdd810b156f8146853438ca86b6c65d83758b33abf8
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T04:28:40Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: infrastructure-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T04:28:42Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md
+**Context**: construction > u4-service-builder > infrastructure-design > infrastructure-specification.md
+**Summary Authorization Id**: cb03da0610a8067e527cacdd810b156f8146853438ca86b6c65d83758b33abf8
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-25T04:28:43Z
+**Event**: UNIT_COMPLETED
+**Stage**: infrastructure-design
+**Unit**: u4-service-builder
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-25T04:29:21Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Bash
+**Target**: grep -v '^\[tool\]' $KIROCREW_SCRATCH/cli/out-u4-infra-confirm.out | tail -4
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Stage**: code-generation
+**Unit**: u4-service-builder
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T04:29:28Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: 86fd6ec3
+
+---
