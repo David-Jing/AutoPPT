@@ -31,7 +31,7 @@ class StartupViewModelTest {
   private final CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
   private final List<StartupViewModel.State> states = new ArrayList<>();
   private final List<String> opened = new ArrayList<>();
-  private List<String> sliceNotes;
+  private List<String> mainNotes;
   private SavedData saved = new SavedData(true, true, true, true);
   private boolean savedReadFailsOnce;
 
@@ -67,9 +67,9 @@ class StartupViewModelTest {
         }
 
         @Override
-        public void openSlice(ConfigurationSnapshot configuration, List<String> notes) {
-          opened.add("slice");
-          sliceNotes = notes;
+        public void openMainWindow(ConfigurationSnapshot configuration, List<String> notes) {
+          opened.add("main window");
+          mainNotes = notes;
         }
 
         @Override
@@ -87,7 +87,9 @@ class StartupViewModelTest {
   }
 
   @Test
-  void theStatusLinesShowInOrderAndTheSliceWindowOpensFromABackgroundTask() {
+  void theStatusLinesShowInOrderAndTheMainWindowOpensFromABackgroundTask() {
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 18: the main window, not the
+    // slice window, opens after start-up.
     model.start(listener);
 
     assertThat(phases())
@@ -96,8 +98,8 @@ class StartupViewModelTest {
     assertThat(states.get(0).message()).isEqualTo("Checking your internet connection\u2026");
     assertThat(states.get(0).version()).isEqualTo("Version 0.1.0");
     assertThat(states.get(0).tryAgainShown()).isFalse();
-    assertThat(opened).containsExactly("slice");
-    assertThat(sliceNotes).isEmpty();
+    assertThat(opened).containsExactly("main window");
+    assertThat(mainNotes).isEmpty();
     assertThat(work.started()).containsExactly(TaskKind.STARTUP);
   }
 
@@ -117,7 +119,7 @@ class StartupViewModelTest {
     assertThat(opened).isEmpty();
 
     model.tryAgain();
-    assertThat(opened).containsExactly("slice");
+    assertThat(opened).containsExactly("main window");
   }
 
   @Test
@@ -148,7 +150,7 @@ class StartupViewModelTest {
     assertThat(opened).isEmpty();
 
     assertThat(work.runHeld(TaskKind.NO_CONNECTION_RECHECK)).isTrue();
-    assertThat(opened).containsExactly("slice");
+    assertThat(opened).containsExactly("main window");
     assertThat(probe.calls()).isEqualTo(3);
   }
 
@@ -176,8 +178,8 @@ class StartupViewModelTest {
         .extracting(StartupViewModel.State::message)
         .isEqualTo("Checking for updates\u2026");
     assertThat(library.calls()).containsExactly("refresh", "firstDownload");
-    assertThat(opened).containsExactly("slice");
-    assertThat(sliceNotes).isEmpty();
+    assertThat(opened).containsExactly("main window");
+    assertThat(mainNotes).isEmpty();
   }
 
   @Test
@@ -188,8 +190,8 @@ class StartupViewModelTest {
     model.start(listener);
 
     assertThat(phases()).doesNotContain(Phase.LIBRARY_NOT_AVAILABLE, Phase.UPDATE_REQUIRED);
-    assertThat(opened).containsExactly("slice");
-    assertThat(sliceNotes).containsExactly("Couldn't check for hymn updates");
+    assertThat(opened).containsExactly("main window");
+    assertThat(mainNotes).containsExactly("Couldn't check for hymn updates");
   }
 
   @Test
@@ -211,7 +213,7 @@ class StartupViewModelTest {
             "\u26a0 The download took too long. Check your connection and choose Try again.");
 
     model.tryAgain();
-    assertThat(opened).containsExactly("slice");
+    assertThat(opened).containsExactly("main window");
     assertThat(library.calls()).containsExactly("firstDownload", "firstDownload", "firstDownload");
   }
 

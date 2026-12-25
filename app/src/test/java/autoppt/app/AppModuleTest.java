@@ -2,11 +2,15 @@ package autoppt.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import autoppt.app.editor.ScheduleRolesViewModel;
+import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.run.RunFactory;
+import autoppt.app.settings.SettingsViewModel;
 import autoppt.app.work.BackgroundWork;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.config.DevConfigFolder;
+import autoppt.core.errors.ErrorModel;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
@@ -18,12 +22,14 @@ import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.secrets.FileSecretStore;
+import autoppt.core.service.ServiceStore;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.google.SlidesCleaner;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
 import java.util.stream.LongStream;
@@ -63,6 +69,35 @@ class AppModuleTest {
         .isSameAs(injector.getInstance(BackgroundWork.class));
     // U4 Step 6: the clean-up port is the Google one (Changed 2026-12-25).
     assertThat(injector.getInstance(SlidesCleanerPort.class)).isInstanceOf(SlidesCleaner.class);
+  }
+
+  @Test
+  void theMainWindowsViewModelsTheServiceFileAndTheErrorModelAreOneEachForTheSession() {
+    // Added 2026-12-25, u4-service-builder code-generation, Step 18.
+    AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT"));
+    PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
+    Redactor redactor = new Redactor();
+    Injector injector =
+        Guice.createInjector(
+            new AppModule(
+                location,
+                files,
+                redactor,
+                new FileSecretStore(location, files, redactor),
+                Runnable::run));
+
+    for (Class<?> type :
+        List.of(
+            MainWindowViewModel.class,
+            SettingsViewModel.class,
+            ScheduleRolesViewModel.class,
+            ServiceStore.class,
+            ErrorModel.class)) {
+      assertThat(injector.getInstance(type)).as(type.getSimpleName()).isNotNull();
+      assertThat(injector.getInstance(type)).isSameAs(injector.getInstance(type));
+    }
+    assertThat(injector.getInstance(ErrorModel.class).supportText("CODE", new RuntimeException()))
+        .startsWith("AutoPPT " + AppInfo.VERSION);
   }
 
   @Test

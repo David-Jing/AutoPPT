@@ -1,12 +1,16 @@
 package autoppt.app;
 
+import autoppt.app.editor.ScheduleRolesViewModel;
+import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.run.RunFactory;
+import autoppt.app.settings.SettingsViewModel;
 import autoppt.app.startup.AppSavedDataReader;
 import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.UiThread;
 import autoppt.app.work.VirtualThreadBackgroundWork;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.DevConfigFolder;
+import autoppt.core.errors.ErrorModel;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.layout.HymnLayout;
@@ -26,6 +30,7 @@ import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
 import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.secrets.SecretStore;
+import autoppt.core.service.ServiceStore;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.setup.SetupService;
 import autoppt.core.startup.SavedDataReader;
@@ -130,6 +135,27 @@ public final class AppModule extends AbstractModule {
     bind(ReleaseCheckerPort.class).to(FakeReleaseChecker.class);
 
     bind(BackgroundWork.class).to(VirtualThreadBackgroundWork.class);
+
+    // The main window and its parts (U4; Changed 2026-12-25, u4-service-builder Step 18). One of
+    // each for the session: the service, the settings dialog's state and the schedule roles,
+    // which are read once per session.
+    bind(MainWindowViewModel.class).in(Singleton.class);
+    bind(SettingsViewModel.class).in(Singleton.class);
+    bind(ScheduleRolesViewModel.class).in(Singleton.class);
+  }
+
+  /** The service file (W5, C9). */
+  @Provides
+  @Singleton
+  ServiceStore serviceStore() {
+    return new ServiceStore(location, files);
+  }
+
+  /** The error dialog's texts and the support details, with this app's version (R26, R28). */
+  @Provides
+  @Singleton
+  ErrorModel errorModel() {
+    return new ErrorModel(AppInfo.VERSION.toString(), redactor);
   }
 
   /** The configuration from the developer's folder when one is set, otherwise the library's. */

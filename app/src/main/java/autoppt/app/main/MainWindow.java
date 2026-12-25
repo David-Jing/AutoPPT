@@ -4,15 +4,22 @@ import autoppt.app.editor.EditorPanel;
 import autoppt.app.ui.Dates;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.UiText;
+import autoppt.core.settings.UserSettings;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GraphicsDevice;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.text.DateFormatSymbols;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -35,10 +42,10 @@ import javax.swing.WindowConstants;
  * than 900 by 600. Every interactive part has a stable name. It holds no rules: what it shows comes
  * from {@link MainWindowViewModel.State}, and every action goes to the view model.
  *
- * <p>Built and used on the Swing thread only. Nothing opens it yet: the screen flow does in Step
- * 18, which also gives it the saved size and position, the closing steps and the connection cover.
- * New service and Settings call the actions given here, which open their dialogs (Step 17). Added
- * 2026-12-25, u4-service-builder code-generation, Step 16.
+ * <p>Built and used on the Swing thread only. The screen flow opens it, places it at its saved size
+ * and position, and gives it the closing steps and the connection cover; New service and Settings
+ * call the actions given here, which open their dialogs. Added 2026-12-25, u4-service-builder
+ * code-generation, Step 16 (Changed 2026-12-25, Step 18).
  */
 public final class MainWindow {
 
@@ -148,8 +155,8 @@ public final class MainWindow {
     frame.getContentPane().add(middle, BorderLayout.CENTER);
     frame.getContentPane().add(south, BorderLayout.SOUTH);
     frame.getRootPane().setDefaultButton(makeSlides);
-    frame.setMinimumSize(new Dimension(900, 600));
-    frame.setSize(new Dimension(1100, 700));
+    frame.setMinimumSize(new Dimension(WindowPlace.MIN_WIDTH, WindowPlace.MIN_HEIGHT));
+    frame.setSize(new Dimension(WindowPlace.WIDTH, WindowPlace.HEIGHT));
     frame.setLocationRelativeTo(null);
   }
 
@@ -170,6 +177,29 @@ public final class MainWindow {
 
   public JFrame frame() {
     return frame;
+  }
+
+  /**
+   * Places the window at its saved size and position, or centred the first time, moved onto the
+   * main screen when the saved place is off every screen (W1 step 4; added 2026-12-25, Step 18).
+   */
+  public void place(Optional<UserSettings.WindowBounds> saved) {
+    GraphicsEnvironment screens = GraphicsEnvironment.getLocalGraphicsEnvironment();
+    List<Rectangle> areas = new ArrayList<>();
+    for (GraphicsDevice device : screens.getScreenDevices()) {
+      areas.add(device.getDefaultConfiguration().getBounds());
+    }
+    frame.setBounds(WindowPlace.of(saved, areas, screens.getMaximumWindowBounds()));
+  }
+
+  /** The window's size and position now, to save when it closes (W5 step 4). */
+  public UserSettings.WindowBounds bounds() {
+    return WindowPlace.saved(frame.getBounds());
+  }
+
+  /** The window closes for good after the final saves. */
+  public void dispose() {
+    frame.dispose();
   }
 
   /** Shows the window with the focus in the slide list. */

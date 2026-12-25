@@ -21,6 +21,7 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.RefreshResult;
 import autoppt.core.model.RowId;
 import autoppt.core.ports.BibleSource;
+import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
@@ -34,6 +35,8 @@ import autoppt.core.service.ServiceLoad;
 import autoppt.core.service.ServiceSnapshot;
 import autoppt.core.service.ServiceStore;
 import autoppt.core.settings.UserSettings;
+import autoppt.core.settings.UserSettings.Theme;
+import autoppt.core.settings.UserSettings.WindowBounds;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.net.URI;
@@ -103,8 +106,29 @@ public final class MainWindowViewModel {
     /** A run finished with a PPT: open it in the default browser (W6 step 5, AC12.1.1). */
     void openLink(URI link);
 
-    /** Sign in again was chosen after a sign-in stop: open the sign-in-again step (M8b, R20). */
+    /**
+     * Sign in again was chosen after a sign-in stop and the sign-out is done: open the
+     * sign-in-again step (M8b, R20, R23).
+     */
     void openSignInAgain();
+
+    /**
+     * The saved settings were read: apply the theme and place the window at its saved size and
+     * position, if any, then show it (W1 steps 4 and 5). Added 2026-12-25, Step 18.
+     */
+    void place(Theme theme, Optional<WindowBounds> bounds);
+  }
+
+  /**
+   * What closing asks of the screen flow (W5 step 4, D3, R31). Added 2026-12-25, u4-service-builder
+   * code-generation, Step 18.
+   */
+  public interface Closing {
+    /** A run is going: ask "Slides are being made. Quit anyway?"; true for Quit anyway. */
+    boolean quitAnyway();
+
+    /** The final saves are done (or failed): quit as today. */
+    void quit();
   }
 
   private static final Logger LOG = LoggerFactory.getLogger(MainWindowViewModel.class);
@@ -120,11 +144,17 @@ public final class MainWindowViewModel {
   private final BibleSource bible;
   private final ConnectionMonitor monitor;
   private final RunFactory runs;
+  private final GoogleAuthPort auth;
   private final ErrorModel errors;
   private final UiText text;
   private final Clock clock;
 
   private Listener listener;
+
+  // Closing (D3): set once the window closes; edits are then ignored and no save is queued.
+  private Closing closing;
+  private WindowBounds closingBounds;
+  private boolean signingOut;
   private ServiceBuilder builder;
 
   /** The configuration in use: the one opened with, or the one read again by W8. */
@@ -157,6 +187,7 @@ public final class MainWindowViewModel {
       BibleSource bible,
       ConnectionMonitor monitor,
       RunFactory runs,
+      GoogleAuthPort auth,
       ErrorModel errors,
       UiText text) {
     // The coming Sunday and the past date are worked out in the computer's time zone.
@@ -169,6 +200,7 @@ public final class MainWindowViewModel {
         bible,
         monitor,
         runs,
+        auth,
         errors,
         text,
         Clock.systemDefaultZone());
@@ -184,6 +216,7 @@ public final class MainWindowViewModel {
       BibleSource bible,
       ConnectionMonitor monitor,
       RunFactory runs,
+      GoogleAuthPort auth,
       ErrorModel errors,
       UiText text,
       Clock clock) {
@@ -195,6 +228,7 @@ public final class MainWindowViewModel {
     this.bible = bible;
     this.monitor = monitor;
     this.runs = runs;
+    this.auth = auth;
     this.errors = errors;
     this.text = text;
     this.clock = clock;
@@ -202,8 +236,32 @@ public final class MainWindowViewModel {
 
   // Opening the main window (W1).
 
-  /** What the opening task read, off the Swing thread. */
-  private record Opened(ServiceLoad service, List<Hymn> hymns, String name) {}
+  /**
+   * What the opening task read, off the Swing thread: the service, or why it could be neither read
+   * nor kept aside; the hymns, the name, the theme and the window's saved place.
+   */
+  private record Opened(
+      Optional<ServiceLoad> service,
+      Optional<Exception> unreadable,
+      List<Hymn> hymns,
+      String name,
+      Theme theme,
+      Optional<WindowBounds> bounds) {}
+
+  /** Reads everything the window opens with; the service last, so a failure keeps the rest. */
+  private Opened read() {
+    List<Hymn> cached = library.cachedHymns();
+    String name = settings.name().orElse("");
+    Theme theme = settings.theme();
+    Optional<WindowBounds> bounds = settings.windowBounds();
+    try {
+      return new Opened(Optional.of(store.load()), Optional.empty(), cached, name, theme, bounds);
+    } catch (IOException | RuntimeException e) {
+      // Only the class is logged, never a message (S1).
+      LOG.warn("service not read class={}", e.getClass().getName());
+      return new Opened(Optional.empty(), Optional.of(e), cached, name, theme, bounds);
+    }
+  }
 
   /**
    * Opens the window with the configuration and start-up's note (W1). The service, the hymns and
@@ -218,38 +276,61 @@ public final class MainWindowViewModel {
     changed();
     work.run(
         TaskKind.SERVICE_LOAD,
-        context -> new Opened(store.load(), library.cachedHymns(), settings.name().orElse("")),
+        context -> read(),
         new TaskListener<Opened>() {
           @Override
           public void succeeded(Opened read) {
-            opened(read);
+            listener.place(read.theme(), read.bounds());
+            if (read.unreadable().isPresent()) {
+              unreadable(read);
+            } else {
+              opened(read);
+            }
           }
 
           @Override
           public void failed(PortFailure failure) {
-            // The file could be neither read nor kept aside: a new service, and the error dialog.
-            builder.newService();
-            opened = true;
-            selectFirst();
-            changed();
-            // Nothing is saved, so the file that could not be read is not replaced.
-            listener.showError(
-                errors.unexpected(),
-                errors.supportText(ErrorModel.SERVICE_READ_FAILED, causeOf(failure)));
+            // The hymns or the settings could not be read either: the defaults, and the dialog.
+            listener.place(Theme.LIGHT, Optional.empty());
+            unreadable(
+                new Opened(
+                    Optional.empty(),
+                    Optional.of(failure),
+                    List.of(),
+                    "",
+                    Theme.LIGHT,
+                    Optional.empty()));
           }
         });
+  }
+
+  /** The file could be neither read nor kept aside: a new service, and the error dialog. */
+  private void unreadable(Opened read) {
+    greeting = read.name().isBlank() ? "" : text.get("main.greeting", read.name());
+    hymns = read.hymns();
+    builder.newService();
+    builder.matchHymns(hymns);
+    opened = true;
+    selectFirst();
+    changed();
+    // Nothing is saved, so the file that could not be read is not replaced.
+    Exception cause = read.unreadable().get();
+    Throwable shown = cause instanceof PortFailure failure ? causeOf(failure) : cause;
+    listener.showError(
+        errors.unexpected(), errors.supportText(ErrorModel.SERVICE_READ_FAILED, shown));
   }
 
   private void opened(Opened read) {
     greeting = read.name().isBlank() ? "" : text.get("main.greeting", read.name());
     hymns = read.hymns();
-    Optional<ServiceSnapshot> saved = read.service().service();
+    ServiceLoad load = read.service().orElseThrow();
+    Optional<ServiceSnapshot> saved = load.service();
     if (saved.isPresent()) {
       builder.open(saved.get());
     } else {
       // No file, or one kept as service.json.bad: a new service from the default slide list.
       builder.newService();
-      if (read.service().recovered()) {
+      if (load.recovered()) {
         note = text.get("main.serviceRecovered");
       }
     }
@@ -264,8 +345,19 @@ public final class MainWindowViewModel {
 
   // Editing the service (W2, W3). Each change is shown and saved.
 
+  /**
+   * Whether edits are refused: before the service is read, and once the window is closing (D3;
+   * Changed 2026-12-25, Step 18).
+   */
+  private boolean refused() {
+    return !opened || closing != null;
+  }
+
   /** New service, after the user confirmed it (R3). */
   public void newService() {
+    if (refused()) {
+      return;
+    }
     builder.newService();
     builder.matchHymns(hymns);
     waitingChecks.clear();
@@ -280,12 +372,18 @@ public final class MainWindowViewModel {
 
   /** Adds a row of the type after the selected row, and selects it (W3). */
   public void add(String typeKey) {
+    if (refused()) {
+      return;
+    }
     selected = Optional.of(builder.add(typeKey, selected));
     edited();
   }
 
   /** Removes the row at once and selects the next one (R3). */
   public void remove(RowId row) {
+    if (refused()) {
+      return;
+    }
     Optional<RowId> next = builder.remove(row);
     waitingChecks.remove(row);
     if (selected.equals(Optional.of(row))) {
@@ -295,59 +393,63 @@ public final class MainWindowViewModel {
   }
 
   public void moveUp(RowId row) {
-    builder.moveUp(row);
-    edited();
+    edit(() -> builder.moveUp(row));
   }
 
   public void moveDown(RowId row) {
-    builder.moveDown(row);
-    edited();
+    edit(() -> builder.moveDown(row));
   }
 
   public void setDate(LocalDate date) {
-    builder.setDate(date);
-    edited();
+    edit(() -> builder.setDate(date));
   }
 
   public void setTitle(RowId row, String title) {
-    builder.setTitle(row, title);
-    edited();
+    edit(() -> builder.setTitle(row, title));
   }
 
   public void setPassage(RowId row, String passage) {
-    builder.setPassage(row, passage);
-    edited();
+    edit(() -> builder.setPassage(row, passage));
   }
 
   public void setItems(RowId row, List<String> items) {
-    builder.setItems(row, items);
-    edited();
+    edit(() -> builder.setItems(row, items));
   }
 
   public void setText(RowId row, String body) {
-    builder.setText(row, body);
-    edited();
+    edit(() -> builder.setText(row, body));
   }
 
   public void setSource(RowId row, String source) {
-    builder.setSource(row, source);
-    edited();
+    edit(() -> builder.setSource(row, source));
   }
 
   public void setRoleName(RowId row, String placeholderKey, String name) {
-    builder.setRoleName(row, placeholderKey, name);
-    edited();
+    edit(() -> builder.setRoleName(row, placeholderKey, name));
   }
 
   public void setSpeaker(RowId row, String speaker) {
-    builder.setSpeaker(row, speaker);
-    edited();
+    edit(() -> builder.setSpeaker(row, speaker));
   }
 
   /** The hymn picked in the read-only picker (R12). */
   public void chooseHymn(RowId row, Hymn hymn) {
-    builder.chooseHymn(row, hymn);
+    edit(() -> builder.chooseHymn(row, hymn));
+  }
+
+  /** One change of the service, shown and saved; refused while closing. */
+  private void edit(Runnable change) {
+    if (refused()) {
+      return;
+    }
+    change.run();
     edited();
+  }
+
+  /** Settings closed with a new name: the greeting changes now (W9 step 3, AC14.1.2). */
+  public void nameChanged(String name) {
+    greeting = name.isBlank() ? "" : text.get("main.greeting", name);
+    changed();
   }
 
   /** The shared library's hymns, for the picker. */
@@ -408,6 +510,9 @@ public final class MainWindowViewModel {
    * counted in the list before the move. Saved once.
    */
   public void moveTo(RowId row, int dropIndex) {
+    if (refused()) {
+      return;
+    }
     List<RowSnapshot> rows = builder.rows();
     int from = -1;
     for (int i = 0; i < rows.size(); i++) {
@@ -442,6 +547,10 @@ public final class MainWindowViewModel {
 
   /** One save at a time; a change while one runs gets one more save right after it. */
   private void save() {
+    if (closing != null) {
+      // While closing only the final save runs (D3).
+      return;
+    }
     if (work.isRunning(TaskKind.SERVICE_SAVE)) {
       changedSinceSaveStarted = true;
       return;
@@ -467,6 +576,12 @@ public final class MainWindowViewModel {
   }
 
   private void saveEnded(Optional<PortFailure> failure) {
+    if (closing != null) {
+      // The save that ran when the window closed: the final save comes right after it.
+      changedSinceSaveStarted = false;
+      finalSave();
+      return;
+    }
     boolean firstFailure = failure.isPresent() && !saveFailing;
     saveFailing = failure.isPresent();
     changed();
@@ -481,10 +596,101 @@ public final class MainWindowViewModel {
     }
   }
 
+  // Closing the window (W5 step 4, D3 closing, R31; added 2026-12-25, Step 18).
+
+  /**
+   * The window is closed: during a run the quit question first, and Keep making slides changes
+   * nothing. Then edits are refused, the final service save runs (after any save already running),
+   * then the settings save with the window's size and position, and then the app quits. A failed
+   * save is logged and does not stop the quit; the last good file stays (NFR11.1).
+   */
+  public void close(WindowBounds bounds, Closing host) {
+    Objects.requireNonNull(bounds, "bounds");
+    Objects.requireNonNull(host, "host");
+    if (closing != null) {
+      return;
+    }
+    if (work.isRunning(TaskKind.RUN) && !host.quitAnyway()) {
+      return;
+    }
+    closing = host;
+    closingBounds = bounds;
+    waitingChecks.clear();
+    if (!opened) {
+      // The service was never read, so there is nothing of the operator's to save.
+      settingsSave();
+      return;
+    }
+    if (!work.isRunning(TaskKind.SERVICE_SAVE)) {
+      finalSave();
+    }
+    // Otherwise the running save's end starts the final save (saveEnded).
+  }
+
+  private void finalSave() {
+    ServiceSnapshot snapshot = builder.snapshot();
+    boolean started =
+        work.run(
+            TaskKind.SERVICE_SAVE,
+            context -> {
+              store.save(snapshot);
+              return null;
+            },
+            new TaskListener<Void>() {
+              @Override
+              public void succeeded(Void nothing) {
+                settingsSave();
+              }
+
+              @Override
+              public void failed(PortFailure failure) {
+                LOG.warn("final service save failed code={}", failure.code());
+                settingsSave();
+              }
+            });
+    if (!started) {
+      settingsSave();
+    }
+  }
+
+  private void settingsSave() {
+    WindowBounds bounds = closingBounds;
+    boolean started =
+        work.run(
+            TaskKind.SETTINGS_SAVE,
+            context -> {
+              settings.saveWindowBounds(bounds);
+              return null;
+            },
+            new TaskListener<Void>() {
+              @Override
+              public void succeeded(Void nothing) {
+                closing.quit();
+              }
+
+              @Override
+              public void failed(PortFailure failure) {
+                LOG.warn("window size not saved code={}", failure.code());
+                closing.quit();
+              }
+            });
+    if (!started) {
+      closing.quit();
+    }
+  }
+
+  /** True once the window is closing. */
+  public boolean closing() {
+    return closing != null;
+  }
+
   // Passage checks (W4, D4, R8).
 
   /** A passage field lost focus: its text is checked, one check at a time. */
   public void passageFieldLeft(RowId row) {
+    if (refused()) {
+      return;
+    }
     Optional<String> field = row(row).map(RowSnapshot::passage);
     if (field.isEmpty() || field.get().replace(";", "").isBlank()) {
       return;
@@ -568,7 +774,7 @@ public final class MainWindowViewModel {
 
   /** Check for updates (W8): the button is off and the bottom bar says so while it runs. */
   public void checkForUpdates() {
-    if (work.isRunning(TaskKind.CHECK_FOR_UPDATES)) {
+    if (refused() || work.isRunning(TaskKind.CHECK_FOR_UPDATES)) {
       return;
     }
     note = text.get("main.checkingUpdates");
@@ -674,7 +880,7 @@ public final class MainWindowViewModel {
 
               @Override
               public void signInAgain() {
-                listener.openSignInAgain();
+                signOutThenSignInAgain();
               }
             },
             errors,
@@ -727,6 +933,46 @@ public final class MainWindowViewModel {
    * @param suggestionsNotSaved settings.json could not be written; the old file stays (NFR11.1)
    */
   private record Ran(RunOutcome outcome, Optional<IOException> suggestionsNotSaved) {}
+
+  /**
+   * Sign in again after a sign-in stop (R20, R23): the saved sign-in is removed first, off the
+   * Swing thread, because the sign-out waits for any token refresh in flight; when it is done the
+   * sign-in-again step opens. The service stays as it is. As U2's slice window did (Changed
+   * 2026-12-25, Step 18).
+   */
+  void signOutThenSignInAgain() {
+    if (signingOut || closing != null) {
+      return;
+    }
+    signingOut = true;
+    boolean started =
+        work.run(
+            TaskKind.SIGN_OUT,
+            context -> {
+              auth.signOut();
+              return null;
+            },
+            new TaskListener<Object>() {
+              @Override
+              public void succeeded(Object ignored) {
+                signedOut();
+              }
+
+              @Override
+              public void failed(PortFailure failure) {
+                // The sign-out is local; the sign-in that follows saves a new sign-in either way.
+                signedOut();
+              }
+            });
+    if (!started) {
+      signingOut = false;
+    }
+  }
+
+  private void signedOut() {
+    signingOut = false;
+    listener.openSignInAgain();
+  }
 
   /**
    * After a run that finished with a PPT, every name typed in a schedule row joins the suggestions
@@ -796,7 +1042,7 @@ public final class MainWindowViewModel {
         work.isRunning(TaskKind.CHECK_FOR_UPDATES),
         downloading,
         downloadProgress,
-        opened && !rows.isEmpty() && !work.isRunning(TaskKind.RUN));
+        opened && closing == null && !rows.isEmpty() && !work.isRunning(TaskKind.RUN));
   }
 
   /** The exception a task threw (BackgroundWork wraps any other one in a PortFailure). */

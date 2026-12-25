@@ -67,8 +67,11 @@ public final class StartupViewModel {
     /** Open the wizard at its first missing step (R7). */
     void openWizard(int firstStep);
 
-    /** Open the slice window with the configuration and the notes for its status area. */
-    void openSlice(ConfigurationSnapshot configuration, List<String> notes);
+    /**
+     * Open the main window with the configuration and start-up's notes for its bottom bar (W1;
+     * Changed 2026-12-25, u4-service-builder code-generation, Step 18: was the slice window).
+     */
+    void openMainWindow(ConfigurationSnapshot configuration, List<String> notes);
 
     /** Quit was chosen, or Escape on a screen where it quits. */
     void quit();
@@ -223,7 +226,7 @@ public final class StartupViewModel {
       }
       case StartupResult.Ready ready -> {
         show(Phase.DONE, message);
-        listener.openSlice(ready.configuration(), notes(ready.notes()));
+        listener.openMainWindow(ready.configuration(), notes(ready.notes()));
       }
     }
   }

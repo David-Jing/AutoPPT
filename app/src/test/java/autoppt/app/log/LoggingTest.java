@@ -3,18 +3,46 @@ package autoppt.app.log;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.main.MainWindowViewModel;
+import autoppt.app.run.ProgressViewModel;
+import autoppt.app.run.RunFactory;
+import autoppt.app.ui.UiText;
+import autoppt.app.work.CallingThreadBackgroundWork;
+import autoppt.core.config.Configuration;
+import autoppt.core.errors.ErrorModel;
 import autoppt.core.fakes.FakeBibleSource;
+import autoppt.core.fakes.FakeConnectivityProbe;
+import autoppt.core.fakes.FakeGoogleAuth;
+import autoppt.core.fakes.FakeGoogleSlides;
 import autoppt.core.fakes.FakeLibrarySync;
+import autoppt.core.fakes.FakeSlidesCleaner;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.layout.HymnLayout;
+import autoppt.core.layout.PassageLayout;
+import autoppt.core.layout.SimpleSlideLayout;
+import autoppt.core.layout.TextBlockLayout;
+import autoppt.core.layout.TextMeasurer;
 import autoppt.core.log.Redactor;
 import autoppt.core.log.RedactorHolder;
+import autoppt.core.model.Hymn;
+import autoppt.core.model.HymnBlock;
+import autoppt.core.model.LibraryFile;
+import autoppt.core.model.RowId;
+import autoppt.core.model.TemplateInfo;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
+import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.secrets.FileSecretStore;
+import autoppt.core.service.ServiceStore;
+import autoppt.core.settings.UserSettings;
 import autoppt.core.setup.SetupService;
+import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
+import autoppt.core.time.MonotonicClock;
+import autoppt.core.time.RetryOnce;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.jul.LevelChangePropagator;
@@ -30,12 +58,15 @@ import ch.qos.logback.core.status.NopStatusListener;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
+import java.util.Random;
 import java.util.UUID;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.AfterEach;
@@ -307,6 +338,167 @@ class LoggingTest {
     String global = Files.readString(Path.of(folder).resolve(AutoPptLogConfigurator.FILE_NAME));
     assertThat(global).contains("jul warning " + marker + " [removed]");
     assertThat(global).doesNotContain("jul info " + marker, "test-secret-jul");
+  }
+
+  /** One slide type per editor kind, for the typed-text check below (U4 Step 18). */
+  private static final String EVERY_EDITOR =
+      """
+      schemaVersion: 1
+      types:
+        - {key: bible-passage, name: "Bible Passage", tag: "autoppt:title-text 2", \
+      layoutKind: passage, editor: passage, titleMaxLength: 40, titleSmallScale: 0.8}
+        - {key: call-to-worship, name: "Call to Worship", tag: "autoppt:title-text 2", \
+      layoutKind: reference-passage, editor: reference-passage, titleMaxLength: 40, \
+      titleSmallScale: 0.8}
+        - {key: hymn, name: "Hymn", tag: "autoppt:hymn-background", layoutKind: hymn, \
+      editor: hymn, titleMaxLength: 40, titleSmallScale: 0.8}
+        - {key: announcements, name: "Announcements", tag: "autoppt:title-text 2", \
+      layoutKind: text-blocks, editor: text-blocks, titleMaxLength: 40, titleSmallScale: 0.8, \
+      numberedItems: false}
+        - {key: catechism, name: "Catechism", tag: "autoppt:title-text 4", \
+      layoutKind: text-blocks, editor: catechism, titleMaxLength: 40, titleSmallScale: 0.8}
+        - {key: spiritual-wisdom, name: "Spiritual Wisdom", tag: "autoppt:title-text 2", \
+      layoutKind: quote, editor: quote, titleMaxLength: 40, titleSmallScale: 1.0}
+        - {key: next-week-schedule, name: "Next Week's Schedule", tag: "autoppt:schedule", \
+      layoutKind: schedule, editor: schedule}
+        - {key: worship-header, name: "Worship Header", tag: "autoppt:title-text 1", \
+      layoutKind: header, editor: header, titleMaxLength: 40, titleSmallScale: 0.8}
+        - {key: sermon-header, name: "Sermon Header", tag: "autoppt:title-text 13", \
+      layoutKind: header, editor: sermon-header, titleMaxLength: 120}
+        - {key: chinese-monthly-scripture, name: "Chinese Monthly Scripture", \
+      tag: "autoppt:title-text 2", layoutKind: title-only, editor: title-only, \
+      titleMaxLength: 40, titleSmallScale: 0.8}
+        - {key: doxology, name: "Doxology", tag: "autoppt:static doxology", layoutKind: static}
+      """;
+
+  @Test
+  void textTypedInEveryEditorIsNeverWrittenToTheLogBySavingOrMakingSlides() throws Exception {
+    // Added 2026-12-25, u4-service-builder code-generation, Step 18 (S1, NFR9.2).
+    String folder = System.getProperty(AutoPptLogConfigurator.LOG_FOLDER_PROPERTY);
+    assumeTrue(folder != null, "the build sets the test log folder");
+    RedactorHolder.set(redactor);
+    LoggerFactory.getLogger("autoppt.test.global").info("global logging configured");
+    Path logFile = Path.of(folder).resolve(AutoPptLogConfigurator.FILE_NAME);
+    int before = Files.readString(logFile, StandardCharsets.UTF_8).length();
+
+    String mark = UUID.randomUUID().toString().substring(0, 8);
+    List<String> typed = new ArrayList<>();
+    java.util.function.Function<String, String> text =
+        part -> {
+          String value = part + "-" + mark;
+          typed.add(value);
+          return value;
+        };
+    FakeLibrarySync library =
+        ConfigFiles.libraryWithConfig(new FakeLibrarySync())
+            .withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b2", 1, EVERY_EDITOR));
+    Hymn hymn =
+        new Hymn(
+            "h1",
+            "Love Incarnate",
+            "en",
+            List.of(),
+            List.of(new HymnBlock(List.of("Love incarnate, Love divine"))),
+            Optional.empty(),
+            Optional.empty(),
+            "sha");
+    library.withHymn(hymn);
+    AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT-typed"));
+    PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
+    files.createFolders();
+    UserSettings settings = new UserSettings(location, files);
+    CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
+    FakeGoogleSlides slides =
+        new FakeGoogleSlides(new TemplateInfo("t1", List.of(), List.of(), List.of()));
+    FakeBibleSource bible = new FakeBibleSource();
+    RunFactory runs =
+        snapshot ->
+            new MakeSlidesRun(
+                slides,
+                slides,
+                slides,
+                bible,
+                new RetryOnce(duration -> {}),
+                snapshot,
+                new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                new HymnLayout(
+                    TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts(), new Random(1)),
+                new TextBlockLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+                new FakeSlidesCleaner(),
+                MonotonicClock.system());
+    MainWindowViewModel model =
+        new MainWindowViewModel(
+            work,
+            new ServiceStore(location, files),
+            settings,
+            library,
+            new Configuration(library),
+            bible,
+            new ConnectionMonitor(
+                new FakeConnectivityProbe(), work, duration -> {}, System::nanoTime),
+            runs,
+            new FakeGoogleAuth(),
+            new ErrorModel("1.0.0", redactor),
+            new UiText());
+    model.open(new QuietWindow(), new Configuration(library).load(), Optional.empty());
+
+    for (String key :
+        List.of(
+            "call-to-worship",
+            "hymn",
+            "announcements",
+            "catechism",
+            "spiritual-wisdom",
+            "next-week-schedule",
+            "worship-header",
+            "sermon-header",
+            "chinese-monthly-scripture",
+            "doxology")) {
+      model.add(key);
+    }
+    assertThat(model.state().rows()).hasSize(11);
+    for (MainWindowViewModel.RowView view : model.state().rows()) {
+      RowId id = view.id();
+      model.setTitle(id, text.apply("Title"));
+      // The passage reference as typed may be logged, quoted and cut (NFR9.2, FR15.4).
+      model.setPassage(id, "Jhon 3:16");
+      model.passageFieldLeft(id);
+      model.setItems(id, List.of(text.apply("Item"), text.apply("Item")));
+      model.setText(id, text.apply("Body"));
+      model.setSource(id, text.apply("Source"));
+      model.setRoleName(id, "{Leader}", text.apply("Leader"));
+      model.setSpeaker(id, text.apply("Speaker"));
+      model.chooseHymn(id, hymn);
+    }
+    model.setDate(java.time.LocalDate.of(2026, 9, 27));
+    model.makeSlides();
+
+    String written = Files.readString(logFile, StandardCharsets.UTF_8).substring(before);
+    assertThat(written).contains("run end");
+    assertThat(typed).isNotEmpty().allSatisfy(value -> assertThat(written).doesNotContain(value));
+    assertThat(written).doesNotContain(mark);
+  }
+
+  /** The main window's side, with nothing shown. */
+  private static final class QuietWindow implements MainWindowViewModel.Listener {
+    @Override
+    public void changed(MainWindowViewModel.State state) {}
+
+    @Override
+    public void showError(ErrorModel.Problem problem, String supportText) {}
+
+    @Override
+    public void openProgress(ProgressViewModel progress) {}
+
+    @Override
+    public void openLink(URI link) {}
+
+    @Override
+    public void openSignInAgain() {}
+
+    @Override
+    public void place(UserSettings.Theme theme, Optional<UserSettings.WindowBounds> bounds) {}
   }
 
   /** Runs the action with the console captured and the safe handler as the default one. */

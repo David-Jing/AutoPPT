@@ -2,7 +2,12 @@ package autoppt.app.work;
 
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.service.ServiceLoad;
+import autoppt.core.service.ServiceSnapshot;
+import autoppt.core.service.ServiceStore;
 import autoppt.core.settings.UserSettings;
+import autoppt.core.settings.UserSettings.Theme;
+import autoppt.core.settings.UserSettings.WindowBounds;
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -63,6 +68,52 @@ public final class UiThreadGuard {
       public boolean deleteLastWeeks() {
         check("UserSettings.deleteLastWeeks");
         return super.deleteLastWeeks();
+      }
+
+      // The main window's reads and writes (added 2026-12-25, u4-service-builder Step 18).
+
+      @Override
+      public Theme theme() {
+        check("UserSettings.theme");
+        return super.theme();
+      }
+
+      @Override
+      public Optional<WindowBounds> windowBounds() {
+        check("UserSettings.windowBounds");
+        return super.windowBounds();
+      }
+
+      @Override
+      public void saveWindowBounds(WindowBounds bounds) throws IOException {
+        check("UserSettings.saveWindowBounds");
+        super.saveWindowBounds(bounds);
+      }
+
+      @Override
+      public void addSuggestions(List<String> typed) throws IOException {
+        check("UserSettings.addSuggestions");
+        super.addSuggestions(typed);
+      }
+    };
+  }
+
+  /**
+   * The service file whose reads and writes are checked (added 2026-12-25, u4-service-builder Step
+   * 18).
+   */
+  public ServiceStore serviceStore(AppDataLocation location, PrivateFiles files) {
+    return new ServiceStore(location, files) {
+      @Override
+      public ServiceLoad load() throws IOException {
+        check("ServiceStore.load");
+        return super.load();
+      }
+
+      @Override
+      public void save(ServiceSnapshot service) throws IOException {
+        check("ServiceStore.save");
+        super.save(service);
       }
     };
   }

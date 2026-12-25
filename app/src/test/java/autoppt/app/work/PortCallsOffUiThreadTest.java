@@ -3,11 +3,13 @@ package autoppt.app.work;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.main.MainWindowViewModel;
+import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
-import autoppt.app.slice.SliceViewModel;
 import autoppt.app.ui.UiText;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
+import autoppt.core.errors.ErrorModel;
 import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeGoogleAuth;
@@ -22,9 +24,11 @@ import autoppt.core.layout.PassageLayout;
 import autoppt.core.layout.SimpleSlideLayout;
 import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.layout.TextMeasurer;
+import autoppt.core.log.Redactor;
 import autoppt.core.model.BoxSize;
 import autoppt.core.model.Passage;
 import autoppt.core.model.Placeholder;
+import autoppt.core.model.RowId;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
@@ -32,6 +36,7 @@ import autoppt.core.model.VerseRange;
 import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.ConnectivityProbe;
 import autoppt.core.ports.GoogleAuthPort;
+import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
@@ -39,7 +44,10 @@ import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
 import autoppt.core.run.MakeSlidesRun;
+import autoppt.core.service.ServiceStore;
 import autoppt.core.settings.UserSettings;
+import autoppt.core.settings.UserSettings.Theme;
+import autoppt.core.settings.UserSettings.WindowBounds;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
 import autoppt.core.time.MonotonicClock;
@@ -61,11 +69,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * No port call, and no read or write of the user settings, is made on the UI thread (contract C1;
- * review R8-08). The guard is checked once, then one end-to-end flow of the slice window (Make
- * slides, Sign in again, a lost connection) runs on {@link VirtualThreadBackgroundWork} with a
- * {@link TestUiThread}, as in the app, with every port it reaches wrapped by {@link UiThreadGuard}
- * (Changed 2026-12-06, S12: the other flows were removed).
+ * No port call, and no read or write of the user settings or the service file, is made on the UI
+ * thread (contract C1, NFR2.1; review R8-08). The guard is checked once, then one end-to-end flow
+ * of the main window (opening, a passage check, the saves, Make slides, Sign in again after a
+ * sign-in stop, Check for updates, a lost connection and closing) runs on {@link
+ * VirtualThreadBackgroundWork} with a {@link TestUiThread}, as in the app, with every port it
+ * reaches wrapped by {@link UiThreadGuard} (Changed 2026-12-25, u4-service-builder code-generation,
+ * Step 18: rewritten for the main window when the slice window was removed).
  */
 @U2
 class PortCallsOffUiThreadTest {
@@ -93,8 +103,10 @@ class PortCallsOffUiThreadTest {
   private final ConnectivityProbe probe = guard.guard(ConnectivityProbe.class, probeFake);
   private final GoogleAuthPort auth = guard.guard(GoogleAuthPort.class, googleFake);
   private final BibleSource bible = guard.guard(BibleSource.class, bibleFake);
+  private final LibrarySyncPort library = guard.guard(LibrarySyncPort.class, libraryFake);
   private final List<String> events = new CopyOnWriteArrayList<>();
   private UserSettings settings;
+  private ServiceStore store;
   private ConnectionMonitor monitor;
 
   @BeforeEach
@@ -103,6 +115,7 @@ class PortCallsOffUiThreadTest {
     PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
     files.createFolders();
     settings = guard.settings(location, files);
+    store = guard.serviceStore(location, files);
     monitor = new ConnectionMonitor(probe, work, duration -> Thread.sleep(10), System::nanoTime);
     monitor.addListener(
         new ConnectionMonitor.Listener() {
@@ -192,13 +205,45 @@ class PortCallsOffUiThreadTest {
   }
 
   @Test
-  void theSliceWindowsRunsAndSignInAgainCallNoPortOnTheUiThread() throws Exception {
-    AtomicReference<SliceViewModel.State> latest = new AtomicReference<>();
-    SliceViewModel.Listener listener =
-        new SliceViewModel.Listener() {
+  void theMainWindowsSavesChecksRunsSignInAgainAndClosingCallNoPortOnTheUiThread()
+      throws Exception {
+    AtomicReference<MainWindowViewModel.State> latest = new AtomicReference<>();
+    AtomicReference<ProgressViewModel.State> progressState = new AtomicReference<>();
+    AtomicReference<ProgressViewModel> progress = new AtomicReference<>();
+    MainWindowViewModel.Listener listener =
+        new MainWindowViewModel.Listener() {
           @Override
-          public void changed(SliceViewModel.State state) {
+          public void changed(MainWindowViewModel.State state) {
             latest.set(state);
+          }
+
+          @Override
+          public void showError(ErrorModel.Problem problem, String supportText) {
+            events.add("error");
+          }
+
+          @Override
+          public void openProgress(ProgressViewModel opened) {
+            progress.set(opened);
+            opened.attach(
+                new ProgressViewModel.Listener() {
+                  @Override
+                  public void changed(ProgressViewModel.State state) {
+                    progressState.set(state);
+                  }
+
+                  @Override
+                  public void openLink(URI link) {}
+
+                  @Override
+                  public void copy(String text) {}
+
+                  @Override
+                  public void openLogFolder() {}
+
+                  @Override
+                  public void close() {}
+                });
           }
 
           @Override
@@ -207,18 +252,13 @@ class PortCallsOffUiThreadTest {
           }
 
           @Override
-          public void copyLink(URI link) {
-            events.add("copy");
-          }
-
-          @Override
-          public void focusPassage() {
-            events.add("focus passage");
-          }
-
-          @Override
           public void openSignInAgain() {
             events.add("sign in again");
+          }
+
+          @Override
+          public void place(Theme theme, Optional<WindowBounds> bounds) {
+            events.add("placed");
           }
         };
     RunFactory runs =
@@ -237,32 +277,82 @@ class PortCallsOffUiThreadTest {
                 new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
                 guard.guard(SlidesCleanerPort.class, new FakeSlidesCleaner()),
                 MonotonicClock.system());
-    SliceViewModel model = new SliceViewModel(work, runs, auth, settings, monitor, new UiText());
+    MainWindowViewModel model =
+        new MainWindowViewModel(
+            work,
+            store,
+            settings,
+            library,
+            new Configuration(library),
+            bible,
+            monitor,
+            runs,
+            auth,
+            new ErrorModel("1.0.0", new Redactor()),
+            new UiText());
     settings.saveName("Grace");
     ConfigurationSnapshot configuration = new Configuration(libraryFake).load();
 
-    onUi(() -> model.open(listener, configuration, List.of()));
-    await(() -> latest.get() != null && !latest.get().greeting().isEmpty(), "the greeting");
-    onUi(() -> model.passageChanged("John 8:12"));
+    onUi(() -> model.open(listener, configuration, Optional.empty()));
+    await(() -> latest.get() != null && latest.get().opened(), "the service");
+    assertThat(events).contains("placed");
+    RowId row = latest.get().rows().getFirst().id();
+
+    onUi(() -> model.setPassage(row, "John 8:12"));
+    onUi(() -> model.passageFieldLeft(row));
+    await(() -> guard.called().contains("BibleSource.passage"), "the passage check");
+    onUi(() -> model.setRoleName(row, "{Leader}", "Peter"));
     onUi(model::makeSlides);
     await(() -> events.contains("open"), "the opened PPT");
-    onUi(model::copyLink);
 
     slidesFake.accessFailures().failNext(Kind.SignInExpired);
     onUi(model::makeSlides);
-    await(() -> latest.get().signInAgainEnabled(), "Sign in again");
-    onUi(model::signInAgain);
+    await(() -> progressState.get() != null && progressState.get().signInAgain(), "Sign in again");
+    onUi(() -> progress.get().signInAgain());
     await(() -> events.contains("sign in again"), "the sign-out");
-    onUi(model::signedInAgain);
+
+    onUi(model::checkForUpdates);
+    await(
+        () ->
+            guard.called().contains("LibrarySyncPort.refresh")
+                && !latest.get().checkingForUpdates(),
+        "Check for updates");
 
     bibleFake.failing("John 8:12", Kind.ConnectionLost);
     onUi(model::makeSlides);
     await(() -> events.contains("lost"), "the lost run");
+    await(() -> latest.get().makeSlidesEnabled(), "the end of the lost run");
 
-    assertThat(events).contains("copy");
+    onUi(
+        () ->
+            model.close(
+                new WindowBounds(10, 20, 1000, 650),
+                new MainWindowViewModel.Closing() {
+                  @Override
+                  public boolean quitAnyway() {
+                    events.add("asked");
+                    return true;
+                  }
+
+                  @Override
+                  public void quit() {
+                    events.add("quit");
+                  }
+                }));
+    await(() -> events.contains("quit"), "the closing saves");
+
+    assertThat(events).doesNotContain("asked", "error");
     assertNoCallOnTheUiThread(
+        "ServiceStore.load",
+        "ServiceStore.save",
         "UserSettings.name",
+        "UserSettings.theme",
+        "UserSettings.windowBounds",
         "UserSettings.deleteLastWeeks",
+        "UserSettings.addSuggestions",
+        "UserSettings.saveWindowBounds",
+        "LibrarySyncPort.cachedHymns",
+        "LibrarySyncPort.refresh",
         "SlidesCleanerPort.mostRecentEarlier",
         "SlidesCleanerPort.leftoversInProgress",
         "TemplateReaderPort.checkAccess",

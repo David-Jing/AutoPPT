@@ -3,6 +3,7 @@ package autoppt.app.main;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import autoppt.app.RecordingAuth;
 import autoppt.app.connection.ConnectionMonitor;
 import autoppt.app.editor.EditorView;
 import autoppt.app.run.ProgressViewModel;
@@ -17,6 +18,7 @@ import autoppt.core.dates.ServiceDate;
 import autoppt.core.errors.ErrorModel;
 import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeConnectivityProbe;
+import autoppt.core.fakes.FakeGoogleAuth;
 import autoppt.core.fakes.FakeGoogleSlides;
 import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.FakeServiceStore;
@@ -49,6 +51,8 @@ import autoppt.core.service.RowSnapshot;
 import autoppt.core.service.ServiceLoad;
 import autoppt.core.service.ServiceSnapshot;
 import autoppt.core.settings.UserSettings;
+import autoppt.core.settings.UserSettings.Theme;
+import autoppt.core.settings.UserSettings.WindowBounds;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
@@ -110,6 +114,8 @@ class MainWindowViewModelTest {
   private final FakeGoogleSlides slides = new FakeGoogleSlides(template());
   private final List<ProgressViewModel> progresses = new ArrayList<>();
   private final List<String> events = new ArrayList<>();
+  private final List<String> places = new ArrayList<>();
+  private final RecordingAuth auth = new RecordingAuth(new FakeGoogleAuth());
   private UserSettings settings;
   private FailingPrivateFiles disk;
   private ConfigurationSnapshot config;
@@ -173,6 +179,7 @@ class MainWindowViewModelTest {
         bible,
         monitor,
         runs,
+        auth,
         new ErrorModel("1.0.0", new Redactor()),
         new UiText(),
         WEDNESDAY);
@@ -225,6 +232,11 @@ class MainWindowViewModelTest {
     @Override
     public void openSignInAgain() {
       events.add("sign in again");
+    }
+
+    @Override
+    public void place(Theme theme, Optional<WindowBounds> bounds) {
+      places.add(theme + " " + bounds.map(Object::toString).orElse("centred"));
     }
   }
 
@@ -747,8 +759,38 @@ class MainWindowViewModelTest {
         .isEqualTo("\u26a0 The run stopped: Please sign in with Google again.");
     assertThat(progress.state().signInAgain()).isTrue();
 
+    work.hold(TaskKind.SIGN_OUT);
     progress.signInAgain();
 
+    // The sign-out comes first, off the Swing thread; the step opens only when it is done (R23).
+    assertThat(events).containsExactly("progress closed");
+    assertThat(work.heldCount(TaskKind.SIGN_OUT)).isEqualTo(1);
+    work.runHeld(TaskKind.SIGN_OUT);
+    assertThat(auth.calls()).singleElement().asString().startsWith("signOut");
     assertThat(events).containsExactly("progress closed", "sign in again");
+    assertThat(model.state().rows())
+        .extracting(MainWindowViewModel.RowView::summary)
+        .containsExactly("John 8:12");
+  }
+
+  // Opening and Settings (W1 steps 4 and 5, W9 step 3; added 2026-12-25, Step 18).
+
+  @Test
+  void theSavedThemeAndWindowPlaceAreGivenToTheWindowWhenTheServiceIsRead() throws Exception {
+    settings.saveTheme(Theme.DARK);
+    settings.saveWindowBounds(new WindowBounds(40, 50, 1200, 800));
+
+    opened();
+
+    assertThat(places).containsExactly("DARK WindowBounds[x=40, y=50, width=1200, height=800]");
+  }
+
+  @Test
+  void withNothingSavedTheWindowIsLightAndCentredAndANewNameChangesTheGreeting() {
+    MainWindowViewModel model = opened();
+
+    assertThat(places).containsExactly("LIGHT centred");
+    model.nameChanged("Peter");
+    assertThat(model.state().greeting()).isEqualTo("Hi Peter");
   }
 }

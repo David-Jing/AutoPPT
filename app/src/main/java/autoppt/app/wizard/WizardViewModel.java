@@ -79,10 +79,10 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
   public interface Listener {
     void changed(State state);
 
-    /** Finish: the library is ready and the configuration is read; open the slice window. */
+    /** Finish: the library is ready and the configuration is read; open the main window. */
     void finished(ConfigurationSnapshot configuration);
 
-    /** The sign-in-again variant succeeded and Next was chosen: return to the slice window. */
+    /** The sign-in-again variant succeeded and Next was chosen: return to the main window. */
     void signedInAgain();
   }
 
@@ -544,7 +544,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
         });
   }
 
-  /** Finish: reads the configuration from the new cache, then opens the slice window. */
+  /** Finish: reads the configuration from the new cache, then opens the main window. */
   public void finish() {
     if (!state().finishEnabled()) {
       return;
