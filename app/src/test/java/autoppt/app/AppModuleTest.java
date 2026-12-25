@@ -2,7 +2,7 @@ package autoppt.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import autoppt.app.slice.RunFactory;
+import autoppt.app.run.RunFactory;
 import autoppt.app.work.BackgroundWork;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;

@@ -148,10 +148,10 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 14: Make slides from the main window and the progress view model, test-after (W6, R16 to R21, R27; D8; C3; NFR1.2; US12.1, US12.2, US12.5, US12.7, US15.3, US18.1; AC12.1.1, AC12.1.2, AC12.2.1 to AC12.2.5, AC15.3.x, AC18.1.1)
 
-- [ ] Move `SliceViewModel.ToUi` to `autoppt.app.run.ToUi` and `RunFactory` to `autoppt.app.run`, unchanged in what they do; the slice window uses them from there until Step 18.
-- [ ] `MainWindowViewModel.makeSlides()`: a snapshot, `toRunRequest` with the configuration's template id and `UserSettings.deleteLastWeeks()`, one `RUN` task (R16); after a finished run with a PPT, the schedule names join the suggestions (R27) and the link opens in the browser.
-- [ ] New `autoppt.app.run.ProgressViewModel implements RunListener` (Swing thread only): each row's state and word (R17), the count, the first line of R18 and R19, the summary lines from the notices with the stop's message only in the first line (R21), and which buttons are on (Open in browser, Copy link, Copy details for support, Open log folder, Try again, Sign in again, Close; R20). It holds no run rules.
-- [ ] Tests after in new `ProgressViewModelTest` and in `MainWindowViewModelTest`: a finished run, a no-slides run, each stop kind's buttons, the Trash and clean-up lines, suggestions added only after a finished run. About 8 tests.
+- [x] Move `SliceViewModel.ToUi` to `autoppt.app.run.ToUi` and `RunFactory` to `autoppt.app.run`, unchanged in what they do; the slice window uses them from there until Step 18.
+- [x] `MainWindowViewModel.makeSlides()`: a snapshot, `toRunRequest` with the configuration's template id and `UserSettings.deleteLastWeeks()`, one `RUN` task (R16); after a finished run with a PPT, the schedule names join the suggestions (R27) and the link opens in the browser.
+- [x] New `autoppt.app.run.ProgressViewModel implements RunListener` (Swing thread only): each row's state and word (R17), the count, the first line of R18 and R19, the summary lines from the notices with the stop's message only in the first line (R21), and which buttons are on (Open in browser, Copy link, Copy details for support, Open log folder, Try again, Sign in again, Close; R20). It holds no run rules.
+- [x] Tests after in new `ProgressViewModelTest` and in `MainWindowViewModelTest`: a finished run, a no-slides run, each stop kind's buttons, the Trash and clean-up lines, suggestions added only after a finished run. About 8 tests.
 
 ### Step 15: Settings, error, link, text, schedule view models, test-after (W9, R25, R27, R28, R15; S5; FR9.2, FR9.6, FR10.2, NFR11.4; US14.1, US14.2, US2.3, US9.1, US10.1, US10.2; AC14.1.x, AC14.2.1, AC2.3.3, AC9.1.2, AC10.1.1, AC10.2.3)
 

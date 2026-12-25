@@ -1,12 +1,16 @@
 package autoppt.app.main;
 
 import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.run.ProgressViewModel;
+import autoppt.app.run.RunFactory;
+import autoppt.app.run.ToUi;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.BackgroundWork.TaskListener;
 import autoppt.app.work.TaskKind;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
+import autoppt.core.config.TemplateRef;
 import autoppt.core.errors.ErrorModel;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RefreshResult;
@@ -15,6 +19,8 @@ import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
+import autoppt.core.run.RunOutcome;
+import autoppt.core.run.RunRequest;
 import autoppt.core.service.PassageProblem;
 import autoppt.core.service.RowSnapshot;
 import autoppt.core.service.ServiceBuilder;
@@ -23,6 +29,8 @@ import autoppt.core.service.ServiceSnapshot;
 import autoppt.core.service.ServiceStore;
 import autoppt.core.settings.UserSettings;
 import jakarta.inject.Inject;
+import java.io.IOException;
+import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -31,6 +39,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The main window, with no Swing in it (functional-spec W1, W3 to W5, W8; performance-design D1, D3
@@ -79,7 +89,21 @@ public final class MainWindowViewModel {
 
     /** Opens the error dialog (R28). */
     void showError(ErrorModel.Problem problem, String supportText);
+
+    /** Opens the progress dialog of a run over the main window, blocking it (W6 step 2, M4). */
+    void openProgress(ProgressViewModel progress);
+
+    /** A run finished with a PPT: open it in the default browser (W6 step 5, AC12.1.1). */
+    void openLink(URI link);
+
+    /** Sign in again was chosen after a sign-in stop: open the sign-in-again step (M8b, R20). */
+    void openSignInAgain();
   }
+
+  private static final Logger LOG = LoggerFactory.getLogger(MainWindowViewModel.class);
+
+  /** The template language of the one template today (as U2's slice window). */
+  static final String LANGUAGE = "en";
 
   private final BackgroundWork work;
   private final ServiceStore store;
@@ -88,12 +112,17 @@ public final class MainWindowViewModel {
   private final Configuration configuration;
   private final BibleSource bible;
   private final ConnectionMonitor monitor;
+  private final RunFactory runs;
   private final ErrorModel errors;
   private final UiText text;
   private final Clock clock;
 
   private Listener listener;
   private ServiceBuilder builder;
+
+  /** The configuration in use: the one opened with, or the one read again by W8. */
+  private ConfigurationSnapshot current;
+
   private boolean opened;
   private String greeting = "";
   private Optional<RowId> selected = Optional.empty();
@@ -120,6 +149,7 @@ public final class MainWindowViewModel {
       Configuration configuration,
       BibleSource bible,
       ConnectionMonitor monitor,
+      RunFactory runs,
       ErrorModel errors,
       UiText text) {
     // The coming Sunday and the past date are worked out in the computer's time zone.
@@ -131,6 +161,7 @@ public final class MainWindowViewModel {
         configuration,
         bible,
         monitor,
+        runs,
         errors,
         text,
         Clock.systemDefaultZone());
@@ -145,6 +176,7 @@ public final class MainWindowViewModel {
       Configuration configuration,
       BibleSource bible,
       ConnectionMonitor monitor,
+      RunFactory runs,
       ErrorModel errors,
       UiText text,
       Clock clock) {
@@ -155,6 +187,7 @@ public final class MainWindowViewModel {
     this.configuration = configuration;
     this.bible = bible;
     this.monitor = monitor;
+    this.runs = runs;
     this.errors = errors;
     this.text = text;
     this.clock = clock;
@@ -173,6 +206,7 @@ public final class MainWindowViewModel {
       Listener viewListener, ConfigurationSnapshot snapshot, Optional<String> startNote) {
     listener = Objects.requireNonNull(viewListener, "listener");
     builder = new ServiceBuilder(snapshot, clock);
+    current = snapshot;
     note = startNote.orElse("");
     changed();
     work.run(
@@ -506,7 +540,13 @@ public final class MainWindowViewModel {
   }
 
   private void updatesChecked(Updated updated) {
-    updated.config().ifPresent(builder::configurationChanged);
+    updated
+        .config()
+        .ifPresent(
+            config -> {
+              builder.configurationChanged(config);
+              current = config;
+            });
     hymns = updated.hymns();
     builder.matchHymns(hymns);
     note =
@@ -515,6 +555,110 @@ public final class MainWindowViewModel {
             : text.get("note.newerVersion");
     // The copies of the hymn rows may have changed.
     edited();
+  }
+
+  // Making slides (W6, R16, R27; D8).
+
+  /**
+   * Make slides (W6): the service as it is now goes to one {@code RUN} task, and the progress
+   * dialog shows the run. Nothing happens while the button is off (R16).
+   */
+  public void makeSlides() {
+    if (!state().makeSlidesEnabled()) {
+      return;
+    }
+    Optional<String> template = current.app().template(LANGUAGE).map(TemplateRef::presentationId);
+    if (template.isEmpty()) {
+      // app.yaml has no template for the language: a fault in the shared library.
+      listener.showError(
+          errors.unexpected(),
+          errors.supportText(new PortFailure(Kind.Malformed, "CONFIG_NO_TEMPLATE")));
+      return;
+    }
+    ServiceSnapshot service = builder.snapshot();
+    ConfigurationSnapshot config = current;
+    // The delete-last-week option is read off the Swing thread, inside the task.
+    RunRequest built = builder.toRunRequest(service, template.get(), false);
+    List<ProgressViewModel.Row> rows = new ArrayList<>();
+    for (RowSnapshot row : service.rows()) {
+      rows.add(new ProgressViewModel.Row(row.id(), builder.rowName(row), row.passage()));
+    }
+    ProgressViewModel progress =
+        new ProgressViewModel(
+            rows,
+            new ProgressViewModel.Window() {
+              @Override
+              public void tryAgain() {
+                makeSlides();
+              }
+
+              @Override
+              public void signInAgain() {
+                listener.openSignInAgain();
+              }
+            },
+            errors,
+            text);
+    listener.openProgress(progress);
+    work.run(
+        TaskKind.RUN,
+        context -> {
+          RunRequest request =
+              new RunRequest(
+                  built.templateId(),
+                  built.serviceDate(),
+                  built.rows(),
+                  settings.deleteLastWeeks());
+          ToUi toUi = new ToUi(context, progress);
+          runs.create(config).run(request, toUi);
+          RunOutcome outcome = toUi.outcome();
+          if (outcome.kind() == RunOutcome.Kind.FINISHED && outcome.link().isPresent()) {
+            keepSuggestions(service);
+          }
+          return outcome;
+        },
+        new TaskListener<RunOutcome>() {
+          @Override
+          public void succeeded(RunOutcome outcome) {
+            runEnded(progress, outcome);
+          }
+
+          @Override
+          public void failed(PortFailure failure) {
+            // MakeSlidesRun never throws; this is a failure to build the run.
+            runEnded(progress, ToUi.unexpectedEnd(failure.kind()));
+          }
+        });
+    // Make slides is off while the run goes.
+    changed();
+  }
+
+  /**
+   * After a run that finished with a PPT, every name typed in a schedule row joins the suggestions
+   * (R27). Off the Swing thread; a failure only means the names are not suggested.
+   */
+  private void keepSuggestions(ServiceSnapshot service) {
+    List<String> names = new ArrayList<>();
+    for (RowSnapshot row : service.rows()) {
+      // Only a schedule row has names (RowSnapshot.names).
+      names.addAll(row.names().values());
+    }
+    try {
+      settings.addSuggestions(names);
+    } catch (IOException e) {
+      LOG.warn("name suggestions not saved {}", e.getClass().getName());
+    }
+  }
+
+  private void runEnded(ProgressViewModel progress, RunOutcome outcome) {
+    progress.runEnded(outcome);
+    if (outcome.stopReason().filter(kind -> kind == Kind.ConnectionLost).isPresent()) {
+      monitor.reportLost();
+    }
+    changed();
+    if (outcome.kind() == RunOutcome.Kind.FINISHED) {
+      outcome.link().ifPresent(listener::openLink);
+    }
   }
 
   // What the view shows.

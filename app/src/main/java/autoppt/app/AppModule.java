@@ -1,6 +1,6 @@
 package autoppt.app;
 
-import autoppt.app.slice.RunFactory;
+import autoppt.app.run.RunFactory;
 import autoppt.app.startup.AppSavedDataReader;
 import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.UiThread;

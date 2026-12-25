@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import autoppt.app.RecordingAuth;
 import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.run.RunFactory;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.CallingThreadBackgroundWork;

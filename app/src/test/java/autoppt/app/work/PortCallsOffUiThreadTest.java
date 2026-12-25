@@ -3,7 +3,7 @@ package autoppt.app.work;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.app.connection.ConnectionMonitor;
-import autoppt.app.slice.RunFactory;
+import autoppt.app.run.RunFactory;
 import autoppt.app.slice.SliceViewModel;
 import autoppt.app.ui.UiText;
 import autoppt.core.config.Configuration;

@@ -1,8 +1,11 @@
 package autoppt.app.main;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.run.ProgressViewModel;
+import autoppt.app.run.RunFactory;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
@@ -12,25 +15,40 @@ import autoppt.core.dates.ServiceDate;
 import autoppt.core.errors.ErrorModel;
 import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeConnectivityProbe;
+import autoppt.core.fakes.FakeGoogleSlides;
 import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.FakeServiceStore;
+import autoppt.core.fakes.FakeSlidesCleaner;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.layout.HymnLayout;
+import autoppt.core.layout.PassageLayout;
+import autoppt.core.layout.SimpleSlideLayout;
+import autoppt.core.layout.TextBlockLayout;
+import autoppt.core.layout.TextMeasurer;
 import autoppt.core.log.Redactor;
+import autoppt.core.model.BoxSize;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBlock;
 import autoppt.core.model.Passage;
+import autoppt.core.model.Placeholder;
 import autoppt.core.model.RefreshResult;
 import autoppt.core.model.RowId;
+import autoppt.core.model.TemplateInfo;
+import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
 import autoppt.core.model.VerseRange;
 import autoppt.core.ports.PortFailure.Kind;
+import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.service.RowSnapshot;
 import autoppt.core.service.ServiceLoad;
 import autoppt.core.service.ServiceSnapshot;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.testing.ConfigFiles;
+import autoppt.core.time.MonotonicClock;
+import autoppt.core.time.RetryOnce;
+import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -40,6 +58,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,6 +74,12 @@ class MainWindowViewModelTest {
   /** Wednesday 23 September 2026 in Toronto; the coming Sunday is the 27th. */
   private static final Clock WEDNESDAY =
       Clock.fixed(Instant.parse("2026-09-23T14:00:00Z"), ZoneId.of("America/Toronto"));
+
+  /** The bible-passage type's slide tag in ConfigFiles. */
+  private static final String TAG = "autoppt:title-text 2";
+
+  private static final URI COPY_LINK =
+      URI.create("https://docs.google.com/presentation/d/copy1/edit");
 
   private static final String SAVE_FAILED_SUMMARY =
       "\u26a0 Your changes couldn't be saved on this computer.";
@@ -77,6 +103,9 @@ class MainWindowViewModelTest {
   private final List<MainWindowViewModel.State> states = new ArrayList<>();
   private final List<String> errors = new ArrayList<>();
   private final List<String> covers = new ArrayList<>();
+  private final FakeGoogleSlides slides = new FakeGoogleSlides(template());
+  private final List<ProgressViewModel> progresses = new ArrayList<>();
+  private final List<String> events = new ArrayList<>();
   private UserSettings settings;
   private ConfigurationSnapshot config;
 
@@ -100,43 +129,102 @@ class MainWindowViewModelTest {
         });
   }
 
-  private MainWindowViewModel model() {
+  private static TemplateInfo template() {
+    Placeholder text =
+        new Placeholder(
+            "{Text}", Optional.of(new BoxSize(800, 400, 28)), Optional.of("Century Gothic"));
+    return new TemplateInfo(
+        "t1",
+        List.of(new TemplateSlide("s2", List.of(TAG), List.of(text), Set.of())),
+        List.of(),
+        List.of());
+  }
+
+  private final RunFactory runs =
+      snapshot ->
+          new MakeSlidesRun(
+              slides,
+              slides,
+              slides,
+              bible,
+              new RetryOnce(duration -> {}),
+              snapshot,
+              new PassageLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+              new HymnLayout(
+                  TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts(), new Random(1)),
+              new TextBlockLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+              new SimpleSlideLayout(TextMeasurer.bundled(), snapshot.layout(), snapshot.fonts()),
+              new FakeSlidesCleaner(),
+              MonotonicClock.system());
+
+  private MainWindowViewModel model(FakeServiceStore serviceStore) {
     return new MainWindowViewModel(
         work,
-        store,
+        serviceStore,
         settings,
         library,
         new Configuration(library),
         bible,
         monitor,
+        runs,
         new ErrorModel("1.0.0", new Redactor()),
         new UiText(),
         WEDNESDAY);
   }
 
-  private MainWindowViewModel opened(Optional<String> startNote) {
-    MainWindowViewModel model = model();
-    model.open(
-        new MainWindowViewModel.Listener() {
-          @Override
-          public void changed(MainWindowViewModel.State state) {
-            states.add(state);
-          }
+  /** The window's listener: records the states, the errors, the dialogs and the links. */
+  private class Recording implements MainWindowViewModel.Listener {
+    @Override
+    public void changed(MainWindowViewModel.State state) {
+      states.add(state);
+    }
 
-          @Override
-          public void showError(ErrorModel.Problem problem, String supportText) {
-            errors.add(
-                problem.summary()
-                    + " | "
-                    + supportText
-                        .lines()
-                        .filter(l -> l.startsWith("Error code"))
-                        .findFirst()
-                        .orElse(""));
-          }
-        },
-        config,
-        startNote);
+    @Override
+    public void showError(ErrorModel.Problem problem, String supportText) {
+      errors.add(
+          problem.summary()
+              + " | "
+              + supportText.lines().filter(l -> l.startsWith("Error code")).findFirst().orElse(""));
+    }
+
+    @Override
+    public void openProgress(ProgressViewModel progress) {
+      progresses.add(progress);
+      progress.attach(
+          new ProgressViewModel.Listener() {
+            @Override
+            public void changed(ProgressViewModel.State state) {}
+
+            @Override
+            public void openLink(URI link) {}
+
+            @Override
+            public void copy(String copied) {}
+
+            @Override
+            public void openLogFolder() {}
+
+            @Override
+            public void close() {
+              events.add("progress closed");
+            }
+          });
+    }
+
+    @Override
+    public void openLink(URI link) {
+      events.add("open " + link);
+    }
+
+    @Override
+    public void openSignInAgain() {
+      events.add("sign in again");
+    }
+  }
+
+  private MainWindowViewModel opened(Optional<String> startNote) {
+    MainWindowViewModel model = model(store);
+    model.open(new Recording(), config, startNote);
     return model;
   }
 
@@ -319,37 +407,23 @@ class MainWindowViewModelTest {
   void aServiceThatCannotBeReadAtAllStartsANewOneUnsavedWithTheErrorDialog() {
     FakeServiceStore broken = new FakeServiceStore();
     broken.loadFails(true);
-    MainWindowViewModel model =
-        new MainWindowViewModel(
-            work,
-            broken,
-            settings,
-            library,
-            new Configuration(library),
-            bible,
-            monitor,
-            new ErrorModel("1.0.0", new Redactor()),
-            new UiText(),
-            WEDNESDAY);
-    List<String> shown = new ArrayList<>();
+    MainWindowViewModel model = model(broken);
+    List<String> support = new ArrayList<>();
     model.open(
-        new MainWindowViewModel.Listener() {
-          @Override
-          public void changed(MainWindowViewModel.State state) {}
-
+        new Recording() {
           @Override
           public void showError(ErrorModel.Problem problem, String supportText) {
-            shown.add(problem.summary());
-            assertThat(supportText)
-                .contains("Error code: SERVICE_READ_FAILED")
-                .doesNotContain("cannot read");
+            super.showError(problem, supportText);
+            support.add(supportText);
           }
         },
         config,
         Optional.empty());
 
     assertThat(model.state().rows()).hasSize(1);
-    assertThat(shown).containsExactly("\u26a0 Something went wrong.");
+    assertThat(errors)
+        .containsExactly("\u26a0 Something went wrong. | Error code: SERVICE_READ_FAILED");
+    assertThat(support).singleElement().asString().doesNotContain("cannot read");
     assertThat(broken.saved()).isEmpty();
   }
 
@@ -478,5 +552,92 @@ class MainWindowViewModelTest {
     assertThat(model.state().downloading()).isFalse();
     assertThat(model.hymns()).extracting(Hymn::hymnId).containsExactly("new");
     assertThat(model.state().bottomNote()).isEqualTo("Hymns are up to date.");
+  }
+
+  // Making slides (W6, R16, R20, R27; added 2026-12-25, Step 14).
+
+  @Test
+  void aFinishedRunShowsItsProgressOpensThePptAndAddsTheScheduleNames() throws Exception {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setPassage(row, "John 8:12");
+    model.setRoleName(row, "{Leader}", " Peter ");
+    model.setRoleName(row, "{Pianist}", "");
+
+    model.makeSlides();
+
+    ProgressViewModel.State progress = progresses.getFirst().state();
+    assertThat(progress.running()).isFalse();
+    assertThat(progress.rows())
+        .extracting(ProgressViewModel.RowLine::word, ProgressViewModel.RowLine::name)
+        .containsExactly(tuple("Done", "Bible Passage"));
+    assertThat(progress.count()).isEqualTo("1 of 1 rows finished");
+    assertThat(progress.openInBrowser()).isTrue();
+    assertThat(events).containsExactly("open " + COPY_LINK);
+    assertThat(settings.nameSuggestions()).containsExactly("Peter");
+    assertThat(model.state().makeSlidesEnabled()).isTrue();
+  }
+
+  @Test
+  void aRunThatMadeNoSlidesOpensNothingAndAddsNoSuggestions() throws Exception {
+    MainWindowViewModel model = opened();
+    model.setRoleName(firstRow(model), "{Leader}", "Peter");
+
+    model.makeSlides();
+
+    ProgressViewModel.State progress = progresses.getFirst().state();
+    assertThat(progress.firstLine())
+        .isEqualTo(
+            "\u26a0 No slides were made. Fix the rows marked Problem, then choose Make slides"
+                + " again.");
+    assertThat(progress.rows().getFirst().detail()).isEqualTo("Choose a passage");
+    assertThat(progress.openInBrowser()).isFalse();
+    assertThat(events).isEmpty();
+    assertThat(settings.nameSuggestions()).isEmpty();
+  }
+
+  @Test
+  void aLostConnectionStopShowsTheCoverAndTryAgainRunsTheServiceAsItIsNow() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setPassage(row, "John 8:12");
+    slides.accessFailures().failNext(Kind.TimedOut);
+
+    model.makeSlides();
+    ProgressViewModel first = progresses.getFirst();
+    assertThat(first.state().firstLine())
+        .isEqualTo(
+            "\u26a0 The run stopped: Couldn't make the slides. Try again. If it keeps happening,"
+                + " contact the developer.");
+    assertThat(first.state().tryAgain()).isTrue();
+
+    first.tryAgain();
+
+    assertThat(events).containsExactly("progress closed", "open " + COPY_LINK);
+    assertThat(progresses).hasSize(2);
+    assertThat(work.started()).filteredOn(kind -> kind == TaskKind.RUN).hasSize(2);
+
+    bible.failing("John 8:12", Kind.ConnectionLost);
+    model.makeSlides();
+    assertThat(progresses.getLast().state().firstLine())
+        .isEqualTo("\u26a0 The run stopped: The internet connection was lost");
+    assertThat(covers).containsExactly("cover");
+  }
+
+  @Test
+  void aSignInStopOffersSignInAgainWhichClosesTheDialogAndOpensTheSignInStep() {
+    MainWindowViewModel model = opened();
+    model.setPassage(firstRow(model), "John 8:12");
+    slides.accessFailures().failNext(Kind.SignInExpired);
+
+    model.makeSlides();
+    ProgressViewModel progress = progresses.getFirst();
+    assertThat(progress.state().firstLine())
+        .isEqualTo("\u26a0 The run stopped: Please sign in with Google again.");
+    assertThat(progress.state().signInAgain()).isTrue();
+
+    progress.signInAgain();
+
+    assertThat(events).containsExactly("progress closed", "sign in again");
   }
 }

@@ -1,9 +1,10 @@
 package autoppt.app.slice;
 
 import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.run.RunFactory;
+import autoppt.app.run.ToUi;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.BackgroundWork;
-import autoppt.app.work.BackgroundWork.TaskContext;
 import autoppt.app.work.BackgroundWork.TaskListener;
 import autoppt.app.work.TaskKind;
 import autoppt.core.Messages;
@@ -197,7 +198,7 @@ public final class SliceViewModel {
         work.run(
             TaskKind.RUN,
             context -> {
-              ToUi toUi = new ToUi(context);
+              ToUi toUi = new ToUi(context, new RowEvents());
               // The option is read here, off the Swing thread (U4 Step 7, until Step 18).
               RunRequest built = request.get();
               RunRequest withOption =
@@ -219,12 +220,7 @@ public final class SliceViewModel {
               @Override
               public void failed(PortFailure failure) {
                 // MakeSlidesRun never throws; this is a failure to build the run.
-                runEnded(
-                    new RunOutcome(
-                        RunOutcome.Kind.STOPPED,
-                        Optional.empty(),
-                        Optional.of(failure.kind()),
-                        List.of(Messages.get("run.unexpected"))));
+                runEnded(ToUi.unexpectedEnd(failure.kind()));
               }
             });
     if (!started) {
@@ -378,48 +374,29 @@ public final class SliceViewModel {
   }
 
   /**
-   * The run's listener on its background thread: each row event is moved to the UI thread. The
-   * run's end is kept and returned by the task, so it reaches the window through the task's own
-   * end, after the {@link TaskKind#RUN} kind is freed (review R8-03).
+   * The row events, on the UI thread, as {@link ToUi} hands them over. The run's end comes through
+   * the task's own end instead (Changed 2026-12-25, u4-service-builder code-generation, Step 14:
+   * the forwarding moved to {@code autoppt.app.run.ToUi}).
    */
-  private final class ToUi implements RunListener {
-    private final TaskContext context;
-    private volatile RunOutcome outcome;
-
-    ToUi(TaskContext context) {
-      this.context = context;
-    }
-
-    /** The run's end; a stopped, unexpected end if the run sent none. */
-    RunOutcome outcome() {
-      RunOutcome sent = outcome;
-      return sent != null
-          ? sent
-          : new RunOutcome(
-              RunOutcome.Kind.STOPPED,
-              Optional.empty(),
-              Optional.of(PortFailure.Kind.Unexpected),
-              List.of(Messages.get("run.unexpected")));
-    }
-
+  private final class RowEvents implements RunListener {
     @Override
     public void rowStarted(RowId row) {
-      context.toUi(SliceViewModel.this::rowStarted);
+      SliceViewModel.this.rowStarted();
     }
 
     @Override
     public void rowDone(RowId row) {
-      context.toUi(SliceViewModel.this::rowDone);
+      SliceViewModel.this.rowDone();
     }
 
     @Override
     public void rowProblem(RowId row, String plainReason) {
-      context.toUi(() -> SliceViewModel.this.rowProblem(plainReason));
+      SliceViewModel.this.rowProblem(plainReason);
     }
 
     @Override
     public void rowSkipped(RowId row) {
-      context.toUi(SliceViewModel.this::rowSkipped);
+      SliceViewModel.this.rowSkipped();
     }
 
     @Override
@@ -429,7 +406,7 @@ public final class SliceViewModel {
 
     @Override
     public void runEnded(RunOutcome outcome) {
-      this.outcome = outcome;
+      // Not sent: ToUi keeps the end for the task.
     }
   }
 }
