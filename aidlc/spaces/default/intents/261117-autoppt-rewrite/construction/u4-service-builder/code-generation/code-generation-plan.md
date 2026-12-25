@@ -107,8 +107,8 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
 
 ### Step 6: `SlidesCleaner` in `google`, test-after (W7; S6; C2, C11; NFR10.1, NFR11.5; US12.3, US12.4; AC12.3.x, AC12.4.x)
 
-- [ ] `autoppt.google.SlidesCleaner implements SlidesCleanerPort` with U2's Drive client: `mostRecentEarlier` and `leftoversInProgress` as `files.list` with `'me' in owners and trashed = false` and the `autoppt` app property (`slides` or `in-progress`), `orderBy=createdTime desc`, skipping `justMade`; `moveToTrash` as `files.update` with `trashed=true`, a 404 counting as success; never `files.delete`. Failures map to the C2 kinds as C11 says. `AppModule` binds the port to it; nothing calls it yet.
-- [ ] Tests after in new `SlidesCleanerTest`, against U2's WireMock `FakeGoogleServer`: one success per method that checks the request, a sign-in failure, a service failure, the 404 case (S6). About 6 tests.
+- [x] `autoppt.google.SlidesCleaner implements SlidesCleanerPort` with U2's Drive client: `mostRecentEarlier` and `leftoversInProgress` as `files.list` with `'me' in owners and trashed = false` and the `autoppt` app property (`slides` or `in-progress`), `orderBy=createdTime desc`, skipping `justMade`; `moveToTrash` as `files.update` with `trashed=true`, a 404 counting as success; never `files.delete`. Failures map to the C2 kinds as C11 says. `AppModule` binds the port to it; nothing calls it yet.
+- [x] Tests after in new `SlidesCleanerTest`, against U2's WireMock `FakeGoogleServer`: one success per method that checks the request, a sign-in failure, a service failure, the 404 case (S6). About 6 tests.
 
 ### Step 7: `MakeSlidesRun`: clean-up after a finished run, test-first (W7, R24; D7; C11; FR12.4, FR12.5; US12.3, US12.4; AC12.3.1 to AC12.3.3, AC12.4.1 to AC12.4.3)
 

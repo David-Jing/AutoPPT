@@ -14,10 +14,12 @@ import autoppt.core.log.Redactor;
 import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.SlideWriterPort;
+import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.secrets.FileSecretStore;
 import autoppt.core.testing.ConfigFiles;
+import autoppt.google.SlidesCleaner;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import java.nio.file.Files;
@@ -59,6 +61,8 @@ class AppModuleTest {
         .isSameAs(injector.getInstance(LibrarySyncPort.class));
     assertThat(injector.getInstance(BackgroundWork.class))
         .isSameAs(injector.getInstance(BackgroundWork.class));
+    // U4 Step 6: the clean-up port is the Google one (Changed 2026-12-25).
+    assertThat(injector.getInstance(SlidesCleanerPort.class)).isInstanceOf(SlidesCleaner.class);
   }
 
   @Test

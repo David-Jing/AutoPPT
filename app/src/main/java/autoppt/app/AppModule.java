@@ -21,6 +21,7 @@ import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.ReleaseCheckerPort;
 import autoppt.core.ports.SlideWriterPort;
+import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.ports.TemplateReaderPort;
 import autoppt.core.run.MakeSlidesRun;
@@ -39,6 +40,7 @@ import autoppt.google.GoogleAuth;
 import autoppt.google.GoogleEndpoints;
 import autoppt.google.HttpsConnectivityProbe;
 import autoppt.google.SlideWriter;
+import autoppt.google.SlidesCleaner;
 import autoppt.google.TemplateReader;
 import autoppt.library.FakeReleaseChecker;
 import autoppt.library.LibraryEndpoints;
@@ -119,6 +121,8 @@ public final class AppModule extends AbstractModule {
     bind(SlideWriter.class).in(Singleton.class);
     bind(TemplateCopyPort.class).to(SlideWriter.class);
     bind(SlideWriterPort.class).to(SlideWriter.class);
+    // The clean-up after a finished run (W7); used by MakeSlidesRun from U4 Step 7.
+    bind(SlidesCleanerPort.class).to(SlidesCleaner.class);
     bind(EsvClient.class).in(Singleton.class);
     bind(BibleSource.class).to(EsvClient.class);
     bind(LibrarySync.class).in(Singleton.class);
