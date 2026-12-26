@@ -17,9 +17,11 @@ import java.util.function.UnaryOperator;
  *
  * <p>The support text is built from fixed fields only: "AutoPPT [version]", the operating system
  * and its version, the Java version, the error code, the exception class name, and the affected
- * row's name in the list, its passage field as typed and the reference ESV returned. The whole text
- * passes through {@link Redactor}. It never holds an exception message, a stack trace or passage
- * text. Each field is one line: a line break typed into a row is written as a space.
+ * row's name in the list with its main setting, its passage field as typed (when the main setting
+ * is not that passage) and the reference ESV returned. The whole text passes through {@link
+ * Redactor}. It never holds an exception message, a stack trace or passage text. Each field is one
+ * line: a line break typed into a row is written as a space. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 5.
  */
 public final class ErrorModel {
 
@@ -49,12 +51,15 @@ public final class ErrorModel {
   }
 
   /**
-   * The affected row as the service shows it: its name in the list and its passage field as typed
-   * (empty for a row with none). The caller finds it by the run's {@code RowId}.
+   * The affected row as the slide list shows it: its type's name, its main setting (empty for a row
+   * with none) and its passage field as typed (empty for a row with none). The caller finds it by
+   * the run's {@code RowId}. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback 5.
    */
-  public record AffectedRow(String name, String passageField) {
+  public record AffectedRow(String name, String summary, String passageField) {
     public AffectedRow {
       Objects.requireNonNull(name, "name");
+      Objects.requireNonNull(summary, "summary");
       Objects.requireNonNull(passageField, "passageField");
     }
   }
@@ -92,8 +97,11 @@ public final class ErrorModel {
     List<String> lines = head(facts.errorCode(), facts.exceptionClass());
     row.ifPresent(
         affected -> {
-          lines.add(Messages.get("support.row", oneLine(affected.name())));
-          if (!affected.passageField().isBlank()) {
+          lines.add(Messages.get("support.row", nameAndSetting(affected)));
+          // A passage row's main setting is its passage, which is then already written (Changed
+          // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
+          String passage = affected.passageField().strip();
+          if (!passage.isEmpty() && !passage.equals(affected.summary().strip())) {
             lines.add(Messages.get("support.passage", oneLine(affected.passageField())));
           }
         });
@@ -127,6 +135,22 @@ public final class ErrorModel {
       lines.add(Messages.get("support.exception", oneLine(exceptionClass)));
     }
     return lines;
+  }
+
+  /**
+   * "Hymn (Love Incarnate)"; the name alone with no main setting, and "Announcements (3)" for an
+   * item count, which has its own brackets. Added 2026-12-25, u4-service-builder code-generation,
+   * Step 20 feedback 5.
+   */
+  private static String nameAndSetting(AffectedRow row) {
+    String name = oneLine(row.name());
+    String setting = oneLine(row.summary());
+    if (setting.isEmpty()) {
+      return name;
+    }
+    return setting.startsWith("(") && setting.endsWith(")")
+        ? name + " " + setting
+        : Messages.get("support.rowSetting", name, setting);
   }
 
   private String property(String key) {

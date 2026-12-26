@@ -117,7 +117,7 @@ entities:
         description: The scale of the small size for a title written on 2 lines; the small size is the {Title} box's own template size times this value, rounded down to a whole point. Set by the developer per type; 0.8 to start for every type (72 pt gives 57, 45 gives 36, 40 gives 32). A value not above 0 or above 1 makes slide-types.yaml malformed; a missing value stops Make slides with no slides made and "A setting is missing from the shared library. Ask the developer." (BR8.4) (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13; replaces layout.yaml titleSmallSize, Q34 A and Q43 C).
     constraints:
       - reference-passage is new (FQ14 A). Its rows have no editable title; the preset row's title field holds the row label only (review-01 Assumption 1).
-      - bible-passage, bible-verse-memorization, bible-verse-memorization-next-week, chinese-monthly-scripture, announcements, supplications, catechism and spiritual-wisdom use autoppt:title-text 2; call-to-worship, and the sermon type's passage slides (its passageTag), use autoppt:title-text 4; prayer-of-confession alone uses autoppt:title-text 5 and is laid out like bible-passage; offering alone uses autoppt:offering; the sermon type's Sermon Header slide (its tag) alone uses autoppt:title-text 13; no type uses autoppt:title-text 3 (FQ12 A, FQ16 A; Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: catechism moved to 2, call-to-worship and the Sermon's passage slides to 4).
+      - bible-passage, monthly-scripture (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), bible-verse-memorization, bible-verse-memorization-next-week, chinese-monthly-scripture, announcements, supplications, catechism and spiritual-wisdom use autoppt:title-text 2; call-to-worship, and the sermon type's passage slides (its passageTag), use autoppt:title-text 4; prayer-of-confession alone uses autoppt:title-text 5 and is laid out like bible-passage; offering alone uses autoppt:offering; the sermon type's Sermon Header slide (its tag) alone uses autoppt:title-text 13; no type uses autoppt:title-text 3 (FQ12 A, FQ16 A; Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: catechism moved to 2, call-to-worship and the Sermon's passage slides to 4).
 
   - name: PassageRow
     description: One passage row of the service as U3 receives it, with its passages already fetched.
@@ -261,7 +261,7 @@ entities:
       - Empty at the start of every run, so each run picks again (Q16 A).
 
   - name: TextItem
-    description: One announcement, supplication, catechism body or quote, parsed from CommonMark (FR9.2).
+    description: One announcement, supplication, catechism body or quote, parsed from CommonMark (FR9.2). Each item of an Announcements or Supplications row is its own TextItem, with the row's title; it starts on a new slide and never shares a slide with another item (BR5.7). A Catechism or Spiritual Wisdom row is one TextItem (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
     attributes:
       - name: title
         type: string

@@ -71,6 +71,10 @@ import org.commonmark.parser.Parser;
  *
  * <p>A paragraph with bold text is measured with the bold measurement font, so a bold run never
  * makes the slide overflow.
+ *
+ * <p>A text-blocks row with items (Announcements and Supplications) is laid out by {@link
+ * #layoutItems}: each item is parsed and paginated on its own, so it starts its own slide and never
+ * shares one. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
  */
 public final class TextBlockLayout {
 
@@ -173,6 +177,46 @@ public final class TextBlockLayout {
     if (kind != LayoutKind.TEXT_BLOCKS && kind != LayoutKind.QUOTE) {
       throw new IllegalArgumentException("not a text-block kind: " + kind);
     }
+    Optional<String> sourceLine =
+        kind == LayoutKind.QUOTE ? source.filter(s -> !s.isBlank()) : Optional.empty();
+    return slides(row, tag, title, titleSmallScale, List.of(markdown), sourceLine, template);
+  }
+
+  /**
+   * The slides of a text-blocks row with items: each item starts its own slide and never shares one
+   * with another item. An item too tall for one slide is split as in {@link #layout}. Every slide
+   * carries the row's title, and every top-level numbered item hangs at the row's widest number. An
+   * item with no text makes no slide; a row with no text at all makes one slide with its title.
+   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+   *
+   * @param items each item's Markdown, its number already written when the type numbers its items
+   * @throws LayoutException with the plain reason when the slide cannot be measured
+   */
+  public PlannedRow layoutItems(
+      RowId row,
+      String tag,
+      String title,
+      OptionalDouble titleSmallScale,
+      List<String> items,
+      TemplateInfo template)
+      throws LayoutException {
+    return slides(row, tag, title, titleSmallScale, items, Optional.empty(), template);
+  }
+
+  /**
+   * The row's slides from its blocks of Markdown, each block starting a new slide; a quote's source
+   * line ends the last one. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback 5.
+   */
+  private PlannedRow slides(
+      RowId row,
+      String tag,
+      String title,
+      OptionalDouble titleSmallScale,
+      List<String> blocks,
+      Optional<String> source,
+      TemplateInfo template)
+      throws LayoutException {
     TemplateSlide slide =
         template
             .slideWithTag(tag)
@@ -189,15 +233,19 @@ public final class TextBlockLayout {
     String key = fontKey(text);
     Font regular = font(key);
 
-    List<Para> paras = paragraphs(markdown, regular, size.fontSizePt());
-    if (kind == LayoutKind.QUOTE && source.isPresent() && !source.get().isBlank()) {
+    double widest = widestNumber(blocks, regular, size.fontSizePt());
+    List<List<Para>> parsed = new ArrayList<>();
+    for (String block : blocks) {
+      parsed.add(paragraphs(block, widest, regular, size.fontSizePt()));
+    }
+    if (source.isPresent()) {
       double indentEnd = layoutValue(settings.referenceRightIndent(), "referenceRightIndent");
       Builder line = new Builder(false);
       line.append(SOURCE_DASH + source.get().strip());
       Optional<Style> end = Optional.of(new Style.AlignEnd(indentEnd));
-      paras.add(new Para(line.finish(), List.of(), "", end, end, 0, indentEnd, true));
+      parsed.getLast().add(new Para(line.finish(), List.of(), "", end, end, 0, indentEnd, true));
     }
-    boolean anyBold = paras.stream().anyMatch(Para::bold);
+    boolean anyBold = parsed.stream().flatMap(List::stream).anyMatch(Para::bold);
     Font bold = anyBold ? font(key.endsWith(" Bold") ? key : key + " Bold") : regular;
 
     double lineHeight = Math.max(regular.lineHeight(), bold.lineHeight());
@@ -211,17 +259,22 @@ public final class TextBlockLayout {
     int perSlide = (int) Math.floor((capacity + EPSILON) / line);
     Box box = new Box(regular, bold, size.fontSizePt(), width, perSlide);
 
-    List<Paginator.Block> units = new ArrayList<>();
-    for (Para para : paras) {
-      for (Part part : parts(para, box)) {
-        boolean kept = para.source() && part.from() == 0;
-        units.add(new Paginator.Block(plain(part.lines()), kept, part, part.from() > 0));
+    List<Page> pages = new ArrayList<>();
+    for (List<Para> paras : parsed) {
+      List<Paginator.Block> units = new ArrayList<>();
+      for (Para para : paras) {
+        for (Part part : parts(para, box)) {
+          boolean kept = para.source() && part.from() == 0;
+          units.add(new Paginator.Block(plain(part.lines()), kept, part, part.from() > 0));
+        }
+      }
+      if (!units.isEmpty()) {
+        pages.addAll(new Paginator(line, gap, capacity).paginate(units));
       }
     }
-    List<Page> pages =
-        units.isEmpty()
-            ? List.of(new Page(List.of()))
-            : new Paginator(line, gap, capacity).paginate(units);
+    if (pages.isEmpty()) {
+      pages.add(new Page(List.of()));
+    }
     Titles.Title fitted = new Titles(measurer, settings, fonts).fit(title, titleSmallScale, slide);
     Map<Part, Integer> used = new IdentityHashMap<>();
     List<PlannedSlide> slides = new ArrayList<>();
@@ -233,15 +286,64 @@ public final class TextBlockLayout {
 
   // Parsing the CommonMark into paragraphs.
 
-  private List<Para> paragraphs(String markdown, Font regular, double size) {
-    String md = markdown.replace("\r\n", "\n").replace('\r', '\n');
-    Node document =
-        Parser.builder().includeSourceSpans(IncludeSourceSpans.BLOCKS).build().parse(md);
+  /**
+   * One block's paragraphs. A numbered list that is not inside another block hangs its text at
+   * {@code widest}, or at its own widest number when that is wider. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 5.
+   */
+  private List<Para> paragraphs(String markdown, double widest, Font regular, double size) {
+    String md = lineEnds(markdown);
     List<Para> paras = new ArrayList<>();
-    for (Node node = document.getFirstChild(); node != null; node = node.getNext()) {
-      block(node, md, 0, 0, regular, size, paras);
+    for (Node node = parse(md).getFirstChild(); node != null; node = node.getNext()) {
+      if (node instanceof OrderedList list) {
+        list(list, md, 0, 0, widest, regular, size, paras);
+      } else {
+        block(node, md, 0, 0, regular, size, paras);
+      }
     }
     return paras;
+  }
+
+  /**
+   * The widest "n." of the numbered lists the blocks start with, so that items on different slides
+   * hang alike; 0 for one block, whose list measures its own. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 5.
+   */
+  private double widestNumber(List<String> blocks, Font regular, double size) {
+    double widest = 0;
+    if (blocks.size() > 1) {
+      for (String block : blocks) {
+        String md = lineEnds(block);
+        if (parse(md).getFirstChild() instanceof OrderedList list) {
+          widest = Math.max(widest, widest(numbers(items(list), md), regular, size));
+        }
+      }
+    }
+    return widest;
+  }
+
+  private static String lineEnds(String markdown) {
+    return markdown.replace("\r\n", "\n").replace('\r', '\n');
+  }
+
+  private static Node parse(String md) {
+    return Parser.builder().includeSourceSpans(IncludeSourceSpans.BLOCKS).build().parse(md);
+  }
+
+  private static List<ListItem> items(ListBlock list) {
+    List<ListItem> items = new ArrayList<>();
+    for (Node node = list.getFirstChild(); node != null; node = node.getNext()) {
+      items.add((ListItem) node);
+    }
+    return items;
+  }
+
+  private double widest(List<String> markers, Font regular, double size) {
+    double widest = 0;
+    for (String marker : markers) {
+      widest = Math.max(widest, measurer.width(regular.family(), marker, size));
+    }
+    return widest;
   }
 
   /**
@@ -255,7 +357,7 @@ public final class TextBlockLayout {
     if (node instanceof Paragraph paragraph) {
       add(paras, styled(paragraph), "", indent, indent, start);
     } else if (node instanceof ListBlock list) {
-      list(list, md, level, start, regular, size, paras);
+      list(list, md, level, start, 0, regular, size, paras);
     } else if (!(node instanceof ThematicBreak)) {
       // Anything else is written as its plain text (BR5.4, Q8 B).
       Builder plain = new Builder(false);
@@ -264,25 +366,24 @@ public final class TextBlockLayout {
     }
   }
 
-  /** The items of one list, numbered by BR5.2 or bulleted by BR5.3. */
+  /**
+   * The items of one list, numbered by BR5.2 or bulleted by BR5.3, the text hung at the widest
+   * marker or at {@code least} when that is wider. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 5.
+   */
   private void list(
       ListBlock list,
       String md,
       int level,
       double start,
+      double least,
       Font regular,
       double size,
       List<Para> paras) {
-    List<ListItem> items = new ArrayList<>();
-    for (Node node = list.getFirstChild(); node != null; node = node.getNext()) {
-      items.add((ListItem) node);
-    }
+    List<ListItem> items = items(list);
     boolean numbered = list instanceof OrderedList;
     List<String> markers = numbered ? numbers(items, md) : bullets(items.size(), level);
-    double widest = 0;
-    for (String marker : markers) {
-      widest = Math.max(widest, measurer.width(regular.family(), marker, size));
-    }
+    double widest = Math.max(least, widest(markers, regular, size));
     double space = measurer.width(regular.family(), " ", size);
     double itemStart = start + (widest + space) * regular.widthScale();
     Style first =

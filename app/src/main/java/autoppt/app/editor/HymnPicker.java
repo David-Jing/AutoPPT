@@ -22,9 +22,10 @@ import javax.swing.SwingUtilities;
 /**
  * The read-only hymn picker (M3e, frontend-components HymnPicker): "Choose a hymn", an editable
  * drop-down of the shared hymns that filters as the user types ({@link HymnSearch}), and the chosen
- * hymn's lyrics, which cannot be typed in. It shows "No hymns yet. Choose Check for updates." when
- * the library has none, and the gone note when the chosen hymn left the library (R12). U5 adds the
- * editing beside it. Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ * hymn's lyrics, which cannot be typed in. It shows "No hymns yet. Open Settings and choose Check
+ * for updates." when the library has none, and the gone note when the chosen hymn left the library
+ * (R12). U5 adds the editing beside it. Added 2026-12-25, u4-service-builder code-generation, Step
+ * 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
  */
 final class HymnPicker implements Editor {
 

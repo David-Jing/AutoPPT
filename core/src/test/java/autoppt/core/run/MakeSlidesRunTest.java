@@ -1206,7 +1206,7 @@ class MakeSlidesRunTest {
   }
 
   private static Row row(String id, String type) {
-    return new Row(new RowId(id), type, "", "", Optional.empty(), "", "", Map.of(), "");
+    return new Row(new RowId(id), type, "", "", Optional.empty(), "", "", Map.of(), "", List.of());
   }
 
   private static Row hymnRow(String id) {
@@ -1220,12 +1220,22 @@ class MakeSlidesRunTest {
             Optional.empty(),
             Optional.empty(),
             "sha");
-    return new Row(new RowId(id), "hymn", "", "", Optional.of(hymn), "", "", Map.of(), "");
+    return new Row(
+        new RowId(id), "hymn", "", "", Optional.of(hymn), "", "", Map.of(), "", List.of());
   }
 
   private static Row textRow(String id, String type, String text, String source) {
     return new Row(
-        new RowId(id), type, TITLE_TEXT, "", Optional.empty(), text, source, Map.of(), "");
+        new RowId(id),
+        type,
+        TITLE_TEXT,
+        "",
+        Optional.empty(),
+        text,
+        source,
+        Map.of(),
+        "",
+        List.of());
   }
 
   /** One row of each kind, in list order. */
@@ -1245,7 +1255,8 @@ class MakeSlidesRunTest {
             "",
             "",
             Map.of(),
-            ""),
+            "",
+            List.of()),
         new Row(
             new RowId("c"),
             "chinese-monthly-scripture",
@@ -1255,7 +1266,8 @@ class MakeSlidesRunTest {
             "",
             "",
             Map.of(),
-            ""),
+            "",
+            List.of()),
         new Row(
             new RowId("s"),
             "next-week-schedule",
@@ -1265,7 +1277,8 @@ class MakeSlidesRunTest {
             "",
             "",
             Map.of("{Presider}", "Grace"),
-            ""),
+            "",
+            List.of()),
         row("cr", "creed"));
   }
 
@@ -1347,7 +1360,8 @@ class MakeSlidesRunTest {
         "",
         "",
         Map.of(),
-        "Pastor Lee");
+        "Pastor Lee",
+        List.of());
   }
 
   @Test
@@ -1768,6 +1782,45 @@ class MakeSlidesRunTest {
 
   private static Row textRowTitled(String title) {
     return new Row(
-        new RowId("b"), "announcements", title, "", Optional.empty(), "x", "", Map.of(), "");
+        new RowId("b"),
+        "announcements",
+        title,
+        "",
+        Optional.empty(),
+        "x",
+        "",
+        Map.of(),
+        "",
+        List.of());
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  @Test
+  void eachItemOfATextBlocksRowIsWrittenOnItsOwnSlideWithTheRowsTitle() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+    Row notices =
+        new Row(
+            new RowId("a"),
+            "announcements",
+            "Announcements",
+            "",
+            Optional.empty(),
+            "Choir at 9\n\nBring a friend",
+            "",
+            Map.of(),
+            "",
+            List.of("Choir at 9", "Bring a friend"));
+
+    newRun(google, bible, google, CONFIG, (level, line) -> {}).run(request(notices), listener);
+
+    PlannedRow planned = google.writtenRows().getFirst();
+    assertThat(planned.slides())
+        .extracting(slide -> slide.replacements().get("{Text}"))
+        .containsExactly("Choir at 9", "Bring a friend");
+    assertThat(planned.slides())
+        .extracting(slide -> slide.replacements().get("{Title}"))
+        .containsExactly("ANNOUNCEMENTS", "ANNOUNCEMENTS");
+    assertThat(google.finishedOrder()).hasSize(2);
+    assertThat(listener.events()).containsExactly("started a", "done a", "ended FINISHED");
   }
 }

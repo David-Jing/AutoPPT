@@ -291,33 +291,6 @@ class ServiceBuilderTest {
     assertThat(changed.speaker()).isEqualTo("Pastor Lee");
   }
 
-  @Test
-  void theProgressDialogNamesEachRowByItsTitleOrItsTypesName() {
-    ServiceBuilder builder = builder();
-    RowId reference = builder.add("call-to-worship", Optional.empty());
-    builder.setTitle(reference, "Typed but never shown");
-    RowId unnamed = builder.add("nameless", Optional.empty());
-
-    List<String> names = builder.rows().stream().map(builder::progressName).toList();
-
-    // The Opening Passage has no Title field, the announcements keep their default title, the
-    // hymn has none chosen, a reference-titled passage shows its type's name, and a type with no
-    // name shows its saved title, else "Unnamed slide".
-    assertThat(names)
-        .containsExactly(
-            "Opening Passage",
-            "Monthly Scripture",
-            "Announcements",
-            "Hymn: (none chosen)",
-            "Lord's Prayer",
-            "Call to Worship",
-            "Unnamed slide");
-    builder.setTitle(idOf(builder, 1), "  ");
-    assertThat(builder.progressName(builder.rows().get(1))).isEqualTo("Bible Passage");
-    builder.setTitle(unnamed, "Old header");
-    assertThat(builder.progressName(builder.rows().get(6))).isEqualTo("Old header");
-  }
-
   // The slide list: the type's name on the left, the row's main setting on the right (Added
   // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3; written before the code).
 
@@ -348,6 +321,7 @@ class ServiceBuilderTest {
     types.add(typed("catechism", "text-blocks", "catechism", null));
     types.add(typed("worship-header", "header", "header", null));
     types.add(typed("next-week-schedule", "schedule", "schedule", null));
+    types.add(typed("spiritual-wisdom", "quote", "quote", null));
     types.add(sermon());
     return builderWith(types);
   }
@@ -402,6 +376,18 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(row(builder, sermon))).isEqualTo("The Light");
     assertThat(builder.rowSummary(row(builder, schedule))).isEmpty();
     assertThat(builder.rowSummary(row(builder, statics))).isEmpty();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  @Test
+  void aQuoteRowShowsItsSourceAsTypedOnTheRight() {
+    ServiceBuilder builder = listBuilder();
+    RowId quote = builder.add("spiritual-wisdom", Optional.empty());
+    builder.setText(quote, "Be humble");
+
+    assertThat(builder.rowSummary(row(builder, quote))).isEmpty();
+    builder.setSource(quote, " Thomas \u00e0 Kempis ");
+    assertThat(builder.rowSummary(row(builder, quote))).isEqualTo("Thomas \u00e0 Kempis");
   }
 
   @Test
@@ -465,6 +451,10 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(builder.rows().get(4))).isEmpty();
     assertThat(builder.rowSummary(builder.rows().getLast())).isEqualTo("\u270e");
     assertThat(builder.rows().getLast().id()).isEqualTo(chinese);
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the progress
+    // dialog and the support text have the same setting, but none for the title-only row.
+    assertThat(builder.progressSummary(builder.rows().get(1))).isEqualTo("John 8:12");
+    assertThat(builder.progressSummary(builder.rows().getLast())).isEmpty();
   }
 
   @Test
@@ -617,8 +607,6 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(titled)).isEqualTo("Old title");
     assertThat(builder.listName(untitled)).isEqualTo("Slide no longer available");
     assertThat(builder.rowSummary(untitled)).isEmpty();
-    assertThat(builder.progressName(titled)).isEqualTo("Old title");
-    assertThat(builder.progressName(untitled)).isEqualTo("Slide no longer available");
     assertThat(builder.warning(titled)).contains(TYPE_GONE);
   }
 
@@ -718,7 +706,6 @@ class ServiceBuilderTest {
     assertThat(chosen.hymnId()).contains("amazing");
     assertThat(chosen.hymnCopy())
         .contains(new HymnCopy("Amazing Grace", List.of(new HymnBlock(List.of("Amazing grace")))));
-    assertThat(builder.progressName(chosen)).isEqualTo("Hymn: Amazing Grace");
     assertThat(builder.listName(chosen)).isEqualTo("Hymn");
     assertThat(builder.rowSummary(chosen)).isEqualTo("Amazing Grace");
     assertThat(builder.warning(chosen)).isEmpty();
@@ -744,7 +731,6 @@ class ServiceBuilderTest {
     assertThat(builder.isHymnGone(gone)).isTrue();
     assertThat(gone.hymnCopy().orElseThrow().title()).isEqualTo("Amazing Grace");
     assertThat(builder.warning(gone)).isEmpty();
-    assertThat(builder.progressName(gone)).isEqualTo("Hymn: Amazing Grace");
     assertThat(builder.rowSummary(gone)).isEqualTo("Amazing Grace");
 
     builder.matchHymns(List.of(hymn("amazing", "Amazing Grace", "Amazing grace")));
@@ -879,14 +865,18 @@ class ServiceBuilderTest {
     assertThat(runRow(request, reading).slideType()).isEqualTo("bible-passage");
   }
 
+  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the items are
+  // handed one by one too, so each starts its own slide.
   @Test
-  void itemsAreJoinedWithOneBlankLineBetweenThem() {
+  void itemsAreHandedOneByOneAndJoinedWithOneBlankLineBetweenThem() {
     ServiceBuilder builder = runBuilder();
     RowId notices = builder.add("announcements", Optional.empty());
     builder.setItems(notices, List.of("Bring a **friend**", "Choir at 9\nRoom 2"));
 
     RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
 
+    assertThat(runRow(request, notices).items())
+        .containsExactly("Bring a **friend**", "Choir at 9\nRoom 2");
     assertThat(runRow(request, notices).text())
         .isEqualTo("Bring a **friend**\n\nChoir at 9\nRoom 2");
     assertThat(runRow(request, notices).title()).isEqualTo("Announcements");
@@ -900,6 +890,8 @@ class ServiceBuilderTest {
 
     RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
 
+    assertThat(runRow(request, prayers).items())
+        .containsExactly("1. For the sick", "2. For the church\n   and its leaders\n\n   Amen");
     assertThat(runRow(request, prayers).text())
         .isEqualTo("1. For the sick\n\n2. For the church\n   and its leaders\n\n   Amen");
   }
@@ -938,6 +930,8 @@ class ServiceBuilderTest {
 
     assertThat(runRow(request, catechism).text())
         .isEqualTo("Q1. What is ...?\n\n1. Not numbered by the app");
+    assertThat(runRow(request, catechism).items()).isEmpty();
+    assertThat(runRow(request, quote).items()).isEmpty();
     assertThat(runRow(request, quote).text()).isEqualTo("Be humble");
     assertThat(runRow(request, quote).source()).isEqualTo("Thomas");
     assertThat(runRow(request, schedule).roles()).containsExactly(Map.entry("{Presider}", "Grace"));

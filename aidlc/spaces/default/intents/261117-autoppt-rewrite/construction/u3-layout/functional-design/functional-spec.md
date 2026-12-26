@@ -134,7 +134,7 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 1. Parse the CommonMark; render bold, italic, bullet and numbered lists, line breaks and links; anything else becomes plain text, with no warning at Make slides (the editor warns while the user types) (BR5.4; Changed 2026-12-19, u3-layout code-generation, Step 9 Q8). Every single Enter is a new line within the paragraph, a soft line break written like a hard one; a blank line starts a new paragraph (Changed 2026-12-19, u3-layout code-generation, Step 9 Q9).
 2. Number every ordered list by BR5.2, before pagination, so the numbers carry on across slides. A nested list's indent starts at its parent item's text start, and a numbered item hangs at the width of the widest number in its list plus one normal space, where the tab stops (Q24). An item split across slides shows no number on the next slide and keeps its indent (Changed 2026-12-09, u3-layout functional-design, review-01 R-03 and R-10). A bullet item hangs at its level's bullet glyph width plus one normal space, and U3 writes that indent after the bullets are created (BR5.3; Changed 2026-12-12, Q29).
 3. Measure each paragraph (a list item counts as one). A paragraph taller than an empty slide is split with Java's English sentence breaker into the fewest parts that each fit, as even as possible, each part one paragraph with its sentences joined as written; a sentence taller than a slide is split at a word (BR5.1, BR5.6; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
-4. Paginate with W3, units = whole paragraphs or parts, `paragraphGap` between them, with the title repeated on every slide (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
+4. Paginate with W3, units = whole paragraphs or parts, `paragraphGap` between them, with the title repeated on every slide (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7). In an Announcements or Supplications row (editor `text-blocks`), each item is its own text item: the steps above run for each item in order, each item starts a new slide, and two items never share a slide; every slide has the row's title, and Supplications' numbers count 1, 2, 3 across the slides (BR5.7; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A Catechism or Spiritual Wisdom row is one text item, as before.
 5. For Spiritual Wisdom, add the source line last, right-aligned (BR5.5).
 
 ### W5. Simple slides (SimpleSlideLayout) and dates (ServiceDates)
@@ -178,6 +178,8 @@ slides: from j = 0, each slide ends at the largest e that keeps the best cost,
 - A reference line or source line on a balanced chapter: it counts in the last slide's lines, stays there and never starts a slide on its own. A last verse that fits a slide alone but not with the reference line is split at a line, its last lines sharing the slide with the reference line and carrying no verse number (BR2.2, BR3.2; Changed 2026-12-19, u3-layout code-generation, Step 5 Q4).
 - A numbered item split across slides: no number on the second slide, the same indent (BR5.2).
 - Two paragraphs that each fit on an empty slide: each moves whole; a paragraph taller than a slide is split at sentences into even parts, and a sentence taller than a slide at a word (BR5.1; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
+- Two short announcements that would fit together on one slide: each takes its own slide, both titled with the row's title. An announcement taller than one slide continues on the next slides with the same title, and the next announcement starts a new slide after it (BR5.7; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
+- Three short supplications: three slides, numbered 1, 2 and 3 (BR5.2, BR5.7; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
 - A template with no hymn background slide: the hymn row cannot be made (BR4.6, BR8.2).
 - A hymn title on 2 lines: written at the small size (the box's template size times the hymn type's `titleSmallScale`, rounded down; Changed 2026-12-19, u3-layout code-generation, Step 14 Q13), and `{Text}` loses one title line from its top (BR4.5). A 1-line title is never at the small size (BR6.2).
 - A 2-line title on any other slide type: written at the small size, and `{Text}` does not move (BR6.2).
@@ -378,6 +380,8 @@ types:
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the file above, and the list and the two paragraphs before it, are `slide-types.yaml` as written at U3. U4 changed it since; its functional-spec lists every change. Today one `sermon` type (layout kind and editor `sermon`) replaces `sermon-header` and the Sermon Passage: its `tag`, `autoppt:title-text 13`, is the Sermon Header slide, and its new `passageTag`, `autoppt:title-text 4`, is the reference-titled passage slides. It has `titleMaxLength: 120` for the sermon title and `titleSmallScale: 0.8`, used only by the passage slides' reference titles; the sermon title is still never made smaller. `catechism` is on `autoppt:title-text 2`, and `call-to-worship`, the Call to Worship type that replaced `reference-titled-passage` at U4, is on `autoppt:title-text 4`.)
 
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: today the file also has a `monthly-scripture` type, name "Monthly Scripture", default title "MONTHLY SCRIPTURE", on `autoppt:title-text 2`, with layout kind and editor `passage`, `titleMaxLength: 40` and `titleSmallScale: 0.8`. The `text-blocks` types are unchanged in the file; each of their items now starts its own slide (BR5.7).)
+
 Hymns (Q6): a hymn file has no block headers such as `[v1]` and no `arrangement`; the blocks are separated by blank lines, in the order sung. Nothing in `config/` mentions either, so no config line changes for it (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
 ### `config/presets/normal.yaml`
@@ -404,6 +408,8 @@ Then change five rows:
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: this table is `presets/normal.yaml` as changed at U3. Today row 12 is `type: call-to-worship` with no title, and the Sermon Header row and row 19 are one `type: sermon` row; U4's functional-spec lists the changes.)
 
 "Monthly Scripture" (row 3) stays as it is and shows as MONTHLY SCRIPTURE (FQ18 A).
+
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the sentence above is row 3 as it was at U3. Today row 3 is `type: monthly-scripture`, its own slide type, laid out as a passage, whose slides are still titled MONTHLY SCRIPTURE; U4's functional-spec lists the change.)
 
 The whole file after these changes, the same as this project's `core/src/test/resources/autopptdata/config/presets/normal.yaml`, byte for byte (Changed 2026-12-19, u3-layout code-generation, Step 15 Q19):
 
@@ -454,6 +460,8 @@ rows:
 ```
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: today the `sermon-header` row and the `reference-titled-passage` row titled "Sermon Passage" above are one `type: sermon` row, and the `reference-titled-passage` row titled "Call to Worship" is `type: call-to-worship`.)
+
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: today the `bible-passage` row titled "Monthly Scripture" above is `type: monthly-scripture`.)
 
 ### `config/layout.yaml` and `config/fonts.yaml`
 

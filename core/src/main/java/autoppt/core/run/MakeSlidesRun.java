@@ -491,9 +491,21 @@ public final class MakeSlidesRun {
                     row.id(), kind, tag, titleOf(row, tag, template), scale, pieces, template);
             case HYMN ->
                 hymnLayout.layout(row.id(), tag, scale, row.hymn().orElseThrow(), template);
+            // A row with items puts each on its own slide (Changed 2026-12-25,
+            // u4-service-builder code-generation, Step 20 feedback 5).
             case TEXT_BLOCKS, QUOTE ->
-                textBlockLayout.layout(
-                    row.id(), kind, tag, row.title(), scale, row.text(), sourceOf(row), template);
+                row.items().isEmpty()
+                    ? textBlockLayout.layout(
+                        row.id(),
+                        kind,
+                        tag,
+                        row.title(),
+                        scale,
+                        row.text(),
+                        sourceOf(row),
+                        template)
+                    : textBlockLayout.layoutItems(
+                        row.id(), tag, row.title(), scale, row.items(), template);
             case HEADER, SCHEDULE, TITLE_ONLY, STATIC -> simple(row, kind, type, date, template);
             case SERMON -> sermon(row, type, pieces, date, template);
           };

@@ -122,6 +122,7 @@ class MainWindowViewModelTest {
   private final FakeGoogleSlides slides = new FakeGoogleSlides(template());
   private final List<ProgressViewModel> progresses = new ArrayList<>();
   private final List<String> events = new ArrayList<>();
+  private final List<String> copies = new ArrayList<>();
   private final List<String> places = new ArrayList<>();
   private final RecordingAuth auth = new RecordingAuth(new FakeGoogleAuth());
   private UserSettings settings;
@@ -220,7 +221,9 @@ class MainWindowViewModelTest {
             public void openLink(URI link) {}
 
             @Override
-            public void copy(String copied) {}
+            public void copy(String copied) {
+              copies.add(copied);
+            }
 
             @Override
             public void openLogFolder() {}
@@ -630,9 +633,13 @@ class MainWindowViewModelTest {
     return new UpdateChecks.Status(line, false);
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
+  /**
+   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 5: a check that works takes away the
+   * "Couldn't check for hymn updates" note.
+   */
   @Test
-  void checkForUpdatesSaysCheckingThenUpToDateInSettingsAndTheBottomNoteStays() {
+  void checkForUpdatesSaysCheckingThenUpToDateInSettingsAndClearsTheCouldNotCheckNote() {
     MainWindowViewModel model = opened(Optional.of(START_NOTE));
     assertThat(model.updateStatus()).isEqualTo(ended(""));
     work.hold(TaskKind.CHECK_FOR_UPDATES);
@@ -645,7 +652,54 @@ class MainWindowViewModelTest {
 
     work.runHeld(TaskKind.CHECK_FOR_UPDATES);
     assertThat(model.updateStatus()).isEqualTo(ended("Hymns are up to date."));
+    assertThat(model.state().bottomNote()).isEmpty();
+    // The view was told, not only the model.
+    assertThat(last().bottomNote()).isEmpty();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  @Test
+  void aFailedCheckKeepsTheCouldNotCheckNoteUntilOneWorks() {
+    MainWindowViewModel model = opened(Optional.of(START_NOTE));
+    library.refreshFailures().failNext(Kind.ServerBusy);
+
+    model.checkForUpdates();
     assertThat(model.state().bottomNote()).isEqualTo(START_NOTE);
+
+    model.checkForUpdates();
+    assertThat(model.state().bottomNote()).isEmpty();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  @Test
+  void aWorkingCheckLeavesAnyOtherStartUpNote() {
+    for (String other :
+        List.of(
+            "Ask the developer for a new setup file.",
+            "A newer version of AutoPPT is needed for some of the shared library. Ask the"
+                + " developer for the new version.")) {
+      MainWindowViewModel model = opened(Optional.of(other));
+
+      model.checkForUpdates();
+
+      assertThat(model.updateStatus()).isEqualTo(ended("Hymns are up to date."));
+      assertThat(model.state().bottomNote()).isEqualTo(other);
+    }
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  @Test
+  void changesNotSavedStillShowsAfterAWorkingCheck() {
+    MainWindowViewModel model = opened(Optional.of(START_NOTE));
+    store.savesFail(true);
+    model.setTitle(firstRow(model), "One");
+
+    model.checkForUpdates();
+    assertThat(model.state().bottomNote()).isEqualTo("\u26a0 Changes not saved");
+
+    store.savesFail(false);
+    model.setTitle(firstRow(model), "Two");
+    assertThat(model.state().bottomNote()).isEmpty();
   }
 
   /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
@@ -731,7 +785,8 @@ class MainWindowViewModelTest {
     assertThat(model.state().downloading()).isFalse();
     assertThat(model.hymns()).extracting(Hymn::hymnId).containsExactly("new");
     assertThat(told).containsExactly(ended(""), checking(), ended("Hymns are up to date."));
-    assertThat(model.state().bottomNote()).isEqualTo(START_NOTE);
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+    assertThat(model.state().bottomNote()).isEmpty();
   }
 
   // Making slides (W6, R16, R20, R27; added 2026-12-25, Step 14).
@@ -740,6 +795,9 @@ class MainWindowViewModelTest {
   void aFinishedRunShowsItsProgressOpensThePptAndAddsTheScheduleNames() throws Exception {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
+    // The progress dialog names the row by its type, not its title (Changed 2026-12-25,
+    // u4-service-builder code-generation, Step 20 feedback 5).
+    model.setTitle(row, "Monthly Scripture");
     model.setPassage(row, "John 8:12");
     model.setRoleName(row, "{Leader}", " Peter ");
     model.setRoleName(row, "{Pianist}", "");
@@ -749,8 +807,11 @@ class MainWindowViewModelTest {
     ProgressViewModel.State progress = progresses.getFirst().state();
     assertThat(progress.running()).isFalse();
     assertThat(progress.rows())
-        .extracting(ProgressViewModel.RowLine::word, ProgressViewModel.RowLine::name)
-        .containsExactly(tuple("Done", "Bible Passage"));
+        .extracting(
+            ProgressViewModel.RowLine::word,
+            ProgressViewModel.RowLine::name,
+            ProgressViewModel.RowLine::summary)
+        .containsExactly(tuple("Done", "Bible Passage", "John 8:12"));
     assertThat(progress.count()).isEqualTo("1 of 1 rows finished");
     assertThat(progress.openInBrowser()).isTrue();
     assertThat(events).containsExactly("open " + COPY_LINK);
@@ -921,6 +982,38 @@ class MainWindowViewModelTest {
     assertThat(model.state().rows().getLast())
         .isEqualTo(
             new MainWindowViewModel.RowView(sermon, "Sermon", "The Light", Optional.empty()));
+  }
+
+  /** A bible passage (the preset's row) and Chinese Monthly Scripture. */
+  private static final String CHINESE_TYPES =
+      ConfigFiles.TYPES
+          + "  - key: chinese-monthly-scripture\n    name: \"Chinese Monthly Scripture\"\n"
+          + "    tag: \"autoppt:title-text 2\"\n    layoutKind: title-only\n"
+          + "    editor: title-only\n    titleMaxLength: 35\n    titleSmallScale: 0.85\n";
+
+  @Test
+  void theChineseRowHasNoSettingInTheProgressDialogOrTheSupportText() throws Exception {
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+    library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-chinese", 1, CHINESE_TYPES));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    model.setPassage(firstRow(model), "John 8:12");
+    model.add("chinese-monthly-scripture");
+    RowId chinese = model.state().selected().orElseThrow();
+    // The Chinese row is written first, so the stop names it.
+    model.moveTo(chinese, 0);
+    assertThat(model.state().rows().getFirst().summary()).isEqualTo("\u270e");
+    slides.writeFailures().failAlways(Kind.ServerBusy);
+
+    model.makeSlides();
+
+    ProgressViewModel progress = progresses.getFirst();
+    assertThat(progress.state().rows().getFirst())
+        .extracting(ProgressViewModel.RowLine::name, ProgressViewModel.RowLine::summary)
+        .containsExactly("Chinese Monthly Scripture", "");
+    progress.copySupportDetails();
+    assertThat(copies).hasSize(1);
+    assertThat(copies.getFirst().lines()).contains("Row: Chinese Monthly Scripture");
   }
 
   /** The text field with this component name inside the container. */

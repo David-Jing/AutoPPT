@@ -40,10 +40,13 @@ class ProgressViewModelTest {
   void setUp() {
     progress =
         new ProgressViewModel(
+            // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: rows
+            // are named by their type, with their main setting; Chinese Monthly Scripture has none
+            // here.
             List.of(
-                new ProgressViewModel.Row(READING, "Reading", "John 8:12"),
-                new ProgressViewModel.Row(VERSE, "Chinese Monthly Scripture", ""),
-                new ProgressViewModel.Row(CLOSING, "Closing", "")),
+                new ProgressViewModel.Row(READING, "Bible Passage", "John 8:12", "John 8:12"),
+                new ProgressViewModel.Row(VERSE, "Chinese Monthly Scripture", "", ""),
+                new ProgressViewModel.Row(CLOSING, "Closing", "", "")),
             new ProgressViewModel.Window() {
               @Override
               public void tryAgain() {
@@ -109,6 +112,12 @@ class ProgressViewModelTest {
         .extracting(ProgressViewModel.RowLine::symbol, ProgressViewModel.RowLine::word)
         .containsOnly(tuple("", "Waiting"));
     assertThat(waiting.count()).isEqualTo("0 of 3 rows finished");
+    assertThat(waiting.rows())
+        .extracting(ProgressViewModel.RowLine::name, ProgressViewModel.RowLine::summary)
+        .containsExactly(
+            tuple("Bible Passage", "John 8:12"),
+            tuple("Chinese Monthly Scripture", ""),
+            tuple("Closing", ""));
 
     progress.rowStarted(READING);
     assertThat(progress.state().rows().getFirst())
@@ -240,8 +249,9 @@ class ProgressViewModelTest {
     assertThat(events.getFirst())
         .startsWith("copy AutoPPT 1.0.0")
         .contains("Error code: SLIDES_WRITE_FAILED")
-        .contains("Row: Reading")
-        .contains("John 8:12");
+        .contains("Row: Bible Passage (John 8:12)")
+        // The passage is in the row's line, so it is not written again.
+        .doesNotContain("Passage as typed");
     assertThat(events.getLast()).isEqualTo("log folder");
   }
 

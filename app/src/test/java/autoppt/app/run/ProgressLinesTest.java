@@ -16,7 +16,13 @@ class ProgressLinesTest {
 
   private static ProgressViewModel.RowLine line(
       ProgressViewModel.RowState state, String word, String name, String detail) {
-    return new ProgressViewModel.RowLine(new RowId("r"), state, state.symbol, word, name, detail);
+    return line(state, word, name, "", detail);
+  }
+
+  private static ProgressViewModel.RowLine line(
+      ProgressViewModel.RowState state, String word, String name, String summary, String detail) {
+    return new ProgressViewModel.RowLine(
+        new RowId("r"), state, state.symbol, word, name, summary, detail);
   }
 
   @Test
@@ -43,5 +49,24 @@ class ProgressLinesTest {
     assertThat(
             ProgressLines.row(line(ProgressViewModel.RowState.DONE, "Done", "Offering", ""), text))
         .isEqualTo("Offering");
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  @Test
+  void theRowsMainSettingFollowsItsNameAfterAnEnSpaceBeforeAnyReason() {
+    assertThat(
+            ProgressLines.row(
+                line(ProgressViewModel.RowState.DONE, "Done", "Hymn", "Love Incarnate", ""), text))
+        .isEqualTo("Hymn\u2002Love Incarnate");
+    assertThat(
+            ProgressLines.row(
+                line(
+                    ProgressViewModel.RowState.PROBLEM,
+                    "Problem",
+                    "Bible Passage",
+                    "Jhon 3:16",
+                    "We couldn't find 'Jhon 3:16'"),
+                text))
+        .isEqualTo("Bible Passage\u2002Jhon 3:16: We couldn't find 'Jhon 3:16'");
   }
 }

@@ -190,16 +190,16 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 │ ✔ Opening Passage              John 8:12 │ Hymn                                            │
 │ ✔ Offering                     Ps 96:8-9 │                                                 │
 │ ✔ Sunday Service Header   Sunday Service │ Choose a hymn                                   │
-│ ✔ Bible Passage              Rom 8:13-14 │ [ Love Incarnate                            ▾ ] │
+│ ✔ Monthly Scripture          Rom 8:13-14 │ [ Love Incarnate                            ▾ ] │
 │ ✔ Chinese Monthly Scripture            ✎ │                                                 │
 │ ✔ Announcements                      (5) │ Lyrics                ● Only on this computer   │
 │ ✔ Catechism        Catechism (this week) │ ┌─────────────────────────────────────────────┐ │
-│ ✔ Worship Header                 Worship │ │ Love incarnate, Love divine …               │ │
-│▶✔ Hymn                    Love Incarnate │ │ …                                           │ │
-│ ⚠ Hymn                                   │ │                                             │ │
-│ ✔ Sermon          The Light of the World │ │ …                                           │ │
-│ ✔ Next Week's Schedule                   │ └─────────────────────────────────────────────┘ │
-│                                          │ Leave a blank line between parts.               │
+│ ✔ Spiritual Wisdom           C. S. Lewis │ │ Love incarnate, Love divine …               │ │
+│ ✔ Worship Header                 Worship │ │ …                                           │ │
+│▶✔ Hymn                    Love Incarnate │ │                                             │ │
+│ ⚠ Hymn                                   │ │ …                                           │ │
+│ ✔ Sermon          The Light of the World │ └─────────────────────────────────────────────┘ │
+│ ✔ Next Week's Schedule                   │ Leave a blank line between parts.               │
 │                                          │                                                 │
 │ [ + Add slide ▾ ] [ Remove ]             │ [ Discard my changes ] [ Save for everyone ]    │
 │ [ Move up ] [ Move down ]                │ [ Delete for everyone ]                         │
@@ -208,13 +208,13 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-(M2 drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: each row shows the green Done icon in place of `≡`, the slide type's name and its main setting at the right; the list is drawn wider so the settings fit. The drawing shows part of the default slide list. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar has Settings at the left and the sign-in status at the right, and no greeting.)
+(M2 drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: each row shows the green Done icon in place of `≡`, the slide type's name and its main setting at the right; the list is drawn wider so the settings fit. The drawing shows part of the default slide list. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar has Settings at the left and the sign-in status at the right, and no greeting. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the Monthly Scripture row is its own slide type, named "Monthly Scripture", with its passage at the right; it was a Bible Passage row. A Spiritual Wisdom row shows its quote's source at the right.)
 
 - **Top bar:** the service date first, at the left with its text left aligned (a drop-down date picker defaulting to the coming Sunday; the top bar has no greeting, Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), then New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
 - **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **Hymn lyrics:** the lyrics show as pasted, parts separated by a blank line, with no `[Verse 1]` or `[Chorus]` headers, and the hint under them reads "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
-- **List rows:** the green Done icon (`✔`) when the row has no warning, or the amber warning icon (`⚠`) when it has one; then the slide type's name from the shared library, never the typed title; and at the right, right aligned, the row's main setting. A passage row shows its passage as typed, a hymn row the hymn's title, Announcements and Supplications their item count "(5)", a Catechism or header row its typed title, the Sermon row its sermon title, and Chinese Monthly Scripture `✎`; static and schedule rows show nothing there. A hymn row with no hymn shows only its warning icon. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
-- **Bottom bar:** Settings at the left, then one note at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A). Check for updates and its results are in Settings (M6). At the right end, right aligned, the sign-in status: a small colour dot and a line. In the drawing the dot is `●`; on screen it is a small green, amber or red dot painted by the app. Green with "Signed in with Google" (the wording U2's sign-in step already uses; the app does not ask Google for the account's address), amber with "No internet connection" while the connection is lost, and red with "Sign in again needed" after a run stopped because sign-in expired, until signing in again works. Amber wins while the connection is lost; when it returns, red shows again if sign-in is still needed. A screen reader reads the dot as "Signed in", "Offline" or "Sign in needed" (functional-spec R35). There is no greeting. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
+- **List rows:** the green Done icon (`✔`) when the row has no warning, or the amber warning icon (`⚠`) when it has one; then the slide type's name from the shared library, never the typed title; and at the right, right aligned, the row's main setting. The green tick means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A passage row shows its passage as typed, a hymn row the hymn's title, Announcements and Supplications their item count "(5)", a Catechism or header row its typed title, the Sermon row its sermon title, a Spiritual Wisdom row its quote's source (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), and Chinese Monthly Scripture `✎`; static and schedule rows show nothing there. A hymn row with no hymn shows only its warning icon. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
+- **Bottom bar:** Settings at the left, then one note at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A). A Check for updates that works clears "Couldn't check for hymn updates"; the other start-up notes stay (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). Check for updates and its results are in Settings (M6). At the right end, right aligned, the sign-in status: a small colour dot and a line. In the drawing the dot is `●`; on screen it is a small green, amber or red dot painted by the app. Green with "Signed in with Google" (the wording U2's sign-in step already uses; the app does not ask Google for the account's address), amber with "No internet connection" while the connection is lost, and red with "Sign in again needed" after a run stopped because sign-in expired, until signing in again works. Amber wins while the connection is lost; when it returns, red shows again if sign-in is still needed. A screen reader reads the dot as "Signed in", "Offline" or "Sign in needed" (functional-spec R35). There is no greeting. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - **A date that has passed:** a saved service whose date is before today keeps the date, and a line under it says "This date has passed. Choose New service to start this week's service, or change the date." (Changed 2026-12-24, u4-service-builder functional-design, Q4 A).
 - **New service** asks first, as M7 shows (Changed 2026-12-24, u4-service-builder functional-design, Q3 A).
 - **Offering row:** the default slide list includes it (FR3.3).
@@ -246,11 +246,12 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 ### M2c. No hymns yet
 
 ```
-│ Hymn                           │ No hymns yet.                                   │
-│                                │ Choose "Check for updates" or add one with      │
-│                                │ "New hymn…".                                    │
+│ Hymn                           │ No hymns yet. Open Settings and choose          │
+│                                │ Check for updates.                              │
 │                                │ [ Love Incarnate                            ▾ ] │
 ```
+
+- The hint is "No hymns yet. Open Settings and choose Check for updates.", because Check for updates is in Settings (M6) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the hint said to choose "Check for updates" or add one with "New hymn…"). U5 adds "New hymn…" to the picker.
 
 ### M2d. Connection lost
 
@@ -300,15 +301,15 @@ Each editor fills the right panel. Every field has a visible label above it, and
 ### M3c. Bible Passage
 
 ```
-│ Bible Passage                                                         │
+│ Monthly Scripture                                                     │
 │ Title                                                                 │
-│ [ Monthly Scripture                                                ]  │
+│ [ MONTHLY SCRIPTURE                                                ]  │
 │ Passage                                                               │
 │ [ Romans 8:13-14                                                  ?]  │
 ```
 
-- Every editor's heading is the slide type's name, never the typed title, as in the slide list (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the heading above was "Monthly Scripture").
-- Bible Passage rows (Monthly Scripture), the two Bible Verse Memorization rows (this week and next week, each its own slide type and its own entry in "+ Add slide", laid out the same way; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) and the Prayer of Confession row (its own slide type, laid out the same way; Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
+- Every editor's heading is the slide type's name, never the typed title, as in the slide list (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). The drawing is the Monthly Scripture row: its heading is its slide type's name, "Monthly Scripture", and its title starts as the type's default title, "MONTHLY SCRIPTURE" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: it was a Bible Passage row titled "Monthly Scripture").
+- Bible Passage rows, the Monthly Scripture row (its own slide type, laid out the same way; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), the two Bible Verse Memorization rows (this week and next week, each its own slide type and its own entry in "+ Add slide", laid out the same way; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) and the Prayer of Confession row (its own slide type, laid out the same way; Changed 2026-12-19, u3-layout code-generation, Step 15 Q19) have a title, shown in capitals on every slide of the row, and always end each chapter with its reference line. There is no "Show the reference after the passage" toggle (FR5.2; Changed 2026-12-08, u3-layout functional-design).
 - Call to Worship rows (a reference-titled passage slide type, its own entry in "+ Add slide"; Changed 2026-12-24, u4-service-builder functional-design, Q11 A) show the passage field only, under their slide type's name; each chapter's slides are titled with its reference, with no reference line (FR5.2; Added 2026-12-08, u3-layout functional-design). The Sermon's passage slides are titled the same way; the Sermon has its own editor (M3i) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: Sermon Passage is no longer a slide type of its own):
 
 ```
@@ -339,7 +340,7 @@ Each editor fills the right panel. Every field has a visible label above it, and
 Shown in M2: the drop-down searches title, other titles and first line, with "New hymn…" as its last entry. The lyrics are one text area, parts separated by blank lines, with a small hint under it, "Leave a blank line between parts." (Q4; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). The three buttons are Discard my changes, Save for everyone and Delete for everyone.
 
 - **Button rules (decided, Q6):** Save for everyone and Discard my changes are on only when the hymn has edits. Delete for everyone is on when a shared hymn is chosen.
-- **Built in two parts (2026-12-05, A-05):** U4 builds the drop-down and shows the chosen hymn's lyrics read-only, with no buttons and no "New hymn…" entry; U5 adds the editing, the three buttons and "New hymn…". With no hymns, U4's hint reads "No hymns yet. Choose Check for updates." (Changed 2026-12-24, u4-service-builder functional-design).
+- **Built in two parts (2026-12-05, A-05):** U4 builds the drop-down and shows the chosen hymn's lyrics read-only, with no buttons and no "New hymn…" entry; U5 adds the editing, the three buttons and "New hymn…". With no hymns, U4's hint reads "No hymns yet. Open Settings and choose Check for updates." (Changed 2026-12-24, u4-service-builder functional-design; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
 
 A hymn that has a local edit and a newer shared version shows a badge beside the lyrics, and keeps the local edit (FR7.8, AC7.6.2):
 
@@ -387,6 +388,7 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 
 - Supplications uses the same editor with its own default title (FR4.2, FR9.1). Its items are numbered 1, 2, 3 by the app, because its slide type's `numberedItems` is true, so its boxes have no Numbered list button and the operator types no numbers (Changed 2026-12-24, u4-service-builder functional-design, Q9 A).
 - Each box shows the Markdown markers as typed; the buttons write them (Changed 2026-12-24, u4-service-builder functional-design, Q1 A).
+- Each item starts its own slide with the row's title and never shares a slide with another item; a long item continues on more slides with the same title (FR9.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
 
 ### M3g. Catechism
 
@@ -446,7 +448,7 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 
 ## M4. Make-slides progress dialog (stories US12.1 to US12.5; FR12)
 
-A modal dialog over the main window, 520 by 420 pixels as a starting value. It blocks the window behind it until the run ends (Q3). The dialog ignores Escape during a run. After the run, Close is the default button and Escape closes it (decided, Q6). A row is Skipped after a stopped run, and when another row is a Problem (FR12.3; Changed 2026-12-24, u4-service-builder functional-design).
+A modal dialog over the main window, 520 by 420 pixels as a starting value. It blocks the window behind it until the run ends (Q3). The dialog ignores Escape during a run. After the run, Close is the default button and Escape closes it (decided, Q6). A row is Skipped after a stopped run, and when another row is a Problem (FR12.3; Changed 2026-12-24, u4-service-builder functional-design). Each row is named as the slide list names it: the slide type's name, never the typed title, and beside it the row's main setting, for example "Hymn  Love Incarnate" or "Sermon  The Light of the World". A row too long for one line wraps onto the next. A row with no main setting shows its name only, and so does Chinese Monthly Scripture. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the drawings below name rows this way, and the Sermon Passage rows are now the Sermon row.)
 
 ### M4a. A run in progress
 
@@ -454,11 +456,11 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ ✔ Done          Opening Passage                             │
-│ ✔ Done          Offering                                    │
-│ ⟳ In progress   Sermon Passage                              │
+│ ✔ Done          Opening Passage  John 8:12                  │
+│ ✔ Done          Offering  Ps 96:8-9                         │
+│ ⟳ In progress   Sermon  The Light of the World              │
 │ ⟳ In progress   Chinese Monthly Scripture                   │
-│ ⟳ In progress   Hymn: Love Incarnate                        │
+│ ⟳ In progress   Hymn  Love Incarnate                        │
 │   Waiting       Next Week's Schedule                        │
 │ ▓▓▓▓▓░░░░░░░░░  2 of 6 rows finished                        │
 │                                                             │
@@ -474,12 +476,12 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ ✔ Done          Opening Passage                             │
-│ ✔ Done          Offering                                    │
-│ ✔ Done          Sermon Passage                              │
+│ ✔ Done          Opening Passage  John 8:12                  │
+│ ✔ Done          Offering  Ps 96:8-9                         │
+│ ✔ Done          Sermon  The Light of the World              │
 │ ✎ To do in Google Slides   Chinese Monthly Scripture:       │
 │                 add the Chinese verse picture to slide 5    │
-│ ✔ Done          Hymn: Love Incarnate                        │
+│ ✔ Done          Hymn  Love Incarnate                        │
 │ ✔ Done          Next Week's Schedule                        │
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  6 of 6 rows finished                        │
 │ Last week's slides ('Sunday Worship …') were moved to the   │
@@ -497,10 +499,10 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
 │ ⚠ The run stopped: The internet connection was lost.        │
-│ ✔ Done          Opening Passage                             │
-│ ✔ Done          Offering                                    │
-│ – Skipped       Monthly Scripture                           │
-│ – Skipped       Hymn: Love Incarnate                        │
+│ ✔ Done          Opening Passage  John 8:12                  │
+│ ✔ Done          Offering  Ps 96:8-9                         │
+│ – Skipped       Monthly Scripture  Rom 8:13-14              │
+│ – Skipped       Hymn  Love Incarnate                        │
 │ – Skipped       Next Week's Schedule                        │
 │                                                             │
 │ [ Copy details for support ]  [ Open log folder ]           │
@@ -530,9 +532,10 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 ┌ Making your slides ─────────────────────────────────────────┐
 │ ⚠ No slides were made. Fix the rows marked Problem, then    │
 │   choose Make slides again.                                 │
-│ – Skipped       Opening Passage                             │
-│ ⚠ Problem       Sermon Passage: We couldn't find 'Jhon 3:16'│
-│ – Skipped       Hymn: Love Incarnate                        │
+│ – Skipped       Opening Passage  John 8:12                  │
+│ ⚠ Problem       Call to Worship  Jhon 3:16:                 │
+│                 We couldn't find 'Jhon 3:16'                │
+│ – Skipped       Hymn  Love Incarnate                        │
 │ – Skipped       Next Week's Schedule                        │
 │                                                             │
 │ [ Open in browser ]off  [ Copy link ]off      [ Close ]*    │
@@ -540,6 +543,7 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 ```
 
 - Every row was checked first: each row that can't be made shows Problem with its reason, the rows that checked out fine show Skipped, and nothing is made in Drive (FR12.3). The layout is the stopped run's. Nothing is said about last week's slides, which are not touched.
+- A Problem row's reason goes on the next line when the name, the setting and the reason do not fit on one; the example is a Call to Worship row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the example was a Sermon Passage row).
 
 ## M5. Error dialog (story US15.1; FR15)
 
@@ -552,7 +556,7 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- OK is the default button, and Escape closes the dialog. A lost connection reads "The internet connection was lost" (FR15.6). "Copy details for support" copies the version, operating system, Java version, error code, exception class name and the affected row, with every secret removed, and no exception message or stack trace (FR15.3, FR15.4; Changed 2026-12-24, u4-service-builder functional-design: the stack trace was removed by the 2026-12-06 simplification).
+- OK is the default button, and Escape closes the dialog. A lost connection reads "The internet connection was lost" (FR15.6). "Copy details for support" copies the version, operating system, Java version, error code, exception class name and the affected row, with every secret removed, and no exception message or stack trace (FR15.3, FR15.4; Changed 2026-12-24, u4-service-builder functional-design: the stack trace was removed by the 2026-12-06 simplification). The affected row is named as the slide list names it, with its main setting in brackets, for example "Hymn (Love Incarnate)" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
 - It opens for a runtime problem outside a run, for example the first time the service can't be saved: "⚠ Your changes couldn't be saved on this computer. Check that the disk has free space. What you typed stays in the window." (Changed 2026-12-24, u4-service-builder functional-design, Q8 A).
 
 ## M6. Settings (stories US14.1, US14.2, US14.3; FR14)

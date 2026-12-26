@@ -7,6 +7,7 @@ import autoppt.core.model.RowId;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.run.SupportFacts;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -31,8 +32,10 @@ class ErrorModelTest {
     return new ErrorModel("1.0.0", redactor, key -> system.get(key));
   }
 
+  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: a row is named by
+  // its type, with its main setting.
   private static final ErrorModel.AffectedRow ROW =
-      new ErrorModel.AffectedRow("Sermon Passage", "John 3:16-18");
+      new ErrorModel.AffectedRow("Sermon Passage", "", "John 3:16-18");
 
   @Test
   void aStoppedRunsSupportTextHasTheFixedFieldsInOrder() {
@@ -79,9 +82,33 @@ class ErrorModelTest {
             "UNEXPECTED", "java.lang.IllegalStateException", Optional.empty(), Optional.empty());
 
     String text =
-        model().supportText(facts, Optional.of(new ErrorModel.AffectedRow("Hymn: Amazing", "")));
+        model().supportText(facts, Optional.of(new ErrorModel.AffectedRow("Hymn", "Amazing", "")));
 
-    assertThat(text).contains("Row: Hymn: Amazing").doesNotContain("Passage as typed");
+    assertThat(text).contains("Row: Hymn (Amazing)").doesNotContain("Passage as typed");
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  private List<String> rowLines(String name, String summary, String passageField) {
+    SupportFacts facts =
+        new SupportFacts("UNEXPECTED", "", Optional.of(new RowId("r1")), Optional.empty());
+    ErrorModel.AffectedRow row = new ErrorModel.AffectedRow(name, summary, passageField);
+    return model()
+        .supportText(facts, Optional.of(row))
+        .lines()
+        .filter(line -> line.startsWith("Row") || line.startsWith("Passage"))
+        .toList();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  @Test
+  void aRowsMainSettingFollowsItsNameAndAPassageIsWrittenOnce() {
+    assertThat(rowLines("Bible Verse Memorization", "John 3:16", " John 3:16 "))
+        .containsExactly("Row: Bible Verse Memorization (John 3:16)");
+    assertThat(rowLines("Sermon", "The Light", "John 8:12"))
+        .containsExactly("Row: Sermon (The Light)", "Passage as typed: John 8:12");
+    // An item count already has its brackets.
+    assertThat(rowLines("Announcements", "(3)", "")).containsExactly("Row: Announcements (3)");
+    assertThat(rowLines("Offering", "", "")).containsExactly("Row: Offering");
   }
 
   @Test
@@ -116,7 +143,7 @@ class ErrorModelTest {
     SupportFacts facts =
         new SupportFacts("UNEXPECTED", "x.Y", Optional.of(new RowId("r1")), Optional.empty());
     ErrorModel.AffectedRow typed =
-        new ErrorModel.AffectedRow("Title\nError code: FORGED", "John 3:16 " + SECRET);
+        new ErrorModel.AffectedRow("Title\nError code: FORGED", "", "John 3:16 " + SECRET);
 
     String text = model().supportText(facts, Optional.of(typed));
 

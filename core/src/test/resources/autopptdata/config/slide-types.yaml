@@ -36,6 +36,16 @@ types:
     defaultTitle: null # each preset row gives its own title
     titleMaxLength: 40
     titleSmallScale: 0.8
+  # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 5): Monthly Scripture
+  # is its own type, so the slide list names it.
+  - key: monthly-scripture
+    name: "Monthly Scripture"
+    tag: "autoppt:title-text 2"
+    layoutKind: passage
+    editor: passage
+    defaultTitle: "MONTHLY SCRIPTURE"
+    titleMaxLength: 40
+    titleSmallScale: 0.8
   # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): Bible Verse
   # Memorization this week and next week are their own types, so "+ Add slide" lists them.
   - key: bible-verse-memorization

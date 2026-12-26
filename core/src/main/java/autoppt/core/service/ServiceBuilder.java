@@ -365,15 +365,19 @@ public final class ServiceBuilder {
 
   /**
    * One row for the run: the title only for a type with a Title field (none for a reference-titled
-   * passage), the items joined into one text for a text-blocks type, and the hymn (R14).
+   * passage), for a text-blocks type the items one by one and joined into one text, and the hymn
+   * (R14). Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
    */
   private RunRequest.Row runRow(RowSnapshot row) {
     Optional<SlideType> type = config.slideType(row.type());
     boolean titled = type.map(ServiceBuilder::hasTitleField).orElse(true);
-    String text =
-        type.filter(SlideType::hasTextBlocksEditor)
-            .map(t -> joinItems(row.items(), t.numberedItems().orElse(false)))
-            .orElse(row.text());
+    Optional<SlideType> textBlocks = type.filter(SlideType::hasTextBlocksEditor);
+    List<String> items =
+        textBlocks
+            .map(t -> itemTexts(row.items(), t.numberedItems().orElse(false)))
+            .orElse(List.of());
+    // The items in order with one blank line between them (R15).
+    String text = textBlocks.isPresent() ? String.join("\n\n", items) : row.text();
     return new RunRequest.Row(
         row.id(),
         row.type(),
@@ -383,7 +387,8 @@ public final class ServiceBuilder {
         text,
         row.source(),
         row.names(),
-        row.speaker());
+        row.speaker(),
+        items);
   }
 
   /** The shared version of the row's hymn, else its copy when the hymn is gone (R12). */
@@ -411,16 +416,17 @@ public final class ServiceBuilder {
   }
 
   /**
-   * The items in order with one blank line between them (R15). Numbered, each item is one item of
-   * one numbered list, "1. ", "2. ", and every later line of an item is indented by its marker's
-   * width so it stays under that item's number; an empty line stays empty.
+   * Each item's text in order (R15). Numbered, each item is one item of a numbered list, starting
+   * with its number ("1.", "2."), and every later line of an item is indented by its marker's width
+   * so it stays under that item's number; an empty line stays empty. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 5.
    */
-  private static String joinItems(List<String> items, boolean numbered) {
+  private static List<String> itemTexts(List<String> items, boolean numbered) {
     List<String> parts = new ArrayList<>();
     for (int i = 0; i < items.size(); i++) {
       parts.add(numbered ? numberedItem(i + 1, items.get(i)) : items.get(i));
     }
-    return String.join("\n\n", parts);
+    return parts;
   }
 
   private static String numberedItem(int number, String item) {
@@ -453,32 +459,6 @@ public final class ServiceBuilder {
   }
 
   /**
-   * The row's name in the progress dialog: its title for a row with a Title field, "Hymn: [title]"
-   * or "Hymn: (none chosen)" for a hymn row, otherwise its type's name. A row whose type has no
-   * name, or is gone, shows its saved title, else "Unnamed slide" or "Slide no longer available".
-   * It was the slide list's name too (Changed 2026-12-25, u4-service-builder code-generation, Step
-   * 20 feedback 3).
-   */
-  public String progressName(RowSnapshot row) {
-    Optional<SlideType> type = config.slideType(row.type());
-    if (type.isEmpty()) {
-      return titleOr(row, "service.typeGone");
-    }
-    if (type.get().name().isEmpty()) {
-      return titleOr(row, "service.unnamed");
-    }
-    if (type.get().editorKind().equals(Optional.of(EditorKind.HYMN))) {
-      return row.hymnCopy()
-          .map(copy -> Messages.get("service.hymnName", copy.title()))
-          .orElse(Messages.get("service.hymnNone"));
-    }
-    if (hasTitleField(type.get()) && !row.title().isBlank()) {
-      return row.title();
-    }
-    return type.get().name().get();
-  }
-
-  /**
    * Whether the row's editor shows a Title field (R10): a type whose editor has one, except the
    * Opening Passage; never a row whose type is gone. Added 2026-12-25, u4-service-builder
    * code-generation, Step 16, so the editors follow the same rule as the run.
@@ -490,9 +470,10 @@ public final class ServiceBuilder {
   /**
    * The row's main setting, at the right in the slide list: the passage field as typed; the chosen
    * hymn's title (the shared one, else its copy's); the number of items in brackets; the typed
-   * title of a Catechism, header or sermon row; "✎" for Chinese Monthly Scripture; the saved title
-   * of a row whose type is gone; nothing for the others. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 3.
+   * title of a Catechism, header or sermon row; a quote's source as typed; "✎" for Chinese Monthly
+   * Scripture; the saved title of a row whose type is gone; nothing for the others. The progress
+   * dialog and the support text use {@link #progressSummary}. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 5.
    */
   public String rowSummary(RowSnapshot row) {
     Optional<SlideType> type = config.slideType(row.type());
@@ -509,8 +490,25 @@ public final class ServiceBuilder {
       case TEXT_BLOCKS -> Messages.get("service.itemCount", row.items().size());
       case CATECHISM, HEADER, SERMON -> row.title().strip();
       case TITLE_ONLY -> Messages.get("service.toDoMark");
-      case QUOTE, SCHEDULE, STATIC -> "";
+      case QUOTE -> row.source().strip();
+      case SCHEDULE, STATIC -> "";
     };
+  }
+
+  /**
+   * The setting beside the row's name in the progress dialog and the support text: {@link
+   * #rowSummary}, but nothing for a title-only row, whose "✎" is a slide-list mark that the
+   * progress dialog already shows as the row's state. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 5.
+   */
+  public String progressSummary(RowSnapshot row) {
+    boolean titleOnly =
+        config
+            .slideType(row.type())
+            .flatMap(SlideType::editorKind)
+            .filter(EditorKind.TITLE_ONLY::equals)
+            .isPresent();
+    return titleOnly ? "" : rowSummary(row);
   }
 
   /**
@@ -588,10 +586,6 @@ public final class ServiceBuilder {
 
   private static HymnCopy copyOf(Hymn hymn) {
     return new HymnCopy(hymn.title(), hymn.blocks());
-  }
-
-  private static String titleOr(RowSnapshot row, String key) {
-    return row.title().isBlank() ? Messages.get(key) : row.title();
   }
 
   private void change(RowId id, UnaryOperator<RowSnapshot> change) {

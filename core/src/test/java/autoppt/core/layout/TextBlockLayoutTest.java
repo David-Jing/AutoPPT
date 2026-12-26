@@ -310,6 +310,78 @@ class TextBlockLayoutTest {
     assertThat(texts(row)).containsExactly("Aaaa bbbb.", "Cccc dddd.\n\u2014 S");
   }
 
+  // Each item starts its own slide (Added 2026-12-25, u4-service-builder code-generation, Step 20
+  // feedback 5; written before the code).
+
+  private PlannedRow itemised(List<String> items, double width, int lines) throws LayoutException {
+    return new TextBlockLayout(measurer, settings(Optional.of(0.0)), FONTS)
+        .layoutItems(ROW, TAG, "Announcements", SCALE, items, template(width, lines));
+  }
+
+  @Test
+  void twoShortItemsMakeTwoSlidesEachWithItsOwnItem() throws LayoutException {
+    PlannedRow row = itemised(List.of("Aaaa", "Bbbb"), WIDE, 10);
+
+    assertThat(texts(row)).containsExactly("Aaaa", "Bbbb");
+    assertThat(row.slides())
+        .extracting(s -> s.replacements().get("{Title}"))
+        .containsExactly("ANNOUNCEMENTS", "ANNOUNCEMENTS");
+    // The first paragraph of a slide has no space above it.
+    assertThat(row.slides().get(1).styledRanges())
+        .noneMatch(r -> r.style() instanceof Style.SpaceAbove);
+  }
+
+  @Test
+  void aTallItemSplitsOverSlidesAndTheNextItemStartsANewSlide() throws LayoutException {
+    // The second slide has room for "x" after its two lines, and "x" still starts a new one.
+    PlannedRow row =
+        itemised(List.of("Aaaa bbbb. Cccc dddd. Eeee ffff. Gggg hhhh.", "x"), twoWords(), 3);
+
+    assertThat(texts(row)).containsExactly("Aaaa bbbb. Cccc dddd.", "Eeee ffff. Gggg hhhh.", "x");
+    assertThat(row.slides())
+        .extracting(s -> s.replacements().get("{Title}"))
+        .containsOnly("ANNOUNCEMENTS");
+  }
+
+  @Test
+  void oneItemIsOneSlideWithItsParagraphsTogether() throws LayoutException {
+    assertThat(texts(itemised(List.of("a\n\nb"), WIDE, 10))).containsExactly("a\nb");
+  }
+
+  @Test
+  void numberedItemsKeepTheirNumbersOnTheirOwnSlides() throws LayoutException {
+    PlannedRow row = itemised(List.of("1. Aaaa", "2. Bbbb", "3. Cccc"), WIDE, 10);
+
+    assertThat(texts(row)).containsExactly("1.\tAaaa", "2.\tBbbb", "3.\tCccc");
+  }
+
+  @Test
+  void numberedItemsOnDifferentSlidesHangAtTheWidestNumberOfTheRow() throws LayoutException {
+    double start = Math.max(width("9."), width("10.")) + space();
+
+    PlannedRow row = itemised(List.of("9. a", "10. b"), WIDE, 10);
+
+    assertThat(row.slides().get(0).styledRanges())
+        .contains(new StyledRange("{Text}", 0, 4, new Style.HangingIndent(start, 0)));
+    assertThat(row.slides().get(1).styledRanges())
+        .contains(new StyledRange("{Text}", 0, 5, new Style.HangingIndent(start, 0)));
+  }
+
+  @Test
+  void anEmptyItemMakesNoSlideAndARowOfOnlyEmptyItemsMakesOne() throws LayoutException {
+    assertThat(texts(itemised(List.of("a", "", "b"), WIDE, 10))).containsExactly("a", "b");
+    // The empty item keeps its number: the next one is still 3.
+    assertThat(texts(itemised(List.of("1. a", "2. ", "3. c"), WIDE, 10)))
+        .containsExactly("1.\ta", "3.\tc");
+    assertThat(texts(itemised(List.of(""), WIDE, 10))).containsExactly("");
+  }
+
+  @Test
+  void theOneBodyOfACatechismKeepsItsParagraphsOnOneSlide() throws LayoutException {
+    assertThat(texts(announcement("Q. What?\n\nA. This.", WIDE, 10)))
+        .containsExactly("Q. What?\nA. This.");
+  }
+
   @Test
   void aMissingParagraphGapCannotBeMeasured() {
     TextBlockLayout layout = new TextBlockLayout(measurer, settings(Optional.empty()), FONTS);

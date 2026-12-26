@@ -1013,9 +1013,9 @@ public final class MainWindowViewModel implements UpdateChecks {
   }
 
   /**
-   * Check for updates (W8): while it runs, Settings says so and its button is off. The start-up
-   * note in the bottom bar stays. Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback 4.
+   * Check for updates (W8): while it runs, Settings says so and its button is off. A check that
+   * works takes the "Couldn't check for hymn updates" note off the bottom bar; any other note
+   * stays. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
    */
   @Override
   public void checkForUpdates() {
@@ -1081,6 +1081,11 @@ public final class MainWindowViewModel implements UpdateChecks {
             });
     hymns = updated.hymns();
     builder.matchHymns(hymns);
+    // Start-up's note that the updates could not be checked is no longer true (Changed
+    // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
+    if (note.equals(text.get("note.couldNotCheckUpdates"))) {
+      note = "";
+    }
     changed();
     updateCheck(
         updated.result().tooNew().isEmpty()
@@ -1118,7 +1123,11 @@ public final class MainWindowViewModel implements UpdateChecks {
     RunRequest built = builder.toRunRequest(service, template.get(), false);
     List<ProgressViewModel.Row> rows = new ArrayList<>();
     for (RowSnapshot row : service.rows()) {
-      rows.add(new ProgressViewModel.Row(row.id(), builder.progressName(row), row.passage()));
+      // Named as in the slide list, with no "✎" for Chinese Monthly Scripture (Changed 2026-12-25,
+      // u4-service-builder code-generation, Step 20 feedback 5).
+      rows.add(
+          new ProgressViewModel.Row(
+              row.id(), builder.listName(row), builder.progressSummary(row), row.passage()));
     }
     ProgressViewModel progress =
         new ProgressViewModel(

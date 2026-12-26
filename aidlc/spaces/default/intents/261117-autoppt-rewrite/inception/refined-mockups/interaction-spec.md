@@ -56,7 +56,7 @@ States:
 
 | State | Description | Trigger |
 |---|---|---|
-| default | Rows in order, each with the green Done icon, the slide type's name (never the typed title) and, at the right, right aligned, the row's main setting (mockups M2) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). | A service is open |
+| default | Rows in order, each with the green Done icon, the slide type's name (never the typed title) and, at the right, right aligned, the row's main setting (mockups M2) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). The green Done icon means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). | A service is open |
 | selected | One row highlighted with the accent colour and the `▶` mark. Its settings show on the right. | Click, or arrow keys |
 | warning | The amber warning icon in place of the green Done icon; the reason shows in the settings panel, and a screen reader hears it with the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). | A row cannot be made |
 | dragging | The row follows the pointer, with a line showing where it will drop. | Drag the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: there is no drag handle) |
@@ -109,7 +109,7 @@ Behaviour: typing in the drop-down filters by title, other titles and first line
 | Description | An ordered list of text blocks with simple formatting, used by Announcements, Supplications, Catechism and Spiritual Wisdom. |
 | Category | input |
 
-Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list and Link, plus Up, Down and Remove for the block. "+ Add item" adds a block and gives it focus. Formatting is stored as CommonMark, and each block is a plain text box that shows the markers: the buttons write them (`**` for bold, `*` for italic, `- ` and `1. ` at the start of lines, `[words](address)` for a link), and pasted text goes in as it is (Changed 2026-12-24, u4-service-builder functional-design, Q1 A). Underline is not offered. Text the slides can't show is written to the slide as plain text, and a `⚠` warning under the box says so while the user types (FR9.1, FR9.2). The Catechism and Spiritual Wisdom editors use one block with the same buttons.
+Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list and Link, plus Up, Down and Remove for the block. "+ Add item" adds a block and gives it focus. Formatting is stored as CommonMark, and each block is a plain text box that shows the markers: the buttons write them (`**` for bold, `*` for italic, `- ` and `1. ` at the start of lines, `[words](address)` for a link), and pasted text goes in as it is (Changed 2026-12-24, u4-service-builder functional-design, Q1 A). Underline is not offered. Text the slides can't show is written to the slide as plain text, and a `⚠` warning under the box says so while the user types (FR9.1, FR9.2). The Catechism and Spiritual Wisdom editors use one block with the same buttons. In Announcements and Supplications, each block starts its own slide and never shares a slide with another block (FR9.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
 
 ### Schedule name field
 
@@ -136,7 +136,7 @@ Behaviour: a title, a sentence naming the hymn and the effect, and two buttons. 
 | Field | Value |
 |---|---|
 | Component | Progress row |
-| Description | One row of the progress dialog, with a status symbol, a word and the row's name. |
+| Description | One row of the progress dialog, with a status symbol, a word and the row's name as the slide list shows it: the slide type's name and, beside it, the row's main setting, for example "Hymn  Love Incarnate" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). |
 | Category | feedback |
 
 States: waiting (no symbol, grey word "Waiting"), In progress `⟳`, Done (a green tick icon), Problem (a red cross icon) with a plain reason, Skipped `–`, To do in Google Slides `✎` with the slide number (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).

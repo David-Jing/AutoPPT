@@ -34,7 +34,8 @@ import org.junit.jupiter.api.Test;
  * preset rows. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback. They have
  * one sermon type and preset row in place of the Sermon Header and Sermon Passage, Catechism on
  * title-text 2 and Call to Worship on title-text 4. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 3.
+ * code-generation, Step 20 feedback 3. They have the Monthly Scripture type and its preset row.
+ * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
  */
 @U2
 class AutoPptDataFilesTest {
@@ -87,6 +88,8 @@ class AutoPptDataFilesTest {
         .containsExactly(
             "opening-passage",
             "bible-passage",
+            // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+            "monthly-scripture",
             "bible-verse-memorization",
             "bible-verse-memorization-next-week",
             "call-to-worship",
@@ -107,6 +110,16 @@ class AutoPptDataFilesTest {
             "apostles-creed",
             "doxology",
             "benediction");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: Monthly
+    // Scripture is a passage type of its own.
+    SlideType monthly = config.slideType("monthly-scripture").orElseThrow();
+    assertThat(monthly.name()).contains("Monthly Scripture");
+    assertThat(monthly.tags()).containsExactly("autoppt:title-text 2");
+    assertThat(monthly.layoutKind()).isEqualTo("passage");
+    assertThat(monthly.editor()).contains("passage");
+    assertThat(monthly.defaultTitle()).contains("MONTHLY SCRIPTURE");
+    assertThat(monthly.titleMaxLength()).hasValue(40);
+    assertThat(monthly.titleSmallScale()).hasValue(0.8);
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: Bible Verse
     // Memorization this week and next week are passage types of their own.
     Map<String, List<String>> memorization = new LinkedHashMap<>();
@@ -161,6 +174,10 @@ class AutoPptDataFilesTest {
     assertThat(config.normalPreset().skippedKeys()).isEmpty();
     assertThat(config.normalPreset().rows()).hasSize(24);
     assertThat(config.normalPreset().rows().getFirst().type()).isEqualTo("opening-passage");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the Monthly
+    // Scripture row (3rd) uses its own type and keeps its title.
+    assertThat(config.normalPreset().rows().get(2))
+        .isEqualTo(new PresetRow("monthly-scripture", Optional.of("Monthly Scripture")));
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: the two
     // memorization rows (6th and 8th) use their own types.
     assertThat(config.normalPreset().rows().get(5))
@@ -253,6 +270,8 @@ class AutoPptDataFilesTest {
     Map<String, String> names = new LinkedHashMap<>();
     names.put("opening-passage", "Opening Passage");
     names.put("bible-passage", "Bible Passage");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+    names.put("monthly-scripture", "Monthly Scripture");
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
     names.put("bible-verse-memorization", "Bible Verse Memorization");
     names.put("bible-verse-memorization-next-week", "Bible Verse Memorization (Next Week)");
@@ -322,6 +341,8 @@ class AutoPptDataFilesTest {
     List<String> measured =
         List.of(
             "bible-passage",
+            // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+            "monthly-scripture",
             // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
             "bible-verse-memorization",
             "bible-verse-memorization-next-week",

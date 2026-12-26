@@ -43,6 +43,9 @@ public record RunRequest(
    * @param roles a schedule row's names by role placeholder key
    * @param speaker a sermon row's speaker (Changed 2026-12-25, u4-service-builder code-generation,
    *     Step 20 feedback 3)
+   * @param items a text-blocks editor row's items, each the Markdown of its own slides, with its
+   *     number when the type numbers them; {@code text} holds them joined. Empty for other rows
+   *     (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5)
    */
   public record Row(
       RowId id,
@@ -53,7 +56,8 @@ public record RunRequest(
       String text,
       String source,
       Map<String, String> roles,
-      String speaker) {
+      String speaker,
+      List<String> items) {
     public Row {
       Objects.requireNonNull(id, "id");
       Objects.requireNonNull(slideType, "slideType");
@@ -64,11 +68,13 @@ public record RunRequest(
       Objects.requireNonNull(source, "source");
       roles = Map.copyOf(roles);
       Objects.requireNonNull(speaker, "speaker");
+      items = List.copyOf(items);
     }
 
     /** A passage row: its type, its title and its passage field. */
     public static Row passage(RowId id, String slideType, String title, String passage) {
-      return new Row(id, slideType, title, passage, Optional.empty(), "", "", Map.of(), "");
+      return new Row(
+          id, slideType, title, passage, Optional.empty(), "", "", Map.of(), "", List.of());
     }
   }
 }

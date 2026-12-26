@@ -26,11 +26,16 @@ import java.util.Optional;
  */
 public final class ProgressViewModel implements RunListener {
 
-  /** One row of the service, as the dialog names it. */
-  public record Row(RowId id, String name, String passageField) {
+  /**
+   * One row of the service, named as the slide list names it: its type's name and its main setting
+   * (empty for none, and for Chinese Monthly Scripture, whose "✎" is only the slide list's mark).
+   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+   */
+  public record Row(RowId id, String name, String summary, String passageField) {
     public Row {
       Objects.requireNonNull(id, "id");
       Objects.requireNonNull(name, "name");
+      Objects.requireNonNull(summary, "summary");
       Objects.requireNonNull(passageField, "passageField");
     }
   }
@@ -53,12 +58,20 @@ public final class ProgressViewModel implements RunListener {
   }
 
   /**
-   * One line of the row list.
+   * One line of the row list. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback 5.
    *
+   * @param summary the row's main setting, shown after its name; empty for none
    * @param detail the Problem's plain reason or the To do instruction; empty otherwise
    */
   public record RowLine(
-      RowId id, RowState state, String symbol, String word, String name, String detail) {}
+      RowId id,
+      RowState state,
+      String symbol,
+      String word,
+      String name,
+      String summary,
+      String detail) {}
 
   /**
    * What the dialog shows. A button that is off is not shown, except Close, which is off during the
@@ -156,6 +169,7 @@ public final class ProgressViewModel implements RunListener {
               line.state().symbol,
               word(line.state()),
               row.name(),
+              row.summary(),
               line.detail()));
       if (line.state() != RowState.WAITING && line.state() != RowState.IN_PROGRESS) {
         finished++;
@@ -274,7 +288,7 @@ public final class ProgressViewModel implements RunListener {
         facts
             .row()
             .flatMap(id -> rows.stream().filter(row -> row.id().equals(id)).findFirst())
-            .map(row -> new ErrorModel.AffectedRow(row.name(), row.passageField()));
+            .map(row -> new ErrorModel.AffectedRow(row.name(), row.summary(), row.passageField()));
     return errors.supportText(facts, affected);
   }
 

@@ -13,7 +13,7 @@ schemaVersion: 1
 rows:
   - type: opening-passage
   - type: sunday-service-header
-  - type: bible-passage
+  - type: monthly-scripture # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 5): was bible-passage
     title: "Monthly Scripture"
   - type: chinese-monthly-scripture
   - type: announcements

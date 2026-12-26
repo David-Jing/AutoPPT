@@ -126,7 +126,7 @@ rules:
     category: calculation
     applies_to: ChapterRun, HymnRow, TextItem
     trigger: Content that needs more than one slide is laid out.
-    logic: Units (whole verses, whole hymn blocks, whole paragraphs; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7) are placed in order on a slide until the next does not fit, then a new slide starts; the result fixes the slide count, which balancing never raises.
+    logic: Units (whole verses, whole hymn blocks, whole paragraphs; Changed 2026-12-19, u3-layout code-generation, Step 9 Q7) are placed in order on a slide until the next does not fit, then a new slide starts; the result fixes the slide count, which balancing never raises. In a text-blocks row, each item is paginated on its own and starts a new slide, so the fewest slides are counted per item, never across items (BR5.7; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
     violation: More slides than needed.
     source: FR5.7, FR6.2, FR9.3
 
@@ -207,7 +207,7 @@ rules:
     category: constraint
     applies_to: TextItem
     trigger: A text item does not fit on one slide.
-    logic: The units of BR3.1 and BR3.2 are whole paragraphs, a list item counting as a paragraph, with paragraphGap between them. IF a paragraph is taller than an empty slide THEN it is split at sentence boundaries (Java's built-in sentence breaker for the English locale, as it is) into the fewest parts that each fit, as even as possible, like a hymn block split evenly; each part is measured and written as one paragraph, its sentences joined as written; IF one sentence is taller than a slide THEN it is split at a word (BR5.6). Every slide of the item gets the item's title (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
+    logic: The units of BR3.1 and BR3.2 are whole paragraphs, a list item counting as a paragraph, with paragraphGap between them. IF a paragraph is taller than an empty slide THEN it is split at sentence boundaries (Java's built-in sentence breaker for the English locale, as it is) into the fewest parts that each fit, as even as possible, like a hymn block split evenly; each part is measured and written as one paragraph, its sentences joined as written; IF one sentence is taller than a slide THEN it is split at a word (BR5.6). Every slide of the item gets the item's title (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7), which is the row's title. In a text-blocks row each item is its own TextItem, starting on a new slide (BR5.7; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
     violation: A paragraph is split when it would have fitted whole on an empty slide (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
     source: FR9.3, FR9.4, FR9.5 (Q13 B)
 
@@ -255,6 +255,15 @@ rules:
     logic: Text is measured by grapheme; a word wider than a line is broken inside at a character boundary, never inside a grapheme.
     violation: Text overflows or is cut off.
     source: FR9.7
+
+  - id: BR5.7
+    statement: Each item of a text-blocks row (Announcements, Supplications) starts its own slide, and an item never shares a slide with another item (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
+    category: constraint
+    applies_to: TextItem
+    trigger: A row of layoutKind text-blocks whose editor is text-blocks is laid out.
+    logic: Each item the row hands over is its own TextItem, in item order. Each TextItem starts on a new slide and is paginated and balanced on its own (BR3.1, BR3.2), so an item that fits on one slide takes one slide. An item too tall for one slide continues on more slides, split between whole paragraphs, then at sentences, then at a word (BR5.1, BR5.6). Every slide of every item has the row's title. Supplications' numbers still count 1, 2, 3 across the slides, each item showing the number the app wrote before it (BR5.2). This is the text-blocks behaviour, not a slide-type setting. A Catechism row (editor catechism) is one TextItem, and a Spiritual Wisdom row (layoutKind quote) is one TextItem; both are laid out as before.
+    violation: Two items share a slide, an item's later slide has no title or another title, or Supplications' numbers restart on a new slide.
+    source: FR9.3 (David, 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: "For announcements (and supplication if not already), each entry/item should be put on a new slide, I see that in announcements that 2 items are put into 1 slide")
 
   - id: BR6.1
     statement: Every slide title is written in capitals; text with no upper case is unchanged, and body text, dates and speakers keep their case.
@@ -391,7 +400,7 @@ rules:
 | BR2.7 | References give the full chapter and verses ("Psalm 1:1-6"); a piece that is not continuous keeps ESV's reference ("John 3:16, 18"); a chapter with a gap in a piece across chapters uses the list form ("Genesis 2:1-3, 5"); en dash in reference lines, hyphen in titles. |
 | BR2.8 | A piece whose verses the ESV all omits stops the row: "The ESV leaves out '…'. Choose another verse." |
 | BR2.9 | A piece that runs from one book into the next stops the row, before BR2.8: "A passage can't run from one book into the next. Split it with ';' (for example 'Genesis 50; Exodus 1')." (Added 2026-12-19, u3-layout code-generation, review-01 Q22) |
-| BR3.1 | Fewest slides, filled in order. |
+| BR3.1 | Fewest slides, filled in order; for a text-blocks row, per item (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). |
 | BR3.2 | On the fewest slides, the split of whole units with the smallest sum of squared line counts, earlier slides fuller on a tie (aim 2 lines) (Changed 2026-12-19, u3-layout code-generation, Step 5 Q3). |
 | BR4.1 | Hymn blocks: gap, move whole, split a tall block evenly. |
 | BR4.2 | Split only a lyric line too wide for the box, at punctuation between `hymnSplitFrom` and `hymnSplitTo`. |
@@ -406,6 +415,7 @@ rules:
 | BR5.4 | Unsupported Markdown shows as plain text; no warning at Make slides, the editor warns (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8). |
 | BR5.5 | Source line last, "— ", right-aligned with `referenceRightIndent`. |
 | BR5.6 | Odd text never overflows. |
+| BR5.7 | Each Announcements or Supplications item starts its own slide and never shares one; a tall item continues with the row's title (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). |
 | BR6.1 | Every title in capitals; 本月金句 unchanged; body text, dates and speakers unchanged. |
 | BR6.2 | Titles at most 2 lines: `titleMaxLength` per type in the editors, cut with "…" at layout; the small size (`titleSmallScale` per type) only on 2 lines (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13); only hymns move {Text}; the sermon title (120 characters, template size) is the exception. |
 | BR7.1 | Header: title and date on `autoppt:title-text 1`. |
