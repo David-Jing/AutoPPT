@@ -453,7 +453,10 @@ class ServiceBuilderTest {
     builder.setPassage(verse, " John 3:16 ");
     builder.chooseHymn(hymnRow, hymn("amazing", "Amazing Grace", "Amazing grace"));
     builder.setItems(notices, List.of("a", "b", "c"));
-    builder.setTitle(catechism, "Catechism (this week)");
+    // The Catechism shows its body, not its title (Changed 2026-12-26, u4-service-builder
+    // code-generation, Step 20 feedback 15-20).
+    builder.setTitle(catechism, "The Westminster Shorter Catechism Q&A");
+    builder.setText(catechism, "Q. What is the chief end of man?\nA. To glorify God.");
     builder.setTitle(header, "Worship");
     builder.setTitle(sermon, "The Light");
     builder.setPassage(sermon, "John 8:12");
@@ -462,11 +465,52 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(row(builder, hymnRow))).isEqualTo("Amazing Grace");
     assertThat(builder.rowSummary(row(builder, noHymn))).isEmpty();
     assertThat(builder.rowSummary(row(builder, notices))).isEqualTo("(3)");
-    assertThat(builder.rowSummary(row(builder, catechism))).isEqualTo("Catechism (this week)");
+    assertThat(builder.rowSummary(row(builder, catechism)))
+        .isEqualTo("Q. What is the chief end of man?");
     assertThat(builder.rowSummary(row(builder, header))).isEqualTo("Worship");
     assertThat(builder.rowSummary(row(builder, sermon))).isEqualTo("The Light");
     assertThat(builder.rowSummary(row(builder, schedule))).isEmpty();
     assertThat(builder.rowSummary(row(builder, statics))).isEmpty();
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void theTypeNamesAreThoseOfEveryTypeThatHasOneStaticTypesToo() {
+    ServiceBuilder builder = listBuilder();
+    List<String> menu = new ArrayList<>();
+    builder.addSlideMenu().slides().forEach(choice -> menu.add(choice.name()));
+    builder.addSlideMenu().statics().forEach(choice -> menu.add(choice.name()));
+
+    assertThat(builder.typeNames())
+        .contains("Hymn", "Lord's Prayer")
+        .containsExactlyInAnyOrderElementsOf(menu);
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void aCatechismRowShowsItsBodysFirstLineAsPlainText() {
+    ServiceBuilder builder = listBuilder();
+    RowId catechism = builder.add("catechism", Optional.empty());
+    builder.setTitle(catechism, "The Westminster Shorter Catechism Q&A");
+
+    builder.setText(catechism, "**Q. 1** What is _the chief end_ of man?\nA. To glorify God.");
+    assertThat(builder.rowSummary(row(builder, catechism)))
+        .isEqualTo("Q. 1 What is the chief end of man?");
+    assertThat(builder.progressSummary(row(builder, catechism)))
+        .isEqualTo("Q. 1 What is the chief end of man?");
+
+    builder.setText(catechism, "\n\n---\n**\n## [Question 2](https://example.org)\n\nAnswer");
+    assertThat(builder.rowSummary(row(builder, catechism))).isEqualTo("Question 2");
+
+    // A quote is written as its plain text on one line, its list items included, as on the slide
+    // (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20).
+    builder.setText(catechism, "> - Listed answer\n> - Second");
+    assertThat(builder.rowSummary(row(builder, catechism))).isEqualTo("Listed answer Second");
+
+    for (String nothing : List.of("", "   \n", "---\n\n**")) {
+      builder.setText(catechism, nothing);
+      assertThat(builder.rowSummary(row(builder, catechism))).as(nothing).isEmpty();
+    }
   }
 
   /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */

@@ -48,7 +48,8 @@ public final class EditorPanel {
 
   /**
    * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: {@code paste}
-   * asks for the text of "Paste several…".
+   * asks for the text of "Edit all…" (Changed 2026-12-26, u4-service-builder code-generation, Step
+   * 20 feedback 15-20: it was "Paste several…").
    */
   public EditorPanel(
       MainWindowViewModel model,

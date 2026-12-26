@@ -20,11 +20,11 @@ rows:
   - type: bible-verse-memorization # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): was bible-passage
     title: "Bible Verse Memorization" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION"
   - type: catechism
-    title: "Catechism (this week)"
+    title: "The Westminster Shorter Catechism Q&A" # Changed 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 15-20): was "Catechism (this week)"
   - type: bible-verse-memorization # Changed 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 13-14): was bible-verse-memorization-next-week
     title: "Bible Verse Memorization (Next Week)" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
   - type: catechism
-    title: "Catechism (next week)"
+    title: "The Westminster Shorter Catechism Q&A (Next Week)" # Changed 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 15-20): was "Catechism (next week)"
   - type: spiritual-wisdom
   - type: supplications # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 10-11): added after Spiritual Wisdom
   - type: worship-header

@@ -2,11 +2,13 @@ package autoppt.app.editor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * How "Paste several…" splits the pasted text into items. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 10-11; written before the code.
+ * How "Edit all…" (first "Paste several…") splits the box's text into items and fills the box.
+ * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11; written before the
+ * code. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
  */
 class PastedItemsTest {
 
@@ -48,6 +50,33 @@ class PastedItemsTest {
   void textOfOnlyWhitespaceMakesNoItems() {
     assertThat(PastedItems.split("")).isEmpty();
     assertThat(PastedItems.split("  \n\n\t\r\n ")).isEmpty();
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void joinedItemsSplitBackIntoTheSameItems() {
+    List<String> items =
+        List.of("Choir", "Practice\nSunday at 9\n  Bring music", "- one\n- two", "**Tea**");
+
+    assertThat(PastedItems.join(items))
+        .isEqualTo("Choir\n\nPractice\nSunday at 9\n  Bring music\n\n- one\n- two\n\n**Tea**");
+    assertThat(PastedItems.split(PastedItems.join(items))).isEqualTo(items);
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void blankItemsAreLeftOutOfTheBox() {
+    assertThat(PastedItems.join(List.of("Choir", "", "  \n\u00a0", "Tea")))
+        .isEqualTo("Choir\n\nTea");
+    assertThat(PastedItems.join(List.of())).isEmpty();
+    assertThat(PastedItems.join(List.of(""))).isEmpty();
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void anItemWithABlankLineInsideOrSpacesAtItsEndsDoesNotComeBackAsItWas() {
+    assertThat(PastedItems.split(PastedItems.join(List.of("Choir\n\nat 9", "  Tea  "))))
+        .containsExactly("Choir", "at 9", "Tea");
   }
 
   /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */

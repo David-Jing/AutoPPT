@@ -11,7 +11,6 @@ import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import javax.swing.JButton;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
 /**
@@ -95,7 +94,9 @@ final class TextBox {
     bar.add(right, BorderLayout.EAST);
 
     panel.add(bar, BorderLayout.NORTH);
-    panel.add(new JScrollPane(area), BorderLayout.CENTER);
+    // A swipe over a box with nothing to scroll scrolls the editor (Changed 2026-12-26,
+    // u4-service-builder code-generation, Step 20 feedback 15-20).
+    panel.add(EditorParts.scrollBox(area), BorderLayout.CENTER);
     panel.add(warning, BorderLayout.SOUTH);
   }
 

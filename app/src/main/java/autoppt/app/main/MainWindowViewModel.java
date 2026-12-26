@@ -541,16 +541,15 @@ public final class MainWindowViewModel implements UpdateChecks {
   }
 
   /**
-   * "Paste several…": the pasted items after the row's items, as one change and so one undo step of
-   * its own; nothing happens when there are none. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 10-11.
+   * "Edit all…": the row's whole item list replaced, as one change and so one undo step of its own;
+   * nothing happens when the list is the same. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 10-11. Changed 2026-12-26, u4-service-builder
+   * code-generation, Step 20 feedback 15-20: it replaces the items, where it added to them.
    */
-  public void addItems(RowId row, List<String> added) {
-    if (refused() || added.isEmpty()) {
+  public void setAllItems(RowId row, List<String> items) {
+    if (refused() || row(row).map(RowSnapshot::items).filter(items::equals).isPresent()) {
       return;
     }
-    List<String> items = new ArrayList<>(row(row).map(RowSnapshot::items).orElse(List.of()));
-    items.addAll(added);
     // No edit key: it is never joined with the typing before it.
     edit(Optional.empty(), () -> builder.setItems(row, items));
   }
@@ -707,6 +706,14 @@ public final class MainWindowViewModel implements UpdateChecks {
   }
 
   // What the slide list and the editor panel show (Step 16; R6, R10, R11, R12).
+
+  /**
+   * The slide types' names, for the slide list's least width; none before the list opens. Added
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
+   */
+  public List<String> slideTypeNames() {
+    return builder == null ? List.of() : builder.typeNames();
+  }
 
   /** "+ Add slide": the named types in file order, the static ones apart (R11). */
   public AddSlideMenu addSlideMenu() {
@@ -1070,11 +1077,14 @@ public final class MainWindowViewModel implements UpdateChecks {
 
   /**
    * Tells the watcher the update check's status now and after each change. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 4.
+   * u4-service-builder code-generation, Step 20 feedback 4. Settings watches each time it opens, so
+   * the line starts empty; only a check that ends while it is open shows there (Changed 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 15-20).
    */
   @Override
   public void watchUpdates(Consumer<UpdateChecks.Status> watcher) {
     updateWatcher = Objects.requireNonNull(watcher, "watcher");
+    updateLine = "";
     updateWatcher.accept(updateStatus());
   }
 

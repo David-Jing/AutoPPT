@@ -250,6 +250,43 @@ public final class TextBlockLayout {
     return false;
   }
 
+  /**
+   * The first line with visible text ({@link #hasVisibleText}) in a block of Markdown, as a slide
+   * writes it but without its marks: no emphasis, heading, quote, list or link marks, and no rule.
+   * Empty when nothing shows. Added 2026-12-26, u4-service-builder code-generation, Step 20
+   * feedback 15-20.
+   */
+  public static String firstVisibleLine(String markdown) {
+    return firstLine(parse(lineEnds(markdown))).orElse("");
+  }
+
+  /** {@link #firstVisibleLine} among the node's blocks, going into lists. */
+  private static Optional<String> firstLine(Node parent) {
+    for (Node node = parent.getFirstChild(); node != null; node = node.getNext()) {
+      Optional<String> line;
+      if (node instanceof ListBlock || node instanceof ListItem) {
+        line = firstLine(node);
+      } else if (node instanceof ThematicBreak) {
+        line = Optional.empty();
+      } else {
+        Builder plain = new Builder(false);
+        plainText(node, plain);
+        line =
+            plain
+                .finish()
+                .replace(LINE_BREAK, '\n')
+                .lines()
+                .filter(TextBlockLayout::isVisible)
+                .map(String::strip)
+                .findFirst();
+      }
+      if (line.isPresent()) {
+        return line;
+      }
+    }
+    return Optional.empty();
+  }
+
   /** {@link #hasVisibleText} for one block, mirroring what {@link #block} writes for it. */
   private static boolean shows(Node node) {
     if (node instanceof ThematicBreak) {

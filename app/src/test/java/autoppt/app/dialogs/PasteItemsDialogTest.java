@@ -14,14 +14,15 @@ import javax.swing.JTextArea;
 import org.junit.jupiter.api.Test;
 
 /**
- * The text box of "Paste several items", built with no window (functional-spec R36). Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12; written before the code.
+ * The text box of "Edit all items", built with no window (functional-spec R36). Added 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 12; written before the code. Changed
+ * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
  */
 class PasteItemsDialogTest {
 
   @Test
   void tabAndShiftTabMoveTheFocusSoATabIsNeverTyped() {
-    JTextArea box = PasteItemsDialog.box(new UiText());
+    JTextArea box = PasteItemsDialog.box(new UiText(), "");
 
     Set<AWTKeyStroke> forward =
         box.getFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS);
@@ -31,6 +32,16 @@ class PasteItemsDialogTest {
     assertThat(forward).containsExactly(AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, 0));
     assertThat(backward)
         .containsExactly(AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK));
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void theBoxOpensHoldingTheItemsShownFromTheTop() {
+    JTextArea box = PasteItemsDialog.box(new UiText(), "Choir\n\nTea");
+
+    assertThat(box.getText()).isEqualTo("Choir\n\nTea");
+    assertThat(box.getCaretPosition()).isZero();
+    assertThat(box.getAccessibleContext().getAccessibleName()).isEqualTo("Edit all items");
   }
 
   /** A button that counts as on screen, as the focus order needs. */

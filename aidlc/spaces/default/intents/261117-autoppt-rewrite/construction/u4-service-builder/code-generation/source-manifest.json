@@ -88,6 +88,7 @@
     { "path": "app/src/test/java/autoppt/app/dialogs/LinkAddressDialogTest.java" },
     { "path": "app/src/test/java/autoppt/app/dialogs/PasteItemsDialogTest.java" },
     { "path": "app/src/test/java/autoppt/app/dialogs/ProgressDialogTest.java" },
+    { "path": "app/src/test/java/autoppt/app/editor/EditorWheelTest.java" },
     { "path": "app/src/test/java/autoppt/app/editor/HymnPickerTest.java" },
     { "path": "app/src/test/java/autoppt/app/main/MainWindowTest.java" },
     { "path": "app/src/test/java/autoppt/app/main/SlideListTest.java" },

@@ -5,6 +5,7 @@ import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.UiText;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
@@ -15,8 +16,10 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -123,6 +126,24 @@ final class EditorParts {
             UIManager.getColor("Label.foreground"),
             UIManager.getColor("Panel.background"),
             LEAST_CONTRAST));
+  }
+
+  /**
+   * The scroll pane of a text box inside the editor's own scroll pane. A wheel turn or swipe over
+   * it goes on to the editor while the box shows no vertical scroll bar; a box that shows one
+   * scrolls itself. The boxes wrap their lines, so they never scroll sideways. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 15-20.
+   */
+  static JScrollPane scrollBox(JComponent box) {
+    JScrollPane scroll = new JScrollPane(box);
+    scroll.addMouseWheelListener(
+        event -> {
+          Container editor = SwingUtilities.getAncestorOfClass(JScrollPane.class, scroll);
+          if (editor != null && !scroll.getVerticalScrollBar().isVisible()) {
+            editor.dispatchEvent(SwingUtilities.convertMouseEvent(scroll, event, editor));
+          }
+        });
+    return scroll;
   }
 
   static JButton button(String name, String label, Runnable action) {

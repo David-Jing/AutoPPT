@@ -212,6 +212,13 @@ class AutoPptDataFilesTest {
         .isEqualTo(
             new PresetRow(
                 "bible-verse-memorization", Optional.of("Bible Verse Memorization (Next Week)")));
+    // The two catechism rows (7th and 9th) have David's titles (Added 2026-12-26,
+    // u4-service-builder code-generation, Step 20 feedback 15-20).
+    assertThat(List.of(config.normalPreset().rows().get(6), config.normalPreset().rows().get(8)))
+        .containsExactly(
+            new PresetRow("catechism", Optional.of("The Westminster Shorter Catechism Q&A")),
+            new PresetRow(
+                "catechism", Optional.of("The Westminster Shorter Catechism Q&A (Next Week)")));
     // The header rows take their type's default title (Added 2026-12-25, u4-service-builder
     // code-generation, Step 20 feedback 6-8).
     assertThat(config.normalPreset().rows())

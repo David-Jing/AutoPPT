@@ -122,7 +122,8 @@ final class HymnPicker implements Editor {
     EditorParts.add(panel, combo);
     EditorParts.add(panel, gone);
     EditorParts.add(panel, EditorParts.label(text.get("hymn.lyrics"), lyrics));
-    JScrollPane scroll = new JScrollPane(lyrics);
+    // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
+    JScrollPane scroll = EditorParts.scrollBox(lyrics);
     scroll.setName("hymn.lyricsScroll");
     EditorParts.add(panel, scroll);
     gone.setText(text.get("hymn.gone"));

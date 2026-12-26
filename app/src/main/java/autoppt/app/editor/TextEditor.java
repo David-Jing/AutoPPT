@@ -22,8 +22,9 @@ import javax.swing.JTextField;
  * with its Up, Down and Remove, and "+ Add item" under the last. When the app numbers the items
  * (numberedItems), the boxes have no Numbered list button. Added 2026-12-25, u4-service-builder
  * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 2. "Paste several…" beside "+ Add item" adds many items at once. Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 10-11.
+ * feedback 2. "Edit all…" beside "+ Add item" edits all the items in one box. Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 10-11, and 2026-12-26, u4-service-builder
+ * code-generation, Step 20 feedback 15-20.
  */
 final class TextEditor implements Editor {
 
@@ -43,8 +44,9 @@ final class TextEditor implements Editor {
   private final JButton addItem;
 
   /**
-   * "Paste several…", kept so the focus can go back to it after its dialog. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 12.
+   * "Edit all…", kept so the focus can go back to it after its dialog. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 12. Changed 2026-12-26, u4-service-builder
+   * code-generation, Step 20 feedback 15-20: it was "Paste several…".
    */
   private final JButton pasteButton;
 
@@ -73,7 +75,7 @@ final class TextEditor implements Editor {
     itemsPanel.setLayout(new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
     addItem = EditorParts.button("text.addItem", text.get("text.addItem"), this::addItem);
     pasteButton =
-        EditorParts.button("text.pasteSeveral", text.get("text.pasteSeveral"), this::pasteSeveral);
+        EditorParts.button("text.pasteSeveral", text.get("text.pasteSeveral"), this::editAll);
 
     EditorParts.add(panel, heading);
     EditorParts.add(panel, warning);
@@ -147,13 +149,20 @@ final class TextEditor implements Editor {
   }
 
   /**
-   * "Paste several…": asks for the text and adds its items after these, as one undo step. The
-   * window then shows the new boxes through {@link #update}. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 10-11. However the dialog closes, the focus then goes back to
-   * the button (R36; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
+   * "Edit all…": shows all the items in one box and puts what comes back in their place, as one
+   * undo step. The window then shows the new boxes through {@link #update}. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 10-11. However the dialog closes, the
+   * focus then goes back to the button (R36; Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 12). A box left as it was filled changes nothing, so an item
+   * with a blank line inside is not split by Done alone (Changed 2026-12-26, u4-service-builder
+   * code-generation, Step 20 feedback 15-20).
    */
-  private void pasteSeveral() {
-    paste.ask(panel).ifPresent(pasted -> model.addItems(id, PastedItems.split(pasted)));
+  private void editAll() {
+    String current = PastedItems.join(items);
+    paste
+        .ask(panel, current)
+        .filter(edited -> !edited.equals(current))
+        .ifPresent(edited -> model.setAllItems(id, PastedItems.split(edited)));
     pasteButton.requestFocusInWindow();
   }
 

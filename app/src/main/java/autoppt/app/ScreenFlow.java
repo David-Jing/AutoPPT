@@ -216,7 +216,8 @@ public final class ScreenFlow {
       return;
     }
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: the editors
-    // also get the "Paste several…" dialog.
+    // also get the "Edit all…" dialog (Changed 2026-12-26, u4-service-builder code-generation, Step
+    // 20 feedback 15-20: it was "Paste several…").
     EditorPanel editors =
         new EditorPanel(
             main, text, scheduleRoles, new LinkAddressDialog(text), new PasteItemsDialog(text));

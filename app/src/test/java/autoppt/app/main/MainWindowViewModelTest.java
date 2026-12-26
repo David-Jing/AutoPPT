@@ -786,6 +786,56 @@ class MainWindowViewModelTest {
     assertThat(last().bottomNote()).isEmpty();
   }
 
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void settingsShowsTheResultWhileItIsOpenAndStartsEmptyWhenOpenedAgain() {
+    MainWindowViewModel model = opened();
+    List<UpdateChecks.Status> first = new ArrayList<>();
+    model.watchUpdates(first::add);
+
+    model.checkForUpdates();
+    assertThat(first.getLast()).isEqualTo(ended("Hymns are up to date."));
+
+    model.stopWatchingUpdates();
+    List<UpdateChecks.Status> second = new ArrayList<>();
+    model.watchUpdates(second::add);
+    assertThat(second).containsExactly(ended(""));
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void aCheckThatEndsAfterSettingsClosedLeavesTheNextOpeningsLineEmpty() {
+    MainWindowViewModel model = opened();
+    work.hold(TaskKind.CHECK_FOR_UPDATES);
+    model.watchUpdates(status -> {});
+    model.checkForUpdates();
+    model.stopWatchingUpdates();
+
+    work.runHeld(TaskKind.CHECK_FOR_UPDATES);
+
+    List<UpdateChecks.Status> reopened = new ArrayList<>();
+    model.watchUpdates(reopened::add);
+    assertThat(reopened).containsExactly(ended(""));
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void aCheckStillRunningWhenSettingsReopensShowsItsResultIfItEndsWhileOpen() {
+    MainWindowViewModel model = opened();
+    work.hold(TaskKind.CHECK_FOR_UPDATES);
+    model.watchUpdates(status -> {});
+    model.checkForUpdates();
+    model.stopWatchingUpdates();
+
+    List<UpdateChecks.Status> reopened = new ArrayList<>();
+    model.watchUpdates(reopened::add);
+    // The line starts empty, and the button stays off.
+    assertThat(reopened).containsExactly(new UpdateChecks.Status("", true));
+
+    work.runHeld(TaskKind.CHECK_FOR_UPDATES);
+    assertThat(reopened.getLast()).isEqualTo(ended("Hymns are up to date."));
+  }
+
   /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
   @Test
   void aFailedCheckKeepsTheCouldNotCheckNoteUntilOneWorks() {
@@ -860,9 +910,13 @@ class MainWindowViewModelTest {
     assertThat(model.state().bottomNote()).isEqualTo("start note");
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
+  /**
+   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. Settings opened again
+   * starts with an empty line, and a check that ended while it was closed leaves it empty (Changed
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20: it saw the last line).
+   */
   @Test
-  void settingsIsToldWhenTheUpdateLineChangesAndSeesTheLastLineWhenOpenedAgain() {
+  void settingsIsToldWhenTheUpdateLineChangesAndStartsEmptyWhenOpenedAgain() {
     MainWindowViewModel model = opened();
     work.hold(TaskKind.CHECK_FOR_UPDATES);
     List<UpdateChecks.Status> first = new ArrayList<>();
@@ -875,7 +929,7 @@ class MainWindowViewModelTest {
     model.stopWatchingUpdates();
     List<UpdateChecks.Status> second = new ArrayList<>();
     model.watchUpdates(second::add);
-    assertThat(second).containsExactly(checking());
+    assertThat(second).containsExactly(new UpdateChecks.Status("", true));
 
     // The check ends while Settings is closed.
     model.stopWatchingUpdates();
@@ -885,7 +939,7 @@ class MainWindowViewModelTest {
 
     List<UpdateChecks.Status> third = new ArrayList<>();
     model.watchUpdates(third::add);
-    assertThat(third).containsExactly(ended("Hymns are up to date."));
+    assertThat(third).containsExactly(ended(""));
   }
 
   /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
@@ -1384,37 +1438,38 @@ class MainWindowViewModelTest {
             List.of("xy", "z"), List.of("xy", ""), List.of("xy"), List.of(""), List.of());
   }
 
-  // "Paste several…" (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback
-  // 10-11; written before the code).
+  // "Edit all…" (Added 2026-12-25 as "Paste several…", u4-service-builder code-generation, Step 20
+  // feedback 10-11; Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+  // 15-20).
 
   @Test
-  void pastedItemsComeAfterTheRowsItemsAndOneUndoTakesThemAllBack() {
+  void theEditedListReplacesTheRowsItemsAndOneUndoBringsThemBack() {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
-    model.setItems(row, List.of("Choir"));
+    model.setItems(row, List.of("Choir", "Lunch"));
     int saves = store.saved().size();
 
-    model.addItems(row, List.of("Tea", "Prayer"));
+    model.setAllItems(row, List.of("Tea", "Choir", "Prayer"));
 
-    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir", "Tea", "Prayer");
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Tea", "Choir", "Prayer");
     assertThat(store.saved()).hasSize(saves + 1);
     assertThat(store.saved().getLast().rows().getFirst().items())
-        .containsExactly("Choir", "Tea", "Prayer");
+        .containsExactly("Tea", "Choir", "Prayer");
 
     model.undo();
-    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir", "Lunch");
   }
 
   @Test
-  void onePastedItemIsItsOwnUndoStepNotPartOfTheTypingBeforeIt() {
+  void theEditedListIsItsOwnUndoStepNotPartOfTheTypingBeforeIt() {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
-    // An item first, then typing in it: a run with the item's key, which the paste must not join
+    // An item first, then typing in it: a run with the item's key, which the edit must not join
     // (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
     model.setItems(row, List.of(""));
     model.setItems(row, List.of("Choir"));
 
-    model.addItems(row, List.of("Tea"));
+    model.setAllItems(row, List.of("Choir", "Tea"));
     model.undo();
 
     assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
@@ -1432,58 +1487,95 @@ class MainWindowViewModelTest {
           + "    numberedItems: false\n";
 
   @Test
-  void theEditorsPasteButtonAddsTheSplitTextAndCancelAddsNothing() throws Exception {
+  void theEditAllButtonFillsTheBoxWithTheItemsAndDoneReplacesThem() throws Exception {
+    // Numbered, as Supplications is: the numbers are not in the items, so not in the box.
     library.withFile(
-        new LibraryFile(Configuration.SLIDE_TYPES, "b-announcements", 1, ANNOUNCEMENT_TYPES));
+        new LibraryFile(
+            Configuration.SLIDE_TYPES,
+            "b-announcements",
+            1,
+            ANNOUNCEMENT_TYPES.replace("numberedItems: false", "numberedItems: true")));
     config = new Configuration(library).load();
     MainWindowViewModel model = opened();
     model.add("announcements");
     RowId row = model.state().selected().orElseThrow();
+    model.setItems(row, List.of("Choir", "Lunch"));
     List<Optional<String>> answers =
-        new ArrayList<>(List.of(Optional.empty(), Optional.of("Tea\n\n  \nPrayer\nat 9\n")));
+        new ArrayList<>(
+            List.of(Optional.empty(), Optional.of("Tea\n\n  \nChoir\n\nPrayer\nat 9\n")));
+    List<String> filled = new ArrayList<>();
     EditorPanel panel =
-        new EditorPanel(model, new UiText(), null, null, parent -> answers.removeFirst());
+        new EditorPanel(
+            model,
+            new UiText(),
+            null,
+            null,
+            (parent, current) -> {
+              filled.add(current);
+              return answers.removeFirst();
+            });
     panel.show(model.editor(row), "");
-    JButton paste = button(panel.component(), "text.pasteSeveral");
-    assertThat(paste.getText()).isEqualTo("Paste several\u2026");
+    JButton editAll = button(panel.component(), "text.pasteSeveral");
+    assertThat(editAll.getText()).isEqualTo("Edit all\u2026");
 
-    paste.doClick(0);
-    assertThat(model.row(row).orElseThrow().items()).isEmpty();
+    // Cancel changes nothing.
+    editAll.doClick(0);
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir", "Lunch");
 
-    paste.doClick(0);
-    assertThat(model.row(row).orElseThrow().items()).containsExactly("Tea", "Prayer\nat 9");
+    editAll.doClick(0);
+    assertThat(model.row(row).orElseThrow().items())
+        .containsExactly("Tea", "Choir", "Prayer\nat 9");
+    assertThat(filled).containsExactly("Choir\n\nLunch", "Choir\n\nLunch");
     assertThat(answers).isEmpty();
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12. */
+  /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
-  void addWithAnEmptyPasteBoxAddsAndSavesNothingAndMakesNoUndoStep() throws Exception {
+  void doneWithTheBoxAsItWasFilledSavesNothingAndMakesNoUndoStep() throws Exception {
     library.withFile(
         new LibraryFile(Configuration.SLIDE_TYPES, "b-announcements", 1, ANNOUNCEMENT_TYPES));
     config = new Configuration(library).load();
     MainWindowViewModel model = opened();
     model.add("announcements");
     RowId row = model.state().selected().orElseThrow();
-    model.setItems(row, List.of("Choir"));
-    List<Optional<String>> answers =
-        new ArrayList<>(List.of(Optional.of(""), Optional.of("\n  \n\n")));
+    // An item with a blank line typed in its box stays one item when nothing is edited.
+    model.setItems(row, List.of("Choir\n\nat 9"));
     EditorPanel panel =
-        new EditorPanel(model, new UiText(), null, null, parent -> answers.removeFirst());
+        new EditorPanel(model, new UiText(), null, null, (parent, current) -> Optional.of(current));
     panel.show(model.editor(row), "");
-    JButton paste = button(panel.component(), "text.pasteSeveral");
     int saves = store.saved().size();
     int told = states.size();
 
-    paste.doClick(0);
-    paste.doClick(0);
+    button(panel.component(), "text.pasteSeveral").doClick(0);
 
-    assertThat(answers).isEmpty();
-    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir\n\nat 9");
     assertThat(store.saved()).hasSize(saves);
     assertThat(states).hasSize(told);
     // No undo step of its own: undo takes back the typing before it.
     model.undo();
     assertThat(model.row(row).orElseThrow().items()).isEmpty();
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  @Test
+  void doneWithABlankBoxRemovesEveryItemAsOneUndoStep() throws Exception {
+    library.withFile(
+        new LibraryFile(Configuration.SLIDE_TYPES, "b-announcements", 1, ANNOUNCEMENT_TYPES));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    model.add("announcements");
+    RowId row = model.state().selected().orElseThrow();
+    model.setItems(row, List.of("Choir", "Lunch"));
+    EditorPanel panel =
+        new EditorPanel(
+            model, new UiText(), null, null, (parent, current) -> Optional.of("\n  \n\n"));
+    panel.show(model.editor(row), "");
+
+    button(panel.component(), "text.pasteSeveral").doClick(0);
+
+    assertThat(model.row(row).orElseThrow().items()).isEmpty();
+    model.undo();
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir", "Lunch");
   }
 
   /**
@@ -1509,15 +1601,19 @@ class MainWindowViewModelTest {
     return Optional.empty();
   }
 
+  /**
+   * Edit all with the same items changes, saves and tells nothing (Changed 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 15-20: was pasting no items).
+   */
   @Test
-  void pastingNoItemsChangesAndSavesNothing() {
+  void settingTheSameItemsChangesAndSavesNothing() {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
     model.setItems(row, List.of("Choir"));
     int saves = store.saved().size();
     int told = states.size();
 
-    model.addItems(row, List.of());
+    model.setAllItems(row, List.of("Choir"));
 
     assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
     assertThat(store.saved()).hasSize(saves);

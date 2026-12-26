@@ -578,10 +578,12 @@ public final class ServiceBuilder {
   /**
    * The row's main setting, at the right in the slide list: the passage field as typed; the chosen
    * hymn's title (the shared one, else its copy's); the number of items with text in brackets; the
-   * typed title of a Catechism, header or sermon row; a quote's source as typed; "✎" for Chinese
-   * Monthly Scripture; the saved title of a row whose type is gone; nothing for the others. The
-   * progress dialog and the support text use {@link #progressSummary}. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 5.
+   * first line with visible text of a Catechism's body, without its Markdown marks; the typed title
+   * of a header or sermon row; a quote's source as typed; "✎" for Chinese Monthly Scripture; the
+   * saved title of a row whose type is gone; nothing for the others. The progress dialog and the
+   * support text use {@link #progressSummary}. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 5, and 2026-12-26, u4-service-builder code-generation, Step
+   * 20 feedback 15-20.
    */
   public String rowSummary(RowSnapshot row) {
     Optional<SlideType> type = config.slideType(row.type());
@@ -601,7 +603,10 @@ public final class ServiceBuilder {
           Messages.get(
               "service.itemCount",
               row.items().stream().filter(TextBlockLayout::hasVisibleText).count());
-      case CATECHISM, HEADER, SERMON -> row.title().strip();
+      // Its body's first line, not its title (Changed 2026-12-26, u4-service-builder
+      // code-generation, Step 20 feedback 15-20).
+      case CATECHISM -> TextBlockLayout.firstVisibleLine(row.text());
+      case HEADER, SERMON -> row.title().strip();
       case TITLE_ONLY -> Messages.get("service.toDoMark");
       case QUOTE -> row.source().strip();
       case SCHEDULE, STATIC -> "";
@@ -622,6 +627,15 @@ public final class ServiceBuilder {
             .filter(EditorKind.TITLE_ONLY::equals)
             .isPresent();
     return titleOnly ? "" : rowSummary(row);
+  }
+
+  /**
+   * The name of every slide type that has one, in file order, the static types too; the slide list
+   * is made wide enough for the longest. Added 2026-12-26, u4-service-builder code-generation, Step
+   * 20 feedback 15-20.
+   */
+  public List<String> typeNames() {
+    return config.slideTypes().stream().flatMap(type -> type.name().stream()).toList();
   }
 
   /**

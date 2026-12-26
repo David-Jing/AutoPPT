@@ -23,13 +23,15 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 /**
- * "Paste several items" (frontend-components TextEditor): the note on how the text is split above
- * one box for all the items, and Cancel and Add. Add is the default button; in the box Enter stays
- * a line break, since the box takes the key first. Escape and the close button cancel. Added
+ * "Edit all items" (frontend-components TextEditor): the note on how the text is split above one
+ * box holding all the items, and Cancel and Done. Done is the default button; in the box Enter
+ * stays a line break, since the box takes the key first. Escape and the close button cancel. Added
  * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11. In the box Tab moves to
  * the buttons and Shift+Tab back (Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 12). Tab reaches Add first (Changed 2026-12-25, u4-service-builder code-generation, Step
- * 20 review fixes).
+ * feedback 12). Tab reaches Done first (Changed 2026-12-25, u4-service-builder code-generation,
+ * Step 20 review fixes). The box opens filled with the items (Changed 2026-12-26,
+ * u4-service-builder code-generation, Step 20 feedback 15-20: it was "Paste several items", empty,
+ * with Add).
  */
 public final class PasteItemsDialog implements PasteAsker {
 
@@ -40,7 +42,7 @@ public final class PasteItemsDialog implements PasteAsker {
   }
 
   @Override
-  public Optional<String> ask(Component parent) {
+  public Optional<String> ask(Component parent, String current) {
     @SuppressWarnings("unchecked")
     Optional<String>[] result = new Optional[] {Optional.empty()};
     JDialog[] holder = new JDialog[1];
@@ -51,7 +53,7 @@ public final class PasteItemsDialog implements PasteAsker {
     holder[0] = dialog;
     JTextArea note = Lines.line("paste.note");
     note.setText(text.get("paste.note"));
-    JTextArea pasted = box(text);
+    JTextArea pasted = box(text, current);
     JScrollPane scroll = new JScrollPane(pasted);
     scroll.setName("paste.scroll");
     JPanel content = new JPanel(new BorderLayout(0, 8));
@@ -87,10 +89,15 @@ public final class PasteItemsDialog implements PasteAsker {
   /**
    * The box for all the items. Tab and Shift+Tab move the focus, as in a field, so a tab character
    * is never typed (R36). Built apart from the dialog so it can be tested with no window. Added
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12. It opens holding {@code
+   * current}, shown from the top; undo never goes back past that (Changed 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 15-20).
    */
-  static JTextArea box(UiText text) {
+  static JTextArea box(UiText text, String current) {
     JTextArea pasted = new JTextArea(12, 40);
+    // Filled before the undo history starts.
+    pasted.setText(current);
+    pasted.setCaretPosition(0);
     pasted.setName("paste.text");
     pasted.getAccessibleContext().setAccessibleName(text.get("paste.title"));
     pasted.getAccessibleContext().setAccessibleDescription(text.get("paste.note"));

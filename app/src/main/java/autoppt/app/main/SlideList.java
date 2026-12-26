@@ -6,7 +6,6 @@ import autoppt.core.model.RowId;
 import autoppt.core.service.AddSlideMenu;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Insets;
@@ -14,6 +13,7 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
 import java.awt.event.ActionEvent;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import javax.swing.AbstractAction;
@@ -42,10 +42,10 @@ import javax.swing.TransferHandler;
  * the list's own line where the row will drop. Every change goes to {@link MainWindowViewModel}.
  * Added 2026-12-25, u4-service-builder code-generation, Step 16.
  *
- * <p>The list is as wide as its widest row, between {@link #LEAST_WIDTH} and {@link #MOST_WIDTH},
- * and never scrolls sideways; a row wider than that keeps its name whole and has its summary cut
- * with "…". Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8.
+ * <p>The list is as wide as its widest row, between its least width ({@link #fitWidth}) and {@link
+ * #MOST_WIDTH}, and never scrolls sideways; a row wider than that keeps its name whole and has its
+ * summary cut with "…". Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+ * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8.
  */
 final class SlideList {
 
@@ -66,6 +66,12 @@ final class SlideList {
   private static final int MOST_WIDTH = WindowPlace.MIN_WIDTH / 2;
 
   private static final int HEIGHT = 400;
+
+  /**
+   * A 20-character setting, the most the list draws, that the least width holds beside the longest
+   * type name. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
+   */
+  private static final String SAMPLE_SETTING = "1 Corinthians 13:4-7";
 
   private final MainWindowViewModel model;
   private final UiText text;
@@ -246,7 +252,7 @@ final class SlideList {
         list.ensureIndexIsVisible(index);
       }
       cards.show(shown, shownRows.isEmpty() ? EMPTY : LIST);
-      fitWidth(panel, scroll, list);
+      fitWidth(panel, scroll, list, model.slideTypeNames());
       boolean any = index >= 0;
       remove.setEnabled(any);
       moveUp.setEnabled(any && index > 0);
@@ -262,27 +268,50 @@ final class SlideList {
    * the width changes. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
    * Static, so it can be tested with no window (Changed 2026-12-25, u4-service-builder
    * code-generation, Step 20 review fixes).
+   *
+   * <p>The least width also holds a row of the longest slide type name with a setting of {@value
+   * #SAMPLE_SETTING}, so a long passage seldom widens the list; when that is wider than {@link
+   * #MOST_WIDTH}, it wins. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+   * 15-20.
    */
-  static <E> void fitWidth(JComponent panel, JScrollPane scroll, JList<E> list) {
+  static void fitWidth(
+      JComponent panel,
+      JScrollPane scroll,
+      JList<MainWindowViewModel.RowView> list,
+      Collection<String> typeNames) {
     int widest = 0;
-    ListModel<E> rows = list.getModel();
+    ListModel<MainWindowViewModel.RowView> rows = list.getModel();
     for (int i = 0; i < rows.getSize(); i++) {
-      Component row =
-          list.getCellRenderer()
-              .getListCellRendererComponent(list, rows.getElementAt(i), i, true, true);
-      widest = Math.max(widest, row.getPreferredSize().width);
+      widest = Math.max(widest, rowWidth(list, rows.getElementAt(i)));
     }
-    int around = 0;
+    int sample =
+        Widths.widest(
+            typeNames,
+            name ->
+                rowWidth(
+                    list,
+                    new MainWindowViewModel.RowView(
+                        new RowId("sample"), name, SAMPLE_SETTING, Optional.empty())));
+    int around = scroll.getVerticalScrollBar().getPreferredSize().width;
     for (JComponent part : List.of(panel, scroll, list)) {
       Insets insets = part.getInsets();
       around += insets.left + insets.right;
     }
-    int needed = widest + scroll.getVerticalScrollBar().getPreferredSize().width + around;
-    int width = Widths.clamp(needed, LEAST_WIDTH, MOST_WIDTH);
+    int least = Math.max(LEAST_WIDTH, sample + around);
+    int width = Widths.clamp(widest + around, least, Math.max(MOST_WIDTH, least));
     if (panel.getPreferredSize().width != width) {
       panel.setPreferredSize(new Dimension(width, HEIGHT));
       panel.revalidate();
     }
+  }
+
+  /** The row's own width, selected and focused: its marks, name, gap, setting and padding. */
+  private static int rowWidth(
+      JList<MainWindowViewModel.RowView> list, MainWindowViewModel.RowView row) {
+    return list.getCellRenderer()
+        .getListCellRendererComponent(list, row, 0, true, true)
+        .getPreferredSize()
+        .width;
   }
 
   /** Drag and drop inside the list: the dragged row's id goes to {@code moveTo} (W3, FR3.4). */
