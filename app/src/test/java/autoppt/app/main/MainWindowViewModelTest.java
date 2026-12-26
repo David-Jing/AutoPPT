@@ -818,7 +818,11 @@ class MainWindowViewModelTest {
     assertThat(reopened).containsExactly(ended(""));
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
+  /**
+   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. (Changed
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20 follow-up: the reopened
+   * line says the check is running; it was empty.)
+   */
   @Test
   void aCheckStillRunningWhenSettingsReopensShowsItsResultIfItEndsWhileOpen() {
     MainWindowViewModel model = opened();
@@ -829,8 +833,9 @@ class MainWindowViewModelTest {
 
     List<UpdateChecks.Status> reopened = new ArrayList<>();
     model.watchUpdates(reopened::add);
-    // The line starts empty, and the button stays off.
-    assertThat(reopened).containsExactly(new UpdateChecks.Status("", true));
+    // The line says the check is still running, and the button stays off (Changed 2026-12-26,
+    // u4-service-builder code-generation, Step 20 feedback 15-20 follow-up).
+    assertThat(reopened).containsExactly(checking());
 
     work.runHeld(TaskKind.CHECK_FOR_UPDATES);
     assertThat(reopened.getLast()).isEqualTo(ended("Hymns are up to date."));
@@ -914,6 +919,8 @@ class MainWindowViewModelTest {
    * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. Settings opened again
    * starts with an empty line, and a check that ended while it was closed leaves it empty (Changed
    * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20: it saw the last line).
+   * Opened again while the check still runs, it says so (Changed 2026-12-26, u4-service-builder
+   * code-generation, Step 20 feedback 15-20 follow-up).
    */
   @Test
   void settingsIsToldWhenTheUpdateLineChangesAndStartsEmptyWhenOpenedAgain() {
@@ -929,7 +936,8 @@ class MainWindowViewModelTest {
     model.stopWatchingUpdates();
     List<UpdateChecks.Status> second = new ArrayList<>();
     model.watchUpdates(second::add);
-    assertThat(second).containsExactly(new UpdateChecks.Status("", true));
+    // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20 follow-up.
+    assertThat(second).containsExactly(checking());
 
     // The check ends while Settings is closed.
     model.stopWatchingUpdates();
