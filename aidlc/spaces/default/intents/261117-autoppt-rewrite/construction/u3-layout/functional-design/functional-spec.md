@@ -380,9 +380,11 @@ types:
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the file above, and the list and the two paragraphs before it, are `slide-types.yaml` as written at U3. U4 changed it since; its functional-spec lists every change. Today one `sermon` type (layout kind and editor `sermon`) replaces `sermon-header` and the Sermon Passage: its `tag`, `autoppt:title-text 13`, is the Sermon Header slide, and its new `passageTag`, `autoppt:title-text 4`, is the reference-titled passage slides. It has `titleMaxLength: 120` for the sermon title and `titleSmallScale: 0.8`, used only by the passage slides' reference titles; the sermon title is still never made smaller. `catechism` is on `autoppt:title-text 2`, and `call-to-worship`, the Call to Worship type that replaced `reference-titled-passage` at U4, is on `autoppt:title-text 4`.)
 
-(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: today the file also has a `monthly-scripture` type, name "Monthly Scripture", default title "MONTHLY SCRIPTURE", on `autoppt:title-text 2`, with layout kind and editor `passage`, `titleMaxLength: 40` and `titleSmallScale: 0.8`. The `text-blocks` types are unchanged in the file; each of their items now starts its own slide (BR5.7).)
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: today the file also has a `monthly-scripture` type, name "Monthly Scripture", default title "MONTHLY SCRIPTURE", on `autoppt:title-text 2`, with layout kind and editor `passage`, `titleMaxLength: 50` (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9) and `titleSmallScale: 0.8`. The `text-blocks` types are unchanged in the file; each of their items now starts its own slide (BR5.7).)
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: today every `defaultTitle` in the file is written in title case, for example `spiritual-wisdom`'s "Spiritual Wisdom and Profound Sayings", `monthly-scripture`'s "Monthly Scripture" and the Bible Verse Memorization types' "Bible Verse Memorization" and "Bible Verse Memorization (Next Week)". `sunday-service-header` has `defaultTitle: "Sunday Service"` and `worship-header` has `defaultTitle: "Worship"`. `chinese-monthly-scripture` keeps 本月金句. The slides still show every title in capitals (BR6.1).)
+
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: every `titleMaxLength: 40` in the file above, and in the two paragraphs before it, is `titleMaxLength: 50` today, so a title such as "THE WESTMINSTER SHORTER CATECHISM Q&A #85" fits. The Sermon keeps `titleMaxLength: 120`. These are still working values, chosen by the developer as BR6.2 says.)
 
 Hymns (Q6): a hymn file has no block headers such as `[v1]` and no `arrangement`; the blocks are separated by blank lines, in the order sung. Nothing in `config/` mentions either, so no config line changes for it (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
@@ -492,6 +494,8 @@ No setting has a fallback any more (Q38 C): every setting a slide type uses must
 | `titleMaxLength` | slide-types.yaml, per type | every type with a `{Title}` | your value per type; 120 for sermon-header (40 for the rest as working values) | missing: add |
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: this table is the settings as listed at U3. Today the `sermon` type takes the place of `sermon-header`: it has `titleMaxLength: 120` and also `titleSmallScale` 0.8, used only by its passage slides' reference titles, and its passage slides need the same settings as the `reference-passage` kind (BR8.4).)
+
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the working `titleMaxLength` in the table's last row is 50 today, not 40, for every type with a `{Title}` but the Sermon, which keeps 120.)
 
 In `config/layout.yaml` (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13: there is no small title size line, and these are the exact lines):
 

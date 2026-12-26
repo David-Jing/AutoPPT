@@ -441,10 +441,14 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(row(builder, quote))).isEqualTo("Thomas \u00e0 Kempis");
   }
 
+  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the title and
+  // speaker are typed, since a sermon without them now warns.
   @Test
   void aSermonRowWarnsOnlyForAPassageTheCheckFoundFaultyNeverForAnEmptyOne() {
     ServiceBuilder builder = listBuilder();
     RowId sermon = builder.add("sermon", Optional.empty());
+    builder.setTitle(sermon, "The Light");
+    builder.setSpeaker(sermon, "Pastor Lee");
 
     assertThat(builder.hasTitleField(row(builder, sermon))).isTrue();
     assertThat(builder.warning(row(builder, sermon))).isEmpty();
@@ -673,11 +677,14 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, noNumbers))).contains(SETTING_MISSING);
   }
 
+  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the
+  // announcements row has an item, since one with none now warns.
   @Test
   void aHymnRowWithNoHymnAndAPassageRowWithAnEmptyFieldWarnAndOthersDoNot() {
     ServiceBuilder builder = builder();
     RowId passage = idOf(builder, 1);
     builder.setPassage(passage, " ; ");
+    builder.setItems(idOf(builder, 2), List.of("Choir at 9"));
 
     assertThat(builder.warning(builder.rows().get(3))).contains("Choose a hymn");
     assertThat(builder.warning(row(builder, passage))).contains("Choose a passage");
@@ -804,9 +811,12 @@ class ServiceBuilderTest {
     assertThat(lateSunday.dateHasPassed()).isFalse();
   }
 
+  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the
+  // announcements row has an item, since one with none now warns.
   @Test
   void afterTheConfigurationChangesEveryRowIsWarnedByTheNewOne() {
     ServiceBuilder builder = builder();
+    builder.setItems(idOf(builder, 2), List.of("Choir at 9"));
     RowSnapshot announcements = builder.rows().get(2);
     assertThat(builder.warning(announcements)).isEmpty();
 
@@ -1010,6 +1020,100 @@ class ServiceBuilderTest {
     assertThat(fromCopy.title()).isEqualTo("Old Hymn");
     assertThat(fromCopy.blocks()).containsExactly(new HymnBlock(List.of("Old words")));
     assertThat(runRow(request, none).hymn()).isEmpty();
+  }
+
+  // Rows that still need something typed (Added 2026-12-25, u4-service-builder code-generation,
+  // Step 20 feedback 9; written before the code).
+
+  @Test
+  void aCatechismWithABlankBodyAsksForItAndOneWithABodyDoesNot() {
+    ServiceBuilder builder = runBuilder();
+    RowId catechism = builder.add("catechism", Optional.empty());
+    builder.setTitle(catechism, "Catechism (this week)");
+
+    assertThat(builder.warning(row(builder, catechism))).contains("Type the catechism.");
+    builder.setText(catechism, " \n\n ");
+    assertThat(builder.warning(row(builder, catechism))).contains("Type the catechism.");
+    builder.setText(catechism, "Q1. What is ...?");
+    assertThat(builder.warning(row(builder, catechism))).isEmpty();
+  }
+
+  @Test
+  void aQuoteWithABlankTextAsksForItAndAnEmptySourceIsFine() {
+    ServiceBuilder builder = runBuilder();
+    RowId quote = builder.add("spiritual-wisdom", Optional.empty());
+    builder.setSource(quote, "Thomas");
+
+    assertThat(builder.warning(row(builder, quote))).contains("Type the quote.");
+    builder.setText(quote, "Be humble");
+    builder.setSource(quote, "");
+    assertThat(builder.warning(row(builder, quote))).isEmpty();
+  }
+
+  @Test
+  void aSermonAsksForItsTitleAndSpeakerAfterAnyPassageCheckResult() {
+    ServiceBuilder builder = runBuilder();
+    RowId sermon = builder.add("sermon", Optional.empty());
+    String ask = "Type the sermon title and speaker.";
+
+    assertThat(builder.warning(row(builder, sermon))).contains(ask);
+    builder.setTitle(sermon, "The Light");
+    assertThat(builder.warning(row(builder, sermon))).contains(ask);
+    builder.setSpeaker(sermon, "  ");
+    assertThat(builder.warning(row(builder, sermon))).contains(ask);
+    builder.setSpeaker(sermon, "Pastor Lee");
+    assertThat(builder.warning(row(builder, sermon))).isEmpty();
+    builder.setTitle(sermon, " ");
+    assertThat(builder.warning(row(builder, sermon))).contains(ask);
+
+    builder.setPassage(sermon, "Jhon 3:16");
+    builder.applyCheck(sermon, "Jhon 3:16", Optional.of(PassageProblem.notFound("Jhon 3:16")));
+    assertThat(builder.warning(row(builder, sermon))).contains("We couldn't find 'Jhon 3:16'");
+  }
+
+  @Test
+  void aTextBlocksRowWithNoItemThatHasTextAsksForOneAndHandsTheRunNone() {
+    ServiceBuilder builder = runBuilder();
+    for (String type : List.of("announcements", "supplications")) {
+      RowId row = builder.add(type, Optional.empty());
+
+      assertThat(builder.warning(row(builder, row))).as(type).contains("Add at least one item.");
+      builder.setItems(row, List.of("", "  \n "));
+      assertThat(builder.warning(row(builder, row))).as(type).contains("Add at least one item.");
+      // A numbered type writes no list of bare numbers.
+      RunRequest.Row blank = runRow(builder.toRunRequest(builder.snapshot(), "t1", true), row);
+      assertThat(blank.items()).as(type).isEmpty();
+      assertThat(blank.text()).as(type).isEmpty();
+
+      builder.setItems(row, List.of("Choir at 9", ""));
+      assertThat(builder.warning(row(builder, row))).as(type).isEmpty();
+    }
+  }
+
+  @Test
+  void aScheduleWithEveryRoleBlankAsksForOneName() {
+    ServiceBuilder builder = runBuilder();
+    RowId schedule = builder.add("next-week-schedule", Optional.empty());
+
+    assertThat(builder.warning(row(builder, schedule))).contains("Type at least one name.");
+    builder.setRoleName(schedule, "{Presider}", "  ");
+    builder.setRoleName(schedule, "{Leader}", "");
+    assertThat(builder.warning(row(builder, schedule))).contains("Type at least one name.");
+    builder.setRoleName(schedule, "{Leader}", "Peter");
+    assertThat(builder.warning(row(builder, schedule))).isEmpty();
+  }
+
+  @Test
+  void aCatechismTitleOf41CharactersIsKeptWholeWithTheSharedSlideTypes() throws PortFailure {
+    ServiceBuilder builder =
+        new ServiceBuilder(sharedConfiguration(), WEDNESDAY, (level, line) -> {});
+    RowId catechism = builder.add("catechism", Optional.empty());
+    String title = "THE WESTMINSTER SHORTER CATECHISM Q&A #85";
+
+    builder.setTitle(catechism, title);
+
+    assertThat(title).hasSize(41);
+    assertThat(row(builder, catechism).title()).isEqualTo(title);
   }
 
   @Test

@@ -1,0 +1,562 @@
+{
+  "stage": "functional-design",
+  "unit": "u4-service-builder",
+  "note": "OK targets name the file of this stage that covers the criterion; functional-spec.md's Traceability table names the rule or workflow. N/A rows are delivered by another Unit, or were removed. AC14.1.1 is covered except its Reload all hymns button, which u5-hymns-and-sharing adds. AC7.6.3's refusal of a too-new file is u2-first-slice's reader; U4 shows its note after Check for updates.",
+  "upstream_ids": [
+    "AC2.3.1",
+    "AC2.3.2",
+    "AC2.3.3",
+    "AC3.1.1",
+    "AC3.1.2",
+    "AC3.1.3",
+    "AC3.2.1",
+    "AC3.2.2",
+    "AC3.2.3",
+    "AC3.3.1",
+    "AC3.3.2",
+    "AC3.4.1",
+    "AC3.4.2",
+    "AC3.5.1",
+    "AC3.5.2",
+    "AC3.5.3",
+    "AC4.1.1",
+    "AC4.1.2",
+    "AC4.1.3",
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC5.1.1",
+    "AC5.1.2",
+    "AC5.1.3",
+    "AC5.2.1",
+    "AC5.2.2",
+    "AC5.2.3",
+    "AC5.5.1",
+    "AC5.5.2",
+    "AC5.7.1",
+    "AC5.7.2",
+    "AC5.7.3",
+    "AC5.7.4",
+    "AC7.1.1",
+    "AC7.1.2",
+    "AC7.1.3",
+    "AC7.6.1",
+    "AC7.6.2",
+    "AC7.6.3",
+    "AC9.1.1",
+    "AC9.1.2",
+    "AC9.3.1",
+    "AC9.3.2",
+    "AC9.4.1",
+    "AC9.4.2",
+    "AC10.1.1",
+    "AC10.1.2",
+    "AC11.1.1",
+    "AC11.1.2",
+    "AC12.1.1",
+    "AC12.1.2",
+    "AC12.2.1",
+    "AC12.2.2",
+    "AC12.2.3",
+    "AC12.2.4",
+    "AC12.2.5",
+    "AC12.3.1",
+    "AC12.3.2",
+    "AC12.3.3",
+    "AC12.4.1",
+    "AC12.4.2",
+    "AC12.4.3",
+    "AC12.5.1",
+    "AC12.7.1",
+    "AC12.7.3",
+    "AC12.7.2",
+    "AC14.1.1",
+    "AC14.1.2",
+    "AC14.1.3",
+    "AC14.2.1",
+    "AC15.1.1",
+    "AC15.1.2",
+    "AC15.1.3",
+    "AC15.3.1",
+    "AC15.3.2",
+    "AC15.3.3",
+    "AC15.4.1",
+    "AC15.4.2",
+    "AC18.1.1",
+    "AC18.1.2",
+    "AC18.1.3",
+    "AC18.3.1",
+    "AC18.3.2",
+    "AC18.4.1",
+    "AC18.4.2",
+    "AC18.6.1",
+    "AC18.6.2",
+    "AC18.10.1",
+    "AC10.2.1",
+    "AC10.2.2",
+    "AC10.2.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC2.3.1",
+      "status": "N/A",
+      "target": "delivered by u2-first-slice (the wizard steps)"
+    },
+    {
+      "id": "AC2.3.2",
+      "status": "N/A",
+      "target": "delivered by u2-first-slice (wizard step 4)"
+    },
+    {
+      "id": "AC2.3.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.1.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.1.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.2.1",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC3.2.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.2.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.3.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.3.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.4.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.4.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.5.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC3.5.2",
+      "status": "N/A",
+      "target": "delivered by u2-first-slice (the single-copy lock)"
+    },
+    {
+      "id": "AC3.5.3",
+      "status": "N/A",
+      "target": "delivered by u2-first-slice (the single-copy lock)"
+    },
+    {
+      "id": "AC4.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC4.1.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC4.1.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC4.2.1",
+      "status": "N/A",
+      "target": "delivered by u3-layout (the header date)"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "N/A",
+      "target": "delivered by u3-layout (the ordinal endings)"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC5.1.1",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC5.1.2",
+      "status": "N/A",
+      "target": "delivered by u3-layout (the Opening Passage layout)"
+    },
+    {
+      "id": "AC5.1.3",
+      "status": "N/A",
+      "target": "delivered by u3-layout (the Opening Passage layout)"
+    },
+    {
+      "id": "AC5.2.1",
+      "status": "N/A",
+      "target": "delivered by u3-layout (several passages and reference lines)"
+    },
+    {
+      "id": "AC5.2.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC5.2.3",
+      "status": "N/A",
+      "target": "delivered by u3-layout (titles and reference lines across chapters)"
+    },
+    {
+      "id": "AC5.5.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC5.5.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC5.7.1",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC5.7.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC5.7.3",
+      "status": "N/A",
+      "target": "delivered by u3-layout (the Offering over several slides)"
+    },
+    {
+      "id": "AC5.7.4",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.1.1",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC7.1.2",
+      "status": "N/A",
+      "target": "delivered by u5-hymns-and-sharing (local hymn edits)"
+    },
+    {
+      "id": "AC7.1.3",
+      "status": "N/A",
+      "target": "delivered by u2-first-slice (the library reader)"
+    },
+    {
+      "id": "AC7.6.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC7.6.2",
+      "status": "N/A",
+      "target": "delivered by u5-hymns-and-sharing (the newer-version badge)"
+    },
+    {
+      "id": "AC7.6.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC9.1.1",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC9.1.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC9.3.1",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC9.3.2",
+      "status": "N/A",
+      "target": "delivered by u3-layout (text that continues)"
+    },
+    {
+      "id": "AC9.4.1",
+      "status": "N/A",
+      "target": "delivered by u3-layout (quote paragraphs)"
+    },
+    {
+      "id": "AC9.4.2",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC10.1.1",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC10.1.2",
+      "status": "N/A",
+      "target": "delivered by u3-layout (N/A for an empty role)"
+    },
+    {
+      "id": "AC11.1.1",
+      "status": "OK",
+      "target": "frontend-components.md"
+    },
+    {
+      "id": "AC11.1.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.1.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.2.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.2.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.2.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.2.4",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.2.5",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.3.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.3.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.3.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.4.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.4.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.4.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.5.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.7.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC12.7.3",
+      "status": "N/A",
+      "target": "removed 2026-12-06 (simplification): writes are not paced"
+    },
+    {
+      "id": "AC12.7.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC14.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC14.1.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC14.1.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC14.2.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC15.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC15.1.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC15.1.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC15.3.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC15.3.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC15.3.3",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC15.4.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC15.4.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC18.1.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC18.1.2",
+      "status": "N/A",
+      "target": "removed 2026-12-06 (simplification): no start-up time target"
+    },
+    {
+      "id": "AC18.1.3",
+      "status": "N/A",
+      "target": "removed 2026-12-06 (simplification): no library time target"
+    },
+    {
+      "id": "AC18.3.1",
+      "status": "N/A",
+      "target": "measured by the developer on one operator's first full build after launch (NFR5)"
+    },
+    {
+      "id": "AC18.3.2",
+      "status": "N/A",
+      "target": "reviewed by the developer after 4 Sundays of use (NFR6, NFR7)"
+    },
+    {
+      "id": "AC18.4.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC18.4.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC18.6.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC18.6.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC18.10.1",
+      "status": "OK",
+      "target": "functional-spec.md"
+    },
+    {
+      "id": "AC10.2.1",
+      "status": "N/A",
+      "target": "delivered by u3-layout (next week's schedule date)"
+    },
+    {
+      "id": "AC10.2.2",
+      "status": "N/A",
+      "target": "delivered by u3-layout (next week's schedule date)"
+    },
+    {
+      "id": "AC10.2.3",
+      "status": "OK",
+      "target": "functional-spec.md R27: removed by David's Step 20 feedback 7 (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8)"
+    }
+  ],
+  "reverse": []
+}

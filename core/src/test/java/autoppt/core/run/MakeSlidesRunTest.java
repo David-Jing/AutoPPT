@@ -1700,6 +1700,154 @@ class MakeSlidesRunTest {
     assertThat(bible.queries()).containsExactly("John 8:12");
   }
 
+  // Rows that still need something typed are Problems too, found with the other early ones (Added
+  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9; written before the code).
+
+  private static SlideType edited(String key, String tag, String kind, String editor) {
+    return new SlideType(
+        key,
+        Optional.of(key),
+        List.of(tag),
+        kind,
+        Optional.of(editor),
+        Optional.empty(),
+        OptionalInt.of(50),
+        OptionalDouble.of(0.8),
+        "text-blocks".equals(editor) ? Optional.of(false) : Optional.empty(),
+        Optional.empty());
+  }
+
+  /** The types whose rows need something typed, with their editors, and a passage type. */
+  private static final List<SlideType> EDITED_TYPES =
+      List.of(
+          type(PASSAGE_TYPE, TAG, "passage"),
+          edited("catechism", "autoppt:title-text 3", "text-blocks", "catechism"),
+          edited("spiritual-wisdom", "autoppt:title-text 5", "quote", "quote"),
+          sermon("autoppt:title-text 4"),
+          edited("announcements", "autoppt:title-text 3", "text-blocks", "text-blocks"),
+          edited("next-week-schedule", "autoppt:schedule", "schedule", "schedule"));
+
+  /** A row of this type with these typed settings; the others empty. */
+  private static Row typed(
+      String id,
+      String type,
+      String title,
+      String text,
+      String speaker,
+      Map<String, String> names,
+      List<String> items) {
+    return new Row(
+        new RowId(id), type, title, "", Optional.empty(), text, "", names, speaker, items);
+  }
+
+  @Test
+  void rowsThatStillNeedSomethingTypedAreProblemsAndTheOthersAreSkippedWithNoCopy() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, bible, google, config(LAYOUT_VALUES, EDITED_TYPES), this::keep)
+        .run(
+            request(
+                typed("k", "catechism", "Catechism", " \n ", "", Map.of(), List.of()),
+                typed("q", "spiritual-wisdom", "Wisdom", "", "", Map.of(), List.of()),
+                typed("s", "sermon", " ", "", "Pastor Lee", Map.of(), List.of()),
+                typed("a", "announcements", "Announcements", "", "", Map.of(), List.of()),
+                typed("w", "next-week-schedule", "", "", "", Map.of("{Presider}", "  "), List.of()),
+                Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "problem k Type the catechism.",
+            "problem q Type the quote.",
+            "problem s Type the sermon title and speaker.",
+            "problem a Add at least one item.",
+            "problem w Type at least one name.",
+            "started r1",
+            "skipped r1",
+            "ended FINISHED");
+    assertThat(google.calls()).containsExactly("checkAccess", "read");
+    assertThat(listener.outcome().link()).isEmpty();
+    assertThat(lines)
+        .contains(
+            "WARN run problem row=\"k\" kind=Row code=CATECHISM_EMPTY"
+                + " reason=\"Type the catechism.\"",
+            "WARN run problem row=\"q\" kind=Row code=QUOTE_EMPTY reason=\"Type the quote.\"",
+            "WARN run problem row=\"s\" kind=Row code=SERMON_INCOMPLETE"
+                + " reason=\"Type the sermon title and speaker.\"",
+            "WARN run problem row=\"a\" kind=Row code=ITEMS_EMPTY"
+                + " reason=\"Add at least one item.\"",
+            "WARN run problem row=\"w\" kind=Row code=NAMES_EMPTY"
+                + " reason=\"Type at least one name.\"");
+  }
+
+  @Test
+  void aSermonRowWithABlankSpeakerIsAProblemBeforeItsPassageIsFetched() {
+    newRun(slides, bible, slides, config(LAYOUT_VALUES, EDITED_TYPES), (level, line) -> {})
+        .run(request(sermonRowWithoutSpeaker("s", "John 8:12")), listener);
+
+    assertThat(listener.events())
+        .containsExactly("problem s Type the sermon title and speaker.", "ended FINISHED");
+    assertThat(bible.queries()).isEmpty();
+  }
+
+  private static Row sermonRowWithoutSpeaker(String id, String passage) {
+    return new Row(
+        new RowId(id),
+        "sermon",
+        "The Light",
+        passage,
+        Optional.empty(),
+        "",
+        "",
+        Map.of(),
+        "",
+        List.of());
+  }
+
+  @Test
+  void aFilledRowOfEachOfThoseKindsIsMade() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, bible, google, config(LAYOUT_VALUES, EDITED_TYPES), (level, line) -> {})
+        .run(
+            request(
+                typed("k", "catechism", "Catechism", "Q1. What?", "", Map.of(), List.of()),
+                typed("q", "spiritual-wisdom", "Wisdom", "Be humble", "", Map.of(), List.of()),
+                typed("s", "sermon", "The Light", "", "Pastor Lee", Map.of(), List.of()),
+                typed(
+                    "a",
+                    "announcements",
+                    "Announcements",
+                    "Choir at 9\n\n  ",
+                    "",
+                    Map.of(),
+                    List.of("Choir at 9", "  ")),
+                typed(
+                    "w",
+                    "next-week-schedule",
+                    "",
+                    "",
+                    "",
+                    Map.of("{Presider}", "Grace"),
+                    List.of())),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "started k",
+            "started q",
+            "started s",
+            "started a",
+            "started w",
+            "done k",
+            "done q",
+            "done s",
+            "done a",
+            "done w",
+            "ended FINISHED");
+    assertThat(listener.outcome().link()).isPresent();
+  }
+
   @Test
   void aPieceTheEsvLeavesOutIsARowProblemLoggedWithItsOwnReason() {
     FakeBibleSource omits =

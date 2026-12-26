@@ -946,7 +946,9 @@ class MainWindowViewModelTest {
     assertThat(view.heading()).isEqualTo("Sermon");
     assertThat(view.kind()).contains(EditorKind.SERMON);
     assertThat(view.titleField()).isTrue();
-    assertThat(view.warningLine()).isEmpty();
+    // A sermon with no title or speaker warns (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 9).
+    assertThat(view.warningLine()).isEqualTo("\u26a0 Type the sermon title and speaker.");
 
     EditorPanel panel = new EditorPanel(model, new UiText(), null, null);
     panel.show(Optional.of(view), "");
@@ -993,6 +995,19 @@ class MainWindowViewModelTest {
     progress.copySupportDetails();
     assertThat(copies).hasSize(1);
     assertThat(copies.getFirst().lines()).contains("Row: Chinese Monthly Scripture");
+  }
+
+  @Test
+  void theProgressDialogKeepsTheFullSettingThatTheSlideListCuts() {
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
+    MainWindowViewModel model = opened();
+    String passage = "John 8:12; John 8:12; John 8:12";
+    model.setPassage(firstRow(model), passage);
+    assertThat(model.state().rows().getFirst().summary()).isEqualTo(passage);
+
+    model.makeSlides();
+
+    assertThat(progresses.getFirst().state().rows().getFirst().summary()).isEqualTo(passage);
   }
 
   /** The text field with this component name inside the container. */

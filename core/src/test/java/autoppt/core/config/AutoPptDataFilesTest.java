@@ -121,7 +121,8 @@ class AutoPptDataFilesTest {
     assertThat(monthly.editor()).contains("passage");
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: title case.
     assertThat(monthly.defaultTitle()).contains("Monthly Scripture");
-    assertThat(monthly.titleMaxLength()).hasValue(40);
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: was 40.
+    assertThat(monthly.titleMaxLength()).hasValue(50);
     assertThat(monthly.titleSmallScale()).hasValue(0.8);
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: Bible Verse
     // Memorization this week and next week are passage types of their own.
@@ -385,5 +386,20 @@ class AutoPptDataFilesTest {
     }
     assertThat(config.slideType("sermon").orElseThrow().titleMaxLength()).hasValue(120);
     assertThat(config.slideType("opening-passage").orElseThrow().titleMaxLength()).isEmpty();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9. */
+  @Test
+  void everyTypeWithATitleButTheSermonAllows50Characters() throws PortFailure {
+    ConfigurationSnapshot config = load();
+
+    List<SlideType> titled =
+        config.slideTypes().stream().filter(type -> type.titleMaxLength().isPresent()).toList();
+
+    assertThat(titled).hasSize(16);
+    for (SlideType type : titled) {
+      int most = type.key().equals("sermon") ? 120 : 50;
+      assertThat(type.titleMaxLength()).as(type.key()).hasValue(most);
+    }
   }
 }

@@ -193,12 +193,12 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 │ ✔ Monthly Scripture          Rom 8:13-14 │ [ Love Incarnate                            ▾ ] │
 │ ✔ Chinese Monthly Scripture            ✎ │                                                 │
 │ ✔ Announcements                      (5) │ Lyrics                ● Only on this computer   │
-│ ✔ Catechism        Catechism (this week) │ ┌─────────────────────────────────────────────┐ │
+│ ✔ Catechism        Catechism (this week… │ ┌─────────────────────────────────────────────┐ │
 │ ✔ Spiritual Wisdom           C. S. Lewis │ │ Love incarnate, Love divine …               │ │
 │ ✔ Worship Header                 Worship │ │ …                                           │ │
 │▶✔ Hymn                    Love Incarnate │ │                                             │ │
 │ ⚠ Hymn                                   │ │ …                                           │ │
-│ ✔ Sermon          The Light of the World │ └─────────────────────────────────────────────┘ │
+│ ✔ Sermon           The Light of the Wor… │ └─────────────────────────────────────────────┘ │
 │ ✔ Next Week's Schedule                   │ Leave a blank line between parts.               │
 │                                          │                                                 │
 │ [ + Add slide ▾ ] [ Remove ]             │ [ Discard my changes ] [ Save for everyone ]    │
@@ -208,12 +208,12 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-(M2 drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: each row shows the green Done icon in place of `≡`, the slide type's name and its main setting at the right; the list is drawn wider so the settings fit. The drawing shows part of the default slide list. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar has Settings at the left and the sign-in status at the right, and no greeting. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the Monthly Scripture row is its own slide type, named "Monthly Scripture", with its passage at the right; it was a Bible Passage row. A Spiritual Wisdom row shows its quote's source at the right.)
+(M2 drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: each row shows the green Done icon in place of `≡`, the slide type's name and its main setting at the right; the list is drawn wider so the settings fit. The drawing shows part of the default slide list. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar has Settings at the left and the sign-in status at the right, and no greeting. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the Monthly Scripture row is its own slide type, named "Monthly Scripture", with its passage at the right; it was a Bible Passage row. A Spiritual Wisdom row shows its quote's source at the right. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: a setting longer than 20 characters is cut there with "…", so the Catechism and Sermon rows show "Catechism (this week…" and "The Light of the Wor…". The drawing shows a service that is filled in; in a new service the Announcements, both Catechism, Spiritual Wisdom, Sermon and Next Week's Schedule rows show `⚠` until they are filled, M2a.)
 
-- **Top bar:** the service date first, at the left with its text left aligned (a drop-down date picker defaulting to the coming Sunday; the top bar has no greeting, Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), then New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
+- **Top bar:** the service date first, at the left with its text left aligned (a drop-down date picker defaulting to the coming Sunday; the top bar has no greeting, Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), then New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. Make slides is filled with the theme's accent colour, with white text, so it stands out: #2675bf in the light theme (4.80:1) and #4b6eaf in the dark theme (5.06:1). It is a little darker under the pointer and when pressed, looks like any other button while it is off, and is still not a default button. The text drawing cannot show the colour (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
 - **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **Hymn lyrics:** the lyrics show as pasted, parts separated by a blank line, with no `[Verse 1]` or `[Chorus]` headers, and the hint under them reads "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
-- **List rows:** the green Done icon (`✔`) when the row has no warning, or the amber warning icon (`⚠`) when it has one; then the slide type's name from the shared library, never the typed title; and at the right, right aligned, the row's main setting. The green tick means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A passage row shows its passage as typed, a hymn row the hymn's title, Announcements and Supplications their item count "(5)", a Catechism or header row its typed title, the Sermon row its sermon title, a Spiritual Wisdom row its quote's source (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), and Chinese Monthly Scripture `✎`; static and schedule rows show nothing there. A hymn row with no hymn shows only its warning icon. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) The name is always shown in full; when a row is too narrow for both, only the setting at the right is cut with "…". On screen the setting is a muted grey from the theme, readable in the light and the dark theme (at least 4.5:1 on the list's background), and the name keeps its look; on the selected row both use the selection's text colour. The text drawing cannot show the grey. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8)
+- **List rows:** the green Done icon (`✔`) when the row has no warning, or the amber warning icon (`⚠`) when it has one; then the slide type's name from the shared library, never the typed title; and at the right, right aligned, the row's main setting. The green tick means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A passage row shows its passage as typed, a hymn row the hymn's title, Announcements and Supplications their item count "(5)", a Catechism or header row its typed title, the Sermon row its sermon title, a Spiritual Wisdom row its quote's source (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), and Chinese Monthly Scripture `✎`; static and schedule rows show nothing there. A hymn row with no hymn shows only its warning icon. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) The name is always shown in full. The setting at the right shows at most 20 characters, then "…", and is cut shorter, with "…", when a row is too narrow for both; a screen reader, the progress dialog and the support details get the whole setting (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). On screen the setting is a muted grey from the theme, readable in the light and the dark theme (at least 4.5:1 on the list's background), and the name keeps its look; on the selected row both use the selection's text colour. The text drawing cannot show the grey. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8)
 - **Bottom bar:** Settings at the left, then one note at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A). A Check for updates that works clears "Couldn't check for hymn updates"; the other start-up notes stay (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). Check for updates and its results are in Settings (M6). At the right end, right aligned, the sign-in status: a small colour dot and a line. In the drawing the dot is `●`; on screen it is a small green, amber or red dot painted by the app. Green with "Signed in with Google" (the wording U2's sign-in step already uses; the app does not ask Google for the account's address), amber with "No internet connection" while the connection is lost, and red with "Sign in again needed" after a run stopped because sign-in expired, until signing in again works. Amber wins while the connection is lost; when it returns, red shows again if sign-in is still needed. A screen reader reads the dot as "Signed in", "Offline" or "Sign in needed" (functional-spec R35). There is no greeting. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - **A date that has passed:** a saved service whose date is before today keeps the date, and a line under it says "This date has passed. Choose New service to start this week's service, or change the date." (Changed 2026-12-24, u4-service-builder functional-design, Q4 A).
 - **New service** asks first, as M7 shows (Changed 2026-12-24, u4-service-builder functional-design, Q3 A).
@@ -229,7 +229,15 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 
 (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: a hymn row with no hymn shows only its warning icon and the type's name, and the second example is a Call to Worship row, because Sermon Passage is no longer a slide type.)
 
-- Make slides stays on. Make slides checks every row again; when a row cannot be made, it is a Problem, the other rows are Skipped and no PPT is made (FR12.3; Changed 2026-12-24, u4-service-builder functional-design).
+- A row that still needs something typed shows `⚠` in the list and a warning line in the right panel, the same way (FR3.6; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9):
+  - a Catechism with an empty body: "⚠ Type the catechism.";
+  - a Spiritual Wisdom row with an empty quote: "⚠ Type the quote." An empty source is fine;
+  - a Sermon with an empty title or speaker: "⚠ Type the sermon title and speaker." An empty passage is fine and makes no passage slides;
+  - Announcements or Supplications with no item that has text: "⚠ Add at least one item.";
+  - Next Week's Schedule with every name empty: "⚠ Type at least one name."
+  A slide type that is gone, or a missing setting, still shows its own warning instead.
+- A row shows the green tick only when no warning applies. So in a new service the Announcements, both Catechism, Spiritual Wisdom, Sermon and Next Week's Schedule rows show `⚠` until they are filled, as the hymn and passage rows do (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
+- Make slides stays on. Make slides checks every row again; when a row cannot be made, it is a Problem with the same words as its warning, the other rows are Skipped and no PPT is made (FR12.3; Changed 2026-12-24, u4-service-builder functional-design; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 - A row whose slide type was taken out of the shared library stays in the list with "⚠ This slide type is no longer available. Remove this row." (Changed 2026-12-24, u4-service-builder functional-design, Q7 A). The list names it "Slide no longer available" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
 
 ### M2b. Empty service
@@ -273,7 +281,7 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 
 ## M3. Editors for each slide type (stories US4.1, US4.2, US5.1 to US5.7, US9.1 to US9.5, US10.1, US10.2, US11.1)
 
-Each editor fills the right panel. Every field has a visible label above it, and the first field has focus when its row is selected.
+Each editor fills the right panel. Every field has a visible label above it, and the first field has focus when its row is selected. A Title field takes up to 50 characters, and the Sermon's up to 120; typing stops at the limit, and a longer pasted title is cut there (FR4.5; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). A row's warning shows as a `⚠` line in its editor, with the same words as in M2a.
 
 ### M3a. Opening Passage
 
@@ -390,6 +398,7 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 - Supplications uses the same editor with its own default title (FR4.2, FR9.1). Its items are numbered 1, 2, 3 by the app, because its slide type's `numberedItems` is true, so its boxes have no Numbered list button and the operator types no numbers (Changed 2026-12-24, u4-service-builder functional-design, Q9 A).
 - Each box shows the Markdown markers as typed; the buttons write them (Changed 2026-12-24, u4-service-builder functional-design, Q1 A).
 - Each item starts its own slide with the row's title and never shares a slide with another item; a long item continues on more slides with the same title (FR9.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
+- While no item has text, a line under the heading says "⚠ Add at least one item." (FR3.6; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ### M3g. Catechism
 
@@ -399,6 +408,9 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 │ Body   [B] [I] [•] [1.] [Link]                                        │
 │        [ Q71: What is required in the seventh commandment? …      ]   │
 ```
+
+- The title in the drawing has 41 characters; the 50-character limit leaves room for titles such as "THE WESTMINSTER SHORTER CATECHISM Q&A #85" (FR4.5; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
+- While the body is empty, a line under the heading says "⚠ Type the catechism." (FR3.6; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ### M3h. Spiritual Wisdom
 
@@ -411,6 +423,7 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 ```
 
 - The Title field shows the default title "Spiritual Wisdom and Profound Sayings" in title case, as the shared library writes it; the slides show it in capitals (FR4.5; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the drawing showed it in capitals in the field).
+- While the quote is empty, a line under the heading says "⚠ Type the quote." An empty source is fine (FR3.6; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ### M3i. Header and Sermon
 
@@ -419,10 +432,13 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 │ Title    [                    ]     Speaker  [                    ]   │
 │ Passage                                                               │
 │ [ John 3:1-21                                                     ?]  │
+│ ⚠ Type the sermon title and speaker.                                  │
 ```
 
+(M3i drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the title and speaker in the drawing are empty, so the row's warning line shows under the passage field.)
+
 - The Sermon is one slide type with a title, a speaker and a passage (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: it replaces the Sermon Header and Sermon Passage types). It makes the Sermon Header slide, with the sermon title and the speaker and no date (FR4.3; Changed 2026-12-08, u3-layout functional-design), then the passage slides, each chapter's slides titled with its reference and no reference line, as in M3c.
-- The passage field has the same `?` help and the same check as every passage field. An empty passage field is allowed: it makes no passage slides and shows no warning (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
+- The passage field has the same `?` help and the same check as every passage field. An empty passage field is allowed: it makes no passage slides and shows no warning (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). An empty title or speaker is not: a line under the passage field says "⚠ Type the sermon title and speaker." (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 - The Header has the title only, and its date fills in automatically. The Sunday Service Header's title starts as "Sunday Service" and the Worship Header's as "Worship"; the slides show them in capitals (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
 
 ### M3j. Next Week's Schedule
@@ -439,6 +455,7 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 ```
 
 - Each field is a plain text field, with no drop-down and no suggested names (FR10.1, FR10.2). The roles follow the template, so a new role adds a field with no code change. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: each field was an editable drop-down that suggested names used before.)
+- While every field is empty, a line under the heading says "⚠ Type at least one name." One name is enough; the other empty fields print N/A (FR3.6, FR10.3; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ### M3k. Static
 

@@ -105,6 +105,37 @@ class RowRendererTest {
     assertThat(line.getAccessibleContext().getAccessibleName()).isEqualTo("Done Bible Passage");
   }
 
+  // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
+
+  @Test
+  void aSettingOfUpTo20CharactersIsShownWholeAndALongerOneIsCutAt20() {
+    String twenty = "abcdefghij".repeat(2);
+
+    assertThat(RowRenderer.shortened("")).isEmpty();
+    assertThat(RowRenderer.shortened(twenty)).isEqualTo(twenty);
+    assertThat(RowRenderer.shortened(twenty + "k")).isEqualTo(twenty + "\u2026");
+  }
+
+  @Test
+  void anEmojiOrAChineseCharacterCountsAsOne() {
+    // 20 code points, though the emoji is two Java chars.
+    String twenty = "\uD83D\uDE00" + "\u672C".repeat(19);
+
+    assertThat(RowRenderer.shortened(twenty)).isEqualTo(twenty);
+    assertThat(RowRenderer.shortened(twenty + "\u6708")).isEqualTo(twenty + "\u2026");
+    String emojiLast = "a".repeat(19) + "\uD83D\uDE00";
+    assertThat(RowRenderer.shortened(emojiLast + "b")).isEqualTo(emojiLast + "\u2026");
+  }
+
+  @Test
+  void aLongSettingIsDrawnCutAndReadInFull() {
+    JComponent line = drawn(LONG_SETTING, Optional.empty());
+
+    assertThat(labels(line)).extracting(JLabel::getText).contains("A sermon title long \u2026");
+    assertThat(line.getAccessibleContext().getAccessibleName())
+        .isEqualTo("Done Bible Passage " + LONG_SETTING);
+  }
+
   // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8.
 
   private static JLabel labelled(Container line, String text) {
@@ -132,7 +163,9 @@ class RowRendererTest {
     layOut(line);
 
     JLabel name = labelled(line, " Bible Passage");
-    JLabel setting = labelled(line, LONG_SETTING);
+    // The setting is drawn already cut at 20 characters (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 9).
+    JLabel setting = labelled(line, "A sermon title long \u2026");
     assertThat(name.getWidth()).isEqualTo(name.getPreferredSize().width);
     assertThat(setting.getWidth()).isPositive().isLessThan(setting.getPreferredSize().width);
   }

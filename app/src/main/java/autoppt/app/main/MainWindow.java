@@ -1,6 +1,7 @@
 package autoppt.app.main;
 
 import autoppt.app.editor.EditorPanel;
+import autoppt.app.ui.AccentButton;
 import autoppt.app.ui.Dates;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.StatusDot;
@@ -51,9 +52,11 @@ import javax.swing.WindowConstants;
  * action goes to the view model. A note's leading symbol shows as a colour icon.
  *
  * <p>Make slides has no key of its own and is never the default button: only a click, or Space
- * while it has the focus, starts it. The date picker is as wide as its widest date, and the slide
- * list as wide as its rows. The undo and redo keys take back and make again the changes of the
- * service, except in a text field, which undoes its own typing.
+ * while it has the focus, starts it. It is filled with the theme's accent colour ({@link
+ * AccentButton}; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). The
+ * date picker is as wide as its widest date, and the slide list as wide as its rows. The undo and
+ * redo keys take back and make again the changes of the service, except in a text field, which
+ * undoes its own typing.
  *
  * <p>Built and used on the Swing thread only. The screen flow opens it, places it at its saved size
  * and position, and gives it the closing steps and the connection cover; New service and Settings
@@ -134,6 +137,9 @@ public final class MainWindow {
     makeSlides = button("main.makeSlides", text.get("main.makeSlides"), model::makeSlides);
     // Making slides is always a deliberate click: no look and feel may make Enter press it.
     makeSlides.setDefaultCapable(false);
+    // It stands out in the accent colour, and is still no default button (Changed 2026-12-25,
+    // u4-service-builder code-generation, Step 20 feedback 9).
+    AccentButton.style(makeSlides);
     settings = button("main.settings", text.get("main.settings"), actions::settings);
     note.setName("main.note");
     signIn.setName("main.signedIn");

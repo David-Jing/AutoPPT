@@ -56,9 +56,9 @@ States:
 
 | State | Description | Trigger |
 |---|---|---|
-| default | Rows in order, each with the green Done icon, the slide type's name (never the typed title) and, at the right, right aligned, the row's main setting (mockups M2) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). The green Done icon means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). | A service is open |
+| default | Rows in order, each with the green Done icon, the slide type's name (never the typed title) and, at the right, right aligned, the row's main setting (mockups M2) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). The green Done icon means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). The setting shows at most 20 characters, then "…", and is cut shorter when the row is too narrow; a screen reader hears it whole (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). | A service is open |
 | selected | One row highlighted with the accent colour and the `▶` mark. Its settings show on the right. | Click, or arrow keys |
-| warning | The amber warning icon in place of the green Done icon; the reason shows in the settings panel, and a screen reader hears it with the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). | A row cannot be made |
+| warning | The amber warning icon in place of the green Done icon; the reason shows in the settings panel, and a screen reader hears it with the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). | A row cannot be made, or still needs something typed: a Catechism body, a quote, a sermon title or speaker, an item with text, or a schedule name (mockups M2a) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9) |
 | dragging | The row follows the pointer, with a line showing where it will drop. | Drag the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: there is no drag handle) |
 | empty | The text "(no rows)" and the add button. | A new service with no rows |
 | locked | Greyed and not responding. | A modal dialog or the cover is open |
@@ -109,7 +109,7 @@ Behaviour: typing in the drop-down filters by title, other titles and first line
 | Description | An ordered list of text blocks with simple formatting, used by Announcements, Supplications, Catechism and Spiritual Wisdom. |
 | Category | input |
 
-Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list and Link, plus Up, Down and Remove for the block. "+ Add item" adds a block and gives it focus. Formatting is stored as CommonMark, and each block is a plain text box that shows the markers: the buttons write them (`**` for bold, `*` for italic, `- ` and `1. ` at the start of lines, `[words](address)` for a link), and pasted text goes in as it is (Changed 2026-12-24, u4-service-builder functional-design, Q1 A). Underline is not offered. Text the slides can't show is written to the slide as plain text, and a `⚠` warning under the box says so while the user types (FR9.1, FR9.2). The Catechism and Spiritual Wisdom editors use one block with the same buttons. In Announcements and Supplications, each block starts its own slide and never shares a slide with another block (FR9.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
+Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list and Link, plus Up, Down and Remove for the block. "+ Add item" adds a block and gives it focus. Formatting is stored as CommonMark, and each block is a plain text box that shows the markers: the buttons write them (`**` for bold, `*` for italic, `- ` and `1. ` at the start of lines, `[words](address)` for a link), and pasted text goes in as it is (Changed 2026-12-24, u4-service-builder functional-design, Q1 A). Underline is not offered. Text the slides can't show is written to the slide as plain text, and a `⚠` warning under the box says so while the user types (FR9.1, FR9.2). The Catechism and Spiritual Wisdom editors use one block with the same buttons. In Announcements and Supplications, each block starts its own slide and never shares a slide with another block (FR9.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A row left without text warns, in the list and on a line under the editor's heading, and is a Problem at Make slides: "⚠ Add at least one item." when no block has text, "⚠ Type the catechism." for an empty Catechism body, and "⚠ Type the quote." for an empty quote; an empty quote source is fine (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ### Schedule name field
 
@@ -119,7 +119,7 @@ Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list a
 | Description | A plain one-line text field for a role's name, with no drop-down. |
 | Category | input |
 
-Behaviour: one for each role in the template, labelled with the template's own text. It suggests no names. An empty field prints "N/A" in the PPT (FR10.1 to FR10.3). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: it was an editable drop-down that suggested names used before.)
+Behaviour: one for each role in the template, labelled with the template's own text. It suggests no names. An empty field prints "N/A" in the PPT (FR10.1 to FR10.3). When every field is empty, the row warns "⚠ Type at least one name." and is a Problem at Make slides (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: it was an editable drop-down that suggested names used before.)
 
 ### Confirmation dialog
 

@@ -55,7 +55,8 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | State | the service (rows, date), the selected row, save state (Saved, Saving, Failing), the bottom-bar note, the sign-in status (signed in, offline, sign in needed; R35), whether a run or a check is going, and the last Check for updates line, which Settings shows (W8) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | Default button | None. Make slides starts only with a click, or Space while it has the focus; it has no keyboard shortcut (W6 step 1, R30). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 
-- **Top bar:** the date picker at the left, then New service and Make slides at the right. Make slides is off when the service has no rows or a run goes (R16). There is no greeting. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
+- **Top bar:** the date picker at the left, then New service and Make slides at the right. Make slides is off when the service has no rows or a run goes (R16). There is no greeting.
+- **Make slides:** filled with the theme's accent colour (FlatLaf's `Component.accentColor`) with white text, so it stands out: #2675bf at 4.80:1 in the light theme and #4b6eaf at 5.06:1 in the dark theme. Its hover and pressed shades are a little darker, so the text stays readable. While it is off it looks like any other button that is off. It changes at once with the theme, and it is still not a default button (R25, R30). (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year), its text left aligned, and still left aligned after a theme change (FlatLaf's `Spinner.editorAlignment` set to leading; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). It is as wide as the widest date it can show (the widest day name, day and month), so its text never scrolls sideways (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback; left aligned: Step 20 feedback 2). Under it, the past-date line of R7 when the date is before today.
 - **Undo and redo:** the platform's keys (Cmd+Z and Cmd+Shift+Z on macOS, Ctrl+Z and Ctrl+Y on Windows) undo and redo the typing in a focused text field, and anywhere else the last change to the service (R32). There is no menu or button for them. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 - **New service:** opens the ConfirmDialog (R3).
@@ -69,13 +70,13 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | Field | Value |
 |---|---|
 | Purpose | The service's rows in list order, the order the slides are made in. |
-| Row shows | The green Done icon when the row has no warning, or the amber Warning icon when it has one (R9, R33); the green tick means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5); the row's name, always in full; and, at the right, right aligned, its main setting, cut with "…" when the row is too narrow for both. The name keeps its look. The setting is drawn in a muted grey taken from the FlatLaf theme, readable in the light and the dark theme, with at least 4.5:1 contrast on the list's background; on a selected row the name and the setting both use the selection's text colour (R11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). A screen reader hears the name, the setting, and "Warning" with the reason when there is one. The selected row is highlighted with the theme's accent and marked `▶`. A row is moved by dragging the row itself; it has no drag handle. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
+| Row shows | The green Done icon when the row has no warning, or the amber Warning icon when it has one (R9, R33); the green tick means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5); the row's name, always in full; and, at the right, right aligned, its main setting, at most 20 characters, a longer one cut there with "…", and cut shorter still with "…" when the row is too narrow for both (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). The name keeps its look. The setting is drawn in a muted grey taken from the FlatLaf theme, readable in the light and the dark theme, with at least 4.5:1 contrast on the list's background; on a selected row the name and the setting both use the selection's text colour (R11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). A screen reader hears the name, the full setting, never cut (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9), and "Warning" with the reason when there is one. The selected row is highlighted with the theme's accent and marked `▶`. A row is moved by dragging the row itself; it has no drag handle. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
 | Keyboard | Up and Down select; Alt+Up and Alt+Down move; Delete removes; Enter moves focus to the editor; the undo and redo keys undo and redo the last change to the service (R32). |
 | Width | As wide as its widest row (the name and its summary), at least 320 and at most 450 pixels (half the smallest window), with no horizontal scroll bar. It scrolls up and down. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) In a row wider than that, the name is never cut; only the setting at the right is cut with "…" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). |
 
 Row names: the slide type's `name` from `slide-types.yaml`, never the typed title ("Bible Passage", "Monthly Scripture", "Call to Worship", "Sermon", "Next Week's Schedule", "Lord's Prayer") (R11; Monthly Scripture: Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A row whose type has no `name` is "Unnamed slide", and a row whose type is gone is "Slide no longer available", each with its warning (R6, R11). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
 
-Summaries: the row's main setting, right aligned at the right of the row: the passage field as typed for a passage or reference-passage row ("John 8:12"), the hymn's title for a hymn row ("Love Incarnate"), the number of items in brackets for Announcements and Supplications ("(5)"), the typed title for a Catechism or header row, the sermon title for the Sermon row, the quote's source for the Spiritual Wisdom row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), `✎` for Chinese Monthly Scripture, and nothing for static and schedule rows. A hymn row with no hymn shows nothing there, only its warning icon (R11). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
+Summaries: the row's main setting, right aligned at the right of the row: the passage field as typed for a passage or reference-passage row ("John 8:12"), the hymn's title for a hymn row ("Love Incarnate"), the number of items in brackets for Announcements and Supplications ("(5)"), the typed title for a Catechism or header row, the sermon title for the Sermon row, the quote's source for the Spiritual Wisdom row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), `✎` for Chinese Monthly Scripture, and nothing for static and schedule rows. A hymn row with no hymn shows nothing there, only its warning icon (R11). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) The list shows at most 20 characters of a summary, then "…"; the progress dialog and the support details show it whole (R11, R17, R26) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 AddSlideMenu: a `JPopupMenu` of the slide types that have a `name`, by that name, in `slide-types.yaml` order, Call to Worship and the Sermon each its own entry (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3), and the static types in a "Static slide" submenu (R11). Drag and drop through a `TransferHandler`, showing a line where the row will drop.
 
@@ -84,7 +85,7 @@ AddSlideMenu: a `JPopupMenu` of the slide types that have a `name`, by that name
 | Field | Value |
 |---|---|
 | Used by | `passage` (Opening Passage, Bible Passage, Monthly Scripture (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), Bible Verse Memorization, Bible Verse Memorization (Next Week), Prayer of Confession, Offering) and `reference-passage` (Call to Worship) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback; Sermon Passage removed: Step 20 feedback 3, the Sermon has its own editor) |
-| Fields | For `passage`: Title (R10; not for the Opening Passage, known by its tag `autoppt:opening-passage`). For `reference-passage`: no Title. Then Passage, with the `?` help button. The panel's heading is the type's name for every editor, never the typed title (R11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
+| Fields | For `passage`: Title (R10; up to 50 characters, the type's `titleMaxLength`, Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9; not for the Opening Passage, known by its tag `autoppt:opening-passage`). For `reference-passage`: no Title. Then Passage, with the `?` help button. The panel's heading is the type's name for every editor, never the typed title (R11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
 | Notes under the field | Opening Passage: "The reference is added after the passage." Reference-titled passage: "The slide title is the passage reference." |
 | Validation | Empty: "⚠ Choose a passage". After a check (W4): "⚠ We couldn't find '[piece]'" or the too-long message, under the field. No passage text is shown (Q2 B). |
 
@@ -107,7 +108,7 @@ There are no Discard my changes, Save for everyone or Delete for everyone button
 | Field | Value |
 |---|---|
 | Used by | `text-blocks`: Announcements and Supplications (several items). The Catechism has its own editor (CatechismEditor, Q13). |
-| Fields | Title (R10); one box per item, each with Bold, Italic, Bullet list, Numbered list, Link, and for several items Up, Down and Remove; "+ Add item" under the last item |
+| Fields | Title (R10; up to 50 characters; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9); one box per item, each with Bold, Italic, Bullet list, Numbered list, Link, and for several items Up, Down and Remove; "+ Add item" under the last item |
 | Box | A plain text area that shows the Markdown markers as typed (Q1 A). Pasted text goes in exactly as it is. |
 
 The buttons write markers into the box (Q1 A):
@@ -120,17 +121,18 @@ The buttons write markers into the box (Q1 A):
 | Numbered list | `1. `, `2. `, `3. ` at the start of the selected lines, counting from 1; lines that already start with a number are renumbered, so pressing it again after moving lines renumbers them (FR9.6) |
 | Link | Asks "Web address" in a small dialog (OK the default, Escape cancels), then writes `[selected words](address)`; an empty address writes nothing |
 
+- **The row's warning:** under the heading, "⚠ Add at least one item." while no item has text in it (R9) (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 - Every Enter is a new line on the slide, and a blank line starts a new paragraph (U3 Q9). Underline is not offered.
 - **The warning** (U3 Q8 B): under the box, "⚠ Some of this can't be shown on the slides and will appear as plain text." shows while the box holds anything the layout writes as plain text: a heading (`#`), a block quote (`>`), a code block or inline code, HTML, a horizontal line, an image, or a line that starts and ends with `|` (a pasted table) (AC9.1.2). It goes away as soon as the text no longer has one. Make slides shows no warning.
 - For a type with `numberedItems: true` (Supplications), the app numbers the items (functional-spec R15, Q9 A): each box shows "Item 1", "Item 2" above it, has no Numbered list button, and the user types no numbers. "+ Add item" adds an empty box after the last and gives it focus; Up and Down move an item, and the item labels renumber.
 
 ### CatechismEditor (M3g)
 
-Used by a type whose editor is `catechism` (Q13). Title (R10) and Body: one TextEditor box with the same Bold, Italic, Bullet list, Numbered list and Link buttons and the same warning, and no "+ Add item", Up, Down or Remove, because a Catechism row has exactly one catechism. The default slide list has two Catechism rows, this week and next week, each with its own title and body (FR9.4). `numberedItems` does not apply.
+Used by a type whose editor is `catechism` (Q13). Title (R10; up to 50 characters, so "THE WESTMINSTER SHORTER CATECHISM Q&A #85" fits; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9) and Body: one TextEditor box with the same Bold, Italic, Bullet list, Numbered list and Link buttons and the same warning, and no "+ Add item", Up, Down or Remove, because a Catechism row has exactly one catechism. The default slide list has two Catechism rows, this week and next week, each with its own title and body (FR9.4). `numberedItems` does not apply. While the body is empty, the line under the heading says "⚠ Type the catechism." (R9) (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ### QuoteEditor (M3h)
 
-Title (default "Spiritual Wisdom and Profound Sayings", shown in capitals on the slides; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8), Quote (one TextEditor box with the same buttons and warning), and Source, a one-line field. The source line is written by the layout with "— " in front (AC9.4.2); the user types the source only.
+Title (default "Spiritual Wisdom and Profound Sayings", shown in capitals on the slides; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8; up to 50 characters, Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9), Quote (one TextEditor box with the same buttons and warning), and Source, a one-line field. The source line is written by the layout with "— " in front (AC9.4.2); the user types the source only. While the quote is empty, the line under the heading says "⚠ Type the quote."; an empty source gives no warning (R9) (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ### ScheduleEditor (M3j)
 
@@ -139,13 +141,14 @@ Title (default "Spiritual Wisdom and Profound Sayings", shown in capitals on the
 | Date line | "Date: Sunday 29 Nov 2026 (set from the service date)", the Sunday after the service date (FR10.2, `ServiceDates`) |
 | Fields | One plain one-line text field (`JTextField`) per role in the template, labelled with the template's own left-column text, in template order (AC10.1.1). There is no drop-down and no name suggestion (R27). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8) |
 | Note | "One field for each role in the template. An empty field prints N/A." |
+| Validation | While every role field is empty, the line under the heading says "⚠ Type at least one name." (R9). One name is enough; the other empty fields print N/A. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9) |
 | Loading | The roles come from `TemplateReaderPort.read`, read once per session the first time a schedule row is shown, off the Swing thread; meanwhile "Getting the roles from the slide template…". A failure shows "Couldn't get the roles from the slide template." with Try again; a lost connection shows the cover. |
 
 A name saved for a role that is no longer in the template is kept in the row and handed to the run, which uses only the template's roles.
 
 ### HeaderEditor (M3i)
 
-Title (R10). The Sunday Service and Worship headers have a title only, and a note: "The date is filled in from the service date." The Sunday Service Header's title starts as "Sunday Service" and the Worship Header's as "Worship"; the slides show them in capitals (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
+Title (R10; up to 50 characters; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). The Sunday Service and Worship headers have a title only, and a note: "The date is filled in from the service date." The Sunday Service Header's title starts as "Sunday Service" and the Worship Header's as "Worship"; the slides show them in capitals (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
 
 ### SermonEditor (M3i)
 
@@ -155,7 +158,7 @@ Title (R10). The Sunday Service and Worship headers have a title only, and a not
 |---|---|
 | Used by | `sermon` (the Sermon) |
 | Fields | Title (R10; up to 120 characters, the type's `titleMaxLength`), Speaker (a one-line field), and Passage, with the `?` help button (the same pop-up as PassageEditor). No date (AC4.2.3, R34). |
-| Validation | The passage field is checked when it loses focus, like every passage field (W4): "⚠ We couldn't find '[piece]'" or the too-long message, under the field. An empty passage field shows no warning: it makes no passage slides (R34). No passage text is shown (Q2 B). |
+| Validation | The passage field is checked when it loses focus, like every passage field (W4): "⚠ We couldn't find '[piece]'" or the too-long message, under the field. An empty passage field shows no warning: it makes no passage slides (R34). No passage text is shown (Q2 B). While the title or the speaker is empty, the line under the passage field says "⚠ Type the sermon title and speaker." (R9, R34) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9) |
 
 ### TitleOnlyEditor (M3d)
 
@@ -240,7 +243,7 @@ Shown only when Check for updates needs the full download (W8), modal over Setti
 | New service confirmation | Cancel, New service | Cancel | Cancel | cancels |
 | Link address dialog | the field, OK, Cancel | the field | OK | cancels |
 
-Every field has a visible label above it, and every state shows a symbol or a colour icon with its own shape, and a word, as well as any colour (NFR8, R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). Text contrast is at least 4.5:1 in the light and the dark theme (R25).
+Every field has a visible label above it, and every state shows a symbol or a colour icon with its own shape, and a word, as well as any colour (NFR8, R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). Text contrast is at least 4.5:1 in the light and the dark theme, Make slides' white text on the accent colour included (R25; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ## Text and wording
 

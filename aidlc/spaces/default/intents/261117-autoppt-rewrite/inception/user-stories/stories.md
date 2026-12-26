@@ -242,7 +242,7 @@ As an Operator, I want odd text handled, so that a long word or an emoji never b
 ### US10.1 Fill in next week's roles
 As an Operator, I want a name field for every role in the schedule, so that the table is complete. Priority: Must Have. Requirements: FR10.1, FR10.3.
 - AC10.1.1 Given a template with a new role, When I open the schedule editor, Then a new field appears for it with no code change.
-- AC10.1.2 Given a role I leave empty, When the PPT is made, Then it prints "N/A" and the cell formatting is kept.
+- AC10.1.2 Given a role I leave empty while another role has a name, When the PPT is made, Then it prints "N/A" and the cell formatting is kept. Given every role is empty, When I look at the row, Then it warns "Type at least one name.", and Make slides shows it as a Problem with no PPT made (FR3.6) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 
 ### US10.2 Schedule date
 As an Operator, I want next week's date worked out, so that I type less. Priority: Must Have. Requirements: FR10.2. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the names used before are no longer suggested.)

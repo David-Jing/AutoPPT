@@ -27,7 +27,8 @@ import javax.swing.UIManager;
  * u4-service-builder code-generation, Step 20 feedback 3: the Done icon takes the place of the
  * handle mark. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: in a
  * row too narrow for both, only the setting is cut, never the name; and the setting is a muted grey
- * from the theme except on the selected row.
+ * from the theme except on the selected row. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 9: the setting is cut at 20 characters.
  */
 final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView> {
 
@@ -36,6 +37,13 @@ final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView>
    * u4-service-builder code-generation, Step 20 feedback 6-8.
    */
   private static final double LEAST_CONTRAST = 4.5;
+
+  /**
+   * The most characters of a setting the slide list shows, in code points; a longer one is cut
+   * there with "…". The accessible name, the progress dialog and the support text keep it whole.
+   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
+   */
+  private static final int MOST_SETTING = 20;
 
   private final UiText text;
   private final JPanel panel = new JPanel(new NameFirst());
@@ -71,7 +79,7 @@ final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView>
     selectedMark.setText(selected ? text.get("main.selectedMark") : " ");
     symbol.setIcon(icon.sized(symbol.getFont()));
     name.setText(" " + row.name());
-    summary.setText(row.summary());
+    summary.setText(shortened(row.summary()));
     panel.setBackground(selected ? list.getSelectionBackground() : list.getBackground());
     for (JLabel label : new JLabel[] {selectedMark, symbol, name}) {
       label.setForeground(selected ? list.getSelectionForeground() : list.getForeground());
@@ -91,6 +99,18 @@ final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView>
                 .filter(part -> !part.isEmpty())
                 .collect(Collectors.joining(" ")));
     return panel;
+  }
+
+  /**
+   * The setting as the slide list draws it: whole up to {@link #MOST_SETTING} code points, else
+   * those and "…". The row's width may cut it shorter still. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 9.
+   */
+  static String shortened(String setting) {
+    if (setting.codePointCount(0, setting.length()) <= MOST_SETTING) {
+      return setting;
+    }
+    return setting.substring(0, setting.offsetByCodePoints(0, MOST_SETTING)) + "\u2026";
   }
 
   /**

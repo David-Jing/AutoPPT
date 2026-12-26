@@ -44,7 +44,11 @@ public final class Contrast {
     return text;
   }
 
-  private static Color blend(Color from, Color to, double share) {
+  /**
+   * The colour that share of the way from one to the other. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 9: used by {@link AccentButton} too.
+   */
+  static Color blend(Color from, Color to, double share) {
     return new Color(
         mix(from.getRed(), to.getRed(), share),
         mix(from.getGreen(), to.getGreen(), share),

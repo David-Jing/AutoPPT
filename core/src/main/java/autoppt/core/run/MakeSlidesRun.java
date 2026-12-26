@@ -55,7 +55,10 @@ import org.slf4j.event.Level;
  *       hymn is chosen, or the passage field of a passage row is empty (R22; Changed 2026-12-25,
  *       u4-service-builder code-generation, Step 3: a type that is gone was a stop of the whole
  *       run). A sermon row with an empty passage is no Problem: it makes its header slide only
- *       (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3);
+ *       (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). A catechism
+ *       with no body, a quote with no text, a sermon with no title or speaker, a text-blocks row
+ *       with no item and a schedule with no name are Problems too ({@link MissingContent}; Changed
+ *       2026-12-25, u4-service-builder code-generation, Step 20 feedback 9);
  *   <li>the settings check of the other rows, once, before any passage is fetched: a missing
  *       setting or a layout kind that is not known ends the run with "A setting is missing from the
  *       shared library. Ask the developer.";
@@ -405,7 +408,9 @@ public final class MakeSlidesRun {
 
   /**
    * The first of R22's reasons that applies: the type is gone, the type has no name (logged with
-   * the file, the type and the key), no hymn is chosen, or the passage field is empty.
+   * the file, the type and the key), no hymn is chosen, the passage field is empty, or the row
+   * still needs something typed for its editor ({@link MissingContent}; Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 9).
    */
   private Optional<EarlyProblem> earlyProblem(Row row) {
     Optional<SlideType> type = config.slideType(row.slideType());
@@ -424,7 +429,11 @@ public final class MakeSlidesRun {
     if (passage && pieces(row.passage()).isEmpty()) {
       return Optional.of(new EarlyProblem("PASSAGE_EMPTY", Messages.get("run.choosePassage")));
     }
-    return Optional.empty();
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
+    return type.get()
+        .editorKind()
+        .flatMap(editor -> MissingContent.of(editor, row))
+        .map(missing -> new EarlyProblem(missing.name(), missing.reason()));
   }
 
   /**

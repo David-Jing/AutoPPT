@@ -13,6 +13,7 @@ import autoppt.core.dates.ServiceDates;
 import autoppt.core.log.LogRef;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
+import autoppt.core.run.MissingContent;
 import autoppt.core.run.RunRequest;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -314,9 +315,10 @@ public final class ServiceBuilder {
   /**
    * The row's warning, the first that applies: the type is gone (R6); the type lacks a setting the
    * editor reads; no hymn is chosen; the passage field is empty; the last check of the field as it
-   * is now found a problem. Empty when none applies. A sermon row's passage may be empty, so only
-   * the check of a filled field warns (Changed 2026-12-25, u4-service-builder code-generation, Step
-   * 20 feedback 3).
+   * is now found a problem; the row still needs something typed for its editor ({@link
+   * MissingContent}, the run's rule too). Empty when none applies. A sermon row's passage may be
+   * empty, so only the check of a filled field warns (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 3 and Step 20 feedback 9).
    */
   public Optional<String> warning(RowSnapshot row) {
     Optional<SlideType> found = config.slideType(row.type());
@@ -334,12 +336,22 @@ public final class ServiceBuilder {
     boolean passage =
         editor.equals(Optional.of(EditorKind.PASSAGE))
             || editor.equals(Optional.of(EditorKind.REFERENCE_PASSAGE));
-    if (!passage && !editor.equals(Optional.of(EditorKind.SERMON))) {
-      return Optional.empty();
+    boolean emptyField = row.passage().replace(";", "").isBlank();
+    if (passage && emptyField) {
+      return Optional.of(Messages.get("run.choosePassage"));
     }
-    if (row.passage().replace(";", "").isBlank()) {
-      return passage ? Optional.of(Messages.get("run.choosePassage")) : Optional.empty();
+    if ((passage || editor.equals(Optional.of(EditorKind.SERMON))) && !emptyField) {
+      Optional<String> checked = checkReason(row);
+      if (checked.isPresent()) {
+        return checked;
+      }
     }
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
+    return editor.flatMap(kind -> MissingContent.of(kind, runRow(row))).map(MissingContent::reason);
+  }
+
+  /** The problem the last check found in the passage field as it is now, if any (R8). */
+  private Optional<String> checkReason(RowSnapshot row) {
     Check check = checks.get(row.id());
     if (check == null || !check.text().equals(row.passage())) {
       return Optional.empty();
@@ -366,14 +378,18 @@ public final class ServiceBuilder {
   /**
    * One row for the run: the title only for a type with a Title field (none for a reference-titled
    * passage), for a text-blocks type the items one by one and joined into one text, and the hymn
-   * (R14). Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+   * (R14). Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. When no item
+   * has text, none is handed, so a numbered type writes no list of bare numbers and the text is
+   * blank (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
    */
   private RunRequest.Row runRow(RowSnapshot row) {
     Optional<SlideType> type = config.slideType(row.type());
     boolean titled = type.map(ServiceBuilder::hasTitleField).orElse(true);
     Optional<SlideType> textBlocks = type.filter(SlideType::hasTextBlocksEditor);
+    boolean anyItem = row.items().stream().anyMatch(item -> !item.isBlank());
     List<String> items =
         textBlocks
+            .filter(t -> anyItem)
             .map(t -> itemTexts(row.items(), t.numberedItems().orElse(false)))
             .orElse(List.of());
     // The items in order with one blank line between them (R15).

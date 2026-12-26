@@ -488,7 +488,7 @@ config:
         layoutKind: reference-passage
         editor: reference-passage
         defaultTitle: null
-        titleMaxLength: 40
+        titleMaxLength: 50     # Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9
         titleSmallScale: 0.8
       - key: sermon            # one type for the Sermon Header slide and the sermon's passage slides; it replaces sermon-header and sermon-passage (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
         name: "Sermon"
@@ -504,7 +504,7 @@ config:
         layoutKind: text-blocks
         editor: text-blocks
         defaultTitle: "Supplications"
-        titleMaxLength: 40
+        titleMaxLength: 50     # Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9
         titleSmallScale: 0.8
         numberedItems: true    # required on every type whose editor is text-blocks and nowhere else: true when the app numbers the items 1, 2, 3 itself (Supplications), false otherwise (Announcements); the Catechism, editor catechism, has none (Added 2026-12-24, u4-service-builder functional-design, Q9 A and Q13)
       - key: bible-passage     # a type with a {Title} (Changed 2026-12-19, u3-layout code-generation, Step 14 Q13: example added)
@@ -513,7 +513,7 @@ config:
         layoutKind: passage
         editor: passage
         defaultTitle: null
-        titleMaxLength: 40     # required on every type with a {Title}
+        titleMaxLength: 50     # required on every type with a {Title}; 50 on every type but sermon (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9)
         titleSmallScale: 0.8   # required on every type whose title is measured: above 0, at most 1
       - key: lords-prayer      # a static type that spans several template slides
         name: "Lord's Prayer"

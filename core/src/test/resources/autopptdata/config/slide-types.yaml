@@ -34,7 +34,7 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: null # each preset row gives its own title
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 5): Monthly Scripture
   # is its own type, so the slide list names it.
@@ -44,7 +44,7 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: "Monthly Scripture" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "MONTHLY SCRIPTURE"
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): Bible Verse
   # Memorization this week and next week are their own types, so "+ Add slide" lists them.
@@ -54,7 +54,7 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: "Bible Verse Memorization" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION"
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   - key: bible-verse-memorization-next-week
     name: "Bible Verse Memorization (Next Week)"
@@ -62,7 +62,7 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: "Bible Verse Memorization (Next Week)" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   # Changed 2026-12-24 (u4-service-builder functional-design, Q11 A): Call to Worship is its own
   # type. Each chapter's slides are titled with its reference and have no reference line.
@@ -74,7 +74,7 @@ types:
     layoutKind: reference-passage
     editor: reference-passage
     defaultTitle: null
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   # Changed 2026-12-19 (u3-layout code-generation, Q19): Prayer of Confession has its own
   # layout, autoppt:title-text 5. It is laid out like a Bible passage with its own title.
@@ -84,7 +84,7 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: "Prayer of Confession"
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   - key: offering
     name: "Offering"
@@ -92,7 +92,7 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: "Offering" # Changed 2026-12-08: the template's Offering slide has a {Title} placeholder
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   - key: sunday-service-header
     name: "Sunday Service Header"
@@ -100,7 +100,7 @@ types:
     layoutKind: header
     editor: header
     defaultTitle: "Sunday Service" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was null
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   - key: worship-header
     name: "Worship Header"
@@ -108,7 +108,7 @@ types:
     layoutKind: header
     editor: header
     defaultTitle: "Worship" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was null
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): Sermon Header and
   # Sermon Passage are one type. Its first slide is the Sermon Header on tag (the title at the
@@ -130,7 +130,7 @@ types:
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: "Announcements"
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
     numberedItems: false
   - key: supplications
@@ -139,7 +139,7 @@ types:
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: "Supplications"
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
     numberedItems: true # the app numbers the items 1, 2, 3 (Changed 2026-12-24, Q9 A)
   - key: catechism
@@ -148,7 +148,7 @@ types:
     layoutKind: text-blocks
     editor: catechism # one title and one body, no items (Changed 2026-12-24, Q13)
     defaultTitle: null # each preset row gives its own title
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   - key: spiritual-wisdom
     name: "Spiritual Wisdom"
@@ -156,7 +156,7 @@ types:
     layoutKind: quote
     editor: quote
     defaultTitle: "Spiritual Wisdom and Profound Sayings" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 1.0 # Changed 2026-12-19 (Q20): a 2-line title keeps the template size
   - key: chinese-monthly-scripture
     name: "Chinese Monthly Scripture"
@@ -164,7 +164,7 @@ types:
     layoutKind: title-only
     editor: title-only
     defaultTitle: "本月金句"
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   - key: hymn
     name: "Hymn"
@@ -172,7 +172,7 @@ types:
     layoutKind: hymn
     editor: hymn
     defaultTitle: null
-    titleMaxLength: 40
+    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   - key: next-week-schedule
     name: "Next Week's Schedule"
