@@ -1010,6 +1010,53 @@ class ServiceBuilderTest {
     assertThat(text).startsWith("1. Item 1\n\n2. Item 2").endsWith("\n\n10. Ten\n    more");
   }
 
+  /**
+   * An item with no text takes no number and is not handed, so the numbers start at 1 with no gaps;
+   * the service keeps every box as typed. Added 2026-12-25, u4-service-builder code-generation,
+   * Step 20 feedback 12; written before the code.
+   */
+  @Test
+  void anItemWithNoTextTakesNoNumberAndIsNotHandedToTheRun() {
+    ServiceBuilder builder = runBuilder();
+    RowId prayers = builder.add("supplications", Optional.empty());
+    RowId notices = builder.add("announcements", Optional.empty());
+    List<String> typedItems = List.of("", "Pray for A", "  \n ", "Pray for B");
+    builder.setItems(prayers, typedItems);
+    builder.setItems(notices, typedItems);
+
+    RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
+
+    assertThat(runRow(request, prayers).items()).containsExactly("1. Pray for A", "2. Pray for B");
+    assertThat(runRow(request, prayers).text()).isEqualTo("1. Pray for A\n\n2. Pray for B");
+    assertThat(runRow(request, notices).items()).containsExactly("Pray for A", "Pray for B");
+    assertThat(runRow(request, notices).text()).isEqualTo("Pray for A\n\nPray for B");
+    assertThat(row(builder, prayers).items()).isEqualTo(typedItems);
+  }
+
+  /**
+   * Make slides' rule for having nothing to make, the run's own rule. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 12; written before the code.
+   */
+  @Test
+  void onlyATextBlocksRowWithNoItemThatHasTextMakesNoSlides() {
+    ServiceBuilder builder = runBuilder();
+    RowId prayers = builder.add("supplications", Optional.empty());
+    RowId notices = builder.add("announcements", Optional.empty());
+    RowId catechism = builder.add("catechism", Optional.empty());
+    RowId statics = builder.add("lords-prayer", Optional.empty());
+
+    assertThat(builder.makesNoSlides(row(builder, prayers))).isTrue();
+    assertThat(builder.makesNoSlides(row(builder, notices))).isTrue();
+    builder.setItems(prayers, List.of("", "  \n "));
+    assertThat(builder.makesNoSlides(row(builder, prayers))).isTrue();
+    builder.setItems(prayers, List.of("", "Pray for A"));
+    assertThat(builder.makesNoSlides(row(builder, prayers))).isFalse();
+    // A blank catechism is warned, not skipped; every other row makes its slide.
+    assertThat(builder.makesNoSlides(row(builder, catechism))).isFalse();
+    assertThat(builder.makesNoSlides(row(builder, statics))).isFalse();
+    assertThat(builder.makesNoSlides(RowSnapshot.empty(new RowId("x"), "gone-type", ""))).isFalse();
+  }
+
   @Test
   void aCatechismQuoteScheduleAndSermonHandTheirOwnFields() {
     ServiceBuilder builder = runBuilder();

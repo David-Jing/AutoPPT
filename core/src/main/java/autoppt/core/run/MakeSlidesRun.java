@@ -66,7 +66,9 @@ import org.slf4j.event.Level;
  *       shared library. Ask the developer.";
  *   <li>check every row in list order: fetch its passage if it has one and lay it out with the
  *       layout of its kind. A row that cannot be made is a Problem; when any row is, the rows that
- *       checked out fine are Skipped and no PPT is made (all or nothing, U3 Q11);
+ *       checked out fine are Skipped and no PPT is made (all or nothing, U3 Q11). When every row
+ *       checks out and none has anything to make, the run ends here: no PPT, no Trash, every row
+ *       Done (R37; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12);
  *   <li>copy, clear the copy's speaker notes, write each row (it is In progress while written),
  *       finish and mark finished; then every row is Done, except Chinese Monthly Scripture, which
  *       is To do in Google Slides with its slide number (U3 Q12).
@@ -323,6 +325,10 @@ public final class MakeSlidesRun {
         end(listener, attempt, finished(attempt), "nothing made");
         return;
       }
+      if (attempt.prepared.stream().allMatch(prepared -> prepared.plan().slides().isEmpty())) {
+        endWithNothingToMake(listener, attempt);
+        return;
+      }
       writeAndFinish(request, listener, attempt);
     } catch (Stop stop) {
       stopped(listener, request, attempt, stop);
@@ -477,8 +483,9 @@ public final class MakeSlidesRun {
     // The settings check has already found the type and its kind.
     SlideType type = config.slideType(row.slideType()).orElseThrow();
     LayoutKind kind = LayoutKind.of(type.layoutKind()).orElseThrow();
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
-    if (makesNoSlides(type, row)) {
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11 and feedback
+    // 12: the rule is the row's own, shared with Make slides' state.
+    if (row.makesNoSlides(type)) {
       PlannedRow none = new PlannedRow(row.id(), List.of());
       log.accept(Level.INFO, layoutLog(row, type.key(), none));
       return Optional.of(new Prepared(row, kind, none, Optional.empty()));
@@ -533,17 +540,6 @@ public final class MakeSlidesRun {
       problem(listener, row, "Layout", e.reason().name(), e.getMessage(), attempt);
       return Optional.empty();
     }
-  }
-
-  /**
-   * Whether the row has nothing to show: a text-blocks row (Announcements, Supplications) with no
-   * item that has text. It needs no template slide, is not laid out or written, and ends Done.
-   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
-   */
-  private static boolean makesNoSlides(SlideType type, Row row) {
-    return type.hasTextBlocksEditor()
-        && row.text().isBlank()
-        && row.items().stream().allMatch(String::isBlank);
   }
 
   /** The slides of a header, schedule, title-only, static or Sermon Header slide. */
@@ -631,6 +627,17 @@ public final class MakeSlidesRun {
         Level.WARN,
         problemLog(row, kind, code, reason),
         () -> listener.rowProblem(row.id(), reason));
+  }
+
+  /**
+   * Every row checked out and none has anything to make (R37): the run ends here, FINISHED with no
+   * link and no notices. No template is copied, nothing is written or moved to the Trash, last
+   * week's PPT included, and every row is Done. The run end line says "nothing to make". Added
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
+   */
+  private void endWithNothingToMake(RunListener listener, Attempt attempt) {
+    endFinishedRows(listener, attempt);
+    end(listener, attempt, finished(attempt), "nothing to make");
   }
 
   private void writeAndFinish(RunRequest request, RunListener listener, Attempt attempt)
@@ -729,7 +736,9 @@ public final class MakeSlidesRun {
 
   /**
    * Every row of the finished PPT is Done, except Chinese Monthly Scripture, which is To do in
-   * Google Slides with its slide's number in the PPT (FR11.2, U3 Q12).
+   * Google Slides with its slide's number in the PPT (FR11.2, U3 Q12). Every row of a run with
+   * nothing to make is Done too (Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback 12).
    */
   private void endFinishedRows(RunListener listener, Attempt attempt) {
     int nextSlide = 1;

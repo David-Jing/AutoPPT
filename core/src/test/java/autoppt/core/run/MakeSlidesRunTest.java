@@ -1816,14 +1816,82 @@ class MakeSlidesRunTest {
     assertThat(lines).contains("INFO run layout row=\"e\" type=" + type + " slides=0");
   }
 
+  // A run in which every row checks out and no row has anything to make ends before the copy: no
+  // PPT is made, nothing moves to the Trash and every row is Done (Added 2026-12-25,
+  // u4-service-builder code-generation, Step 20 feedback 12; written before the code).
+
   @Test
-  void aServiceOfOnlyEmptyTextBlocksRowsFinishesWithNoRowWritten() {
-    newRun(slides, bible, slides, config(LAYOUT_VALUES, EDITED_TYPES), (level, line) -> {})
+  void aServiceOfOnlyEmptyTextBlocksRowsEndsWithNoPptAndNothingCopiedOrTrashed() {
+    newRun(
+            slides,
+            bible,
+            slides,
+            config(LAYOUT_VALUES, EDITED_TYPES),
+            this::keep,
+            () -> 0L,
+            cleaner)
+        .run(
+            request(
+                typed("e", "announcements", "Title", "", "", Map.of(), List.of()),
+                typed("p", "supplications", "Title", "", "", Map.of(), List.of("", "  \n "))),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly("started e", "started p", "done e", "done p", "ended FINISHED");
+    // No copy, so no clean notes, write, finish or mark finished either.
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+    assertThat(slides.writtenRows()).isEmpty();
+    // "Delete last week's slides" is on in this request: still nothing is moved.
+    assertThat(cleaner.trashed()).isEmpty();
+    RunOutcome outcome = listener.outcome();
+    assertThat(outcome.kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(outcome.link()).isEmpty();
+    assertThat(outcome.notices()).isEmpty();
+    assertThat(outcome.tryAgain()).isFalse();
+    assertThat(lines)
+        .filteredOn(line -> line.contains("nothing to make"))
+        .containsExactly(
+            "INFO run end outcome=FINISHED how=nothing to make rows=2 slides=0 seconds=0");
+  }
+
+  @Test
+  void aProblemInTheChecksStillWinsOverNothingToMake() {
+    newRun(slides, bible, slides, config(LAYOUT_VALUES, EDITED_TYPES), this::keep)
+        .run(
+            request(
+                typed("e", "announcements", "Title", "", "", Map.of(), List.of()),
+                typed("g", "retired-type", "Old", "", "", Map.of(), List.of())),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "problem g This slide type is no longer available. Remove this row.",
+            "started e",
+            "skipped e",
+            "ended FINISHED");
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+  }
+
+  @Test
+  void aMissingSettingStillStopsARunWithNothingToMake() {
+    SlideType unnumbered =
+        new SlideType(
+            "announcements",
+            Optional.of("Announcements"),
+            List.of("autoppt:title-text 3"),
+            "text-blocks",
+            Optional.of("text-blocks"),
+            Optional.empty(),
+            OptionalInt.of(50),
+            OptionalDouble.of(0.8),
+            Optional.empty(),
+            Optional.empty());
+
+    newRun(slides, bible, slides, config(LAYOUT_VALUES, List.of(unnumbered)), this::keep)
         .run(request(typed("e", "announcements", "Title", "", "", Map.of(), List.of())), listener);
 
-    assertThat(listener.events()).containsExactly("started e", "done e", "ended FINISHED");
-    assertThat(slides.writtenRows()).isEmpty();
-    assertThat(slides.finishedOrder()).isEmpty();
+    assertThat(listener.events()).containsExactly("skipped e", "ended STOPPED");
+    assertThat(listener.outcome().notices()).containsExactly(SETTING_MISSING);
   }
 
   @Test

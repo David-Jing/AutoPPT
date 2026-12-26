@@ -211,6 +211,39 @@ class ProgressViewModelTest {
     assertThat(state.copySupportDetails() || state.openLogFolder()).isFalse();
     assertThat(state.tryAgain()).isFalse();
     assertThat(state.close()).isTrue();
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
+    assertThat(state.nothingToMake()).isFalse();
+  }
+
+  /**
+   * A finished run with no link and no Problem row had nothing to make. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 12; written before the code.
+   */
+  @Test
+  void aRunWithNothingToMakeSaysSoAndOffersOnlyClose() {
+    progress.rowDone(READING);
+    progress.rowDone(VERSE);
+    progress.rowDone(CLOSING);
+
+    progress.runEnded(
+        new RunOutcome(RunOutcome.Kind.FINISHED, Optional.empty(), Optional.empty(), List.of()));
+
+    ProgressViewModel.State state = progress.state();
+    assertThat(state.firstLine()).isEqualTo("Nothing to make: every row is empty.");
+    // The first line has no icon: nothing went wrong.
+    assertThat(state.nothingToMake()).isTrue();
+    assertThat(state.rows()).extracting(ProgressViewModel.RowLine::word).containsOnly("Done");
+    assertThat(state.count()).isEqualTo("3 of 3 rows finished");
+    assertThat(state.summaryLines()).isEmpty();
+    assertThat(state.openInBrowser() || state.copyLink()).isFalse();
+    assertThat(state.copySupportDetails() || state.openLogFolder()).isFalse();
+    assertThat(state.tryAgain() || state.signInAgain()).isFalse();
+    assertThat(state.close()).isTrue();
+
+    progress.openInBrowser();
+    progress.copyLink();
+    progress.tryAgain();
+    assertThat(events).isEmpty();
   }
 
   @Test

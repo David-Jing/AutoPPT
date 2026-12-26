@@ -467,6 +467,62 @@ class MainWindowViewModelTest {
     assertThat(slides.calls()).isEmpty();
   }
 
+  // Rows with nothing to make keep Make slides off (Added 2026-12-25, u4-service-builder
+  // code-generation, Step 20 feedback 12; written before the code).
+
+  private static final String NOTHING_TO_MAKE = "Add something to make first.";
+
+  @Test
+  void aServiceWithNothingToMakeKeepsMakeSlidesOffUntilAnItemHasText() throws Exception {
+    library.withFile(
+        new LibraryFile(Configuration.SLIDE_TYPES, "b-announcements", 1, ANNOUNCEMENT_TYPES));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    RowId passage = firstRow(model);
+    model.add("announcements");
+    RowId notices = model.state().selected().orElseThrow();
+    // The passage row has a warning and something to make.
+    assertThat(model.state().makeSlidesTip()).isEqualTo(FIX_FIRST);
+
+    model.remove(passage);
+
+    assertThat(model.state().makeSlidesEnabled()).isFalse();
+    assertThat(model.state().makeSlidesTip()).isEqualTo(NOTHING_TO_MAKE);
+    assertThat(last().makeSlidesTip()).isEqualTo(NOTHING_TO_MAKE);
+
+    model.setItems(notices, List.of("", "  \n "));
+    assertThat(model.state().makeSlidesTip()).isEqualTo(NOTHING_TO_MAKE);
+    model.makeSlides();
+    assertThat(progresses).isEmpty();
+    assertThat(work.started()).doesNotContain(TaskKind.RUN);
+
+    model.setItems(notices, List.of("", "Choir"));
+    assertThat(model.state().makeSlidesEnabled()).isTrue();
+    assertThat(model.state().makeSlidesTip()).isEmpty();
+  }
+
+  @Test
+  void aWarningWinsOverNothingToMakeInMakeSlidesTooltip() throws Exception {
+    // Without numberedItems the empty Announcements row is warned for a missing setting.
+    library.withFile(
+        new LibraryFile(
+            Configuration.SLIDE_TYPES,
+            "b-announcements",
+            1,
+            ANNOUNCEMENT_TYPES.replace("    numberedItems: false\n", "")));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    RowId passage = firstRow(model);
+    model.add("announcements");
+
+    model.remove(passage);
+
+    assertThat(model.state().rows()).hasSize(1);
+    assertThat(model.state().rows().getFirst().warning()).isPresent();
+    assertThat(model.state().makeSlidesEnabled()).isFalse();
+    assertThat(model.state().makeSlidesTip()).isEqualTo(FIX_FIRST);
+  }
+
   @Test
   void withNoRowsMakeSlidesIsOffAndThePanelSaysHowToStart() {
     MainWindowViewModel model = opened();
@@ -1326,6 +1382,37 @@ class MainWindowViewModelTest {
     paste.doClick(0);
     assertThat(model.row(row).orElseThrow().items()).containsExactly("Tea", "Prayer\nat 9");
     assertThat(answers).isEmpty();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12. */
+  @Test
+  void addWithAnEmptyPasteBoxAddsAndSavesNothingAndMakesNoUndoStep() throws Exception {
+    library.withFile(
+        new LibraryFile(Configuration.SLIDE_TYPES, "b-announcements", 1, ANNOUNCEMENT_TYPES));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    model.add("announcements");
+    RowId row = model.state().selected().orElseThrow();
+    model.setItems(row, List.of("Choir"));
+    List<Optional<String>> answers =
+        new ArrayList<>(List.of(Optional.of(""), Optional.of("\n  \n\n")));
+    EditorPanel panel =
+        new EditorPanel(model, new UiText(), null, null, parent -> answers.removeFirst());
+    panel.show(model.editor(row), "");
+    JButton paste = button(panel.component(), "text.pasteSeveral");
+    int saves = store.saved().size();
+    int told = states.size();
+
+    paste.doClick(0);
+    paste.doClick(0);
+
+    assertThat(answers).isEmpty();
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
+    assertThat(store.saved()).hasSize(saves);
+    assertThat(states).hasSize(told);
+    // No undo step of its own: undo takes back the typing before it.
+    model.undo();
+    assertThat(model.row(row).orElseThrow().items()).isEmpty();
   }
 
   /**

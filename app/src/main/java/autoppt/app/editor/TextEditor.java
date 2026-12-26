@@ -41,6 +41,13 @@ final class TextEditor implements Editor {
   private final JTextField title;
   private final JPanel itemsPanel = new JPanel();
   private final JButton addItem;
+
+  /**
+   * "Paste several…", kept so the focus can go back to it after its dialog. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 12.
+   */
+  private final JButton pasteButton;
+
   private final List<TextBox> boxes = new ArrayList<>();
   private List<String> items;
 
@@ -65,6 +72,8 @@ final class TextEditor implements Editor {
             "editor.title", view.titleMaxLength(), typed -> model.setTitle(id, typed));
     itemsPanel.setLayout(new BoxLayout(itemsPanel, BoxLayout.Y_AXIS));
     addItem = EditorParts.button("text.addItem", text.get("text.addItem"), this::addItem);
+    pasteButton =
+        EditorParts.button("text.pasteSeveral", text.get("text.pasteSeveral"), this::pasteSeveral);
 
     EditorParts.add(panel, heading);
     EditorParts.add(panel, warning);
@@ -77,8 +86,7 @@ final class TextEditor implements Editor {
     JPanel adding = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     adding.add(addItem);
     adding.add(Box.createHorizontalStrut(8));
-    adding.add(
-        EditorParts.button("text.pasteSeveral", text.get("text.pasteSeveral"), this::pasteSeveral));
+    adding.add(pasteButton);
     EditorParts.add(panel, adding);
     buildBoxes();
     update(view);
@@ -137,10 +145,12 @@ final class TextEditor implements Editor {
   /**
    * "Paste several…": asks for the text and adds its items after these, as one undo step. The
    * window then shows the new boxes through {@link #update}. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 10-11.
+   * code-generation, Step 20 feedback 10-11. However the dialog closes, the focus then goes back to
+   * the button (R36; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
    */
   private void pasteSeveral() {
     paste.ask(panel).ifPresent(pasted -> model.addItems(id, PastedItems.split(pasted)));
+    pasteButton.requestFocusInWindow();
   }
 
   /** An item was added, moved or removed: the boxes are built again in the new order. */

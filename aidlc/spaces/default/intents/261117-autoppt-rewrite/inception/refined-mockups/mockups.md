@@ -21,7 +21,7 @@ Inputs: `wireframes.md` and `user-flow.md` (the rough mockups), `stories.md` (us
 
 ## Proposed here (starting values, finalised in code)
 
-- **Dialog and window sizes:** the sizes named in this file (start-up 420 by 240, confirmations 440 by 200, Settings 480 by 400, progress 520 by 420, wizard 560 by 420) are starting values; the list's width follows its rows, from 320 to 450 pixels (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). They are finalised in code. The main window's 1100 by 700 start and 900 by 600 minimum are decided (Q2).
+- **Dialog and window sizes:** the sizes named in this file (start-up 420 by 240, confirmations 440 by 200, Settings 480 by 400, progress 520 by 420, wizard 560 by 420) are starting values; the list's width follows its rows, from 320 to 450 pixels (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). They are finalised in code. The main window's 1100 by 700 start and 900 by 600 minimum are decided (Q2). The Paste several items dialog's 480 by 360 is decided too, not a starting value (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
 
 ## Conventions
 
@@ -240,7 +240,7 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
   A slide type that is gone, or a missing setting, still shows its own warning instead.
 - An Announcements or Supplications row with no item that has text shows the green tick and makes no slides (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 - A row shows the green tick only when no warning applies. So in a new service both Catechism, Spiritual Wisdom, Sermon and Next Week's Schedule rows show `⚠` until they are filled, as the hymn and passage rows do (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
-- Make slides is off while any row shows `⚠`. While it is off for that reason, its tooltip says "Fix the rows marked ⚠ first." It comes on as soon as the last warning goes. Make slides still checks every row again; its Problems are for what only the run finds, such as a passage not found when it is fetched, and then the other rows are Skipped and no PPT is made (FR3.6, FR12.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: David's "Disable Make slides button as long as there's a "!" state").
+- Make slides is off while any row shows `⚠`. While it is off for that reason, its tooltip says "Fix the rows marked ⚠ first." It comes on as soon as the last warning goes, when a row has something to make (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12). Make slides still checks every row again; its Problems are for what only the run finds, such as a passage not found when it is fetched, and then the other rows are Skipped and no PPT is made (FR3.6, FR12.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: David's "Disable Make slides button as long as there's a "!" state").
 
 ```
 [ New service ]  [ Make slides ▸ ]off
@@ -250,6 +250,16 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 ```
 
 (Drawing added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: the top bar's right end while a row shows `⚠`, with the tooltip under the pointer.)
+- When no row shows `⚠` but no row has anything to make (the service has only Announcements or Supplications rows with no item that has text), Make slides is off too, and its tooltip says "Add something to make first." When a row shows `⚠`, "Fix the rows marked ⚠ first." wins. With no rows it is off as M2b says (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
+
+```
+[ New service ]  [ Make slides ▸ ]off
+                 ┌───────────────────────────────┐
+                 │ Add something to make first.  │
+                 └───────────────────────────────┘
+```
+
+(Drawing added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12: the top bar's right end while no row has anything to make, with the tooltip under the pointer.)
 - A row whose slide type was taken out of the shared library stays in the list with "⚠ This slide type is no longer available. Remove this row." (Changed 2026-12-24, u4-service-builder functional-design, Q7 A). The list names it "Slide no longer available" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
 
 ### M2b. Empty service
@@ -424,16 +434,18 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 └───────────────────────────────────────────────────────┘
 ```
 
-- The note sits above the box. The box takes the pasted text as it is, has the focus when the dialog opens, and Enter in it is a new line (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
-- Add splits the text at blank lines (one or more lines that are empty or hold only spaces), trims each part and drops a part with no text. A single line break inside a part stays, so the drawing gives two items: "Youth retreat sign-up closes Friday." and "Choir practice moves to 10 am." with "Please bring your music." on its second line. The parts are added after the existing items, as one undo step. When no part has text, nothing is added (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
-- Add is the default button; Enter presses it only when the focus is not in the box. Cancel and Escape close the dialog and add nothing (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+- The dialog is 480 by 360 pixels (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
+- The note sits above the box. The box takes the pasted text as it is, has the focus when the dialog opens, and Enter in it is a new line. Tab in the box moves the focus to the buttons and Shift+Tab moves it back, so a tab is never typed in the box (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12: Tab and Shift+Tab).
+- Add splits the text at blank lines (one or more lines that are empty or hold only spaces), trims each part and drops a part with no text. A single line break inside a part stays, so the drawing gives two items: "Youth retreat sign-up closes Friday." and "Choir practice moves to 10 am." with "Please bring your music." on its second line. The parts are added after the existing items, as one undo step. When no part has text (an empty box, or only blank lines), Add just closes the dialog and adds nothing (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12: Add closes the dialog).
+- Add is the default button; Enter presses it only when the focus is not in the box. Cancel, Escape and the window's close button close the dialog and add nothing (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12: the close button).
+- However the dialog closes, by Add, Cancel, Escape or the close button, the focus goes back to the "Paste several…" button (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
 - Supplications uses the same dialog; the new items are numbered on from the existing ones (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 
 - The Title field shows the default title "Announcements" as the shared library writes it, in title case; the slides show it in capitals (FR4.5; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the drawing showed "ANNOUNCEMENTS" in the field).
-- Supplications uses the same editor with its own default title (FR4.2, FR9.1). Its items are numbered 1, 2, 3 by the app, because its slide type's `numberedItems` is true, so its boxes have no Numbered list button and the operator types no numbers (Changed 2026-12-24, u4-service-builder functional-design, Q9 A).
+- Supplications uses the same editor with its own default title (FR4.2, FR9.1). Its items are numbered 1, 2, 3 by the app, because its slide type's `numberedItems` is true, so its boxes have no Numbered list button and the operator types no numbers (Changed 2026-12-24, u4-service-builder functional-design, Q9 A). A box with no text stays in the editor as it is, but gets no number and no slide, so the numbers on the slides start at 1 and have no gaps (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
 - Each box shows the Markdown markers as typed; the buttons write them (Changed 2026-12-24, u4-service-builder functional-design, Q1 A).
 - Each item starts its own slide with the row's title and never shares a slide with another item; a long item continues on more slides with the same title (FR9.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
-- A row with no item that has text shows no warning and makes no slides (FR9.1; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+- A row with no item that has text shows no warning and makes no slides (FR9.1; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). When every row is such a row, Make slides is off with the tooltip "Add something to make first." (M2a; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
 
 ### M3g. Catechism
 
@@ -599,6 +611,24 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 - Every row was checked first: each row that can't be made shows Problem with its reason, the rows that checked out fine show Skipped, and nothing is made in Drive (FR12.3). The layout is the stopped run's. Nothing is said about last week's slides, which are not touched.
 - A Problem row's reason goes on the next line when the name, the setting and the reason do not fit on one; the example is a Call to Worship row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the example was a Sermon Passage row).
+
+### M4f. Nothing to make
+
+(Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.)
+
+```
+┌ Making your slides ─────────────────────────────────────────┐
+│ Nothing to make: every row is empty.                        │
+│ ✔ Done          Announcements                               │
+│ ✔ Done          Supplications                               │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  2 of 2 rows finished                        │
+│                                                             │
+│ [ Open in browser ]off  [ Copy link ]off      [ Close ]*    │
+└─────────────────────────────────────────────────────────────┘
+```
+
+- Make slides is off while no row has anything to make (M2a), so this shows only if a run starts anyway. The run makes no PPT: it copies no template, writes nothing, moves nothing to the Trash, does not clean up last week's PPT, and opens nothing. Every row shows Done. The first line has no icon, because nothing went wrong. Open in browser and Copy link are off and no link shows; Close is on and the default button; there is no Try again (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
+- The rows' main settings (their item counts, functional-spec R11) are left out of this drawing (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
 
 ## M5. Error dialog (story US15.1; FR15)
 

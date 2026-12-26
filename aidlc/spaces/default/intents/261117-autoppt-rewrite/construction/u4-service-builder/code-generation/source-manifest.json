@@ -82,6 +82,7 @@
     { "path": "app/src/main/resources/autoppt/app/messages.properties" },
     { "path": "app/src/test/java/autoppt/app/AppModuleTest.java" },
     { "path": "app/src/test/java/autoppt/app/StartupOrderTest.java" },
+    { "path": "app/src/test/java/autoppt/app/dialogs/PasteItemsDialogTest.java" },
     { "path": "app/src/test/java/autoppt/app/editor/HymnSearchTest.java" },
     { "path": "app/src/test/java/autoppt/app/editor/ItemsTest.java" },
     { "path": "app/src/test/java/autoppt/app/editor/LinkAddressTest.java" },

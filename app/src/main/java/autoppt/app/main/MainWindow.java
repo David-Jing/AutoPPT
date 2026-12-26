@@ -273,7 +273,8 @@ public final class MainWindow {
       newService.setEnabled(state.opened());
       makeSlides.setEnabled(state.makeSlidesEnabled());
       // Says why it is off while a row warns (Changed 2026-12-25, u4-service-builder
-      // code-generation, Step 20 feedback 10-11).
+      // code-generation, Step 20 feedback 10-11) or there is nothing to make (Changed 2026-12-25,
+      // u4-service-builder code-generation, Step 20 feedback 12).
       makeSlides.setToolTipText(state.makeSlidesTip().isEmpty() ? null : state.makeSlidesTip());
       slides.show(state.rows(), state.selected());
       editors.show(state.selected().flatMap(model::editor), state.emptyService());

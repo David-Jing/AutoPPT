@@ -1,5 +1,6 @@
 package autoppt.core.run;
 
+import autoppt.core.config.SlideType;
 import autoppt.core.dates.ServiceDate;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
@@ -69,6 +70,18 @@ public record RunRequest(
       roles = Map.copyOf(roles);
       Objects.requireNonNull(speaker, "speaker");
       items = List.copyOf(items);
+    }
+
+    /**
+     * Whether the row has nothing to make: a row of a text-blocks editor type (Announcements,
+     * Supplications) with no item that has text. It needs no template slide, is not laid out or
+     * written, and ends Done; a service of only such rows makes no PPT, and Make slides is off for
+     * it. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
+     */
+    public boolean makesNoSlides(SlideType type) {
+      return type.hasTextBlocksEditor()
+          && text.isBlank()
+          && items.stream().allMatch(String::isBlank);
     }
 
     /** A passage row: its type, its title and its passage field. */

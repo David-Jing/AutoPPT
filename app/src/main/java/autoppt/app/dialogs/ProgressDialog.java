@@ -36,8 +36,10 @@ import javax.swing.SwingUtilities;
  * button. Added 2026-12-25, u4-service-builder code-generation, Step 17.
  *
  * <p>Done and Problem rows have their colour icons, the first line (a stopped run, or no slides
- * made) has the red cross, and a summary line with a leading symbol has its icon. The view model's
- * text is unchanged. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * made) has the red cross (the line for nothing to make has no icon; Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 12), and a summary line with a leading
+ * symbol has its icon. The view model's text is unchanged. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 2.
  */
 public final class ProgressDialog implements ProgressViewModel.Listener {
 
@@ -146,8 +148,14 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
 
   @Override
   public void changed(ProgressViewModel.State state) {
-    // The first line is only ever a stopped run or no slides made, both failures.
-    firstLine.show(state.firstLine(), StatusIcon.PROBLEM);
+    // The first line is a stopped run or no slides made, both failures, or nothing to make, which
+    // is not one and has no icon (Changed 2026-12-25, u4-service-builder code-generation, Step 20
+    // feedback 12).
+    if (state.nothingToMake()) {
+      firstLine.show(state.firstLine());
+    } else {
+      firstLine.show(state.firstLine(), StatusIcon.PROBLEM);
+    }
     rows.removeAll();
     for (int i = 0; i < state.rows().size(); i++) {
       ProgressViewModel.RowLine line = state.rows().get(i);

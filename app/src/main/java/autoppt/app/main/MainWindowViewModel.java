@@ -105,10 +105,13 @@ public final class MainWindowViewModel implements UpdateChecks {
    * @param signInStatus the status at the bottom bar's right end (Changed 2026-12-25,
    *     u4-service-builder code-generation, Step 20 feedback 4)
    * @param downloading the full download runs, so its dialog shows (W8 step 2)
-   * @param makeSlidesEnabled off while there are no rows, while a run goes and while any row warns
-   *     (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11)
-   * @param makeSlidesTip Make slides' tooltip while only a warned row keeps it off; empty otherwise
-   *     (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11)
+   * @param makeSlidesEnabled off while there are no rows, while a run goes, while any row warns
+   *     (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) and while
+   *     no row has anything to make (Changed 2026-12-25, u4-service-builder code-generation, Step
+   *     20 feedback 12)
+   * @param makeSlidesTip Make slides' tooltip while a warned row or nothing to make keeps it off,
+   *     the warning's first; empty otherwise (Changed 2026-12-25, u4-service-builder
+   *     code-generation, Step 20 feedback 10-11 and feedback 12)
    */
   public record State(
       boolean opened,
@@ -1124,7 +1127,9 @@ public final class MainWindowViewModel implements UpdateChecks {
   /**
    * Make slides (W6): the service as it is now goes to one {@code RUN} task, and the progress
    * dialog shows the run. Nothing happens while the button is off (R16), so no run starts while a
-   * row warns (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+   * row warns (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) or
+   * while there is nothing to make (Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback 12).
    */
   public void makeSlides() {
     if (!state().makeSlidesEnabled()) {
@@ -1281,9 +1286,18 @@ public final class MainWindowViewModel implements UpdateChecks {
     }
     boolean empty = opened && rows.isEmpty();
     // A warned row keeps Make slides off, and then only the tooltip says why (Changed 2026-12-25,
-    // u4-service-builder code-generation, Step 20 feedback 10-11).
+    // u4-service-builder code-generation, Step 20 feedback 10-11). So does a service with nothing
+    // to make; a warning's words win (Changed 2026-12-25, u4-service-builder code-generation, Step
+    // 20 feedback 12).
     boolean ready = opened && closing == null && !rows.isEmpty() && !work.isRunning(TaskKind.RUN);
     boolean warned = rows.stream().anyMatch(row -> row.warning().isPresent());
+    boolean nothing = builder.rows().stream().allMatch(builder::makesNoSlides);
+    String tip = "";
+    if (ready && warned) {
+      tip = text.get("main.makeSlidesFix");
+    } else if (ready && nothing) {
+      tip = text.get("main.makeSlidesNothing");
+    }
     return new State(
         opened,
         builder.serviceDate(),
@@ -1295,8 +1309,8 @@ public final class MainWindowViewModel implements UpdateChecks {
         signInStatus(),
         downloading,
         downloadProgress,
-        ready && !warned,
-        ready && warned ? text.get("main.makeSlidesFix") : "");
+        ready && !warned && !nothing,
+        tip);
   }
 
   /**

@@ -78,6 +78,8 @@ public final class ProgressViewModel implements RunListener {
    * run (R20).
    *
    * @param firstLine empty while the run goes and after a run that made a PPT (R18, R19)
+   * @param nothingToMake the run ended with every row empty, so the first line says that and has no
+   *     icon (R37; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12)
    * @param summaryLines the run's notices, the stop's message left out after a stop (R21)
    */
   public record State(
@@ -87,6 +89,7 @@ public final class ProgressViewModel implements RunListener {
       int totalRows,
       String count,
       String firstLine,
+      boolean nothingToMake,
       List<String> summaryLines,
       boolean openInBrowser,
       boolean copyLink,
@@ -184,6 +187,7 @@ public final class ProgressViewModel implements RunListener {
           rows.size(),
           count,
           "",
+          false,
           List.of(),
           false,
           false,
@@ -198,10 +202,16 @@ public final class ProgressViewModel implements RunListener {
     List<String> notices = outcome.notices();
     String firstLine = "";
     List<String> summary = notices;
+    // A finished run with no PPT and no Problem row had nothing to make (R37, contract C3; Added
+    // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
+    boolean nothingToMake =
+        !stopped && !made && shown.stream().noneMatch(line -> line.state() == RowState.PROBLEM);
     if (stopped) {
       // The stop's message shows only in the first line (R21).
       firstLine = text.get("progress.stopped", notices.isEmpty() ? "" : plain(notices.getFirst()));
       summary = notices.isEmpty() ? List.of() : notices.subList(1, notices.size());
+    } else if (nothingToMake) {
+      firstLine = text.get("progress.nothingToMake");
     } else if (!made) {
       firstLine = text.get("progress.noSlides");
     }
@@ -212,6 +222,7 @@ public final class ProgressViewModel implements RunListener {
         rows.size(),
         count,
         firstLine,
+        nothingToMake,
         summary,
         made,
         made,

@@ -4,10 +4,15 @@ import autoppt.app.editor.PasteAsker;
 import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.UiText;
+import java.awt.AWTKeyStroke;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.KeyboardFocusManager;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.util.Optional;
+import java.util.Set;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
@@ -19,7 +24,9 @@ import javax.swing.SwingUtilities;
  * "Paste several items" (frontend-components TextEditor): the note on how the text is split above
  * one box for all the items, and Cancel and Add. Add is the default button; in the box Enter stays
  * a line break, since the box takes the key first. Escape and the close button cancel. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11. In the box Tab moves to
+ * the buttons and Shift+Tab back (Changed 2026-12-25, u4-service-builder code-generation, Step 20
+ * feedback 12).
  */
 public final class PasteItemsDialog implements PasteAsker {
 
@@ -41,13 +48,7 @@ public final class PasteItemsDialog implements PasteAsker {
     holder[0] = dialog;
     JTextArea note = Lines.line("paste.note");
     note.setText(text.get("paste.note"));
-    JTextArea pasted = new JTextArea(12, 40);
-    pasted.setName("paste.text");
-    pasted.getAccessibleContext().setAccessibleName(text.get("paste.title"));
-    pasted.getAccessibleContext().setAccessibleDescription(text.get("paste.note"));
-    pasted.setLineWrap(true);
-    pasted.setWrapStyleWord(true);
-    FieldUndo.install(pasted);
+    JTextArea pasted = box(text);
     JScrollPane scroll = new JScrollPane(pasted);
     scroll.setName("paste.scroll");
     JPanel content = new JPanel(new BorderLayout(0, 8));
@@ -62,9 +63,33 @@ public final class PasteItemsDialog implements PasteAsker {
               dialog.dispose();
             });
     JButton no = Dialogs.button("paste.cancel", text.get("confirm.cancel"), cancel);
+    // 480 by 360 (R36; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback
+    // 12).
     Dialogs.finish(
-        dialog, content, Dialogs.buttons(no, add), add, cancel, pasted, new Dimension(520, 380));
+        dialog, content, Dialogs.buttons(no, add), add, cancel, pasted, new Dimension(480, 360));
     dialog.setVisible(true);
     return result[0];
+  }
+
+  /**
+   * The box for all the items. Tab and Shift+Tab move the focus, as in a field, so a tab character
+   * is never typed (R36). Built apart from the dialog so it can be tested with no window. Added
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
+   */
+  static JTextArea box(UiText text) {
+    JTextArea pasted = new JTextArea(12, 40);
+    pasted.setName("paste.text");
+    pasted.getAccessibleContext().setAccessibleName(text.get("paste.title"));
+    pasted.getAccessibleContext().setAccessibleDescription(text.get("paste.note"));
+    pasted.setLineWrap(true);
+    pasted.setWrapStyleWord(true);
+    pasted.setFocusTraversalKeys(
+        KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS,
+        Set.of(AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, 0)));
+    pasted.setFocusTraversalKeys(
+        KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS,
+        Set.of(AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK)));
+    FieldUndo.install(pasted);
+    return pasted;
   }
 }

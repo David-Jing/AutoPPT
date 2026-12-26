@@ -352,6 +352,16 @@ public final class ServiceBuilder {
     return editor.flatMap(kind -> MissingContent.of(kind, runRow(row))).map(MissingContent::reason);
   }
 
+  /**
+   * Whether the row has nothing to make, by the run's own rule ({@link
+   * RunRequest.Row#makesNoSlides}); a row whose type is gone is warned instead, so it is not one.
+   * While every row is one, Make slides is off (R16). Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 12.
+   */
+  public boolean makesNoSlides(RowSnapshot row) {
+    return config.slideType(row.type()).map(runRow(row)::makesNoSlides).orElse(false);
+  }
+
   /** The problem the last check found in the passage field as it is now, if any (R8). */
   private Optional<String> checkReason(RowSnapshot row) {
     Check check = checks.get(row.id());
@@ -380,20 +390,17 @@ public final class ServiceBuilder {
   /**
    * One row for the run: the title only for a type with a Title field (none for a reference-titled
    * passage), for a text-blocks type the items one by one and joined into one text, and the hymn
-   * (R14). Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. When no item
-   * has text, none is handed, so a numbered type writes no list of bare numbers and the text is
-   * blank (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9); the run
-   * then makes no slides for the row (Changed 2026-12-25, u4-service-builder code-generation, Step
-   * 20 feedback 10-11).
+   * (R14). Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. Only the
+   * items that have text are handed, numbered or not (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 12); with none, the text is blank and the run makes no slides
+   * for the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
    */
   private RunRequest.Row runRow(RowSnapshot row) {
     Optional<SlideType> type = config.slideType(row.type());
     boolean titled = type.map(ServiceBuilder::hasTitleField).orElse(true);
     Optional<SlideType> textBlocks = type.filter(SlideType::hasTextBlocksEditor);
-    boolean anyItem = row.items().stream().anyMatch(item -> !item.isBlank());
     List<String> items =
         textBlocks
-            .filter(t -> anyItem)
             .map(t -> itemTexts(row.items(), t.numberedItems().orElse(false)))
             .orElse(List.of());
     // The items in order with one blank line between them (R15).
@@ -436,15 +443,21 @@ public final class ServiceBuilder {
   }
 
   /**
-   * Each item's text in order (R15). Numbered, each item is one item of a numbered list, starting
-   * with its number ("1.", "2."), and every later line of an item is indented by its marker's width
-   * so it stays under that item's number; an empty line stays empty. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 5.
+   * The text of each item that has text, in order (R15). Numbered, each is one item of a numbered
+   * list, starting with its number ("1.", "2."), and every later line of an item is indented by its
+   * marker's width so it stays under that item's number; an empty line stays empty. Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. An item with no text is
+   * left out before the numbering, so the numbers start at 1 with no gaps (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 12).
    */
   private static List<String> itemTexts(List<String> items, boolean numbered) {
+    List<String> written = items.stream().filter(item -> !item.isBlank()).toList();
+    if (!numbered) {
+      return written;
+    }
     List<String> parts = new ArrayList<>();
-    for (int i = 0; i < items.size(); i++) {
-      parts.add(numbered ? numberedItem(i + 1, items.get(i)) : items.get(i));
+    for (int i = 0; i < written.size(); i++) {
+      parts.add(numberedItem(i + 1, written.get(i)));
     }
     return parts;
   }

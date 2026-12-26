@@ -31,7 +31,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Hymn picker | An editable, filtering `JComboBox` | Filters by title, other titles and first line |
 | Lyrics area | `JTextArea` in a `JScrollPane` (Q4) | One text area, parts separated by blank lines, no headers (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6) |
 | Text block editor | `JPanel` of blocks, each with a toolbar of `JToggleButton`s and a text area | Underline is not offered. For Announcements and Supplications, a "Paste several…" `JButton` sits beside "+ Add item" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
-| Paste several items dialog | A modal `JDialog` titled "Paste several items", with a `JLabel` note above a multi-line `JTextArea` in a `JScrollPane`, and Add and Cancel `JButton`s | Add is the default button; Enter in the text area is a new line; Escape cancels (mockups M3f; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
+| Paste several items dialog | A modal `JDialog` titled "Paste several items", with a `JLabel` note above a multi-line `JTextArea` in a `JScrollPane`, and Add and Cancel `JButton`s | Add is the default button; Enter in the text area is a new line; Escape cancels (mockups M3f; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). The dialog is 480 by 360. Tab and Shift+Tab are the text area's focus keys, so Tab moves to the buttons and a tab is never typed; when the dialog closes, the focus goes back to the "Paste several…" button (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12) |
 | Schedule name field | A `JTextField`, with no drop-down (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8) | One for each role in the template |
 | Check box and radio group | `JCheckBox`, `JRadioButton` with a `ButtonGroup` | Space toggles |
 | Wizard | A full window (`JFrame`) with a `CardLayout`, not a `JDialog` | One card for each step, with Back and Next; Escape is not bound (Q7); closing the window quits the app |
@@ -41,7 +41,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Error dialog | Modal `JDialog` | OK is the default button |
 | Connection cover | A modal `JDialog` over the whole frame, or the frame's glass pane | Blocks all input behind it |
 | Settings dialog | Modal `JDialog` | Includes the Check for updates `JButton` with a result `JLabel` next to it, whose full download opens a blocking progress `JDialog` over Settings (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), the version label and the Reload all hymns `JButton`, which opens a confirmation `JDialog` with Cancel as the default (Q7), then a blocking progress `JDialog` and, on failure, an OK message `JDialog` (R-11 fix) |
-| Tooltips and hints | `JToolTip` only for extra hints that nothing depends on, and visible labels or the `?` help button for anything needed | Important text is never tooltip-only |
+| Tooltips and hints | `JToolTip` only for extra hints that nothing depends on, and visible labels or the `?` help button for anything needed | Important text is never tooltip-only, with one exception: when Make slides is off because no row has anything to make, its reason is the tooltip "Add something to make first." only (accessibility-checklist G9; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12) |
 
 ## Layout Tokens (proposed)
 
