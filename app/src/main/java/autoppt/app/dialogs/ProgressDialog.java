@@ -24,6 +24,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.Icon;
 import javax.swing.JButton;
@@ -46,11 +47,14 @@ import javax.swing.SwingUtilities;
  * <p>Done and Problem rows have their colour icons, the first line (a stopped run, or no slides
  * made) has the red cross (the line for nothing to make has no icon; Changed 2026-12-25,
  * u4-service-builder code-generation, Step 20 feedback 12), and every summary line has the amber
- * warning icon, with its text wrapping beside it and a gap between the bar and the first one
- * (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23). The view model's
- * text is unchanged. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
- * The word of every row's state starts at the same place (Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 review fixes).
+ * warning icon, with its text wrapping beside it (Changed 2026-12-26, u4-service-builder
+ * code-generation, Step 20 feedback 23). The view model's text is unchanged. Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 2. The word of every row's state starts at
+ * the same place (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+ *
+ * <p>Every notice has one place, under the bar and its count: the first line, then the summary
+ * lines, with a gap above the block when it holds any line. Nothing is above the rows. Changed
+ * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24.
  */
 public final class ProgressDialog implements ProgressViewModel.Listener {
 
@@ -64,16 +68,28 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   private final JLabel count = new JLabel();
 
   /**
-   * Between the bar and the summary lines. Added 2026-12-26, u4-service-builder code-generation,
-   * Step 20 feedback 23.
+   * Between the bar and the notices under it. Changed 2026-12-26, u4-service-builder
+   * code-generation, Step 20 feedback 24.
    */
-  private static final int SUMMARY_GAP = 12;
+  private static final int NOTICES_GAP = 12;
+
+  /**
+   * Between one notice line and the next. Added 2026-12-26, u4-service-builder code-generation,
+   * Step 20 feedback 24.
+   */
+  private static final int LINE_GAP = 5;
 
   /**
    * One status line for each summary line, "progress.summary.0" and on. Changed 2026-12-25,
    * u4-service-builder code-generation, Step 20 feedback 2.
    */
   private final JPanel summary = new JPanel();
+
+  /**
+   * The first line, then the summary lines. Added 2026-12-26, u4-service-builder code-generation,
+   * Step 20 feedback 24.
+   */
+  private final JPanel notices = new JPanel();
 
   private final JButton copySupport;
   private final JButton openLogFolder;
@@ -110,6 +126,8 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     rows.setName("progress.rows");
     summary.setName("progress.summary");
     summary.setLayout(new BoxLayout(summary, BoxLayout.Y_AXIS));
+    notices.setName("progress.notices");
+    notices.setLayout(new BoxLayout(notices, BoxLayout.Y_AXIS));
 
     // As wide as the dialog leaves it, so long row names wrap: the list scrolls only up and down
     // (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21).
@@ -118,17 +136,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     JScrollPane scroll = new JScrollPane(list);
     scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     scroll.setBorder(BorderFactory.createEmptyBorder());
-    JPanel counted = new JPanel(new BorderLayout(8, 0));
-    counted.add(bar, BorderLayout.CENTER);
-    counted.add(count, BorderLayout.EAST);
-    JPanel content = new JPanel(new BorderLayout(0, 8));
-    content.add(firstLine, BorderLayout.NORTH);
-    content.add(scroll, BorderLayout.CENTER);
-    JPanel under = new JPanel();
-    under.setLayout(new BoxLayout(under, BoxLayout.Y_AXIS));
-    under.add(counted);
-    under.add(summary);
-    content.add(under, BorderLayout.SOUTH);
+    JPanel content = content(scroll, bar, count, notices);
 
     JPanel help = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     help.add(copySupport);
@@ -213,18 +221,69 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   }
 
   /**
+   * The dialog's content: the rows, which take the spare height, and under them the bar with its
+   * count, then the notices. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+   * 24.
+   */
+  static JPanel content(Component rows, JProgressBar bar, JLabel count, JPanel notices) {
+    JPanel counted = new JPanel(new BorderLayout(8, 0));
+    counted.add(bar, BorderLayout.CENTER);
+    counted.add(count, BorderLayout.EAST);
+    JPanel under = new JPanel();
+    under.setLayout(new BoxLayout(under, BoxLayout.Y_AXIS));
+    under.add(counted);
+    under.add(notices);
+    JPanel content = new JPanel(new BorderLayout(0, 8));
+    content.add(rows, BorderLayout.CENTER);
+    content.add(under, BorderLayout.SOUTH);
+    return content;
+  }
+
+  /**
+   * Fills the notices: the first line, then the summary lines. The first line is a stopped run or
+   * no slides made, both failures with the red cross, or nothing to make, which is not one and has
+   * no icon (feedback 12). The block is hidden, gap and all, with neither. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 24.
+   */
+  static void showNotices(
+      JPanel notices,
+      StatusLine firstLine,
+      String first,
+      boolean nothingToMake,
+      JPanel summary,
+      List<String> lines) {
+    if (nothingToMake) {
+      firstLine.show(first);
+    } else {
+      firstLine.show(first, StatusIcon.PROBLEM);
+    }
+    showSummary(summary, lines);
+    notices.removeAll();
+    notices.add(firstLine);
+    if (firstLine.isVisible() && summary.isVisible()) {
+      notices.add(Box.createVerticalStrut(LINE_GAP));
+    }
+    notices.add(summary);
+    notices.setBorder(BorderFactory.createEmptyBorder(NOTICES_GAP, 0, 0, 0));
+    notices.setVisible(firstLine.isVisible() || summary.isVisible());
+  }
+
+  /**
    * One status line for each summary line, each after the amber warning icon, whatever symbol it
-   * starts with; its later lines start under its first one. The panel is hidden, gap and all, with
-   * no lines. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23.
+   * starts with; its later lines start under its first one. The panel is hidden with no lines.
+   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23. A gap separates the
+   * lines (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24).
    */
   static void showSummary(JPanel summary, List<String> lines) {
     summary.removeAll();
     for (int i = 0; i < lines.size(); i++) {
+      if (i > 0) {
+        summary.add(Box.createVerticalStrut(LINE_GAP));
+      }
       StatusLine noted = new StatusLine("progress.summary." + i);
       noted.showDecorated(lines.get(i), StatusIcon.WARNING);
       summary.add(noted);
     }
-    summary.setBorder(BorderFactory.createEmptyBorder(SUMMARY_GAP, 0, 0, 0));
     summary.setVisible(!lines.isEmpty());
   }
 
@@ -237,14 +296,6 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
 
   @Override
   public void changed(ProgressViewModel.State state) {
-    // The first line is a stopped run or no slides made, both failures, or nothing to make, which
-    // is not one and has no icon (Changed 2026-12-25, u4-service-builder code-generation, Step 20
-    // feedback 12).
-    if (state.nothingToMake()) {
-      firstLine.show(state.firstLine());
-    } else {
-      firstLine.show(state.firstLine(), StatusIcon.PROBLEM);
-    }
     rows.removeAll();
     for (int i = 0; i < state.rows().size(); i++) {
       ProgressViewModel.RowLine line = state.rows().get(i);
@@ -272,7 +323,13 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     bar.setMaximum(Math.max(1, state.totalRows()));
     bar.setValue(state.finishedRows());
     count.setText(state.count());
-    showSummary(summary, state.summaryLines());
+    showNotices(
+        notices,
+        firstLine,
+        state.firstLine(),
+        state.nothingToMake(),
+        summary,
+        state.summaryLines());
     boolean ended = !state.running();
     copySupport.setVisible(state.copySupportDetails());
     openLogFolder.setVisible(state.openLogFolder());

@@ -570,12 +570,14 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ ⚠ The run stopped: The internet connection was lost.        │
 │ ✔ Done          Opening Passage  John 8:12                  │
 │ ✔ Done          Offering  Ps 96:8-9                         │
 │ – Skipped       Monthly Scripture  Rom 8:13-14              │
 │ – Skipped       Hymn  Love Incarnate                        │
 │ – Skipped       Next Week's Schedule                        │
+│ ▓▓▓▓▓▓░░░░░░░░  2 of 5 rows finished                        │
+│                                                             │
+│ ⚠ The run stopped: The internet connection was lost.        │
 │                                                             │
 │ [ Copy details for support ]  [ Open log folder ]           │
 │ [ Open in browser ]off  [ Copy link ]off      [ Close ]*    │
@@ -586,6 +588,7 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 - After a lost connection the copy stays in Drive marked in progress, and nothing is said about it (AC12.4.2). The connection cover (M2d) then shows over this dialog, and its Try again and Quit can be used while the dialog stays open (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes). After any other stop after the copy, a line reads "The unfinished PPT was moved to the Trash." when that worked, and nothing is said when it did not (FR12.5; Changed 2026-12-24, u4-service-builder functional-design: the requirements win over the earlier lines about a copy left in Drive and about last week's slides). Last week's PPT is never deleted by a stopped run (FR12.4).
 - A stop that offers Try again (FR12.3) shows a Try again button, and a sign-in stop shows Sign in again (Changed 2026-12-24, u4-service-builder functional-design).
 - Other stop reasons use the same layout with their own first line: "⚠ The run stopped: Please sign in with Google again.", "⚠ The run stopped: Your Google Drive is full.", and the template message below.
+- The first line is not at the top: it sits 12 px under the bar and its count, with the red cross, above any other notice line such as "The unfinished PPT was moved to the Trash.", which follows 5 px below it. Every notice in M4b to M4f has this one place, and nothing is above the rows (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24: David's "I see the error notices are placed on the top, while the deletion notice is placed on the bottom, can keep that consistent and choose one spot only?").
 
 ### M4d. Template not shared
 
@@ -594,7 +597,7 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 │   with your Google account and allow copying.                       │
 ```
 
-- This is the reason shown at the top of a stopped run when the template cannot be copied (FR12.6). All rows show Skipped, and nothing is left in Drive.
+- This is the reason shown under the bar of a stopped run when the template cannot be copied (FR12.6) (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24: it was at the top). All rows show Skipped, and nothing is left in Drive.
 
 ### M4e. No slides made because a row had a problem
 
@@ -602,13 +605,15 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ ⚠ No slides were made. Fix the rows marked Problem, then    │
-│   choose Make slides again.                                 │
 │ – Skipped       Opening Passage  John 8:12                  │
 │ ⚠ Problem       Call to Worship  Jhon 3:16:                 │
 │                 We couldn't find 'Jhon 3:16'                │
 │ – Skipped       Hymn  Love Incarnate                        │
 │ – Skipped       Next Week's Schedule                        │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  4 of 4 rows finished                        │
+│                                                             │
+│ ⚠ No slides were made. Fix the rows marked Problem, then    │
+│   choose Make slides again.                                 │
 │                                                             │
 │ [ Open in browser ]off  [ Copy link ]off      [ Close ]*    │
 └─────────────────────────────────────────────────────────────┘
@@ -623,10 +628,11 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ Nothing to make: every row is empty.                        │
 │ ✔ Done          Announcements                               │
 │ ✔ Done          Supplications                               │
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  2 of 2 rows finished                        │
+│                                                             │
+│ Nothing to make: every row is empty.                        │
 │                                                             │
 │ [ Open in browser ]off  [ Copy link ]off      [ Close ]*    │
 └─────────────────────────────────────────────────────────────┘
