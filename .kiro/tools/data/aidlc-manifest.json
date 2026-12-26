@@ -13,7 +13,7 @@
     ".kiro/agents/aidlc-composer-agent.md": "sha256:343800532f0efc490474b47fcfc824be8c278a668587442dfd4ffa3bffffd08d",
     ".kiro/agents/aidlc-delivery-agent.md": "sha256:03ee57761ca78a9e4aa105f30a4d5b217de986bd3f6b160e0b48fa3780bfaf1c",
     ".kiro/agents/aidlc-design-agent.md": "sha256:c1651a17a3ab1fd458588e08a49c5254bd9cdce3e88a1c83199a835ba0c9836b",
-    ".kiro/agents/aidlc-developer-agent.md": "sha256:abe25db356bd394b0d5df7d43ac7a67d1715d3f3892c48a9380c798180d24d42",
+    ".kiro/agents/aidlc-developer-agent.md": "sha256:851d35ff12928417e1ce136f78c5e9451439d704c16b4c327afbf38f75fe947d",
     ".kiro/agents/aidlc-devsecops-agent.md": "sha256:8ccc271f05c0c34ccbf0f798e66f44441fbf56aadf22b7fa65d6b3dba839fd78",
     ".kiro/agents/aidlc-operations-agent.md": "sha256:0dd335b693929b2668aa37821a86a83a0acee20478ed7e22e99160fd14a189c1",
     ".kiro/agents/aidlc-pipeline-deploy-agent.md": "sha256:b2c30776079a6b53c62a19630126b4dee710855c8e663024f0152f0da3477254",

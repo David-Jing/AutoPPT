@@ -9,12 +9,12 @@ Standing rules David set for the assistant (orchestrator), the AI-DLC CLI sessio
 | AI-DLC CLI session (all turns, including simple ones) | `claude-opus-5.5` |
 | Orchestrator (the dashboard assistant) | `claude-opus-5.5` |
 | Reviewers (every pre-commit and design review) | `claude-opus-5.5` |
-| Main worker for implementation and coding work | `claude-sonnet-5.6` (Changed 2026-12-25: was `claude-opus-5.5`). In AI-DLC this is the `developer` agent, set with `aidlc config models --agent developer --model claude-sonnet-5.6 --project --yes`. |
+| Main worker for implementation and coding work | `claude-sonnet-5.6` at `xhigh` effort (Changed 2026-12-25: was `claude-opus-5.5`; effort raised from `high` to `xhigh` the same day). In AI-DLC this is the `developer` agent, set with `aidlc config models --agent developer --model claude-sonnet-5.6 --project --yes`. |
 | Every other AI-DLC agent (architect, architecture-reviewer, aws-platform, compliance, composer, delivery, design, devsecops, operations, pipeline-deploy, product, product-lead, quality) | `claude-opus-5.5`, set for each agent in `aidlc.settings.json` (Added 2026-12-25) |
-| Helper subagents outside the CLI session, straightforward tasks | `claude-sonnet-5.6` (Changed 2026-12-24: was `claude-sonnet-5.5`) |
+| Helper subagents outside the CLI session, straightforward tasks, and code reviews David asks to run on Sonnet | `claude-sonnet-5.6` at `xhigh` effort (Changed 2026-12-24: was `claude-sonnet-5.5`; effort `xhigh` from 2026-12-25) |
 
 - Pass `--model` explicitly on every `kiro-cli` call and every subagent. Never rely on a default model.
-- Every agent uses `high` effort (Changed 2026-12-25): pass `--effort high` on every `kiro-cli` call and `reasoning_effort: high` on every subagent. Each of the 14 AI-DLC agents has `high` set for it in `aidlc.settings.json`, because Kiro ignores a group effort.
+- Effort (Changed 2026-12-25): every `claude-sonnet-5.6` use runs at `xhigh`; everything on `claude-opus-5.5` runs at `high`. Pass `--effort high` on every `kiro-cli` call to the CLI session, `reasoning_effort: xhigh` on every Sonnet subagent and `high` on every Opus subagent. Each of the 14 AI-DLC agents has its effort set for it in `aidlc.settings.json` (the `developer` agent `xhigh`, the rest `high`), because Kiro ignores a group effort.
 - `gpt-5.6-sol` is no longer used for reviews (changed 2026-12-06 to save tokens).
 
 ## Design assumptions

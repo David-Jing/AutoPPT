@@ -57,7 +57,7 @@
         }
       },
       "developer": {
-        "effort": "high",
+        "effort": "xhigh",
         "model": {
           "kiro-ide": "claude-sonnet-5.6"
         }
