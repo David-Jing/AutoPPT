@@ -7,6 +7,7 @@ import autoppt.app.ui.Lines;
 import autoppt.app.ui.StatusIcon;
 import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
+import autoppt.app.ui.WidthFollowingPanel;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -101,9 +102,12 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     summary.setName("progress.summary");
     summary.setLayout(new BoxLayout(summary, BoxLayout.Y_AXIS));
 
-    JPanel list = new JPanel(new BorderLayout());
+    // As wide as the dialog leaves it, so long row names wrap: the list scrolls only up and down
+    // (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21).
+    JPanel list = new WidthFollowingPanel(new BorderLayout());
     list.add(rows, BorderLayout.NORTH);
     JScrollPane scroll = new JScrollPane(list);
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     scroll.setBorder(BorderFactory.createEmptyBorder());
     JPanel counted = new JPanel(new BorderLayout(8, 0));
     counted.add(bar, BorderLayout.CENTER);

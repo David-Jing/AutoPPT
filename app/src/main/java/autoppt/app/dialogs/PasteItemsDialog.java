@@ -56,6 +56,8 @@ public final class PasteItemsDialog implements PasteAsker {
     JTextArea pasted = box(text, current);
     JScrollPane scroll = new JScrollPane(pasted);
     scroll.setName("paste.scroll");
+    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21.
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     JPanel content = new JPanel(new BorderLayout(0, 8));
     content.add(note, BorderLayout.NORTH);
     content.add(scroll, BorderLayout.CENTER);

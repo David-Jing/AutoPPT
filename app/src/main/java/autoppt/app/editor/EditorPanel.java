@@ -4,6 +4,7 @@ import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.Panels;
 import autoppt.app.ui.UiText;
+import autoppt.app.ui.WidthFollowingPanel;
 import autoppt.core.config.EditorKind;
 import autoppt.core.model.RowId;
 import java.awt.BorderLayout;
@@ -18,11 +19,12 @@ import javax.swing.UIManager;
 
 /**
  * The main window's right panel (frontend-components EditorPanel): one editor at a time, for the
- * selected row, chosen by the row's {@link EditorKind}, or the empty-service text. It scrolls when
- * the window is small. An editor is built when another row is selected and only updated while the
- * same row changes, so typing keeps its place. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16. Parts kept across a theme switch take the new theme before they show
- * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+ * selected row, chosen by the row's {@link EditorKind}, or the empty-service text. It is always as
+ * wide as the window leaves it and scrolls only up and down (Changed 2026-12-26, u4-service-builder
+ * code-generation, Step 20 feedback 21). An editor is built when another row is selected and only
+ * updated while the same row changes, so typing keeps its place. Added 2026-12-25,
+ * u4-service-builder code-generation, Step 16. Parts kept across a theme switch take the new theme
+ * before they show (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
  */
 public final class EditorPanel {
 
@@ -32,7 +34,7 @@ public final class EditorPanel {
   private final AddressAsker link;
   private final PasteAsker paste;
   private final TextWarning warnings;
-  private final JPanel holder = new JPanel(new BorderLayout());
+  private final JPanel holder = new WidthFollowingPanel(new BorderLayout());
   private final JScrollPane scroll = new JScrollPane(holder);
   private final JTextArea empty = Lines.line("main.emptyService");
   private Editor editor;
@@ -65,6 +67,8 @@ public final class EditorPanel {
     this.warnings = new TextWarning(text);
     scroll.setName("main.editorPanel");
     scroll.setBorder(BorderFactory.createEmptyBorder());
+    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21.
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     scroll.getVerticalScrollBar().setUnitIncrement(16);
     empty.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
   }

@@ -131,11 +131,13 @@ final class EditorParts {
   /**
    * The scroll pane of a text box inside the editor's own scroll pane. A wheel turn or swipe over
    * it goes on to the editor while the box shows no vertical scroll bar; a box that shows one
-   * scrolls itself. The boxes wrap their lines, so they never scroll sideways. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 15-20.
+   * scrolls itself. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
+   * The boxes wrap their lines, and the pane never shows a horizontal scroll bar (Changed
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21).
    */
   static JScrollPane scrollBox(JComponent box) {
     JScrollPane scroll = new JScrollPane(box);
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     scroll.addMouseWheelListener(
         event -> {
           Container editor = SwingUtilities.getAncestorOfClass(JScrollPane.class, scroll);

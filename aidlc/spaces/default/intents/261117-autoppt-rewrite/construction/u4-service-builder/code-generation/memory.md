@@ -10,6 +10,7 @@
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
+- 2026-12-26 Step 20 feedback 21: one shared `WidthFollowingPanel` in `ui` serves the editor panel and the progress dialog's rows instead of a private class in `editor`; with no horizontal scrolling left, an item toolbar too wide for the narrowest editor could crowd, which only the walk-through can show.
 - 2026-12-26 Step 20 feedback 15-20 follow-up: the Settings line on opening reuses the running check's own "Checking for updates…" text instead of a new key; U3's byte-for-byte preset listing is left as it was at U3, with a note giving today's titles, rather than rewritten.
 - 2026-12-26 Step 20 feedback 15-20: Edit all replaces the item list from the box, so items with a blank line inside or spaces at their ends change once the box is edited, but Done on an untouched box changes nothing; the slide list's least width is measured by drawing a sample row with the list's own renderer rather than adding up icon, gap and padding by hand; the Settings line is emptied on open instead of tracking which window a check started in.
 - 2026-12-26 Step 20 review answers: only the first line's typed list number is replaced, so a whole list typed into one box shows the app's number and then "2. B" as plain text; the empty-body checks reuse `TextBlockLayout.hasVisibleText` instead of a second rule, and stay plain `isBlank` on fields that are not Markdown.

@@ -199,7 +199,13 @@ class HymnPickerTest {
     Action undo = typed.getActionMap().get(name);
     assertThat(undo.isEnabled()).isTrue();
     SwingUtilities.invokeAndWait(() -> undo.actionPerformed(new ActionEvent(typed, 0, "")));
-    assertThat(typed.getText()).isEqualTo("Amazing Grace");
+    // The search the undo starts runs on the Swing thread, so the text is read there once it is
+    // done; read from the test's thread while it runs, the field can return no text (Changed
+    // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21).
+    SwingUtilities.invokeAndWait(() -> {});
+    String[] text = new String[1];
+    SwingUtilities.invokeAndWait(() -> text[0] = typed.getText());
+    assertThat(text[0]).isEqualTo("Amazing Grace");
   }
 
   @Test
