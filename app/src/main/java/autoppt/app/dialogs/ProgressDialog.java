@@ -22,6 +22,7 @@ import java.awt.RenderingHints;
 import java.awt.Window;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.Icon;
@@ -44,10 +45,12 @@ import javax.swing.SwingUtilities;
  *
  * <p>Done and Problem rows have their colour icons, the first line (a stopped run, or no slides
  * made) has the red cross (the line for nothing to make has no icon; Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 12), and a summary line with a leading
- * symbol has its icon. The view model's text is unchanged. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2. The word of every row's state starts at the same place
- * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+ * u4-service-builder code-generation, Step 20 feedback 12), and every summary line has the amber
+ * warning icon, with its text wrapping beside it and a gap between the bar and the first one
+ * (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23). The view model's
+ * text is unchanged. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * The word of every row's state starts at the same place (Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 review fixes).
  */
 public final class ProgressDialog implements ProgressViewModel.Listener {
 
@@ -59,6 +62,12 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   private final JPanel rows = new JPanel(new GridBagLayout());
   private final JProgressBar bar = new JProgressBar();
   private final JLabel count = new JLabel();
+
+  /**
+   * Between the bar and the summary lines. Added 2026-12-26, u4-service-builder code-generation,
+   * Step 20 feedback 23.
+   */
+  private static final int SUMMARY_GAP = 12;
 
   /**
    * One status line for each summary line, "progress.summary.0" and on. Changed 2026-12-25,
@@ -203,6 +212,22 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     }
   }
 
+  /**
+   * One status line for each summary line, each after the amber warning icon, whatever symbol it
+   * starts with; its later lines start under its first one. The panel is hidden, gap and all, with
+   * no lines. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23.
+   */
+  static void showSummary(JPanel summary, List<String> lines) {
+    summary.removeAll();
+    for (int i = 0; i < lines.size(); i++) {
+      StatusLine noted = new StatusLine("progress.summary." + i);
+      noted.showDecorated(lines.get(i), StatusIcon.WARNING);
+      summary.add(noted);
+    }
+    summary.setBorder(BorderFactory.createEmptyBorder(SUMMARY_GAP, 0, 0, 0));
+    summary.setVisible(!lines.isEmpty());
+  }
+
   private void copyLink() {
     if (model.state().copyLink()) {
       model.copyLink();
@@ -247,13 +272,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     bar.setMaximum(Math.max(1, state.totalRows()));
     bar.setValue(state.finishedRows());
     count.setText(state.count());
-    summary.removeAll();
-    for (int i = 0; i < state.summaryLines().size(); i++) {
-      StatusLine noted = new StatusLine("progress.summary." + i);
-      noted.show(state.summaryLines().get(i));
-      summary.add(noted);
-    }
-    summary.setVisible(!state.summaryLines().isEmpty());
+    showSummary(summary, state.summaryLines());
     boolean ended = !state.running();
     copySupport.setVisible(state.copySupportDetails());
     openLogFolder.setVisible(state.openLogFolder());

@@ -11,8 +11,10 @@ import javax.swing.SwingConstants;
 /**
  * A wrapping status line ({@link Lines}) with the colour icon of its status at its left, in place
  * of the text symbol ({@link Status}). It is hidden while empty. A screen reader hears the icon's
- * meaning with the text. {@link #label} does the same for a one-line {@link JLabel}. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * meaning with the text, except after {@link #showDecorated} (Changed 2026-12-26,
+ * u4-service-builder code-generation, Step 20 feedback 23). {@link #label} does the same for a
+ * one-line {@link JLabel}. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback
+ * 2.
  */
 public final class StatusLine extends JPanel {
 
@@ -46,6 +48,16 @@ public final class StatusLine extends JPanel {
   /** Shows the text with this icon, whatever symbol it starts with; hidden when empty. */
   public void show(String text, StatusIcon icon) {
     display(Status.splitAs(text, icon));
+  }
+
+  /**
+   * As {@link #show(String, StatusIcon)}, with an icon for the eye only: a screen reader hears the
+   * text alone. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23.
+   */
+  public void showDecorated(String text, StatusIcon icon) {
+    Status.Split split = Status.splitAs(text, icon);
+    display(split);
+    getAccessibleContext().setAccessibleName(split.text());
   }
 
   private void display(Status.Split split) {

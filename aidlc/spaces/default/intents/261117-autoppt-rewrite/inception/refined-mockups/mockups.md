@@ -554,14 +554,16 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 │ ✔ Done          Hymn  Love Incarnate                        │
 │ ✔ Done          Next Week's Schedule                        │
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  6 of 6 rows finished                        │
-│ Last week's slides ('Sunday Worship …') were moved to the   │
-│ Trash. You can restore them from there for 30 days.         │
+│                                                             │
+│ ⚠ Last week's slides ('Sunday Worship …') were moved to     │
+│   the Trash. You can restore them from there for 30 days.   │
 │                                                             │
 │ [ Open in browser ]   [ Copy link ]            [ Close ]*   │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 - The count reads "6 of 6 rows finished", the buttons turn on, Close is the default button, and the PPT opens in the default browser (FR12.1).
+- The notice lines under the count stand 12 px below it, each starts with the amber warning icon, and a line that wraps continues under its first word, not under the icon; the screen reader hears only the words (Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23: David's "let's add a gap in the "Making your slide" window between the progress bar and the deletion notice, let's also add a "!" emote prefix, if easy make the deletion notice hanging on line 2+").
 - When "Delete last week's slides" is on, last week's PPT is moved to the Trash and the line above shows (FR12.4). When that fails, it says "Last week's slides couldn't be moved to the Trash." When an unfinished PPT from an earlier run can't be moved to the Trash, it says "An unfinished PPT from an earlier run couldn't be moved to the Trash. It will be tried again next time." (Changed 2026-12-24, u4-service-builder functional-design).
 
 ### M4c. A stopped run

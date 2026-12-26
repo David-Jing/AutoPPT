@@ -192,6 +192,12 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
   3. A failed preload shows nothing anywhere: no line, and no cover from the preload itself. Opening a schedule row after it reads again as today, and a failure then shows the failure line with Try again as today.
   4. Nothing else changes: the roles are kept for the rest of the session, and Check for updates behaves as today.
   5. Tests: preload then show after the read ended shows the roles at once; show while the preload runs shows the waiting line and then the roles, with one read; a failed preload shows nothing and the next show reads again; preloading twice reads once.
+- **Step 20 walk-through feedback 23** (added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23). About the "Making your slides" progress dialog, where the line "Last week's slides ('…') were moved to the Trash. You can restore them from there for 30 days." sits directly under the progress bar, David wrote, word for word: "let's add a gap in the "Making your slide" window between the progress bar and the deletion notice, let's also add a "!" emote prefix, if easy make the deletion notice hanging on line 2+". Settled:
+  1. A 12 px gap between the progress bar's row and the Trash notice, only when the notice shows.
+  2. The notice starts with the app's painted amber warning icon (the colour icons are painted by the app, not emoji, as decided in feedback 2), as its own component at the left, level with the first line.
+  3. Hanging indent: the notice's text wraps in its own text area to the right of the icon, 6 px from it, so lines 2 and later start under line 1's text, not under the icon. The icon adds nothing for screen readers; the text reads as today.
+  4. Any other notice line in that dialog that uses the same component gets the same.
+  5. Tests: the icon is there when the notice shows and absent when it does not, and the text is to the right of the icon.
 
 ## Steps
 
