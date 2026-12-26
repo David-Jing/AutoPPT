@@ -1046,6 +1046,55 @@ class ServiceBuilderTest {
         .containsExactly("1. Pray for A", "2. - Pray for B");
   }
 
+  /**
+   * A number typed at the start of a numbered item is replaced by the app's, so each item shows one
+   * number; a line that held only that number is left out. A later line that starts with a number
+   * stays. Added 2026-12-26, u4-service-builder code-generation, Step 20 review answers; written
+   * before the code.
+   */
+  @Test
+  void aTypedNumberAtTheStartOfANumberedItemIsReplacedByTheApps() {
+    ServiceBuilder builder = runBuilder();
+    RowId prayers = builder.add("supplications", Optional.empty());
+    builder.setItems(
+        prayers,
+        List.of(
+            "3) For the sick",
+            "1. For the church",
+            "\n  12.  For the city\nand its people",
+            "7.\n\nFor the schools",
+            "1. Pray\n2. again"));
+
+    RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
+
+    assertThat(runRow(request, prayers).items())
+        .containsExactly(
+            "1. For the sick",
+            "2. For the church",
+            "3. For the city\n   and its people",
+            "4. For the schools",
+            "5. Pray\n   2. again");
+  }
+
+  /**
+   * Only digits, then "." or ")", then a space or the end of the line are a typed number; a type
+   * that does not number its items keeps what was typed. Added 2026-12-26, u4-service-builder
+   * code-generation, Step 20 review answers.
+   */
+  @Test
+  void aNumberThatIsNotATypedListNumberStaysAsDoesOneInAnUnnumberedItem() {
+    ServiceBuilder builder = runBuilder();
+    RowId prayers = builder.add("supplications", Optional.empty());
+    RowId notices = builder.add("announcements", Optional.empty());
+    builder.setItems(prayers, List.of("1.5 million", "2026 plans"));
+    builder.setItems(notices, List.of("1. For the sick"));
+
+    RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
+
+    assertThat(runRow(request, prayers).items()).containsExactly("1. 1.5 million", "2. 2026 plans");
+    assertThat(runRow(request, notices).items()).containsExactly("1. For the sick");
+  }
+
   @Test
   void aWiderNumberIndentsItsLaterLinesFurther() {
     ServiceBuilder builder = runBuilder();
@@ -1235,6 +1284,32 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, quote))).contains("Type the quote.");
     builder.setText(quote, "Be humble");
     builder.setSource(quote, "");
+    assertThat(builder.warning(row(builder, quote))).isEmpty();
+  }
+
+  /**
+   * A catechism body or a quote that shows nothing on a slide is empty, as an item is. Added
+   * 2026-12-26, u4-service-builder code-generation, Step 20 review answers; written before the
+   * code.
+   */
+  @Test
+  void aCatechismOrQuoteWithNothingToSeeAsksForItAsABlankOneDoes() {
+    ServiceBuilder builder = runBuilder();
+    RowId catechism = builder.add("catechism", Optional.empty());
+    RowId quote = builder.add("spiritual-wisdom", Optional.empty());
+
+    for (String nothing : List.of("****", "** **", "---", "> ", "[](https://example.org)")) {
+      builder.setText(catechism, nothing);
+      builder.setText(quote, nothing);
+
+      assertThat(builder.warning(row(builder, catechism)))
+          .as(nothing)
+          .contains("Type the catechism.");
+      assertThat(builder.warning(row(builder, quote))).as(nothing).contains("Type the quote.");
+    }
+    builder.setText(catechism, "**Q1.** What is ...?");
+    builder.setText(quote, "> Be humble");
+    assertThat(builder.warning(row(builder, catechism))).isEmpty();
     assertThat(builder.warning(row(builder, quote))).isEmpty();
   }
 

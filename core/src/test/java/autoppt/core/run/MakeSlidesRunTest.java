@@ -45,11 +45,15 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.run.RunRequest.Row;
+import autoppt.core.service.ServiceBuilder;
 import autoppt.core.testing.U2;
 import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import java.net.URI;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -1776,6 +1780,66 @@ class MakeSlidesRunTest {
                 + " reason=\"Type the sermon title and speaker.\"",
             "WARN run problem row=\"w\" kind=Row code=NAMES_EMPTY"
                 + " reason=\"Type at least one name.\"");
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 review answers. */
+  @Test
+  void aCatechismOrQuoteWithNothingToSeeIsAProblemWithNoCopy() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, bible, google, config(LAYOUT_VALUES, EDITED_TYPES), this::keep)
+        .run(
+            request(
+                typed("k", "catechism", "Catechism", "****", "", Map.of(), List.of()),
+                typed("q", "spiritual-wisdom", "Wisdom", "** **", "", Map.of(), List.of()),
+                typed("d", "spiritual-wisdom", "Wisdom", "---", "", Map.of(), List.of()),
+                Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly(
+            "problem k Type the catechism.",
+            "problem q Type the quote.",
+            "problem d Type the quote.",
+            "started r1",
+            "skipped r1",
+            "ended FINISHED");
+    assertThat(google.calls()).containsExactly("checkAccess", "read");
+  }
+
+  /**
+   * The items as the service builder hands them: a Supplications item that already starts with a
+   * typed number shows the app's number only. Added 2026-12-26, u4-service-builder code-generation,
+   * Step 20 review answers; written before the code.
+   */
+  @Test
+  void aSupplicationsItemWithATypedNumberShowsOneNumberOnItsSlide() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+    SlideType numbered =
+        new SlideType(
+            "supplications",
+            Optional.of("Supplications"),
+            List.of("autoppt:title-text 3"),
+            "text-blocks",
+            Optional.of("text-blocks"),
+            Optional.empty(),
+            OptionalInt.of(50),
+            OptionalDouble.of(0.8),
+            Optional.of(true),
+            Optional.empty());
+    ConfigurationSnapshot config = config(LAYOUT_VALUES, List.of(numbered));
+    ServiceBuilder builder =
+        new ServiceBuilder(
+            config, Clock.fixed(Instant.parse("2026-09-23T14:00:00Z"), ZoneOffset.UTC));
+    RowId prayers = builder.add("supplications", Optional.empty());
+    builder.setItems(prayers, List.of("1. For the sick", "1) For the church"));
+
+    newRun(google, bible, google, config, (level, line) -> {})
+        .run(builder.toRunRequest(builder.snapshot(), "t1", true), listener);
+
+    assertThat(google.writtenRows().getFirst().slides())
+        .extracting(slide -> slide.replacements().get("{Text}"))
+        .containsExactly("1.\tFor the sick", "2.\tFor the church");
   }
 
   // A text-blocks row with no item that has text makes no slides and ends Done: it needs no

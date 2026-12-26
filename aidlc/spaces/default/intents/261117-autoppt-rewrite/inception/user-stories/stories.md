@@ -59,7 +59,7 @@ As an Operator, I want the date and the usual slides filled in, so that I start 
 ### US3.2 Arrange the slide list
 As an Operator, I want to reorder, add and remove slides, so that the PPT matches this week's service. Priority: Must Have. Requirements: FR3.1, FR3.4, FR3.5.
 - AC3.2.1 Given the main window is open, When I look at it, Then the slides are listed in generation order on the left, the selected slide's settings are on the right, and the right end of the bottom bar shows a green dot and "Signed in with Google" when I am signed in. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
-- AC3.2.2 Given a slide is selected, When I drag its handle or use Alt+Up or Alt+Down, Then it moves.
+- AC3.2.2 Given a slide is selected, When I drag the row itself in the list (rows have no drag handle) or use Alt+Up or Alt+Down, Then it moves. (Changed 2026-12-26, u4-service-builder code-generation, Step 20 review answers: the drag handle went in Step 20 feedback 3)
 - AC3.2.3 Given I choose "+ Add slide", When I pick a type, Then it is added, the same type can be added again, and Remove takes a row out of this service only.
 
 ### US3.3 See what is wrong with a row
@@ -242,7 +242,7 @@ As an Operator, I want odd text handled, so that a long word or an emoji never b
 ### US10.1 Fill in next week's roles
 As an Operator, I want a name field for every role in the schedule, so that the table is complete. Priority: Must Have. Requirements: FR10.1, FR10.3.
 - AC10.1.1 Given a template with a new role, When I open the schedule editor, Then a new field appears for it with no code change.
-- AC10.1.2 Given a role I leave empty while another role has a name, When the PPT is made, Then it prints "N/A" and the cell formatting is kept. Given every role is empty, When I look at the row, Then it warns "Type at least one name." (only names under the template's current roles count, so a name kept for a role the template no longer has does not stop the warning; Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes), and Make slides shows it as a Problem with no PPT made (FR3.6) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
+- AC10.1.2 Given a role I leave empty while another role has a name, When the PPT is made, Then it prints "N/A" and the cell formatting is kept. Given every role is empty, When I look at the row, Then it warns "Type at least one name." (only names under the template's current roles count, so a name kept for a role the template no longer has does not stop the warning; Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes), and Make slides stays off while the row warns, with the tooltip "Fix the rows marked ⚠ first." (FR3.6) (Changed 2026-12-26, u4-service-builder code-generation, Step 20 review answers: was a Problem at Make slides, before feedback 10-11 turned Make slides off while a row warns).
 
 ### US10.2 Schedule date
 As an Operator, I want next week's date worked out, so that I type less. Priority: Must Have. Requirements: FR10.2. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the names used before are no longer suggested.)

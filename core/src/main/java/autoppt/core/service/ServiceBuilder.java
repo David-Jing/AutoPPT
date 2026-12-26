@@ -29,6 +29,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,6 +68,13 @@ public final class ServiceBuilder {
 
   /** A passage check: the row and the field text it was made for (R8). */
   private record Checked(RowId row, String text) {}
+
+  /**
+   * A number typed at the start of an item's line: any digits, then "." or ")", then a space, a tab
+   * or the end of the line. Added 2026-12-26, u4-service-builder code-generation, Step 20 review
+   * answers.
+   */
+  private static final Pattern TYPED_NUMBER = Pattern.compile("^[ \\t]*[0-9]+[.)](?:[ \\t]+|$)");
 
   private ConfigurationSnapshot config;
   private final Clock clock;
@@ -499,17 +508,26 @@ public final class ServiceBuilder {
   /**
    * The item as item {@code number} of a numbered list. Blank lines before its first line are left
    * out, since they would end the list item before its text (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes).
+   * code-generation, Step 20 review fixes). A number typed at the start of the first line ({@link
+   * #TYPED_NUMBER}) is left out, so the item shows the app's number only; a line that held nothing
+   * else is left out too, with the blank lines after it (Changed 2026-12-26, u4-service-builder
+   * code-generation, Step 20 review answers).
    */
   private static String numberedItem(int number, String item) {
     String marker = number + ". ";
     String indent = " ".repeat(marker.length());
     String[] lines = item.split("\n", -1);
-    int first = 0;
-    while (first < lines.length - 1 && isBlankLine(lines[first])) {
-      first++;
+    int first = firstLineWithText(lines, 0);
+    String head = lines[first];
+    Matcher typed = TYPED_NUMBER.matcher(head);
+    if (typed.find()) {
+      head = head.substring(typed.end());
+      if (isBlankLine(head) && first < lines.length - 1) {
+        first = firstLineWithText(lines, first + 1);
+        head = lines[first].stripLeading();
+      }
     }
-    StringBuilder text = new StringBuilder(marker).append(lines[first]);
+    StringBuilder text = new StringBuilder(marker).append(head);
     for (int i = first + 1; i < lines.length; i++) {
       text.append('\n');
       if (!lines[i].isEmpty()) {
@@ -517,6 +535,15 @@ public final class ServiceBuilder {
       }
     }
     return text.toString();
+  }
+
+  /** The first line from {@code from} on that is not blank, else the last line. */
+  private static int firstLineWithText(String[] lines, int from) {
+    int at = from;
+    while (at < lines.length - 1 && isBlankLine(lines[at])) {
+      at++;
+    }
+    return at;
   }
 
   /** Whether the line holds only spaces, no-break and other Unicode spaces too. */

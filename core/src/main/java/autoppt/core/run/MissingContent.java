@@ -2,6 +2,7 @@ package autoppt.core.run;
 
 import autoppt.core.Messages;
 import autoppt.core.config.EditorKind;
+import autoppt.core.layout.TextBlockLayout;
 import java.util.Optional;
 import java.util.Set;
 
@@ -9,12 +10,14 @@ import java.util.Set;
  * What a row still needs typed before it can be made: one rule for the slide list's warning and the
  * run's Problem, so both use the same words. Each rule is for one editor and reads what the row
  * hands the run; a blank value counts as none. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 9.
+ * code-generation, Step 20 feedback 9. The catechism body and the quote are Markdown, so one that
+ * shows nothing on a slide counts as none too ({@link TextBlockLayout#hasVisibleText}; Changed
+ * 2026-12-26, u4-service-builder code-generation, Step 20 review answers).
  */
 public enum MissingContent {
-  /** A catechism with a blank body. */
+  /** A catechism whose body shows nothing. */
   CATECHISM_EMPTY("run.catechismEmpty"),
-  /** A quote with a blank text; its source may be blank. */
+  /** A quote whose text shows nothing; its source may be blank. */
   QUOTE_EMPTY("run.quoteEmpty"),
   /** A sermon with a blank title or speaker; its passage may be blank. */
   SERMON_INCOMPLETE("run.sermonIncomplete"),
@@ -45,8 +48,8 @@ public enum MissingContent {
   public static Optional<MissingContent> of(
       EditorKind editor, RunRequest.Row row, Optional<Set<String>> roleKeys) {
     return switch (editor) {
-      case CATECHISM -> when(row.text().isBlank(), CATECHISM_EMPTY);
-      case QUOTE -> when(row.text().isBlank(), QUOTE_EMPTY);
+      case CATECHISM -> when(!TextBlockLayout.hasVisibleText(row.text()), CATECHISM_EMPTY);
+      case QUOTE -> when(!TextBlockLayout.hasVisibleText(row.text()), QUOTE_EMPTY);
       case SERMON -> when(row.title().isBlank() || row.speaker().isBlank(), SERMON_INCOMPLETE);
       case SCHEDULE -> when(noName(row, roleKeys), NAMES_EMPTY);
       case PASSAGE, REFERENCE_PASSAGE, HYMN, TEXT_BLOCKS, HEADER, TITLE_ONLY, STATIC ->

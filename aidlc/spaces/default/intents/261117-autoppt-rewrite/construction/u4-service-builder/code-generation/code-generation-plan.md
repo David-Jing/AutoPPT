@@ -156,6 +156,10 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
   20. Closing while a save finishes: the final save always waits for the running save and runs once.
   21. Unused code is removed.
   22. The `.class` files left by a type check inside the source folders are deleted.
+- **Step 20 review answers** (added 2026-12-26, u4-service-builder code-generation, Step 20 review answers). After the review fixes the conductor asked three questions, each with a recommendation: (1) should the app's number replace a number the operator typed at the start of a Supplications item; (2) should a Catechism or quote body with nothing to see, such as `****`, warn like an empty body; (3) should the two outdated story criteria AC3.2.2 and AC10.1.2 be rewritten. David answered, word for word: "1 yes, 2 yes (if it is easy to implement; if markdown renders as empty, it should validate any non-empty constraint), 3 yes". Settled:
+  1. In a numbered text-blocks row (Supplications), an item that already starts with a typed number, such as "1." or "1)", has that number replaced by the app's, so each item shows one number.
+  2. Every "must not be empty" check on a Markdown text field uses the same rendered-text rule as `TextBlockLayout.hasVisibleText`: a Catechism body, a Spiritual Wisdom quote and any other non-empty rule on Markdown text count as empty when they render to nothing (for example only `****`). The one helper is reused; there is no new mechanism.
+  3. AC3.2.2 is rewritten (rows have no drag handle; a row is dragged directly) and AC10.1.2 is rewritten (a schedule with every name empty shows the row warning and keeps Make slides off).
 
 ## Steps
 
