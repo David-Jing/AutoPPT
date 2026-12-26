@@ -46,5 +46,5 @@ Standing rules David set for the assistant (orchestrator), the AI-DLC CLI sessio
 
 ## Running work
 
-- While a CLI session or subagent runs, keep the turn open and check its status at least every 5 minutes. Read the output file and changed files directly.
+- While a CLI session or subagent runs as a background job, end the turn and act when Kiro Crew reports that the job has ended; no 5-minute status checks (Changed 2026-12-26: was "keep the turn open and check its status at least every 5 minutes"). Read the output file and changed files directly when checking the result.
 - When David says pause, stop the CLI session at once, confirm nothing is running, and record where work stopped.
