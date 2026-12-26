@@ -129,4 +129,114 @@ class ScheduleRolesViewModelTest {
     assertThat(states).containsExactly(new ScheduleRolesViewModel.State(ROLES, "", false));
     assertThat(work.started()).containsExactly(TaskKind.SCHEDULE_ROLES);
   }
+
+  // The preload. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22. Written
+  // after the code.
+
+  private static final ScheduleRolesViewModel.State LOADING =
+      new ScheduleRolesViewModel.State(
+          List.of(), "Getting the roles from the slide template\u2026", false);
+
+  @Test
+  void preloadedRolesShowAtOnceWhenARowOpensLater() {
+    model.preload("t1");
+
+    show();
+
+    assertThat(states).containsExactly(new ScheduleRolesViewModel.State(ROLES, "", false));
+    assertThat(reads()).isEqualTo(1);
+  }
+
+  @Test
+  void aRowShownWhileThePreloadRunsWaitsForThatRead() {
+    work.hold(TaskKind.SCHEDULE_ROLES);
+    model.preload("t1");
+
+    show();
+    assertThat(states).containsExactly(LOADING);
+    work.runHeld(TaskKind.SCHEDULE_ROLES);
+
+    assertThat(states.getLast()).isEqualTo(new ScheduleRolesViewModel.State(ROLES, "", false));
+    assertThat(reads()).isEqualTo(1);
+    assertThat(work.started()).containsExactly(TaskKind.SCHEDULE_ROLES);
+    assertThat(work.refused()).isEmpty();
+  }
+
+  @Test
+  void aRowShownBeforeThePreloadsEndArrivesDoesNotReadAgain() {
+    work.holdEnds(TaskKind.SCHEDULE_ROLES);
+    model.preload("t1");
+
+    show();
+    work.deliverEnds(TaskKind.SCHEDULE_ROLES);
+
+    assertThat(model.state().roles()).isEqualTo(ROLES);
+    assertThat(reads()).isEqualTo(1);
+    assertThat(work.started()).containsExactly(TaskKind.SCHEDULE_ROLES);
+  }
+
+  @Test
+  void aFailedPreloadShowsNothingAndTheNextRowReadsAgain() {
+    slides.readFailures().failNext(Kind.ConnectionLost);
+
+    model.preload("t1");
+    assertThat(covers).isEmpty();
+    assertThat(model.state()).isEqualTo(new ScheduleRolesViewModel.State(List.of(), "", false));
+
+    show();
+
+    assertThat(states).containsExactly(LOADING, new ScheduleRolesViewModel.State(ROLES, "", false));
+    assertThat(covers).isEmpty();
+    assertThat(reads()).isEqualTo(2);
+  }
+
+  @Test
+  void aRowThatFailsAfterAFailedPreloadShowsTheFailureAndTheCover() {
+    slides.readFailures().failNext(Kind.ConnectionLost).failNext(Kind.ConnectionLost);
+    model.preload("t1");
+
+    show();
+
+    assertThat(model.state().line()).isEqualTo("Couldn't get the roles from the slide template.");
+    assertThat(model.state().tryAgain()).isTrue();
+    assertThat(covers).containsExactly("cover");
+    assertThat(reads()).isEqualTo(2);
+  }
+
+  @Test
+  void aPreloadThatFailsWhileARowWaitsShowsTheFailureAndTheCover() {
+    slides.readFailures().failNext(Kind.ConnectionLost);
+    work.hold(TaskKind.SCHEDULE_ROLES);
+    model.preload("t1");
+    show();
+
+    work.runHeld(TaskKind.SCHEDULE_ROLES);
+
+    assertThat(states.getLast().line())
+        .isEqualTo("Couldn't get the roles from the slide template.");
+    assertThat(states.getLast().tryAgain()).isTrue();
+    assertThat(covers).containsExactly("cover");
+    assertThat(reads()).isEqualTo(1);
+  }
+
+  @Test
+  void preloadingTwiceReadsOnce() {
+    work.hold(TaskKind.SCHEDULE_ROLES);
+    model.preload("t1");
+    model.preload("t1");
+    work.runHeld(TaskKind.SCHEDULE_ROLES);
+
+    model.preload("t1");
+
+    assertThat(reads()).isEqualTo(1);
+    assertThat(work.started()).containsExactly(TaskKind.SCHEDULE_ROLES);
+    assertThat(work.refused()).isEmpty();
+  }
+
+  @Test
+  void aPreloadWithNoTemplateDoesNothing() {
+    model.preload("");
+
+    assertThat(work.started()).isEmpty();
+  }
 }

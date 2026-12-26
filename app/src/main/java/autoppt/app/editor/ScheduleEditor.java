@@ -80,7 +80,8 @@ final class ScheduleEditor implements Editor {
     emptyNote = EditorParts.emptyNote(text, "schedule.emptyNote", "");
     EditorParts.add(panel, emptyNote);
     update(view);
-    // The roles are read the first time a schedule row is shown.
+    // The roles are usually kept or on their way from the preload; else this reads them. Changed
+    // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
     roles.show(this::rolesChanged, view.templateId().orElse(""));
   }
 

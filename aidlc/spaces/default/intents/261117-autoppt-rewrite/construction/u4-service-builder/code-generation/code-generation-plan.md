@@ -186,6 +186,12 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
   2. Every scroll pane in the app never shows a horizontal scroll bar: the text boxes (items, Catechism body, quote, hymn lyrics), the Edit all items dialog, the progress dialog and the slide list (already). Text areas inside wrap their lines, and no part keeps a width that stops a narrow editor from shrinking.
   3. Shrinking the window shrinks the editor with it, and its text boxes wrap again at the new width. The main window's least size stays as it is.
   4. Tests: the editor's content follows a viewport that widens and then narrows, and every scroll pane the editors build has no horizontal scroll bar.
+- **Step 20 walk-through feedback 22** (added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22). David wrote, word for word: "Can we also preload the Next Week Schedule as well. Everytime I open it on the first time, I need to wait for things to load before making any edits". Settled:
+  1. The schedule editor's roles are read from the template (off the Swing thread, as today) as soon as the main window opens, with the saved template id, instead of when the first schedule row is shown. The main window's opening starts it once.
+  2. When the roles are ready by the time a schedule row opens, its fields show at once with no waiting line. While the read still runs, the "Getting the roles…" line shows and the fields appear when it ends, as today.
+  3. A failed preload shows nothing anywhere: no line, and no cover from the preload itself. Opening a schedule row after it reads again as today, and a failure then shows the failure line with Try again as today.
+  4. Nothing else changes: the roles are kept for the rest of the session, and Check for updates behaves as today.
+  5. Tests: preload then show after the read ended shows the roles at once; show while the preload runs shows the waiting line and then the roles, with one read; a failed preload shows nothing and the next show reads again; preloading twice reads once.
 
 ## Steps
 

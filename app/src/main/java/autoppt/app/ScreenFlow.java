@@ -247,6 +247,9 @@ public final class ScreenFlow {
     download = new LibraryDownloadDialog(this::downloadOwner, text);
     Optional<String> note = notes.isEmpty() ? Optional.empty() : Optional.of(notes.getLast());
     main.open(mainListener(), configuration, note);
+    // The schedule's roles are read now, so its editor opens ready. Added 2026-12-26,
+    // u4-service-builder code-generation, Step 20 feedback 22.
+    scheduleRoles.preload(main.templateId().orElse(""));
   }
 
   private MainWindowViewModel.Listener mainListener() {

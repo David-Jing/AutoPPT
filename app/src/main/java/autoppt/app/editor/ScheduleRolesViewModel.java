@@ -11,16 +11,21 @@ import autoppt.core.ports.TemplateReaderPort;
 import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The schedule editor's roles (frontend-components ScheduleEditor M3j, FR10.2, performance-design
  * D1), with no Swing in it. Added 2026-12-25, u4-service-builder code-generation, Step 15.
  *
- * <p>The roles come from {@link TemplateReaderPort#read} the first time a schedule row is shown,
- * off the Swing thread on {@code SCHEDULE_ROLES}, and are kept for the rest of the session. While
- * they are read the editor says so; a failure offers Try again, and a lost connection also shows
- * the cover. Every method runs on the Swing thread. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 6-8: the name suggestions (R27) are removed.
+ * <p>The roles come from {@link TemplateReaderPort#read} off the Swing thread on {@code
+ * SCHEDULE_ROLES} and are kept for the rest of the session. They are read ahead as the main window
+ * opens ({@link #preload}), and again when a schedule row is shown and they are not kept. While a
+ * shown row waits, the editor says so; a failure offers Try again, and a lost connection also shows
+ * the cover. A preload that fails with no row waiting shows nothing. Every method runs on the Swing
+ * thread. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the name
+ * suggestions (R27) are removed. Changed 2026-12-26, u4-service-builder code-generation, Step 20
+ * feedback 22: the preload.
  */
 public final class ScheduleRolesViewModel {
 
@@ -43,6 +48,8 @@ public final class ScheduleRolesViewModel {
     void changed(State state);
   }
 
+  private static final Logger LOG = LoggerFactory.getLogger(ScheduleRolesViewModel.class);
+
   private final BackgroundWork work;
   private final TemplateReaderPort reader;
   private final ConnectionMonitor monitor;
@@ -54,6 +61,18 @@ public final class ScheduleRolesViewModel {
   private String line = "";
   private boolean failed;
 
+  /**
+   * A read is running: its end has not reached the Swing thread yet. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 22.
+   */
+  private boolean reading;
+
+  /**
+   * The running read is a preload that no schedule row waits on. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 22.
+   */
+  private boolean quiet;
+
   @Inject
   public ScheduleRolesViewModel(
       BackgroundWork work, TemplateReaderPort reader, ConnectionMonitor monitor, UiText text) {
@@ -64,7 +83,26 @@ public final class ScheduleRolesViewModel {
   }
 
   /**
-   * A schedule row is shown: the roles are read the first time.
+   * Reads the roles ahead of the first schedule row. The editor is told nothing while it runs, and
+   * a failure that no row waits on is only logged, so the next {@link #show} reads again. Does
+   * nothing with no template, once the roles are kept, or while they are being read. Added
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
+   *
+   * @param templateId the presentation id of the template in use; empty when there is none
+   */
+  public void preload(String templateId) {
+    Objects.requireNonNull(templateId, "templateId");
+    if (templateId.isEmpty() || roles != null || reading) {
+      return;
+    }
+    this.templateId = templateId;
+    quiet = true;
+    start();
+  }
+
+  /**
+   * A schedule row is shown: the roles are read unless they are kept or being read. Changed
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
    *
    * @param templateId the presentation id of the template in use
    */
@@ -85,7 +123,10 @@ public final class ScheduleRolesViewModel {
     return new State(roles == null ? List.of() : roles, line, failed);
   }
 
-  /** Reads the roles unless they are read already, and tells the editor where it stands. */
+  /**
+   * Tells the editor where it stands, and reads the roles unless they are kept or being read.
+   * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
+   */
   private void read() {
     if (roles != null) {
       changed();
@@ -93,7 +134,17 @@ public final class ScheduleRolesViewModel {
     }
     failed = false;
     line = text.get("schedule.loading");
+    // A row waits now, so a running preload's failure is shown like any other.
+    quiet = false;
     changed();
+    if (!reading) {
+      start();
+    }
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22. */
+  private void start() {
+    reading = true;
     String template = templateId;
     work.run(
         TaskKind.SCHEDULE_ROLES,
@@ -101,6 +152,7 @@ public final class ScheduleRolesViewModel {
         new TaskListener<List<ScheduleRole>>() {
           @Override
           public void succeeded(List<ScheduleRole> read) {
+            reading = false;
             roles = read;
             line = "";
             failed = false;
@@ -109,6 +161,11 @@ public final class ScheduleRolesViewModel {
 
           @Override
           public void failed(PortFailure failure) {
+            reading = false;
+            if (quiet) {
+              LOG.info("schedule roles preload failed code={}", failure.code());
+              return;
+            }
             if (failure.kind() == PortFailure.Kind.ConnectionLost) {
               monitor.reportLost();
             }

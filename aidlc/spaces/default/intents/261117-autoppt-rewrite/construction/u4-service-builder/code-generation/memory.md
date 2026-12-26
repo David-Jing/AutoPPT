@@ -10,6 +10,7 @@
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
+- 2026-12-26 Step 20 feedback 22: the preload is quiet on failure (no line, no cover from it) but logs its failure code, and a row shown during the preload adopts that read rather than starting a second one, so its failure shows as a normal one.
 - 2026-12-26 Step 20 feedback 21: one shared `WidthFollowingPanel` in `ui` serves the editor panel and the progress dialog's rows instead of a private class in `editor`; with no horizontal scrolling left, an item toolbar too wide for the narrowest editor could crowd, which only the walk-through can show.
 - 2026-12-26 Step 20 feedback 15-20 follow-up: the Settings line on opening reuses the running check's own "Checking for updates…" text instead of a new key; U3's byte-for-byte preset listing is left as it was at U3, with a note giving today's titles, rather than rewritten.
 - 2026-12-26 Step 20 feedback 15-20: Edit all replaces the item list from the box, so items with a blank line inside or spaces at their ends change once the box is edited, but Done on an untouched box changes nothing; the slide list's least width is measured by drawing a sample row with the list's own renderer rather than adding up icon, gap and padding by hand; the Settings line is emptied on open instead of tracking which window a check started in.
