@@ -75,6 +75,11 @@ import org.commonmark.parser.Parser;
  * <p>A text-blocks row with items (Announcements and Supplications) is laid out by {@link
  * #layoutItems}: each item is parsed and paginated on its own, so it starts its own slide and never
  * shares one. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+ *
+ * <p>A numbered item keeps its number whatever it starts with: on the same line as its first text,
+ * or on a line of its own before a list. {@link #hasVisibleText} is the one rule for whether an
+ * item has anything to show. Added 2026-12-25, u4-service-builder code-generation, Step 20 review
+ * fixes.
  */
 public final class TextBlockLayout {
 
@@ -118,6 +123,9 @@ public final class TextBlockLayout {
    * @param later the paragraph style of a later part: the same start with no number or bullet
    * @param start where its text starts, in points from the inside of the box padding
    * @param endIndent the end indent, in points (the source line's)
+   * @param keepWithPrevious true for the source line, and for the list that follows a number on its
+   *     own line, so neither starts a slide without what comes before it (Changed 2026-12-25,
+   *     u4-service-builder code-generation, Step 20 review fixes)
    */
   private record Para(
       String text,
@@ -127,10 +135,28 @@ public final class TextBlockLayout {
       Optional<Style> later,
       double start,
       double endIndent,
-      boolean source) {
+      boolean keepWithPrevious) {
 
     boolean bold() {
       return styles.stream().anyMatch(r -> r.style() instanceof Style.Bold);
+    }
+
+    /** This paragraph with a numbered item's number before its first part. */
+    Para numbered(String number, Style numberStyle) {
+      return new Para(
+          text,
+          styles,
+          number,
+          Optional.of(numberStyle),
+          later,
+          start,
+          endIndent,
+          keepWithPrevious);
+    }
+
+    /** This paragraph kept on the same slide as the one before it. */
+    Para keptWithPrevious() {
+      return new Para(text, styles, prefix, first, later, start, endIndent, true);
     }
   }
 
@@ -186,8 +212,9 @@ public final class TextBlockLayout {
    * The slides of a text-blocks row with items: each item starts its own slide and never shares one
    * with another item. An item too tall for one slide is split as in {@link #layout}. Every slide
    * carries the row's title, and every top-level numbered item hangs at the row's widest number. An
-   * item with no text makes no slide; a row with no text at all makes one slide with its title.
-   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+   * item with no visible text ({@link #hasVisibleText}) makes no slide; a row with no text at all
+   * makes one slide with its title. Added 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback 5. Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
    *
    * @param items each item's Markdown, its number already written when the type numbers its items
    * @throws LayoutException with the plain reason when the slide cannot be measured
@@ -200,7 +227,61 @@ public final class TextBlockLayout {
       List<String> items,
       TemplateInfo template)
       throws LayoutException {
-    return slides(row, tag, title, titleSmallScale, items, Optional.empty(), template);
+    List<String> shown = items.stream().filter(TextBlockLayout::hasVisibleText).toList();
+    return slides(row, tag, title, titleSmallScale, shown, Optional.empty(), template);
+  }
+
+  /**
+   * Whether the layout writes anything to see for this Markdown. It reads the blocks as they are
+   * written and takes as nothing every Unicode space (no-break spaces too), invisible format
+   * characters such as a zero-width space, and emphasis marks left with no words. So {@code ---},
+   * {@code > }, {@code #}, {@code **}, {@code ****} and a link with no words have no visible text.
+   * This is the one rule for whether an item has text: such an item makes no slide, takes no number
+   * and is not counted. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  public static boolean hasVisibleText(String markdown) {
+    for (Node node = parse(lineEnds(markdown)).getFirstChild();
+        node != null;
+        node = node.getNext()) {
+      if (shows(node)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** {@link #hasVisibleText} for one block, mirroring what {@link #block} writes for it. */
+  private static boolean shows(Node node) {
+    if (node instanceof ThematicBreak) {
+      return false;
+    }
+    if (node instanceof Paragraph paragraph) {
+      return isVisible(styled(paragraph).finish());
+    }
+    if (node instanceof ListBlock list) {
+      for (ListItem item : items(list)) {
+        for (Node child = item.getFirstChild(); child != null; child = child.getNext()) {
+          if (shows(child)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+    Builder plain = new Builder(false);
+    plainText(node, plain);
+    return isVisible(plain.finish());
+  }
+
+  private static boolean isVisible(String text) {
+    return text.codePoints()
+        .anyMatch(
+            c ->
+                !Character.isWhitespace(c)
+                    && !Character.isSpaceChar(c)
+                    && Character.getType(c) != Character.FORMAT
+                    && c != '*'
+                    && c != '_');
   }
 
   /**
@@ -264,7 +345,7 @@ public final class TextBlockLayout {
       List<Paginator.Block> units = new ArrayList<>();
       for (Para para : paras) {
         for (Part part : parts(para, box)) {
-          boolean kept = para.source() && part.from() == 0;
+          boolean kept = para.keepWithPrevious() && part.from() == 0;
           units.add(new Paginator.Block(plain(part.lines()), kept, part, part.from() > 0));
         }
       }
@@ -369,7 +450,8 @@ public final class TextBlockLayout {
   /**
    * The items of one list, numbered by BR5.2 or bulleted by BR5.3, the text hung at the widest
    * marker or at {@code least} when that is wider. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 5.
+   * code-generation, Step 20 feedback 5. A numbered item's number goes before whatever it starts
+   * with (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
    */
   private void list(
       ListBlock list,
@@ -394,13 +476,42 @@ public final class TextBlockLayout {
     for (int i = 0; i < items.size(); i++) {
       String prefix = numbered ? markers.get(i) + "\t" : "\t".repeat(level);
       Node child = items.get(i).getFirstChild();
+      int from = paras.size();
       if (child instanceof Paragraph paragraph) {
         add(paras, styled(paragraph), prefix, Optional.of(first), later, itemStart);
         child = child.getNext();
       }
       for (; child != null; child = child.getNext()) {
+        boolean unnumbered = numbered && paras.size() == from;
         block(child, md, level + 1, itemStart, regular, size, paras);
+        if (unnumbered && paras.size() > from) {
+          number(child, markers.get(i), first, later, itemStart, from, paras);
+        }
       }
+    }
+  }
+
+  /**
+   * Gives a numbered item its number when its first block wrote none: {@code child} wrote the
+   * paragraphs from {@code from} on. A list has its own numbers or bullets, so the number goes on a
+   * line of its own before it, kept with its first paragraph; anything else (a quote, a heading,
+   * code, HTML, or text after a block that shows nothing) starts with the number on the same line.
+   * Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  private static void number(
+      Node child,
+      String marker,
+      Style first,
+      Optional<Style> later,
+      double itemStart,
+      int from,
+      List<Para> paras) {
+    if (child instanceof ListBlock) {
+      paras.set(from, paras.get(from).keptWithPrevious());
+      paras.add(
+          from, new Para(marker, List.of(), "", Optional.of(first), later, itemStart, 0, false));
+    } else {
+      paras.set(from, paras.get(from).numbered(marker + "\t", first));
     }
   }
 

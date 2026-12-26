@@ -2,6 +2,7 @@ package autoppt.core.run;
 
 import autoppt.core.config.SlideType;
 import autoppt.core.dates.ServiceDate;
+import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
 import java.util.List;
@@ -39,14 +40,16 @@ public record RunRequest(
    * @param title the title as typed; written only where the template slide has a {Title}
    * @param passage a passage row's field as typed
    * @param hymn a hymn row's hymn, as the operator chose it, any local edit applied (U3 Q10)
-   * @param text a text-block or quote row's Markdown
+   * @param text a catechism or quote row's Markdown; the service builder gives a text-blocks row
+   *     none, only its items (Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   *     review fixes)
    * @param source a quote's source; blank for none
    * @param roles a schedule row's names by role placeholder key
    * @param speaker a sermon row's speaker (Changed 2026-12-25, u4-service-builder code-generation,
    *     Step 20 feedback 3)
    * @param items a text-blocks editor row's items, each the Markdown of its own slides, with its
-   *     number when the type numbers them; {@code text} holds them joined. Empty for other rows
-   *     (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5)
+   *     number when the type numbers them. Empty for other rows (Changed 2026-12-25,
+   *     u4-service-builder code-generation, Step 20 feedback 5)
    */
   public record Row(
       RowId id,
@@ -76,12 +79,14 @@ public record RunRequest(
      * Whether the row has nothing to make: a row of a text-blocks editor type (Announcements,
      * Supplications) with no item that has text. It needs no template slide, is not laid out or
      * written, and ends Done; a service of only such rows makes no PPT, and Make slides is off for
-     * it. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
+     * it. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12. "Has text" is
+     * {@link TextBlockLayout#hasVisibleText} (Changed 2026-12-25, u4-service-builder
+     * code-generation, Step 20 review fixes).
      */
     public boolean makesNoSlides(SlideType type) {
       return type.hasTextBlocksEditor()
-          && text.isBlank()
-          && items.stream().allMatch(String::isBlank);
+          && !TextBlockLayout.hasVisibleText(text)
+          && items.stream().noneMatch(TextBlockLayout::hasVisibleText);
     }
 
     /** A passage row: its type, its title and its passage field. */

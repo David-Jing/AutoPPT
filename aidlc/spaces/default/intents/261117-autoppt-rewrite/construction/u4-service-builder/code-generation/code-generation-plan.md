@@ -135,6 +135,27 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
   2. Try again stays as it is: when a row warns after a stopped run, Try again starts no run, and the row's ⚠ and Make slides' tooltip say why.
   3. Numbered items: a Supplications item with no text is skipped when the items are numbered, so the numbers always start at 1 and have no gaps. The editor keeps the empty box as it is.
   4. The Paste several items dialog: Add with an empty box just closes the dialog and adds nothing; Tab in the box moves to the buttons (Shift+Tab back), so a tab is never typed; the dialog is 480 by 360; when the dialog closes, by Add, Cancel or Escape, the focus goes back to the "Paste several…" button.
+- **Step 20 review fixes** (added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes). David asked for a code review of every Step 20 feedback change (fb7098a to effe16c). Four reviewers found no merge blockers. The orchestrator checked their findings and, under David's delegation, asked for all of them to be fixed now, since each is technical or follows one of his decisions. Each fix has a test that fails before it, written first where it can run headless:
+  1. Undo: a typing run in `UndoHistory` ends when the selected row changes or another field gets the focus, so typing on two visits is never one undo step.
+  2. Undo: passage check results stay tied to their row and its text, so New service and a passage change no longer throw them away, and undoing New service brings a row's warning back.
+  3. Undo: a schedule name typed and then deleted removes its key, so no undo step is left that changes nothing visible.
+  4. Undo: the date field's text, the link address field and the wizard's name field get field undo; a date changed with the arrows is still undone by the window.
+  5. The hymn picker keeps its search field's listeners and undo after a theme switch, and its list is filled again after Check for updates, so "No hymns yet" goes when hymns arrive.
+  6. After a theme switch in Settings, the connection cover, the cached editors and the library download dialog take the new theme before they show.
+  7. Make slides shows a clear focus ring in the light and dark themes.
+  8. The bottom-bar note stays on one line, is cut with "…" when it does not fit, and has its full text in its tooltip.
+  9. In the progress dialog, the text of Waiting and In progress rows lines up with the text of Done and Problem rows.
+  10. The connection cover can be used while Settings is open, for example during Check for updates.
+  11. Paste several: a line of only spaces, including no-break and other Unicode spaces, counts as blank when splitting, and those spaces are stripped.
+  12. Paste several: Tab from the box goes to Add first.
+  13. A numbered item that starts with a list, a quote or a heading keeps its number, written before the item's first block.
+  14. An item with no visible text (for example only `---` or only markup) counts as empty everywhere: no slide, no number, not counted.
+  15. The schedule's every-name-empty warning looks at the template's current roles, not at names saved for roles that are gone.
+  16. The slide list's item count counts only items with text.
+  17. to 19. Tests made able to fail, and new tests: the sermon editor's `passageTag` need, the zero indexes the real Slides API leaves out, and the main window's and slide list's setup, built in static methods so they can be checked headless.
+  20. Closing while a save finishes: the final save always waits for the running save and runs once.
+  21. Unused code is removed.
+  22. The `.class` files left by a type check inside the source folders are deleted.
 
 ## Steps
 

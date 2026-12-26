@@ -16,7 +16,9 @@ import java.util.Set;
  * model is tested without Swing or real threads. Like the real one it refuses a second task of a
  * kind that is running, frees the kind before the end is delivered, and turns any exception other
  * than a {@link PortFailure} into {@code Unexpected}. A test can hold the tasks of a kind and run
- * them later, for waits such as the 5-second re-check.
+ * them later, for waits such as the 5-second re-check. It can also hold only their ends, as the
+ * real one does until the UI thread takes them (Added 2026-12-25, u4-service-builder
+ * code-generation, Step 20 review fixes).
  */
 public final class CallingThreadBackgroundWork implements BackgroundWork {
 
@@ -24,6 +26,8 @@ public final class CallingThreadBackgroundWork implements BackgroundWork {
 
   private final Set<TaskKind> running = EnumSet.noneOf(TaskKind.class);
   private final Set<TaskKind> holding = EnumSet.noneOf(TaskKind.class);
+  private final Set<TaskKind> holdingEnds = EnumSet.noneOf(TaskKind.class);
+  private final Map<TaskKind, Deque<Runnable>> heldEnds = new EnumMap<>(TaskKind.class);
   private final Map<TaskKind, Deque<Held<?>>> held = new EnumMap<>(TaskKind.class);
   private final List<TaskKind> started = new ArrayList<>();
   private final List<TaskKind> refused = new ArrayList<>();
@@ -48,6 +52,27 @@ public final class CallingThreadBackgroundWork implements BackgroundWork {
   public int heldCount(TaskKind kind) {
     Deque<Held<?>> queue = held.get(kind);
     return queue == null ? 0 : queue.size();
+  }
+
+  /**
+   * From now on a task of this kind runs and frees the kind as usual, but its end waits for {@link
+   * #deliverEnds}. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  public CallingThreadBackgroundWork holdEnds(TaskKind kind) {
+    holdingEnds.add(kind);
+    return this;
+  }
+
+  /**
+   * Delivers the ends waiting for this kind, oldest first, and holds no more of them. Added
+   * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  public void deliverEnds(TaskKind kind) {
+    holdingEnds.remove(kind);
+    Deque<Runnable> ends = heldEnds.remove(kind);
+    while (ends != null && !ends.isEmpty()) {
+      ends.removeFirst().run();
+    }
   }
 
   /** Every task started, in order, by kind. */
@@ -93,10 +118,20 @@ public final class CallingThreadBackgroundWork implements BackgroundWork {
     } finally {
       running.remove(one.kind());
     }
-    if (failure == null) {
-      one.listener().succeeded(result);
+    T done = result;
+    PortFailure failed = failure;
+    Runnable end =
+        () -> {
+          if (failed == null) {
+            one.listener().succeeded(done);
+          } else {
+            one.listener().failed(failed);
+          }
+        };
+    if (holdingEnds.contains(one.kind())) {
+      heldEnds.computeIfAbsent(one.kind(), k -> new ArrayDeque<>()).addLast(end);
     } else {
-      one.listener().failed(failure);
+      end.run();
     }
   }
 

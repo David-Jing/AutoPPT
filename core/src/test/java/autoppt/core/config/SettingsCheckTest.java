@@ -395,6 +395,22 @@ class SettingsCheckTest {
         .containsExactly(new Missing(TYPES_FILE, "sermon", "passageTag"));
   }
 
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void aSermonEditorWithoutTheSermonLayoutStillNeedsItsPassageTag() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(
+        TYPES_FILE,
+        TYPES
+            .replace("    layoutKind: sermon\n", "    layoutKind: header\n")
+            .replace("    passageTag: \"autoppt:title-text 4\"\n", ""));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(config.slideType("sermon").orElseThrow().layoutKind()).isEqualTo("header");
+    assertThat(SettingsCheck.missing(config, service(config, "sermon")))
+        .containsExactly(new Missing(TYPES_FILE, "sermon", "passageTag"));
+  }
+
   @Test
   void staticAndScheduleSlidesNeedOnlyTheEmptyRoleText() throws PortFailure {
     Map<String, String> files = files();

@@ -10,9 +10,11 @@ import autoppt.core.config.SettingsCheck;
 import autoppt.core.config.SlideType;
 import autoppt.core.dates.ServiceDate;
 import autoppt.core.dates.ServiceDates;
+import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.log.LogRef;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
+import autoppt.core.model.ScheduleRole;
 import autoppt.core.run.MissingContent;
 import autoppt.core.run.RunRequest;
 import java.time.Clock;
@@ -27,6 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
@@ -61,8 +64,8 @@ public final class ServiceBuilder {
           EditorKind.SERMON,
           EditorKind.TITLE_ONLY);
 
-  /** The last passage check of a row and the field text it was made for (R8). */
-  private record Check(String text, Optional<PassageProblem> problem) {}
+  /** A passage check: the row and the field text it was made for (R8). */
+  private record Checked(RowId row, String text) {}
 
   private ConfigurationSnapshot config;
   private final Clock clock;
@@ -73,11 +76,22 @@ public final class ServiceBuilder {
   private final List<RowSnapshot> rows = new ArrayList<>();
   private Map<String, Object> unknownKeys = Map.of();
 
-  /** Each passage row's last check, in memory for the session only (FR5.11). */
-  private final Map<RowId, Check> checks = new HashMap<>();
+  /**
+   * Every passage check's result, in memory for the session only (FR5.11). Each counts only for its
+   * row while the field holds the text checked, so undoing New service or a passage change brings
+   * the warning back with no new check. Changed 2026-12-25, u4-service-builder code-generation,
+   * Step 20 review fixes.
+   */
+  private final Map<Checked, Optional<PassageProblem>> checks = new HashMap<>();
 
   /** The shared library's hymns as last read, by id (R12). */
   private final Map<String, Hymn> library = new HashMap<>();
+
+  /**
+   * The template's schedule roles by placeholder key, once read; until then every saved name
+   * counts. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  private Optional<Set<String>> roleKeys = Optional.empty();
 
   /** An empty service on the coming Sunday; {@link #newService()} fills it. */
   public ServiceBuilder(ConfigurationSnapshot config, Clock clock) {
@@ -112,7 +126,7 @@ public final class ServiceBuilder {
     serviceDate = dates.today().serviceDate();
     unknownKeys = Map.of();
     rows.clear();
-    checks.clear();
+    // The new rows have new ids, so no earlier check applies to them; undo can still use it.
     for (PresetRow presetRow : config.normalPreset().rows()) {
       // Configuration has already left out a preset row whose type is not known.
       SlideType type = config.slideType(presetRow.type()).orElseThrow();
@@ -194,9 +208,9 @@ public final class ServiceBuilder {
 
   /**
    * Takes the row out at once, with no question (R3), and returns the row to select next: the one
-   * now in its place, else the one before it, else none. The row's last passage check is kept, so
-   * that undo brings its warning back with it. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback.
+   * now in its place, else the one before it, else none. The row's passage checks are kept, so that
+   * undo brings its warning back with it. Changed 2026-12-25, u4-service-builder code-generation,
+   * Step 20 feedback.
    */
   public Optional<RowId> remove(RowId id) {
     int at = indexOf(id);
@@ -230,12 +244,8 @@ public final class ServiceBuilder {
     change(id, row -> row.withTitle(cut(config.slideType(row.type()), title)));
   }
 
-  /** Sets the passage field; a check made for other text no longer counts (R8). */
+  /** Sets the passage field; a check made for other text does not count for it (R8). */
   public void setPassage(RowId id, String passage) {
-    Check check = checks.get(id);
-    if (check != null && !check.text().equals(passage)) {
-      checks.remove(id);
-    }
     change(id, row -> row.withPassage(passage));
   }
 
@@ -251,13 +261,22 @@ public final class ServiceBuilder {
     change(id, row -> row.withSource(source));
   }
 
-  /** Sets a schedule row's name for the role with this placeholder key. */
+  /**
+   * Sets a schedule row's name for the role with this placeholder key. A blank name takes the key
+   * out, so a name typed and then deleted leaves the row as it was, with no undo step that changes
+   * nothing on screen (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review
+   * fixes).
+   */
   public void setRoleName(RowId id, String placeholderKey, String name) {
     change(
         id,
         row -> {
           Map<String, String> names = new LinkedHashMap<>(row.names());
-          names.put(placeholderKey, name);
+          if (name.isBlank()) {
+            names.remove(placeholderKey);
+          } else {
+            names.put(placeholderKey, name);
+          }
           return row.withNames(names);
         });
   }
@@ -276,8 +295,20 @@ public final class ServiceBuilder {
     if (!rows.get(indexOf(id)).passage().equals(checkedText)) {
       return false;
     }
-    checks.put(id, new Check(checkedText, problem));
+    checks.put(new Checked(id, checkedText), problem);
     return true;
+  }
+
+  // The schedule's roles (Added 2026-12-25, u4-service-builder code-generation, Step 20 review
+  // fixes).
+
+  /**
+   * The template's schedule roles, as read from it. The schedule's warning then counts only the
+   * names saved under these roles, as the run does.
+   */
+  public void templateRolesRead(List<ScheduleRole> roles) {
+    roleKeys =
+        Optional.of(roles.stream().map(ScheduleRole::placeholderKey).collect(Collectors.toSet()));
   }
 
   // Hymn rows (R12).
@@ -318,9 +349,9 @@ public final class ServiceBuilder {
    * is now found a problem; the row still needs something typed for its editor ({@link
    * MissingContent}, the run's rule too). Empty when none applies. A sermon row's passage may be
    * empty, so only the check of a filled field warns (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 3 and Step 20 feedback 9). A text-blocks row with no item is
-   * no warning: it makes no slides (Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback 10-11).
+   * code-generation, Step 20 feedback 3 and Step 20 feedback 9). A text-blocks row with no item
+   * that has text is no warning: it makes no slides (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 10-11).
    */
   public Optional<String> warning(RowSnapshot row) {
     Optional<SlideType> found = config.slideType(row.type());
@@ -349,26 +380,26 @@ public final class ServiceBuilder {
       }
     }
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
-    return editor.flatMap(kind -> MissingContent.of(kind, runRow(row))).map(MissingContent::reason);
+    return editor
+        .flatMap(kind -> MissingContent.of(kind, runRow(row), roleKeys))
+        .map(MissingContent::reason);
   }
 
   /**
    * Whether the row has nothing to make, by the run's own rule ({@link
-   * RunRequest.Row#makesNoSlides}); a row whose type is gone is warned instead, so it is not one.
-   * While every row is one, Make slides is off (R16). Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 12.
+   * RunRequest.Row#makesNoSlides}, which counts only items with visible text); a row whose type is
+   * gone is warned instead, so it is not one. While every row is one, Make slides is off (R16).
+   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
    */
   public boolean makesNoSlides(RowSnapshot row) {
     return config.slideType(row.type()).map(runRow(row)::makesNoSlides).orElse(false);
   }
 
-  /** The problem the last check found in the passage field as it is now, if any (R8). */
+  /** The problem a check found in the passage field as it is now, if any (R8). */
   private Optional<String> checkReason(RowSnapshot row) {
-    Check check = checks.get(row.id());
-    if (check == null || !check.text().equals(row.passage())) {
-      return Optional.empty();
-    }
-    return check.problem().map(ServiceBuilder::reason);
+    return checks
+        .getOrDefault(new Checked(row.id(), row.passage()), Optional.empty())
+        .map(ServiceBuilder::reason);
   }
 
   // What the rows hand the run (R14, R15; added 2026-12-25, Step 11).
@@ -389,11 +420,13 @@ public final class ServiceBuilder {
 
   /**
    * One row for the run: the title only for a type with a Title field (none for a reference-titled
-   * passage), for a text-blocks type the items one by one and joined into one text, and the hymn
-   * (R14). Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. Only the
-   * items that have text are handed, numbered or not (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 12); with none, the text is blank and the run makes no slides
-   * for the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+   * passage), for a text-blocks type the items one by one and no text, and the hymn (R14). Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. Only the items that have
+   * text are handed, numbered or not (Changed 2026-12-25, u4-service-builder code-generation, Step
+   * 20 feedback 12); with none, the run makes no slides for the row (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 10-11). The items are no longer joined
+   * into the text too, since nothing read it (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes).
    */
   private RunRequest.Row runRow(RowSnapshot row) {
     Optional<SlideType> type = config.slideType(row.type());
@@ -403,8 +436,7 @@ public final class ServiceBuilder {
         textBlocks
             .map(t -> itemTexts(row.items(), t.numberedItems().orElse(false)))
             .orElse(List.of());
-    // The items in order with one blank line between them (R15).
-    String text = textBlocks.isPresent() ? String.join("\n\n", items) : row.text();
+    String text = textBlocks.isPresent() ? "" : row.text();
     return new RunRequest.Row(
         row.id(),
         row.type(),
@@ -448,10 +480,12 @@ public final class ServiceBuilder {
    * marker's width so it stays under that item's number; an empty line stays empty. Changed
    * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. An item with no text is
    * left out before the numbering, so the numbers start at 1 with no gaps (Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 12).
+   * u4-service-builder code-generation, Step 20 feedback 12). "Has text" is {@link
+   * TextBlockLayout#hasVisibleText} (Changed 2026-12-25, u4-service-builder code-generation, Step
+   * 20 review fixes).
    */
   private static List<String> itemTexts(List<String> items, boolean numbered) {
-    List<String> written = items.stream().filter(item -> !item.isBlank()).toList();
+    List<String> written = items.stream().filter(TextBlockLayout::hasVisibleText).toList();
     if (!numbered) {
       return written;
     }
@@ -462,18 +496,32 @@ public final class ServiceBuilder {
     return parts;
   }
 
+  /**
+   * The item as item {@code number} of a numbered list. Blank lines before its first line are left
+   * out, since they would end the list item before its text (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes).
+   */
   private static String numberedItem(int number, String item) {
     String marker = number + ". ";
     String indent = " ".repeat(marker.length());
     String[] lines = item.split("\n", -1);
-    StringBuilder text = new StringBuilder(marker).append(lines[0]);
-    for (int i = 1; i < lines.length; i++) {
+    int first = 0;
+    while (first < lines.length - 1 && isBlankLine(lines[first])) {
+      first++;
+    }
+    StringBuilder text = new StringBuilder(marker).append(lines[first]);
+    for (int i = first + 1; i < lines.length; i++) {
       text.append('\n');
       if (!lines[i].isEmpty()) {
         text.append(indent).append(lines[i]);
       }
     }
     return text.toString();
+  }
+
+  /** Whether the line holds only spaces, no-break and other Unicode spaces too. */
+  private static boolean isBlankLine(String line) {
+    return line.codePoints().allMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c));
   }
 
   // What the slide list and "+ Add slide" show (frontend-components SlideList, R11).
@@ -502,10 +550,10 @@ public final class ServiceBuilder {
 
   /**
    * The row's main setting, at the right in the slide list: the passage field as typed; the chosen
-   * hymn's title (the shared one, else its copy's); the number of items in brackets; the typed
-   * title of a Catechism, header or sermon row; a quote's source as typed; "✎" for Chinese Monthly
-   * Scripture; the saved title of a row whose type is gone; nothing for the others. The progress
-   * dialog and the support text use {@link #progressSummary}. Changed 2026-12-25,
+   * hymn's title (the shared one, else its copy's); the number of items with text in brackets; the
+   * typed title of a Catechism, header or sermon row; a quote's source as typed; "✎" for Chinese
+   * Monthly Scripture; the saved title of a row whose type is gone; nothing for the others. The
+   * progress dialog and the support text use {@link #progressSummary}. Changed 2026-12-25,
    * u4-service-builder code-generation, Step 20 feedback 5.
    */
   public String rowSummary(RowSnapshot row) {
@@ -520,7 +568,12 @@ public final class ServiceBuilder {
     return switch (editor.get()) {
       case PASSAGE, REFERENCE_PASSAGE -> row.passage().strip();
       case HYMN -> hymnOf(row).map(Hymn::title).orElse("");
-      case TEXT_BLOCKS -> Messages.get("service.itemCount", row.items().size());
+      // Only the items that have text (Changed 2026-12-25, u4-service-builder code-generation,
+      // Step 20 review fixes).
+      case TEXT_BLOCKS ->
+          Messages.get(
+              "service.itemCount",
+              row.items().stream().filter(TextBlockLayout::hasVisibleText).count());
       case CATECHISM, HEADER, SERMON -> row.title().strip();
       case TITLE_ONLY -> Messages.get("service.toDoMark");
       case QUOTE -> row.source().strip();

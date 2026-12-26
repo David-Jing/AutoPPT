@@ -2,7 +2,9 @@ package autoppt.app.main;
 
 import autoppt.app.editor.EditorPanel;
 import autoppt.app.ui.AccentButton;
+import autoppt.app.ui.CutLabel;
 import autoppt.app.ui.Dates;
+import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.StatusDot;
 import autoppt.app.ui.StatusLine;
@@ -17,7 +19,11 @@ import java.awt.FontMetrics;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
+import java.awt.KeyboardFocusManager;
 import java.awt.Rectangle;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.beans.PropertyChangeListener;
 import java.text.DateFormatSymbols;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -31,6 +37,7 @@ import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JFormattedTextField;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -40,6 +47,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SpinnerDateModel;
 import javax.swing.WindowConstants;
+import javax.swing.text.JTextComponent;
 
 /**
  * The main window (M2, frontend-components MainWindow), a thin Swing view over {@link
@@ -56,7 +64,9 @@ import javax.swing.WindowConstants;
  * AccentButton}; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). The
  * date picker is as wide as its widest date, and the slide list as wide as its rows. The undo and
  * redo keys take back and make again the changes of the service, except in a text field, which
- * undoes its own typing.
+ * undoes its own typing; the date field with nothing typed passes them on. The bottom bar's note
+ * stays on one line, cut with "…" when it does not fit, with all of it in its tooltip. (Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.)
  *
  * <p>Built and used on the Swing thread only. The screen flow opens it, places it at its saved size
  * and position, and gives it the closing steps and the connection cover; New service and Settings
@@ -89,14 +99,13 @@ public final class MainWindow {
   private final EditorPanel editors;
   private final JFrame frame;
   private final UiText text;
-  private final SpinnerDateModel dates = new SpinnerDateModel();
-  private final JSpinner date = new JSpinner(dates);
+  private final JSpinner date;
   private final JTextArea pastDate = Lines.line("main.pastDate");
   private final JButton newService;
   private final JButton makeSlides;
   private final SlideList slides;
   private final JButton settings;
-  private final JLabel note = new JLabel();
+  private final CutLabel note = new CutLabel();
   private final JLabel signIn = new JLabel();
   private boolean rendering;
 
@@ -116,17 +125,7 @@ public final class MainWindow {
           }
         });
 
-    date.setName("main.date");
-    date.getAccessibleContext().setAccessibleName(text.get("main.dateLabel"));
-    JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(date, Dates.PATTERN);
-    dateEditor.getFormat().setDateFormatSymbols(DateFormatSymbols.getInstance(Dates.LOCALE));
-    date.setEditor(dateEditor);
-    // A spinner's editor aligns its text right by default. Themes keeps it left after a theme is
-    // applied; this covers the window before then (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 3).
-    dateEditor.getTextField().setHorizontalAlignment(JTextField.LEFT);
-    fitWidestDate(dateEditor.getTextField());
-    dates.setCalendarField(Calendar.DAY_OF_MONTH);
+    date = dateSpinner(new SpinnerDateModel(), text);
     date.addChangeListener(
         event -> {
           if (!rendering) {
@@ -134,17 +133,16 @@ public final class MainWindow {
           }
         });
     newService = button("main.newService", text.get("main.newService"), actions::newService);
-    makeSlides = button("main.makeSlides", text.get("main.makeSlides"), model::makeSlides);
-    // Making slides is always a deliberate click: no look and feel may make Enter press it.
-    makeSlides.setDefaultCapable(false);
-    // It stands out in the accent colour, and is still no default button (Changed 2026-12-25,
-    // u4-service-builder code-generation, Step 20 feedback 9).
-    AccentButton.style(makeSlides);
+    makeSlides = makeSlidesButton(text.get("main.makeSlides"), model::makeSlides);
     settings = button("main.settings", text.get("main.settings"), actions::settings);
     note.setName("main.note");
     signIn.setName("main.signedIn");
 
     slides = new SlideList(model, text, editors::focusEditor);
+    // Typing on two visits to a field is two undo steps (Added 2026-12-25, u4-service-builder
+    // code-generation, Step 20 review fixes).
+    KeyboardFocusManager.getCurrentKeyboardFocusManager()
+        .addPropertyChangeListener("permanentFocusOwner", fieldFocus(model));
 
     JPanel dateColumn = new JPanel();
     dateColumn.setLayout(new BoxLayout(dateColumn, BoxLayout.Y_AXIS));
@@ -164,15 +162,7 @@ public final class MainWindow {
     top.add(left, BorderLayout.CENTER);
     top.add(right, BorderLayout.EAST);
 
-    JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 4));
-    controls.add(settings);
-    controls.add(note);
-    signIn.setHorizontalAlignment(JLabel.RIGHT);
-    // The same room around it as around the controls beside it.
-    signIn.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 16));
-    JPanel bottom = new JPanel(new BorderLayout());
-    bottom.add(controls, BorderLayout.CENTER);
-    bottom.add(signIn, BorderLayout.EAST);
+    JPanel bottom = bottomBar(settings, note, signIn);
 
     JPanel middle = new JPanel(new BorderLayout());
     middle.add(slides.component(), BorderLayout.WEST);
@@ -194,6 +184,99 @@ public final class MainWindow {
     frame.setMinimumSize(new Dimension(WindowPlace.MIN_WIDTH, WindowPlace.MIN_HEIGHT));
     frame.setSize(new Dimension(WindowPlace.WIDTH, WindowPlace.HEIGHT));
     frame.setLocationRelativeTo(null);
+  }
+
+  /**
+   * The date picker: as wide as its widest date, its text at the left. Its text field has its own
+   * undo for typing; a date changed with the arrows, or once typed and accepted, leaves it nothing
+   * to undo, so the undo key goes on to the window's undo of the service. Built apart from the
+   * window so it can be tested without one. Added 2026-12-25, u4-service-builder code-generation,
+   * Step 20 review fixes.
+   */
+  static JSpinner dateSpinner(SpinnerDateModel dates, UiText text) {
+    JSpinner date = new JSpinner(dates);
+    date.setName("main.date");
+    date.getAccessibleContext().setAccessibleName(text.get("main.dateLabel"));
+    JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(date, Dates.PATTERN);
+    dateEditor.getFormat().setDateFormatSymbols(DateFormatSymbols.getInstance(Dates.LOCALE));
+    date.setEditor(dateEditor);
+    JFormattedTextField field = dateEditor.getTextField();
+    // A spinner's editor aligns its text right by default. Themes keeps it left after a theme is
+    // applied; this covers the window before then (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 3).
+    field.setHorizontalAlignment(JTextField.LEFT);
+    fitWidestDate(field);
+    dates.setCalendarField(Calendar.DAY_OF_MONTH);
+    FieldUndo.installPassingOn(field);
+    // What the app writes into the field is not typing: a new value, or a rewrite such as a theme
+    // switch made while the field did not have the focus.
+    field.addPropertyChangeListener("value", event -> FieldUndo.forget(field));
+    field.addFocusListener(
+        new FocusAdapter() {
+          @Override
+          public void focusGained(FocusEvent event) {
+            if (!event.isTemporary()) {
+              FieldUndo.forget(field);
+            }
+          }
+        });
+    return date;
+  }
+
+  /**
+   * Make slides. Making slides is always a deliberate click: no look and feel may make Enter press
+   * it. It stands out in the accent colour (Changed 2026-12-25, u4-service-builder code-generation,
+   * Step 20 feedback 9). Built apart from the window (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes).
+   */
+  static JButton makeSlidesButton(String label, Runnable action) {
+    JButton makeSlides = button("main.makeSlides", label, action);
+    makeSlides.setDefaultCapable(false);
+    AccentButton.style(makeSlides);
+    return makeSlides;
+  }
+
+  /**
+   * The bottom bar: Settings at the left, then the note, which takes the room left and is cut with
+   * "…" when it does not fit, and the sign-in status at the right end. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 review fixes.
+   */
+  static JPanel bottomBar(JButton settings, JLabel note, JLabel signIn) {
+    JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 4));
+    controls.add(settings);
+    note.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 16));
+    signIn.setHorizontalAlignment(JLabel.RIGHT);
+    // The same room around it as around the controls beside it.
+    signIn.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 16));
+    JPanel bottom = new JPanel(new BorderLayout());
+    bottom.add(controls, BorderLayout.WEST);
+    bottom.add(note, BorderLayout.CENTER);
+    bottom.add(signIn, BorderLayout.EAST);
+    return bottom;
+  }
+
+  /**
+   * Shows the bottom bar's note on one line, with its status icon and the whole of it in its
+   * tooltip; hidden when empty. Added 2026-12-25, u4-service-builder code-generation, Step 20
+   * review fixes.
+   */
+  static void showNote(CutLabel note, String line) {
+    StatusLine.label(note, line);
+    note.showWhole(note.getText());
+    note.setVisible(!line.isEmpty());
+  }
+
+  /**
+   * Tells the view model of each text field that gets the focus for good, so typing on two visits
+   * is two undo steps; a button or a list that takes the focus is not a field. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 review fixes.
+   */
+  static PropertyChangeListener fieldFocus(MainWindowViewModel model) {
+    return event -> {
+      if (event.getNewValue() instanceof JTextComponent field) {
+        model.fieldFocused(field);
+      }
+    };
   }
 
   /**
@@ -278,8 +361,7 @@ public final class MainWindow {
       makeSlides.setToolTipText(state.makeSlidesTip().isEmpty() ? null : state.makeSlidesTip());
       slides.show(state.rows(), state.selected());
       editors.show(state.selected().flatMap(model::editor), state.emptyService());
-      StatusLine.label(note, state.bottomNote());
-      note.setVisible(!state.bottomNote().isEmpty());
+      showNote(note, state.bottomNote());
       showSignIn(signIn, state.signInStatus(), text);
     } finally {
       rendering = false;

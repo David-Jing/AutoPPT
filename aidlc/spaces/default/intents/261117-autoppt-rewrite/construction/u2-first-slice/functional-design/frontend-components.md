@@ -19,7 +19,7 @@ App (Main, builds the injector once)
  │    ├─ SignInStep         (Sign in with Google, signed-in line)
  │    ├─ LibraryStep        (progress bar, ready line)
  │    └─ BackNextFinishRow
- ├─ ConnectionCover (modal, over the whole frame)  view model: CoverViewModel
+ ├─ ConnectionCover (application modal, over the topmost window)  view model: CoverViewModel
  └─ SliceWindow (temporary, JFrame)               view model: SliceViewModel
       ├─ GreetingLabel ("Hi [name]")
       ├─ PassageField + HelpButton ("?")
@@ -72,7 +72,7 @@ Every view model lives in `core` or in `app` without Swing types, and is built t
 |---|---|
 | Purpose | Blocks the window when the connection is lost, and clears by itself |
 | Content | The same message as the no-connection screen, with Try again (default) and Quit |
-| Behaviour | A modal layer over the whole frame, covering the wizard or the slice window. Nothing behind it takes input. Escape does nothing. It appears within 5 seconds of a lost connection, re-checks every 5 seconds, closes by itself when the connection returns, and the window is as it was. |
+| Behaviour | An application-modal dialog that belongs to the topmost open dialog, else to the window (the wizard, or the main window that replaced the slice window), so it covers that dialog too and its Try again and Quit can be used while the dialog stays open (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; this also changes the component tree above, which said "modal, over the whole frame"). Nothing behind it takes input. Escape does nothing. It appears within 5 seconds of a lost connection, re-checks every 5 seconds, closes by itself when the connection returns, and the window is as it was. |
 
 ### SliceWindow (temporary; Q4)
 

@@ -239,6 +239,44 @@ class CloseOrderTest {
     assertThat(settings.windowBounds()).contains(BOUNDS);
   }
 
+  /**
+   * A save frees its kind before its end reaches the Swing thread. Closing in that gap must wait
+   * for the end, then make one final save, and quit only after it wrote. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 review fixes; written before the code.
+   */
+  @Test
+  void closingBeforeARunningSavesEndArrivesWaitsForItAndRunsOneFinalSave() {
+    work.holdEnds(TaskKind.SERVICE_SAVE);
+    model.setTitle(firstRow(), "Last words");
+    work.hold(TaskKind.SERVICE_SAVE);
+
+    model.close(BOUNDS, new Host(false));
+    work.deliverEnds(TaskKind.SERVICE_SAVE);
+
+    assertThat(events).isEmpty();
+    assertThat(work.heldCount(TaskKind.SERVICE_SAVE)).isEqualTo(1);
+    work.runHeld(TaskKind.SERVICE_SAVE);
+    assertThat(events).containsExactly("quit");
+    assertThat(store.saved().getLast().rows().getFirst().title()).isEqualTo("Last words");
+    assertThat(savesAfterOpening())
+        .containsExactly(TaskKind.SERVICE_SAVE, TaskKind.SERVICE_SAVE, TaskKind.SETTINGS_SAVE);
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void anEditBeforeARunningSavesEndArrivesIsSavedAfterIt() {
+    work.holdEnds(TaskKind.SERVICE_SAVE);
+    RowId row = firstRow();
+    model.setTitle(row, "One");
+    model.setTitle(row, "Two");
+    assertThat(savesAfterOpening()).containsExactly(TaskKind.SERVICE_SAVE);
+
+    work.deliverEnds(TaskKind.SERVICE_SAVE);
+
+    assertThat(savesAfterOpening()).containsExactly(TaskKind.SERVICE_SAVE, TaskKind.SERVICE_SAVE);
+    assertThat(store.saved().getLast().rows().getFirst().title()).isEqualTo("Two");
+  }
+
   @Test
   void closingTwiceRunsTheClosingOnce() {
     work.hold(TaskKind.SERVICE_SAVE);

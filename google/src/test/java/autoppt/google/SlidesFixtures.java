@@ -121,7 +121,9 @@ final class SlidesFixtures {
 
   /**
    * As {@link #parentPlaceholder(String, String, String...)}, the paragraph marker of level n
-   * styled with {@code paragraphStyles[n]} ({@code {}} past the end of the array).
+   * styled with {@code paragraphStyles[n]} ({@code {}} past the end of the array). A zero index or
+   * level is left out, as the API does (Changed 2026-12-25, u4-service-builder code-generation,
+   * Step 20 review fixes).
    */
   static String parentPlaceholder(
       String id, String parentId, String[] paragraphStyles, String... levelStyles) {
@@ -131,18 +133,19 @@ final class SlidesFixtures {
       if (level > 0) {
         elements.append(",\n");
       }
+      String start = level == 0 ? "" : "\"startIndex\": " + level + ", ";
       elements
-          .append("{\"startIndex\": ")
-          .append(level)
-          .append(", \"endIndex\": ")
+          .append('{')
+          .append(start)
+          .append("\"endIndex\": ")
           .append(level + 1)
           .append(", \"paragraphMarker\": {\"style\": ")
           .append(level < paragraphStyles.length ? paragraphStyles[level] : "{}")
-          .append(", \"bullet\": {\"nestingLevel\": ")
-          .append(level)
-          .append("}}},\n{\"startIndex\": ")
-          .append(level)
-          .append(", \"endIndex\": ")
+          .append(", \"bullet\": {")
+          .append(level == 0 ? "" : "\"nestingLevel\": " + level)
+          .append("}}},\n{")
+          .append(start)
+          .append("\"endIndex\": ")
           .append(level + 1)
           .append(", \"textRun\": {\"content\": \"\\n\", \"style\": ")
           .append(levelStyles[level])
@@ -278,12 +281,19 @@ final class SlidesFixtures {
     return "{\"textElements\": [{\"textRun\": {\"content\": \"" + content + "\"}}]}";
   }
 
-  /** A table cell with its location, as the API returns it; an empty content gives no text. */
+  /**
+   * A table cell with its location, as the API returns it: a zero index is left out, so the first
+   * cell's location is empty (Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * review fixes). An empty content gives no text.
+   */
   private static String cell(int row, int column, String content) {
     String text = content.isEmpty() ? "" : ", \"text\": " + text(content);
+    String columnIndex = column == 0 ? "" : "\"columnIndex\": " + column;
+    String rowIndex = row == 0 ? "" : "\"rowIndex\": " + row;
+    String separator = rowIndex.isEmpty() || columnIndex.isEmpty() ? "" : ", ";
     return """
-        {"location": {"rowIndex": %d, "columnIndex": %d}%s}"""
-        .formatted(row, column, text);
+        {"location": {%s}%s}"""
+        .formatted(rowIndex + separator + columnIndex, text);
   }
 
   private static String notes(String id, String content) {

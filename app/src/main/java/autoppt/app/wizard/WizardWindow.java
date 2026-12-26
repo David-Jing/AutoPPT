@@ -1,5 +1,6 @@
 package autoppt.app.wizard;
 
+import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
 import autoppt.app.ui.OrderedFocus;
 import autoppt.app.ui.Panels;
@@ -42,7 +43,8 @@ import javax.swing.event.DocumentListener;
  * orders, initial focus and default buttons follow the keyboard table of frontend-components.md.
  * Built and used on the Swing thread only; every action goes to {@link WizardViewModel}, which runs
  * the port calls off this thread. A status line's ⚠ or ✔ shows as a colour icon. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. The name field has its own
+ * undo (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
  */
 public final class WizardWindow {
 
@@ -60,7 +62,7 @@ public final class WizardWindow {
   private final JButton deleteSetupFile;
   private final StatusLine deleteLine = new StatusLine("wizard.deleteLine");
 
-  private final JTextField nameField = new JTextField(24);
+  private final JTextField nameField = nameField();
   private final StatusLine nameMessage = new StatusLine("wizard.nameMessage");
 
   private final StatusLine againLine = new StatusLine("wizard.againLine");
@@ -104,7 +106,6 @@ public final class WizardWindow {
     back = button("wizard.back", text.get("button.back"), model::back);
     next = button("wizard.next", text.get("button.next"), model::next);
     finish = button("wizard.finish", text.get("button.finish"), model::finish);
-    nameField.setName("wizard.name");
     nameField
         .getDocument()
         .addDocumentListener(
@@ -148,6 +149,28 @@ public final class WizardWindow {
     frame.setSize(new Dimension(560, 420));
     frame.setResizable(false);
     frame.setLocationRelativeTo(null);
+  }
+
+  /**
+   * The name field of step 2, with its own undo and redo. Built apart from the window so it can be
+   * tested with none. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  static JTextField nameField() {
+    JTextField field = new JTextField(24);
+    field.setName("wizard.name");
+    FieldUndo.install(field);
+    return field;
+  }
+
+  /**
+   * Shows the name the view model holds. A name the app writes is not typing, so undo must not
+   * blank it. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  static void showName(JTextField field, String name) {
+    if (!field.getText().equals(name)) {
+      field.setText(name);
+      FieldUndo.forget(field);
+    }
   }
 
   private static JButton button(String id, String label, Runnable action) {
@@ -313,9 +336,7 @@ public final class WizardWindow {
     deleteSetupFile.setVisible(state.deleteOffered());
     deleteLine.show(state.deleteLine());
 
-    if (!nameField.getText().equals(state.name())) {
-      nameField.setText(state.name());
-    }
+    showName(nameField, state.name());
     nameMessage.show(state.nameMessage());
 
     boolean waiting = state.signIn() == SignIn.WAITING;

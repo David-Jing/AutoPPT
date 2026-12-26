@@ -17,6 +17,7 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBlock;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.model.RowId;
+import autoppt.core.model.ScheduleRole;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.run.RunRequest;
 import java.io.IOException;
@@ -752,8 +753,10 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, hymnRow))).contains(SETTING_MISSING);
   }
 
+  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes: a check is kept,
+  // and counts only for the text it was made for.
   @Test
-  void aCheckResultShowsForTheTextItWasMadeForAndIsDroppedWhenTheTextChanges() {
+  void aCheckResultShowsForTheTextItWasMadeForAndNotForOtherText() {
     ServiceBuilder builder = builder();
     RowId passage = idOf(builder, 1);
     builder.setPassage(passage, "Jhon 3:16");
@@ -904,6 +907,41 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
   }
 
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void undoingNewServiceBringsARowsPassageWarningBack() {
+    ServiceBuilder builder = builder();
+    RowId passage = idOf(builder, 1);
+    builder.setPassage(passage, "Jhon 3:16");
+    builder.applyCheck(passage, "Jhon 3:16", Optional.of(PassageProblem.notFound("Jhon 3:16")));
+    ServiceSnapshot earlier = builder.snapshot();
+
+    builder.newService();
+    // The new service's passage row has its own id, so the old result never applies to it.
+    builder.setPassage(idOf(builder, 1), "Jhon 3:16");
+    assertThat(builder.warning(builder.rows().get(1))).isEmpty();
+    builder.restore(earlier);
+
+    assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void undoingAPassageChangeBringsTheWarningBackAfterTheNewTextWasCheckedToo() {
+    ServiceBuilder builder = builder();
+    RowId passage = idOf(builder, 1);
+    builder.setPassage(passage, "Jhon 3:16");
+    builder.applyCheck(passage, "Jhon 3:16", Optional.of(PassageProblem.notFound("Jhon 3:16")));
+    ServiceSnapshot misspelled = builder.snapshot();
+    builder.setPassage(passage, "John 3:16");
+    builder.applyCheck(passage, "John 3:16", Optional.empty());
+    assertThat(builder.warning(row(builder, passage))).isEmpty();
+
+    builder.restore(misspelled);
+
+    assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
+  }
+
   // What a row hands the run (R14, R15; FR9.3, FR9.6; Changed 2026-12-25, u4-service-builder
   // code-generation, Step 11).
 
@@ -964,9 +1002,10 @@ class ServiceBuilderTest {
   }
 
   // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the items are
-  // handed one by one too, so each starts its own slide.
+  // handed one by one, so each starts its own slide. Changed 2026-12-25, u4-service-builder
+  // code-generation, Step 20 review fixes: they are no longer joined into one text as well.
   @Test
-  void itemsAreHandedOneByOneAndJoinedWithOneBlankLineBetweenThem() {
+  void itemsAreHandedOneByOneAndNotJoinedIntoOneText() {
     ServiceBuilder builder = runBuilder();
     RowId notices = builder.add("announcements", Optional.empty());
     builder.setItems(notices, List.of("Bring a **friend**", "Choir at 9\nRoom 2"));
@@ -975,8 +1014,7 @@ class ServiceBuilderTest {
 
     assertThat(runRow(request, notices).items())
         .containsExactly("Bring a **friend**", "Choir at 9\nRoom 2");
-    assertThat(runRow(request, notices).text())
-        .isEqualTo("Bring a **friend**\n\nChoir at 9\nRoom 2");
+    assertThat(runRow(request, notices).text()).isEmpty();
     assertThat(runRow(request, notices).title()).isEqualTo("Announcements");
   }
 
@@ -990,8 +1028,22 @@ class ServiceBuilderTest {
 
     assertThat(runRow(request, prayers).items())
         .containsExactly("1. For the sick", "2. For the church\n   and its leaders\n\n   Amen");
-    assertThat(runRow(request, prayers).text())
-        .isEqualTo("1. For the sick\n\n2. For the church\n   and its leaders\n\n   Amen");
+  }
+
+  /**
+   * Blank lines before an item's first line would leave its number alone in an empty list item.
+   * Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  @Test
+  void aNumberedItemThatStartsWithBlankLinesHasItsNumberBeforeItsFirstText() {
+    ServiceBuilder builder = runBuilder();
+    RowId prayers = builder.add("supplications", Optional.empty());
+    builder.setItems(prayers, List.of("\n \u00a0\nPray for A", "\n- Pray for B"));
+
+    RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
+
+    assertThat(runRow(request, prayers).items())
+        .containsExactly("1. Pray for A", "2. - Pray for B");
   }
 
   @Test
@@ -1005,9 +1057,10 @@ class ServiceBuilderTest {
     items.add("Ten\nmore");
     builder.setItems(prayers, items);
 
-    String text = runRow(builder.toRunRequest(builder.snapshot(), "t1", true), prayers).text();
+    List<String> handed =
+        runRow(builder.toRunRequest(builder.snapshot(), "t1", true), prayers).items();
 
-    assertThat(text).startsWith("1. Item 1\n\n2. Item 2").endsWith("\n\n10. Ten\n    more");
+    assertThat(handed).startsWith("1. Item 1", "2. Item 2").endsWith("10. Ten\n    more");
   }
 
   /**
@@ -1027,10 +1080,61 @@ class ServiceBuilderTest {
     RunRequest request = builder.toRunRequest(builder.snapshot(), "t1", true);
 
     assertThat(runRow(request, prayers).items()).containsExactly("1. Pray for A", "2. Pray for B");
-    assertThat(runRow(request, prayers).text()).isEqualTo("1. Pray for A\n\n2. Pray for B");
     assertThat(runRow(request, notices).items()).containsExactly("Pray for A", "Pray for B");
-    assertThat(runRow(request, notices).text()).isEqualTo("Pray for A\n\nPray for B");
     assertThat(row(builder, prayers).items()).isEqualTo(typedItems);
+  }
+
+  /**
+   * An item whose Markdown shows nothing is empty, like a blank box: no number, not handed, not
+   * counted, and a row of only such items makes no slides. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes; written before the code.
+   */
+  @Test
+  void anItemWithNothingToSeeCountsAsEmptyEverywhere() {
+    ServiceBuilder builder = runBuilder();
+    RowId prayers = builder.add("supplications", Optional.empty());
+    RowId notices = builder.add("announcements", Optional.empty());
+    List<String> nothing =
+        List.of(
+            "---",
+            "**",
+            "****",
+            "> ",
+            "#",
+            "- ",
+            "1.",
+            "[](https://example.org)",
+            "\u00a0\u2007\u202f",
+            "&nbsp;");
+
+    for (RowId row : List.of(prayers, notices)) {
+      builder.setItems(row, nothing);
+      assertThat(builder.warning(row(builder, row))).isEmpty();
+      assertThat(builder.makesNoSlides(row(builder, row))).isTrue();
+      assertThat(runRow(builder.toRunRequest(builder.snapshot(), "t1", true), row).items())
+          .isEmpty();
+      assertThat(builder.rowSummary(row(builder, row))).isEqualTo("(0)");
+    }
+
+    List<String> withOne = new ArrayList<>(nothing);
+    withOne.add("Pray for A");
+    builder.setItems(prayers, withOne);
+    assertThat(builder.makesNoSlides(row(builder, prayers))).isFalse();
+    assertThat(runRow(builder.toRunRequest(builder.snapshot(), "t1", true), prayers).items())
+        .containsExactly("1. Pray for A");
+    assertThat(builder.rowSummary(row(builder, prayers))).isEqualTo("(1)");
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void theItemCountCountsOnlyTheItemsThatHaveText() {
+    ServiceBuilder builder = runBuilder();
+    RowId notices = builder.add("announcements", Optional.empty());
+
+    builder.setItems(notices, List.of("Tea", "", "  \n ", "---", "Choir at 9"));
+
+    assertThat(builder.rowSummary(row(builder, notices))).isEqualTo("(2)");
+    assertThat(builder.progressSummary(row(builder, notices))).isEqualTo("(2)");
   }
 
   /**
@@ -1189,6 +1293,42 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, schedule))).contains("Type at least one name.");
     builder.setRoleName(schedule, "{Leader}", "Peter");
     assertThat(builder.warning(row(builder, schedule))).isEmpty();
+  }
+
+  /**
+   * Once the template's roles are read, a name saved under a role that is gone no longer counts, as
+   * in the run. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; written
+   * before the code.
+   */
+  @Test
+  void aScheduleWhoseOnlyNamesAreForRolesTheTemplateNoLongerHasAsksForOne() {
+    ServiceBuilder builder = runBuilder();
+    RowId schedule = builder.add("next-week-schedule", Optional.empty());
+    builder.setRoleName(schedule, "{Usher}", "Peter");
+    // Until the roles are read, every saved name counts.
+    assertThat(builder.warning(row(builder, schedule))).isEmpty();
+
+    builder.templateRolesRead(List.of(new ScheduleRole("Presider", "{Presider}")));
+
+    assertThat(builder.warning(row(builder, schedule))).contains("Type at least one name.");
+    builder.setRoleName(schedule, "{Presider}", "Grace");
+    assertThat(builder.warning(row(builder, schedule))).isEmpty();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void aScheduleNameTypedAndThenDeletedLeavesTheRowAsItWasBefore() {
+    ServiceBuilder builder = runBuilder();
+    RowId schedule = builder.add("next-week-schedule", Optional.empty());
+    RowSnapshot before = row(builder, schedule);
+
+    builder.setRoleName(schedule, "{Presider}", "Gr");
+    builder.setRoleName(schedule, "{Presider}", "");
+    assertThat(row(builder, schedule)).isEqualTo(before);
+
+    builder.setRoleName(schedule, "{Presider}", "Grace");
+    builder.setRoleName(schedule, "{Presider}", " \n ");
+    assertThat(row(builder, schedule)).isEqualTo(before);
   }
 
   @Test

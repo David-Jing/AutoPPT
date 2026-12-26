@@ -3,6 +3,7 @@ package autoppt.app.dialogs;
 import autoppt.app.editor.PasteAsker;
 import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.OrderedFocus;
 import autoppt.app.ui.UiText;
 import java.awt.AWTKeyStroke;
 import java.awt.BorderLayout;
@@ -11,6 +12,7 @@ import java.awt.Dimension;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import javax.swing.JButton;
@@ -26,7 +28,8 @@ import javax.swing.SwingUtilities;
  * a line break, since the box takes the key first. Escape and the close button cancel. Added
  * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11. In the box Tab moves to
  * the buttons and Shift+Tab back (Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 12).
+ * feedback 12). Tab reaches Add first (Changed 2026-12-25, u4-service-builder code-generation, Step
+ * 20 review fixes).
  */
 public final class PasteItemsDialog implements PasteAsker {
 
@@ -67,8 +70,18 @@ public final class PasteItemsDialog implements PasteAsker {
     // 12).
     Dialogs.finish(
         dialog, content, Dialogs.buttons(no, add), add, cancel, pasted, new Dimension(480, 360));
+    dialog.setFocusTraversalPolicy(focusOrder(pasted, add, no));
     dialog.setVisible(true);
     return result[0];
+  }
+
+  /**
+   * Tab goes from the box to Add, then Cancel, and Shift+Tab goes back (frontend-components
+   * PasteSeveralDialog). Added 2026-12-25, u4-service-builder code-generation, Step 20 review
+   * fixes.
+   */
+  static OrderedFocus focusOrder(Component box, Component add, Component cancel) {
+    return new OrderedFocus(List.of(box, add, cancel));
   }
 
   /**

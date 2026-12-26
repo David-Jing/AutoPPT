@@ -21,6 +21,7 @@ import autoppt.core.errors.ErrorModel;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RefreshResult;
 import autoppt.core.model.RowId;
+import autoppt.core.model.ScheduleRole;
 import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.LibrarySyncPort;
@@ -206,11 +207,19 @@ public final class MainWindowViewModel implements UpdateChecks {
   // Undo and redo, for as long as the window is open; never saved.
   private final UndoHistory history = new UndoHistory();
 
+  // The text field that last had the focus, to tell one visit from the next (Added 2026-12-25,
+  // u4-service-builder code-generation, Step 20 review fixes).
+  private Object focusedField;
+
   // Saving (D3).
   // Set when the hymns or settings read threw before service.json was read. It is then not written
   // for the rest of the session: a service.json that was never read is never replaced. The
   // operator's changes only bring up "Changes not saved" (review-01).
   private boolean serviceNeverRead;
+  // Set while a service save runs, until its end reaches the Swing thread. The background work
+  // frees the kind before that, so asking whether it runs would miss it (Added 2026-12-25,
+  // u4-service-builder code-generation, Step 20 review fixes).
+  private boolean savePending;
   private boolean changedSinceSaveStarted;
   private boolean saveFailing;
 
@@ -443,8 +452,40 @@ public final class MainWindowViewModel implements UpdateChecks {
     edited();
   }
 
+  /**
+   * Selects the row. Typing after another row was selected is a new undo step (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 review fixes).
+   */
   public void select(RowId row) {
+    if (!selected.equals(Optional.of(row))) {
+      history.endRun();
+    }
     selected = Optional.of(row);
+    changed();
+  }
+
+  /**
+   * A text field got the focus for good. Another field than the last ends the run of typing, so
+   * typing on two visits to a field is never one undo step. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes.
+   */
+  public void fieldFocused(Object field) {
+    if (field != focusedField) {
+      focusedField = field;
+      history.endRun();
+    }
+  }
+
+  /**
+   * The template's schedule roles were read: the schedule's warning then counts only the names
+   * saved under them, as the run does. Added 2026-12-25, u4-service-builder code-generation, Step
+   * 20 review fixes.
+   */
+  public void templateRolesRead(List<ScheduleRole> roles) {
+    if (builder == null) {
+      return;
+    }
+    builder.templateRolesRead(roles);
     changed();
   }
 
@@ -752,7 +793,8 @@ public final class MainWindowViewModel implements UpdateChecks {
    * One save at a time; a change while one runs gets one more save right after it. Nothing is
    * written while service.json was never read: a change then only brings up "Changes not saved" in
    * the bottom bar, for the rest of the session, with no dialog. Changed 2026-12-25,
-   * u4-service-builder code-generation, review-01.
+   * u4-service-builder code-generation, review-01. A save runs until its end arrives (Changed
+   * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
    */
   private void save() {
     if (closing != null) {
@@ -766,31 +808,38 @@ public final class MainWindowViewModel implements UpdateChecks {
       changed();
       return;
     }
-    if (work.isRunning(TaskKind.SERVICE_SAVE)) {
+    if (savePending) {
       changedSinceSaveStarted = true;
       return;
     }
     ServiceSnapshot snapshot = builder.snapshot();
-    work.run(
-        TaskKind.SERVICE_SAVE,
-        context -> {
-          store.save(snapshot);
-          return null;
-        },
-        new TaskListener<Void>() {
-          @Override
-          public void succeeded(Void nothing) {
-            saveEnded(Optional.empty());
-          }
+    // Set first: the end may arrive before run returns, as it does in the tests.
+    savePending = true;
+    boolean started =
+        work.run(
+            TaskKind.SERVICE_SAVE,
+            context -> {
+              store.save(snapshot);
+              return null;
+            },
+            new TaskListener<Void>() {
+              @Override
+              public void succeeded(Void nothing) {
+                saveEnded(Optional.empty());
+              }
 
-          @Override
-          public void failed(PortFailure failure) {
-            saveEnded(Optional.of(failure));
-          }
-        });
+              @Override
+              public void failed(PortFailure failure) {
+                saveEnded(Optional.of(failure));
+              }
+            });
+    if (!started) {
+      savePending = false;
+    }
   }
 
   private void saveEnded(Optional<PortFailure> failure) {
+    savePending = false;
     if (closing != null) {
       // The save that ran when the window closed: the final save comes right after it.
       changedSinceSaveStarted = false;
@@ -819,7 +868,9 @@ public final class MainWindowViewModel implements UpdateChecks {
    * then the settings save with the window's size and position, and then the app quits. A failed
    * save is logged and does not stop the quit; the last good file stays (NFR11.1). When
    * service.json was never read there is no final service save. Changed 2026-12-25,
-   * u4-service-builder code-generation, review-01.
+   * u4-service-builder code-generation, review-01. A save whose end has not arrived is still
+   * running, so the final save waits for it and runs once (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes).
    */
   public void close(WindowBounds bounds, Closing host) {
     Objects.requireNonNull(bounds, "bounds");
@@ -839,7 +890,7 @@ public final class MainWindowViewModel implements UpdateChecks {
       settingsSave();
       return;
     }
-    if (!work.isRunning(TaskKind.SERVICE_SAVE)) {
+    if (!savePending) {
       finalSave();
     }
     // Otherwise the running save's end starts the final save (saveEnded).

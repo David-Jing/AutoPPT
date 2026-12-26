@@ -19,6 +19,7 @@ import autoppt.core.model.Passage;
 import autoppt.core.model.PlannedRow;
 import autoppt.core.model.PlannedSlide;
 import autoppt.core.model.RowId;
+import autoppt.core.model.ScheduleRole;
 import autoppt.core.model.SlideRef;
 import autoppt.core.model.SlidesFile;
 import autoppt.core.model.TemplateInfo;
@@ -41,6 +42,7 @@ import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
@@ -57,10 +59,11 @@ import org.slf4j.event.Level;
  *       run). A sermon row with an empty passage is no Problem: it makes its header slide only
  *       (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). A catechism
  *       with no body, a quote with no text, a sermon with no title or speaker and a schedule with
- *       no name are Problems too ({@link MissingContent}; Changed 2026-12-25, u4-service-builder
- *       code-generation, Step 20 feedback 9). A text-blocks row with no item that has text is not:
- *       it makes no slides, needs no template slide, layout or write, and ends Done (Changed
- *       2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11);
+ *       no name under the template's roles are Problems too ({@link MissingContent}; Changed
+ *       2026-12-25, u4-service-builder code-generation, Step 20 feedback 9 and Step 20 review
+ *       fixes). A text-blocks row with no item that has text is not: it makes no slides, needs no
+ *       template slide, layout or write, and ends Done (Changed 2026-12-25, u4-service-builder
+ *       code-generation, Step 20 feedback 10-11);
  *   <li>the settings check of the other rows, once, before any passage is fetched: a missing
  *       setting or a layout kind that is not known ends the run with "A setting is missing from the
  *       shared library. Ask the developer.";
@@ -305,7 +308,7 @@ public final class MakeSlidesRun {
     log.accept(Level.INFO, startLog(request));
     try {
       TemplateInfo template = readTemplate(request.templateId(), attempt);
-      List<Row> others = markRowsThatCannotBeMade(request.rows(), listener, attempt);
+      List<Row> others = markRowsThatCannotBeMade(request.rows(), template, listener, attempt);
       checkSettings(others);
       boolean anyProblem = others.size() < request.rows().size();
       for (Row row : others) {
@@ -401,10 +404,16 @@ public final class MakeSlidesRun {
    * run.
    */
   private List<Row> markRowsThatCannotBeMade(
-      List<Row> rows, RunListener listener, Attempt attempt) {
+      List<Row> rows, TemplateInfo template, RunListener listener, Attempt attempt) {
+    // A schedule's names count only under the template's roles (Changed 2026-12-25,
+    // u4-service-builder code-generation, Step 20 review fixes).
+    Set<String> roleKeys =
+        template.scheduleRoles().stream()
+            .map(ScheduleRole::placeholderKey)
+            .collect(Collectors.toSet());
     List<Row> others = new ArrayList<>();
     for (Row row : rows) {
-      Optional<EarlyProblem> early = earlyProblem(row);
+      Optional<EarlyProblem> early = earlyProblem(row, roleKeys);
       if (early.isPresent()) {
         problem(listener, row, "Row", early.get().code(), early.get().reason(), attempt);
       } else {
@@ -420,7 +429,7 @@ public final class MakeSlidesRun {
    * still needs something typed for its editor ({@link MissingContent}; Changed 2026-12-25,
    * u4-service-builder code-generation, Step 20 feedback 9).
    */
-  private Optional<EarlyProblem> earlyProblem(Row row) {
+  private Optional<EarlyProblem> earlyProblem(Row row, Set<String> roleKeys) {
     Optional<SlideType> type = config.slideType(row.slideType());
     if (type.isEmpty()) {
       return Optional.of(new EarlyProblem("TYPE_GONE", Messages.get("run.typeGone")));
@@ -440,7 +449,7 @@ public final class MakeSlidesRun {
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
     return type.get()
         .editorKind()
-        .flatMap(editor -> MissingContent.of(editor, row))
+        .flatMap(editor -> MissingContent.of(editor, row, Optional.of(roleKeys)))
         .map(missing -> new EarlyProblem(missing.name(), missing.reason()));
   }
 

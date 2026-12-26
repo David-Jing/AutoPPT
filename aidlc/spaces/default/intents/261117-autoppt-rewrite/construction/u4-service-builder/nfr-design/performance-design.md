@@ -58,6 +58,8 @@ settings save end (succeeded or failed): quit as today (ScreenFlow: monitor.stop
 
 While `closing` is set, edits are ignored and no further save is queued. A failed final save is logged and does not stop the quit; the previous good file survives (NFR11.1).
 
+"A `SERVICE_SAVE` runs" is the view model's own flag, set when it starts a save and cleared when that save's end reaches the Swing thread, not `BackgroundWork`'s view of the kind: `BackgroundWork` frees the kind before it posts the end, so asking it would miss a save whose end is still on its way and start a second final save beside it. With the flag, a window closed while a save runs waits for that save's end, the final save runs exactly once after it, and the app quits only after the final save has written (or failed) and the settings save after it has ended (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+
 ### D4. Passage checks one at a time (Q4 A)
 
 The main window's view model keeps a map from row id to the latest field text waiting to be checked. When a passage field loses focus with text in it:

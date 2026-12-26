@@ -376,6 +376,106 @@ class TextBlockLayoutTest {
     assertThat(texts(itemised(List.of(""), WIDE, 10))).containsExactly("");
   }
 
+  // A numbered item keeps its number whatever it starts with (Added 2026-12-25,
+  // u4-service-builder code-generation, Step 20 review fixes; written before the code).
+
+  @Test
+  void aNumberedItemThatStartsWithAQuoteOrAHeadingKeepsItsNumberAndHangs() throws LayoutException {
+    double start = Math.max(width("1."), width("2.")) + space();
+
+    PlannedRow row = itemised(List.of("1. > Pray for A", "2. # Pray for B"), WIDE, 10);
+
+    assertThat(texts(row)).containsExactly("1.\tPray for A", "2.\tPray for B");
+    for (PlannedSlide slide : row.slides()) {
+      assertThat(slide.styledRanges())
+          .contains(new StyledRange("{Text}", 0, 13, new Style.HangingIndent(start, 0)));
+    }
+  }
+
+  @Test
+  void aNumberedItemThatStartsWithAListHasItsNumberOnALineBeforeTheList() throws LayoutException {
+    double parent = width("1.") + space();
+    double nested = parent + width("\u25CB") + space();
+
+    PlannedSlide slide = itemised(List.of("1. - a\n   - b"), WIDE, 10).slides().getFirst();
+
+    assertThat(slide.replacements().get("{Text}")).isEqualTo("1.\n\ta\n\tb");
+    assertThat(slide.styledRanges())
+        .contains(
+            new StyledRange("{Text}", 0, 2, new Style.HangingIndent(parent, 0)),
+            new StyledRange("{Text}", 3, 5, new Style.BulletList(1, nested, parent)),
+            new StyledRange("{Text}", 6, 8, new Style.BulletList(1, nested, parent)));
+  }
+
+  @Test
+  void theNumberBeforeAListStaysWithTheListOnTheNextSlide() throws LayoutException {
+    PlannedRow row = announcement("x\n\n1. - a", WIDE, 2);
+
+    assertThat(texts(row)).containsExactly("x", "1.\n\ta");
+  }
+
+  @Test
+  void aNumberGoesOnTheFirstTextWhenTheItemStartsWithSomethingThatShowsNothing()
+      throws LayoutException {
+    PlannedRow row = itemised(List.of("1. ---\n   Pray for A", "2. [](x)\n\n   For B"), WIDE, 10);
+
+    assertThat(texts(row)).containsExactly("1.\tPray for A", "2.\tFor B");
+  }
+
+  @Test
+  void anItemWithNothingToSeeMakesNoSlide() throws LayoutException {
+    assertThat(texts(itemised(List.of("a", "**", "---", "> ", "b"), WIDE, 10)))
+        .containsExactly("a", "b");
+  }
+
+  @Test
+  void onlyMarkdownThatShowsSomethingHasVisibleText() {
+    assertThat(
+            List.of(
+                "",
+                "  \n ",
+                "\u00a0\u2007\u202f\u3000",
+                "\u200b\ufeff",
+                "&nbsp;",
+                "---",
+                "***",
+                "___",
+                "> ",
+                ">\n>",
+                "#",
+                "## ",
+                "- ",
+                "*",
+                "1.",
+                "**",
+                "****",
+                "__",
+                "[](https://example.org)",
+                "![](x.png)",
+                "```\n```"))
+        .allSatisfy(
+            markdown ->
+                assertThat(TextBlockLayout.hasVisibleText(markdown)).as(markdown).isFalse());
+    assertThat(
+            List.of(
+                "a",
+                "1",
+                "\u2014",
+                "> a",
+                "# a",
+                "- a",
+                "1. a",
+                "**a**",
+                "`a`",
+                "```\na\n```",
+                "[a](x)",
+                "![a](x.png)",
+                "<b>",
+                "\uD83D\uDE00"))
+        .allSatisfy(
+            markdown -> assertThat(TextBlockLayout.hasVisibleText(markdown)).as(markdown).isTrue());
+  }
+
   @Test
   void theOneBodyOfACatechismKeepsItsParagraphsOnOneSlide() throws LayoutException {
     assertThat(texts(announcement("Q. What?\n\nA. This.", WIDE, 10)))

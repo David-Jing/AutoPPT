@@ -8,16 +8,22 @@ import autoppt.app.ui.StatusIcon;
 import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.Window;
 import java.net.URI;
 import java.nio.file.Path;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -39,7 +45,8 @@ import javax.swing.SwingUtilities;
  * made) has the red cross (the line for nothing to make has no icon; Changed 2026-12-25,
  * u4-service-builder code-generation, Step 20 feedback 12), and a summary line with a leading
  * symbol has its icon. The view model's text is unchanged. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2.
+ * code-generation, Step 20 feedback 2. The word of every row's state starts at the same place
+ * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
  */
 public final class ProgressDialog implements ProgressViewModel.Listener {
 
@@ -139,6 +146,59 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     SwingUtilities.invokeLater(() -> dialog.setVisible(true));
   }
 
+  /**
+   * A row's state in the left column: the word, after the colour icon of Done or Problem, else
+   * after a cell of the same size holding the state's text symbol (nothing for Waiting), so every
+   * word starts at the same place. Added 2026-12-25, u4-service-builder code-generation, Step 20
+   * review fixes.
+   */
+  static void showState(JLabel label, ProgressViewModel.RowLine line) {
+    if (line.state() == ProgressViewModel.RowState.PROBLEM) {
+      // Problem's text symbol is the warning sign; on the screen it is the red cross.
+      StatusLine.label(label, ProgressLines.state(line), StatusIcon.PROBLEM);
+    } else {
+      StatusLine.label(label, ProgressLines.state(line));
+    }
+    if (label.getIcon() == null) {
+      label.setIcon(new SymbolCell(line.symbol(), Math.round(label.getFont().getSize2D())));
+      label.setText(line.word());
+    }
+  }
+
+  /**
+   * A symbol drawn in a square as large as a status icon, in the label's font and colour. Added
+   * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  private record SymbolCell(String symbol, int size) implements Icon {
+    @Override
+    public void paintIcon(Component component, Graphics graphics, int x, int y) {
+      Graphics2D g = (Graphics2D) graphics.create();
+      try {
+        g.setRenderingHint(
+            RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(component.getFont());
+        g.setColor(component.getForeground());
+        FontMetrics metrics = g.getFontMetrics();
+        g.drawString(
+            symbol,
+            x + (size - metrics.stringWidth(symbol)) / 2,
+            y + (size - metrics.getHeight()) / 2 + metrics.getAscent());
+      } finally {
+        g.dispose();
+      }
+    }
+
+    @Override
+    public int getIconWidth() {
+      return size;
+    }
+
+    @Override
+    public int getIconHeight() {
+      return size;
+    }
+  }
+
   private void copyLink() {
     if (model.state().copyLink()) {
       model.copyLink();
@@ -166,12 +226,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
       left.insets = new Insets(1, 0, 1, 16);
       JLabel stateLabel = new JLabel();
       stateLabel.setName("progress.rowState." + i);
-      if (line.state() == ProgressViewModel.RowState.PROBLEM) {
-        // Problem's text symbol is the warning sign; on the screen it is the red cross.
-        StatusLine.label(stateLabel, ProgressLines.state(line), StatusIcon.PROBLEM);
-      } else {
-        StatusLine.label(stateLabel, ProgressLines.state(line));
-      }
+      showState(stateLabel, line);
       rows.add(stateLabel, left);
       GridBagConstraints right = new GridBagConstraints();
       right.gridx = 1;

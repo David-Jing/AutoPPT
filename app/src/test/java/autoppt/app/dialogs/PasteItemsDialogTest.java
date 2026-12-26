@@ -2,12 +2,14 @@ package autoppt.app.dialogs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import autoppt.app.ui.OrderedFocus;
 import autoppt.app.ui.UiText;
 import java.awt.AWTKeyStroke;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.Set;
+import javax.swing.JButton;
 import javax.swing.JTextArea;
 import org.junit.jupiter.api.Test;
 
@@ -29,5 +31,35 @@ class PasteItemsDialogTest {
     assertThat(forward).containsExactly(AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, 0));
     assertThat(backward)
         .containsExactly(AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK));
+  }
+
+  /** A button that counts as on screen, as the focus order needs. */
+  private static JButton onScreen(String name) {
+    return new JButton(name) {
+      private static final long serialVersionUID = 1L;
+
+      @Override
+      public boolean isShowing() {
+        return true;
+      }
+    };
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void tabGoesFromTheBoxToAddThenCancelAndShiftTabGoesBack() {
+    JButton box = onScreen("box");
+    JButton add = onScreen("add");
+    JButton cancel = onScreen("cancel");
+
+    OrderedFocus order = PasteItemsDialog.focusOrder(box, add, cancel);
+
+    assertThat(order.getDefaultComponent(null)).isSameAs(box);
+    assertThat(order.getComponentAfter(null, box)).isSameAs(add);
+    assertThat(order.getComponentAfter(null, add)).isSameAs(cancel);
+    assertThat(order.getComponentAfter(null, cancel)).isSameAs(box);
+    assertThat(order.getComponentBefore(null, box)).isSameAs(cancel);
+    assertThat(order.getComponentBefore(null, cancel)).isSameAs(add);
+    assertThat(order.getComponentBefore(null, add)).isSameAs(box);
   }
 }

@@ -67,12 +67,22 @@ public final class LibraryDownloadDialog {
 
   private JDialog build() {
     JDialog built = Dialogs.modal(owner.get(), "libraryDownload", text.get("app.title"), () -> {});
+    Dialogs.finish(built, content(), null, null, null, null, new Dimension(400, 130));
+    return built;
+  }
+
+  /**
+   * The words and the bar, in the theme in use now: the bar is kept from one download to the next,
+   * and a theme switch does not reach it between. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes.
+   */
+  JPanel content() {
     JLabel message = new JLabel(text.get("library.downloading"));
     message.setName("libraryDownload.text");
     JPanel content = new JPanel(new BorderLayout(0, 8));
     content.add(message, BorderLayout.NORTH);
     content.add(bar, BorderLayout.CENTER);
-    Dialogs.finish(built, content, null, null, null, null, new Dimension(400, 130));
-    return built;
+    SwingUtilities.updateComponentTreeUI(content);
+    return content;
   }
 }

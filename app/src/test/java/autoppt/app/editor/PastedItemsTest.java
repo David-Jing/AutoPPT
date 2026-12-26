@@ -49,4 +49,22 @@ class PastedItemsTest {
     assertThat(PastedItems.split("")).isEmpty();
     assertThat(PastedItems.split("  \n\n\t\r\n ")).isEmpty();
   }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void aLineOfNoBreakOtherUnicodeOrZeroWidthSpacesCountsAsBlank() {
+    assertThat(
+            PastedItems.split(
+                "Tea\n\u00a0\nPrayer\n\u2003\u3000\u202f\nChoir\n\u200b\ufeff\u2060\nLunch"))
+        .containsExactly("Tea", "Prayer", "Choir", "Lunch");
+    assertThat(PastedItems.split("\u00a0\n\n\u200b\n")).isEmpty();
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void thoseSpacesAreStrippedFromEachItemsEndsButKeptInsideIt() {
+    assertThat(
+            PastedItems.split("\ufeff\u00a0Tea\u00a0\u200b\n\n\u3000Prayer\u00a0at\u00a09\u2060"))
+        .containsExactly("Tea", "Prayer\u00a0at\u00a09");
+  }
 }

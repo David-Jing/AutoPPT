@@ -12,13 +12,17 @@ import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.LookAndFeel;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 /**
  * The main window's right panel (frontend-components EditorPanel): one editor at a time, for the
  * selected row, chosen by the row's {@link EditorKind}, or the empty-service text. It scrolls when
  * the window is small. An editor is built when another row is selected and only updated while the
  * same row changes, so typing keeps its place. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16.
+ * code-generation, Step 16. Parts kept across a theme switch take the new theme before they show
+ * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
  */
 public final class EditorPanel {
 
@@ -35,6 +39,12 @@ public final class EditorPanel {
   private RowId shownRow;
   private Optional<EditorKind> shownKind = Optional.empty();
   private boolean shownGone;
+
+  /**
+   * The look and feel the panel's parts have. Added 2026-12-25, u4-service-builder code-generation,
+   * Step 20 review fixes.
+   */
+  private LookAndFeel themed = UIManager.getLookAndFeel();
 
   /**
    * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: {@code paste}
@@ -64,6 +74,7 @@ public final class EditorPanel {
 
   /** Shows the selected row's editor, or the empty-service text when it is not empty. */
   public void show(Optional<EditorView> view, String emptyService) {
+    retheme();
     if (!emptyService.isEmpty()) {
       clear();
       empty.setText(emptyService);
@@ -135,5 +146,18 @@ public final class EditorPanel {
   private void refresh() {
     holder.revalidate();
     holder.repaint();
+  }
+
+  /**
+   * Gives the parts the theme now in use before they show: a theme switch only reaches parts in a
+   * window, so not the empty-service text while it is away. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes.
+   */
+  private void retheme() {
+    if (UIManager.getLookAndFeel() != themed) {
+      themed = UIManager.getLookAndFeel();
+      SwingUtilities.updateComponentTreeUI(scroll);
+      SwingUtilities.updateComponentTreeUI(empty);
+    }
   }
 }

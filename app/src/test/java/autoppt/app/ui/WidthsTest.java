@@ -20,6 +20,16 @@ class WidthsTest {
     assertThat(Widths.widest(List.of(), SEVEN_A_LETTER)).isZero();
   }
 
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
+  @Test
+  void aTextTooWideIsCutWithAnEllipsisThatStillFits() {
+    assertThat(Widths.cut("abcdef", 42, SEVEN_A_LETTER)).isEqualTo("abcdef");
+    assertThat(Widths.cut("abcdef", 35, SEVEN_A_LETTER)).isEqualTo("abcd\u2026");
+    // No space is left before the mark.
+    assertThat(Widths.cut("abc def", 35, SEVEN_A_LETTER)).isEqualTo("abc\u2026");
+    assertThat(Widths.cut("abcdef", 3, SEVEN_A_LETTER)).isEqualTo("\u2026");
+  }
+
   @Test
   void theWidthNeededIsKeptBetweenTheLeastAndTheMost() {
     assertThat(Widths.clamp(100, 320, 450)).isEqualTo(320);

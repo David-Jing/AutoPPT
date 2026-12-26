@@ -3,6 +3,8 @@ package autoppt.app.ui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.core.settings.UserSettings.Theme;
+import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.ui.FlatStylingSupport;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -117,6 +119,31 @@ class AccentButtonTest {
         assertThat(Contrast.ratio(button.getForeground(), state))
             .as("%s contrast", theme)
             .isGreaterThanOrEqualTo(4.5);
+      }
+    }
+  }
+
+  /**
+   * A ring in a colour that stands out from the window shows where the focus is. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 review fixes; written before the code.
+   */
+  @Test
+  void itsFocusRingStandsOutFromTheWindowInBothThemes() {
+    for (Theme theme : Theme.values()) {
+      Themes.apply(theme);
+      JButton button = accented();
+
+      String style = (String) button.getClientProperty(FlatClientProperties.STYLE);
+      assertThat(style)
+          .as("%s", theme)
+          .contains("focusWidth: 2", "focusColor: #", "focusedBorderColor: #");
+      FlatStylingSupport.StyleableUI ui = (FlatStylingSupport.StyleableUI) button.getUI();
+      assertThat(ui.getStyleableValue(button, "focusWidth")).isEqualTo(2);
+      for (String key : new String[] {"focusColor", "focusedBorderColor"}) {
+        Color ring = (Color) ui.getStyleableValue(button, key);
+        assertThat(Contrast.ratio(ring, UIManager.getColor("Panel.background")))
+            .as("%s %s", theme, key)
+            .isGreaterThanOrEqualTo(3);
       }
     }
   }

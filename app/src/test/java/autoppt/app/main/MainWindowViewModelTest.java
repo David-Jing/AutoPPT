@@ -7,10 +7,12 @@ import autoppt.app.RecordingAuth;
 import autoppt.app.connection.ConnectionMonitor;
 import autoppt.app.editor.EditorPanel;
 import autoppt.app.editor.EditorView;
+import autoppt.app.editor.ScheduleRolesViewModel;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.settings.UpdateChecks;
 import autoppt.app.ui.StatusDot;
+import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
@@ -44,6 +46,7 @@ import autoppt.core.model.Passage;
 import autoppt.core.model.Placeholder;
 import autoppt.core.model.RefreshResult;
 import autoppt.core.model.RowId;
+import autoppt.core.model.ScheduleRole;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
@@ -62,6 +65,9 @@ import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.KeyboardFocusManager;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -76,7 +82,11 @@ import java.util.Random;
 import java.util.Set;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.LookAndFeel;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -667,6 +677,10 @@ class MainWindowViewModelTest {
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
     assertThat(model.updateStatus().line()).isEqualTo("Hymns are up to date.");
     assertThat(store.saved()).isEmpty();
+    // Nor does it bring up "Changes not saved" (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 review fixes).
+    assertThat(model.state().bottomNote()).isNotEqualTo("\u26a0 Changes not saved");
+    assertThat(last().bottomNote()).isNotEqualTo("\u26a0 Changes not saved");
   }
 
   // Passage checks (W4, D4, R8).
@@ -1151,6 +1165,58 @@ class MainWindowViewModelTest {
     assertThat(progresses.getFirst().state().rows().getFirst().summary()).isEqualTo(passage);
   }
 
+  /**
+   * A blank name has no key in the row, so the editor must not write "" back over the space just
+   * typed; doing so while the field is telling of the change throws. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 review fixes; written before the code.
+   */
+  @Test
+  void aSpaceTypedIntoAnEmptyRoleFieldStaysAndSavesNoName() throws Exception {
+    String types =
+        ConfigFiles.TYPES
+            + "  - key: next-week-schedule\n    name: \"Next Week's Schedule\"\n"
+            + "    tag: \"autoppt:schedule\"\n    layoutKind: schedule\n"
+            + "    editor: schedule\n";
+    library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-schedule", 1, types));
+    config = new Configuration(library).load();
+    FakeGoogleSlides template =
+        new FakeGoogleSlides(
+            new TemplateInfo(
+                "t1", List.of(), List.of(new ScheduleRole("Presider", "{Presider}")), List.of()));
+    EditorPanel[] shown = new EditorPanel[1];
+    MainWindowViewModel model = model(store);
+    // As the window does, the editor is updated on every change.
+    model.open(
+        new Recording() {
+          @Override
+          public void changed(MainWindowViewModel.State state) {
+            if (shown[0] != null) {
+              shown[0].show(state.selected().flatMap(model::editor), state.emptyService());
+            }
+          }
+        },
+        config,
+        Optional.empty());
+    model.add("next-week-schedule");
+    RowId schedule = model.state().selected().orElseThrow();
+    shown[0] =
+        new EditorPanel(
+            model,
+            new UiText(),
+            new ScheduleRolesViewModel(work, template, monitor, new UiText()),
+            null,
+            null);
+    shown[0].show(model.editor(schedule), "");
+    // The roles reach the view model in a later event (Step 20 review fixes).
+    SwingUtilities.invokeAndWait(() -> {});
+    JTextField presider = field(shown[0].component(), "schedule.role.{Presider}");
+
+    presider.setText(" ");
+
+    assertThat(presider.getText()).isEqualTo(" ");
+    assertThat(model.row(schedule).orElseThrow().names()).isEmpty();
+  }
+
   /** The text field with this component name inside the container. */
   private static JTextField field(Container container, String name) {
     return find(container, name).orElseThrow(() -> new AssertionError("no text field " + name));
@@ -1341,6 +1407,9 @@ class MainWindowViewModelTest {
   void onePastedItemIsItsOwnUndoStepNotPartOfTheTypingBeforeIt() {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
+    // An item first, then typing in it: a run with the item's key, which the paste must not join
+    // (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+    model.setItems(row, List.of(""));
     model.setItems(row, List.of("Choir"));
 
     model.addItems(row, List.of("Tea"));
@@ -1476,14 +1545,25 @@ class MainWindowViewModelTest {
 
   @Test
   void withNothingToUndoOrNothingChangedUndoDoesNothingAndSavesNothing() {
-    store.loading(ServiceLoad.loaded(goodService()));
+    // A hymn row whose shared hymn changes before Check for updates, so the check changes the
+    // service (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+    library.withHymn(sharedHymn("Amazing Grace"));
+    RowSnapshot hymnRow =
+        RowSnapshot.empty(new RowId("h"), "bible-passage", "")
+            .withHymn("amazing", new autoppt.core.service.HymnCopy("Amazing Grace", List.of()));
+    store.loading(
+        ServiceLoad.loaded(
+            saved(LocalDate.of(2026, 9, 27), goodService().rows().getFirst(), hymnRow)));
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
     // Opening, selecting, a passage check, Check for updates and a change that leaves the service
     // as it was record nothing.
     model.select(row);
     model.passageFieldLeft(row);
+    library.withHymn(sharedHymn("Amazing Grace, new words"));
     model.checkForUpdates();
+    assertThat(model.row(new RowId("h")).orElseThrow().hymnCopy().orElseThrow().title())
+        .isEqualTo("Amazing Grace, new words");
     model.moveUp(row);
     model.setTitle(row, "Reading");
     assertThat(bible.queries()).containsExactly("John 8:12");
@@ -1493,7 +1573,205 @@ class MainWindowViewModelTest {
     model.redo();
 
     assertThat(store.saved()).hasSize(saves);
-    assertThat(titles(model)).containsExactly("Reading");
+    assertThat(titles(model)).containsExactly("Reading", "");
+  }
+
+  /**
+   * The shared library's hymn "amazing" under this title. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes.
+   */
+  private static Hymn sharedHymn(String title) {
+    return new Hymn(
+        "amazing",
+        title,
+        "en",
+        List.of(),
+        List.of(new HymnBlock(List.of("Amazing grace"))),
+        Optional.empty(),
+        Optional.empty(),
+        "sha");
+  }
+
+  // Typing on two visits is two undo steps (Added 2026-12-25, u4-service-builder code-generation,
+  // Step 20 review fixes; written before the code).
+
+  @Test
+  void typingAgainAfterSelectingAnotherRowIsANewUndoStep() {
+    MainWindowViewModel model = opened();
+    RowId first = firstRow(model);
+    model.add("bible-passage");
+    RowId second = model.state().selected().orElseThrow();
+    model.select(first);
+    model.setTitle(first, "a");
+
+    model.select(second);
+    model.select(first);
+    model.setTitle(first, "ab");
+    model.undo();
+
+    assertThat(title(model, first)).isEqualTo("a");
+  }
+
+  @Test
+  void typingAgainAfterAnotherFieldHadTheFocusIsANewUndoStep() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    PropertyChangeListener focus = MainWindow.fieldFocus(model);
+    JTextField titleField = new JTextField();
+    JTextField passageField = new JTextField();
+    focus.propertyChange(focused(titleField));
+    model.setTitle(row, "a");
+    // A button takes the focus and gives it back: still the same visit.
+    focus.propertyChange(focused(new JButton()));
+    focus.propertyChange(focused(titleField));
+    model.setTitle(row, "ab");
+
+    focus.propertyChange(focused(passageField));
+    focus.propertyChange(focused(titleField));
+    model.setTitle(row, "abc");
+
+    model.undo();
+    assertThat(title(model, row)).isEqualTo("ab");
+    model.undo();
+    assertThat(title(model, row)).isEmpty();
+  }
+
+  /** The focus manager's report that the component now has the focus for good. */
+  private static PropertyChangeEvent focused(Component component) {
+    return new PropertyChangeEvent(
+        KeyboardFocusManager.class, "permanentFocusOwner", null, component);
+  }
+
+  @Test
+  void undoOfNewServiceBringsACheckedPassageWarningBack() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setPassage(row, "Jhon 3:16");
+    model.passageFieldLeft(row);
+    model.newService();
+
+    model.undo();
+
+    assertThat(model.state().rows().getFirst().id()).isEqualTo(row);
+    assertThat(model.state().rows().getFirst().warning()).contains("We couldn't find 'Jhon 3:16'");
+    // No new check was needed.
+    assertThat(bible.queries()).containsExactly("Jhon 3:16");
+  }
+
+  @Test
+  void aScheduleNameTypedAndDeletedLeavesNoUndoStep() throws Exception {
+    library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-schedule", 1, SCHEDULE_TYPES));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    model.add("next-week-schedule");
+    RowId schedule = model.state().selected().orElseThrow();
+    model.setRoleName(schedule, "{Presider}", "Al");
+    model.setRoleName(schedule, "{Presider}", "");
+
+    model.undo();
+
+    // The undo takes back the added row, not a change that shows nothing.
+    assertThat(model.state().rows()).hasSize(1);
+  }
+
+  /** A bible passage (the preset's row) and Next Week's Schedule. */
+  private static final String SCHEDULE_TYPES =
+      ConfigFiles.TYPES
+          + "  - key: next-week-schedule\n    name: \"Next Week's Schedule\"\n"
+          + "    tag: \"autoppt:schedule\"\n    layoutKind: schedule\n"
+          + "    editor: schedule\n";
+
+  /**
+   * The roles the schedule editor reads reach the service builder, so the every-name-empty warning
+   * counts only the template's roles; with the roles read already, a new editor is not built twice.
+   */
+  @Test
+  void theScheduleWarningCountsOnlyTheTemplatesRolesOnceTheEditorHasReadThem() throws Exception {
+    library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-schedule", 1, SCHEDULE_TYPES));
+    config = new Configuration(library).load();
+    RowSnapshot gone =
+        RowSnapshot.empty(new RowId("s"), "next-week-schedule", "")
+            .withNames(Map.of("{Old}", "Al"));
+    store.loading(ServiceLoad.loaded(saved(LocalDate.of(2026, 9, 27), gone, gone2())));
+    FakeGoogleSlides template =
+        new FakeGoogleSlides(
+            new TemplateInfo(
+                "t1", List.of(), List.of(new ScheduleRole("Presider", "{Presider}")), List.of()));
+    MainWindowViewModel model = opened();
+    assertThat(model.state().rows().getFirst().warning()).isEmpty();
+    ScheduleRolesViewModel roles =
+        new ScheduleRolesViewModel(work, template, monitor, new UiText());
+    EditorPanel panel = new EditorPanel(model, new UiText(), roles, null, null);
+
+    panel.show(model.editor(new RowId("s")), "");
+    SwingUtilities.invokeAndWait(() -> {});
+
+    assertThat(model.state().rows())
+        .extracting(MainWindowViewModel.RowView::warning)
+        .containsExactly(
+            Optional.of("Type at least one name."), Optional.of("Type at least one name."));
+    assertThat(last().rows().getFirst().warning()).contains("Type at least one name.");
+
+    // The second schedule row's editor, with the roles read already.
+    panel.show(model.editor(new RowId("s2")), "");
+    SwingUtilities.invokeAndWait(() -> {});
+
+    assertThat(components(panel.component(), "schedule.role.{Presider}")).hasSize(1);
+    assertThat(template.calls()).filteredOn("read"::equals).hasSize(1);
+  }
+
+  /** A second schedule row with a name for a role that is gone. */
+  private static RowSnapshot gone2() {
+    return RowSnapshot.empty(new RowId("s2"), "next-week-schedule", "")
+        .withNames(Map.of("{Old}", "Bea"));
+  }
+
+  /** Every component with this name inside the container. */
+  private static List<Component> components(Container container, String name) {
+    List<Component> found = new ArrayList<>();
+    for (Component child : container.getComponents()) {
+      if (name.equals(child.getName())) {
+        found.add(child);
+      }
+      if (child instanceof Container inner) {
+        found.addAll(components(inner, name));
+      }
+    }
+    return found;
+  }
+
+  /**
+   * A theme switch reaches only the parts in a window, so the panel gives its own parts the new
+   * theme when it next shows them. Added 2026-12-25, u4-service-builder code-generation, Step 20
+   * review fixes; written before the code.
+   */
+  @Test
+  void anEditorKeptAcrossAThemeSwitchTakesTheNewThemeBeforeItShows() throws Exception {
+    LookAndFeel before = UIManager.getLookAndFeel();
+    try {
+      Themes.apply(Theme.LIGHT);
+      MainWindowViewModel model = opened();
+      RowId row = firstRow(model);
+      EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null);
+      panel.show(model.editor(row), "");
+      JTextField title = field(panel.component(), "editor.title");
+
+      Themes.apply(Theme.DARK);
+      panel.show(model.editor(row), "");
+
+      assertThat(field(panel.component(), "editor.title")).isSameAs(title);
+      assertThat(title.getBackground().getRGB())
+          .isEqualTo(UIManager.getColor("TextField.background").getRGB());
+
+      // The empty-service text is kept too: it was made under the light theme.
+      panel.show(Optional.empty(), "Nothing here yet.");
+      JTextArea empty = (JTextArea) components(panel.component(), "main.emptyService").getFirst();
+      assertThat(empty.getForeground().getRGB())
+          .isEqualTo(UIManager.getColor("TextArea.foreground").getRGB());
+    } finally {
+      UIManager.put("Spinner.editorAlignment", null);
+      UIManager.setLookAndFeel(before);
+    }
   }
 
   @Test

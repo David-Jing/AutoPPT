@@ -30,6 +30,7 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
+import javax.swing.ListModel;
 import javax.swing.ListSelectionModel;
 import javax.swing.TransferHandler;
 
@@ -70,21 +71,8 @@ final class SlideList {
   private final UiText text;
   private final DefaultListModel<MainWindowViewModel.RowView> rows = new DefaultListModel<>();
 
-  /**
-   * The rows are always as wide as the list's view, so there is nothing to scroll sideways. Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
-   */
-  private final JList<MainWindowViewModel.RowView> list =
-      new JList<>(rows) {
-        private static final long serialVersionUID = 1L;
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-          return true;
-        }
-      };
-
-  private final JScrollPane scroll = new JScrollPane(list);
+  private final JList<MainWindowViewModel.RowView> list = rowList(rows);
+  private final JScrollPane scroll = rowScroll(list);
   private final CardLayout cards = new CardLayout();
   private final JPanel shown = new JPanel(cards);
   private final JPanel panel = new JPanel(new BorderLayout(0, 8));
@@ -120,7 +108,6 @@ final class SlideList {
     noRows.setName("main.noRows");
     noRows.setVerticalAlignment(JLabel.TOP);
     noRows.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     shown.add(scroll, LIST);
     shown.add(noRows, EMPTY);
 
@@ -144,6 +131,32 @@ final class SlideList {
     panel.setPreferredSize(new Dimension(LEAST_WIDTH, HEIGHT));
     panel.add(shown, BorderLayout.CENTER);
     panel.add(buttons, BorderLayout.SOUTH);
+  }
+
+  /**
+   * A list whose rows are always as wide as its view, so there is nothing to scroll sideways. Built
+   * apart from the panel so it can be tested with no window. Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback and Step 20 review fixes.
+   */
+  static <E> JList<E> rowList(ListModel<E> rows) {
+    return new JList<>(rows) {
+      private static final long serialVersionUID = 1L;
+
+      @Override
+      public boolean getScrollableTracksViewportWidth() {
+        return true;
+      }
+    };
+  }
+
+  /**
+   * The list's scroll pane, which scrolls up and down only. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes.
+   */
+  static JScrollPane rowScroll(JList<?> list) {
+    JScrollPane scroll = new JScrollPane(list);
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    return scroll;
   }
 
   private JButton button(String name, String key, Runnable action) {
@@ -233,7 +246,7 @@ final class SlideList {
         list.ensureIndexIsVisible(index);
       }
       cards.show(shown, shownRows.isEmpty() ? EMPTY : LIST);
-      fitWidth();
+      fitWidth(panel, scroll, list);
       boolean any = index >= 0;
       remove.setEnabled(any);
       moveUp.setEnabled(any && index > 0);
@@ -247,12 +260,16 @@ final class SlideList {
    * Widens or narrows the panel to the widest row, drawn as it is widest (selected and focused),
    * with room for the vertical scroll bar and the borders. The window is laid out again only when
    * the width changes. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   * Static, so it can be tested with no window (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes).
    */
-  private void fitWidth() {
+  static <E> void fitWidth(JComponent panel, JScrollPane scroll, JList<E> list) {
     int widest = 0;
-    for (int i = 0; i < rows.size(); i++) {
+    ListModel<E> rows = list.getModel();
+    for (int i = 0; i < rows.getSize(); i++) {
       Component row =
-          list.getCellRenderer().getListCellRendererComponent(list, rows.get(i), i, true, true);
+          list.getCellRenderer()
+              .getListCellRendererComponent(list, rows.getElementAt(i), i, true, true);
       widest = Math.max(widest, row.getPreferredSize().width);
     }
     int around = 0;

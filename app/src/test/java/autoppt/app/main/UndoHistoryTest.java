@@ -31,17 +31,20 @@ class UndoHistoryTest {
         Map.of());
   }
 
+  /**
+   * What can be undone or redone is seen by asking (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes: canUndo and canRedo are removed).
+   */
   @Test
   void undoGoesBackStepByStepAndRedoReturnsToTheSameService() {
-    assertThat(history.canUndo()).isFalse();
-    assertThat(history.canRedo()).isFalse();
+    assertThat(history.undo(service("none"))).isEmpty();
+    assertThat(history.redo(service("none"))).isEmpty();
     history.record(service("one"), NO_KEY);
     history.record(service("two"), NO_KEY);
 
     assertThat(history.undo(service("three"))).contains(service("two"));
     assertThat(history.undo(service("two"))).contains(service("one"));
     assertThat(history.undo(service("one"))).isEmpty();
-    assertThat(history.canUndo()).isFalse();
     assertThat(history.redo(service("one"))).contains(service("two"));
     assertThat(history.redo(service("two"))).contains(service("three"));
     assertThat(history.redo(service("three"))).isEmpty();
@@ -66,12 +69,10 @@ class UndoHistoryTest {
   @Test
   void aNewChangeClearsRedo() {
     history.record(service("one"), NO_KEY);
-    history.undo(service("two"));
-    assertThat(history.canRedo()).isTrue();
+    assertThat(history.undo(service("two"))).contains(service("one"));
 
     history.record(service("one"), NO_KEY);
 
-    assertThat(history.canRedo()).isFalse();
     assertThat(history.redo(service("other"))).isEmpty();
   }
 
@@ -82,7 +83,21 @@ class UndoHistoryTest {
     history.record(service("ab"), TITLE);
 
     assertThat(history.undo(service("abc"))).contains(service(""));
-    assertThat(history.canUndo()).isFalse();
+    assertThat(history.undo(service(""))).isEmpty();
+  }
+
+  /**
+   * As the view model does when the selected row changes or another field gets the focus. Added
+   * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; written before the code.
+   */
+  @Test
+  void anEndedRunStartsANewStepForTheSameKey() {
+    history.record(service(""), TITLE);
+    history.endRun();
+    history.record(service("a"), TITLE);
+
+    assertThat(history.undo(service("ab"))).contains(service("a"));
+    assertThat(history.undo(service("a"))).contains(service(""));
   }
 
   @Test
@@ -101,7 +116,7 @@ class UndoHistoryTest {
     assertThat(history.undo(service("four"))).contains(service("three"));
     assertThat(history.undo(service("three"))).contains(service("two"));
     assertThat(history.undo(service("two"))).contains(service("one"));
-    assertThat(history.canUndo()).isFalse();
+    assertThat(history.undo(service("one"))).isEmpty();
   }
 
   @Test
@@ -112,7 +127,7 @@ class UndoHistoryTest {
     history.record(service("two"), NO_KEY);
 
     assertThat(history.undo(service("two"))).contains(service("one"));
-    assertThat(history.canUndo()).isFalse();
+    assertThat(history.undo(service("one"))).isEmpty();
   }
 
   @Test
@@ -123,7 +138,7 @@ class UndoHistoryTest {
 
     history.clear();
 
-    assertThat(history.canUndo()).isFalse();
-    assertThat(history.canRedo()).isFalse();
+    assertThat(history.undo(service("two"))).isEmpty();
+    assertThat(history.redo(service("two"))).isEmpty();
   }
 }

@@ -18,6 +18,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
 /**
  * The Next Week's Schedule editor (M3j, frontend-components ScheduleEditor): the date line, one
@@ -77,6 +78,14 @@ final class ScheduleEditor implements Editor {
       shownRoles = state.roles();
       buildFields();
     }
+    // The roles are read: the view model takes them, so the warning counts only the template's
+    // roles. In a later event, because with roles read already this runs while the panel is still
+    // building this editor (Added 2026-12-25, u4-service-builder code-generation, Step 20 review
+    // fixes).
+    if (state.line().isEmpty() && !state.tryAgain()) {
+      List<ScheduleRole> read = state.roles();
+      SwingUtilities.invokeLater(() -> model.templateRolesRead(read));
+    }
   }
 
   private void buildFields() {
@@ -128,12 +137,17 @@ final class ScheduleEditor implements Editor {
 
   /**
    * Writes a name that is not what its field shows, as after an undo of the service. Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback. A blank name has no key in
+   * the row, so spaces typed into a field with none are left as they are (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 review fixes).
    */
   private void showNames() {
     for (int i = 0; i < nameFields.size(); i++) {
-      String name = names.getOrDefault(shownRoles.get(i).placeholderKey(), "");
-      EditorParts.setQuietly(nameFields.get(i), name);
+      String name = names.get(shownRoles.get(i).placeholderKey());
+      JTextField field = nameFields.get(i);
+      if (name != null || !field.getText().isBlank()) {
+        EditorParts.setQuietly(field, name == null ? "" : name);
+      }
     }
   }
 

@@ -1816,6 +1816,36 @@ class MakeSlidesRunTest {
     assertThat(lines).contains("INFO run layout row=\"e\" type=" + type + " slides=0");
   }
 
+  /**
+   * Items whose Markdown shows nothing are empty. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes; written before the code.
+   */
+  @Test
+  void anAnnouncementsRowOfItemsWithNothingToSeeIsDoneWithNoSlides() {
+    assertAnEmptyRowMakesNoSlides("announcements", List.of("---", "**", "> ", "\u00a0"));
+  }
+
+  /**
+   * The template has the Presider role only, so a name saved under another role does not count.
+   * Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; written before the
+   * code.
+   */
+  @Test
+  void aScheduleWhoseOnlyNamesAreForRolesNotInTheTemplateIsAProblem() {
+    FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
+
+    newRun(google, bible, google, config(LAYOUT_VALUES, EDITED_TYPES), (level, line) -> {})
+        .run(
+            request(
+                typed(
+                    "w", "next-week-schedule", "", "", "", Map.of("{Usher}", "Peter"), List.of())),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly("problem w Type at least one name.", "ended FINISHED");
+    assertThat(google.calls()).containsExactly("checkAccess", "read");
+  }
+
   // A run in which every row checks out and no row has anything to make ends before the copy: no
   // PPT is made, nothing moves to the Trash and every row is Done (Added 2026-12-25,
   // u4-service-builder code-generation, Step 20 feedback 12; written before the code).

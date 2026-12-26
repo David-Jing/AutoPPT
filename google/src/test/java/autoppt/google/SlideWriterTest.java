@@ -481,6 +481,30 @@ class SlideWriterTest {
     assertThat(raised.get("fields").asText()).isEqualTo("baselineOffset");
   }
 
+  /**
+   * The Slides API leaves a zero index out of a cell's location; the first cell is still row 0,
+   * column 0. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   */
+  @Test
+  void theFirstCellIsRowZeroColumnZeroWhenItsLocationLeavesTheZeroIndexesOut() throws Exception {
+    JsonNode location =
+        FakeGoogleServer.JSON
+            .readTree(SlidesFixtures.template())
+            .at("/slides/3/pageElements/0/table/tableRows/0/tableCells/0/location");
+    assertThat(location.isObject()).isTrue();
+    assertThat(location.has("rowIndex")).isFalse();
+    assertThat(location.has("columnIndex")).isFalse();
+    readyCopy();
+    PlannedSlide slide =
+        scheduleSlide(
+            Map.of("{Date}", "October 4th, 2026"),
+            List.of(new StyledRange("{Date}", 9, 11, new Style.Superscript())));
+
+    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
+
+    assertCell(only(batches().getFirst().get("requests"), "updateTextStyle"), 0, 0);
+  }
+
   @Test
   void aBulletInATableCellNamesTheTableAndTheCellOnEveryRequest() throws Exception {
     readyCopy();
