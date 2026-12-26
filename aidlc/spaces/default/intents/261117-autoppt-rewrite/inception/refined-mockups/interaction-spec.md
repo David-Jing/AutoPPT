@@ -15,7 +15,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md` (the sc
 | State words | Every state shows a symbol and a word as well as any colour. Warning, done and problem show as colour icons, an amber triangle, a green tick and a red cross, each with its own shape (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). | Q5; NFR8 |
 | Keyboard | Every control is reachable by Tab and Shift+Tab, Space toggles a check box or radio button, and Alt+Up and Alt+Down move the selected slide row. | NFR8; FR3.4 |
 | Plain words | No screen says "GitHub", "repo", "commit", "API" or "token". | FR15.7 |
-| Connection lost | A cover blocks the whole window and closes by itself when the connection returns. Typed work stays. | FR1.6 |
+| Connection lost | A cover blocks the whole window and closes by itself when the connection returns. Typed work stays. The bottom bar's sign-in status shows the amber dot and "No internet connection" until then (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4). | FR1.6 |
 
 ### Default button and Escape for each dialog
 
@@ -153,6 +153,36 @@ Behaviour: a row is In progress from when work on it begins, before its passage 
 
 Behaviour: it appears within 5 seconds of a lost connection, shows the same message as start-up, and re-checks every 5 seconds. Try again re-checks at once. Quit closes the app. Escape does nothing. When the connection returns, the cover closes by itself and the window is as it was, with the wizard on the same step (FR1.6).
 
+### Sign-in status
+
+(Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.)
+
+| Field | Value |
+|---|---|
+| Component | Sign-in status |
+| Description | A small colour dot and a line at the right end of the main window's bottom bar, right aligned (mockups M2). |
+| Category | feedback |
+
+States: signed in (a green dot and "Signed in with Google"); offline (an amber dot and "No internet connection"); sign in needed (a red dot and "Sign in again needed").
+
+Behaviour: it shows signed in when the user is signed in with Google. It shows offline while the connection is lost. It shows sign in needed after a run stopped because sign-in expired, until signing in again works. While the connection is lost, offline wins over sign in needed; when the connection returns, sign in needed shows again if it still applies. The dot is painted by the app with fixed colours, the same on macOS and Windows and in both themes. The bottom bar's other note stays at the left, after Settings (functional-spec R35).
+
+Accessibility: the dot is read out as "Signed in", "Offline" or "Sign in needed", and the line always gives the state in words, so the state never depends on colour alone. It is not a Tab stop.
+
+### Check for updates in Settings
+
+(Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.)
+
+| Field | Value |
+|---|---|
+| Component | Check for updates button and its result line |
+| Description | A button in Settings that refreshes the shared library, with a line next to it for the result (mockups M6). |
+| Category | input |
+
+States: ready (the button on, the line showing the last result or empty); checking (the button off, the line "Checking for updates…"); done (the button on, the line "Hymns are up to date.", "A newer version of AutoPPT is needed…", "Ask the developer for a new setup file.", "The internet connection was lost" or "Couldn't check for hymn updates").
+
+Behaviour: the check runs in the main window, not in Settings, so closing Settings does not stop it. When the full download is needed, its progress dialog opens over Settings. A check that ends while Settings is closed leaves its line for the next time Settings opens. The main window's bottom bar shows none of these lines; its start-up note "Couldn't check for hymn updates" stays there (FR1.4, FR7.8; functional-spec W8).
+
 ### Start-up screen
 
 | Field | Value |
@@ -185,6 +215,7 @@ Behaviour: a "Step n of 4" marker, Back at the left and Next or Finish at the ri
 | Recover from no internet | See the cover, connect, and the cover closes by itself. | US1.3 |
 | Reload all hymns | Open Settings, choose Reload all hymns, confirm (Cancel is the default and Escape cancels), and the hymns download into a temporary copy under a blocking progress dialog. When every hymn has arrived, the local copy is replaced and unsaved hymn edits are discarded. On failure nothing changes and "Couldn't reload the hymns. Nothing was changed." shows. The shared library is never changed. | US14.3 |
 | Replace the setup file | Open Settings, choose Replace setup file, and the new file goes through the step 1 checks. | US2.3, US14.1 |
+| Check for updates | Open Settings, choose Check for updates, and see "Checking for updates…" next to the button, then the result there. Hymn rows follow the shared versions. Close Settings. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | US7.6, US14.1 |
 
 ## Responsive Behaviour
 

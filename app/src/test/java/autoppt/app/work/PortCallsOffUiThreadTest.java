@@ -6,6 +6,7 @@ import autoppt.app.connection.ConnectionMonitor;
 import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
+import autoppt.app.settings.UpdateChecks;
 import autoppt.app.ui.UiText;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
@@ -311,11 +312,12 @@ class PortCallsOffUiThreadTest {
     onUi(() -> progress.get().signInAgain());
     await(() -> events.contains("sign in again"), "the sign-out");
 
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+    AtomicReference<UpdateChecks.Status> updates = new AtomicReference<>();
+    onUi(() -> model.watchUpdates(updates::set));
     onUi(model::checkForUpdates);
     await(
-        () ->
-            guard.called().contains("LibrarySyncPort.refresh")
-                && !latest.get().checkingForUpdates(),
+        () -> guard.called().contains("LibrarySyncPort.refresh") && !updates.get().running(),
         "Check for updates");
 
     bibleFake.failing("John 8:12", Kind.ConnectionLost);
@@ -345,7 +347,8 @@ class PortCallsOffUiThreadTest {
     assertNoCallOnTheUiThread(
         "ServiceStore.load",
         "ServiceStore.save",
-        "UserSettings.name",
+        // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the main
+        // window no longer reads the name.
         "UserSettings.theme",
         "UserSettings.windowBounds",
         "UserSettings.deleteLastWeeks",

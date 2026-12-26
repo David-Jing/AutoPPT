@@ -22,9 +22,9 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | List and settings split | `BorderLayout`: the list on the west, as wide as its widest row (320 to 450), the editor panel taking the rest | No horizontal scroll bar on the list (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 | Slide list | `JList` in a `JScrollPane`, with drag and drop through a `TransferHandler`, and visible Add, Remove, Move up and Move down `JButton`s under it (Q6) | A custom row renderer draws the handle, type and summary |
 | Row warning mark | The amber warning icon and a word in the row renderer (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) | Q5 |
-| Top bar | `JPanel` with a date picker (left aligned) and `JButton`s; the greeting `JLabel` is at the right end of the bottom bar (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) (no order `JComboBox`: removed 2026-12-04 with the Holy Communion preset) | The frame has no default button: Make slides starts only with a click or Space (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
+| Top bar | `JPanel` with a date picker (left aligned) and `JButton`s, and no greeting (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) (no order `JComboBox`: removed 2026-12-04 with the Holy Communion preset) | The frame has no default button: Make slides starts only with a click or Space (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 | Date picker | A `JSpinner` with a date model, or a small date field with a drop-down calendar | proposed; decided when coding |
-| Bottom bar | `JPanel` with `JButton` links | Check for updates, Settings, and a `JLabel` for the account |
+| Bottom bar | `JPanel` with a `JButton` link and `JLabel`s | Settings and the note `JLabel` at the left; at the right end, right aligned, the sign-in status: a `JLabel` with a Java2D-painted dot `Icon` (green, amber or red, fixed colours, with an accessible description "Signed in", "Offline" or "Sign in needed") and its line. Check for updates is in the Settings dialog (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | Settings panel | `JPanel` in a `JScrollPane` | Swapped by the row's slide type |
 | Passage field | `JTextField` with a `JButton` labelled `?` | The `?` opens a `JPopupMenu` or `JDialog` with the help text, and replaces a hover tooltip, which a keyboard cannot reach (Q6) |
 | Hymn picker | An editable, filtering `JComboBox` | Filters by title, other titles and first line |
@@ -38,7 +38,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Confirmation and conflict dialogs | Modal `JDialog` with a message and buttons | Cancel is the default button |
 | Error dialog | Modal `JDialog` | OK is the default button |
 | Connection cover | A modal `JDialog` over the whole frame, or the frame's glass pane | Blocks all input behind it |
-| Settings dialog | Modal `JDialog` | Includes the version label and the Reload all hymns `JButton`, which opens a confirmation `JDialog` with Cancel as the default (Q7), then a blocking progress `JDialog` and, on failure, an OK message `JDialog` (R-11 fix) |
+| Settings dialog | Modal `JDialog` | Includes the Check for updates `JButton` with a result `JLabel` next to it, whose full download opens a blocking progress `JDialog` over Settings (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), the version label and the Reload all hymns `JButton`, which opens a confirmation `JDialog` with Cancel as the default (Q7), then a blocking progress `JDialog` and, on failure, an OK message `JDialog` (R-11 fix) |
 | Tooltips and hints | `JToolTip` only for extra hints that nothing depends on, and visible labels or the `?` help button for anything needed | Important text is never tooltip-only |
 
 ## Layout Tokens (proposed)
@@ -70,7 +70,7 @@ Source: the plain-language vocabulary in the design document and the project rul
 
 ## Compliance With the Design System
 
-- Every control is a standard Swing component styled by FlatLaf, so no custom painting is needed except the list row renderer and the progress row marks.
+- Every control is a standard Swing component styled by FlatLaf, so no custom painting is needed except the list row renderer, the progress row marks and the sign-in dot (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4).
 - Keyboard access, focus rings and default buttons come from the standard components. The accessibility checklist lists what must be checked on top of that (`accessibility-checklist.md`).
 - The only decisions that are not yet fixed are the date picker's exact form, whether the divider can be dragged, and the contrast of controls. They are marked proposed above.
 

@@ -1,7 +1,9 @@
 package autoppt.app.dialogs;
 
 import autoppt.app.settings.SettingsViewModel;
+import autoppt.app.settings.UpdateChecks;
 import autoppt.app.ui.FieldUndo;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
 import autoppt.core.errors.ErrorModel;
@@ -37,19 +39,23 @@ import javax.swing.event.DocumentListener;
  *
  * <p>The name field has its own undo and redo ({@link FieldUndo}). Changed 2026-12-25,
  * u4-service-builder code-generation, Step 20 feedback.
+ *
+ * <p>Check for updates and its line, from {@link UpdateChecks}: the button is off while a check
+ * runs. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
  */
 public final class SettingsDialog implements SettingsViewModel.Listener {
 
-  /** What Settings asks of the main window and the screen flow. */
+  /**
+   * What Settings asks of the screen flow. Changed 2026-12-25, u4-service-builder code-generation,
+   * Step 20 feedback 4.
+   */
   public interface Outside {
-    /** The name was saved at close: the greeting changes now (AC14.1.2). */
-    void nameChanged(String name);
-
     /** After Sign out of Google: the sign-in-again step (M8b). */
     void openSignInAgain();
   }
 
   private final SettingsViewModel model;
+  private final UpdateChecks updates;
   private final UiText text;
   private final Path logsFolder;
   private final Outside outside;
@@ -60,12 +66,20 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   private final JRadioButton dark;
   private final JButton replaceSetup;
   private final JButton signOut;
+  private final JButton checkForUpdates;
+  private final StatusLine updateLine = new StatusLine("settings.updateLine");
   private final JLabel version = new JLabel();
   private boolean rendering;
 
   public SettingsDialog(
-      Window owner, SettingsViewModel model, UiText text, Path logsFolder, Outside outside) {
+      Window owner,
+      SettingsViewModel model,
+      UpdateChecks updates,
+      UiText text,
+      Path logsFolder,
+      Outside outside) {
     this.model = model;
+    this.updates = updates;
     this.text = text;
     this.logsFolder = logsFolder;
     this.outside = outside;
@@ -94,6 +108,11 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
         Dialogs.button(
             "settings.replaceSetup", text.get("settings.replaceSetup"), this::chooseFile);
     signOut = Dialogs.button("settings.signOut", text.get("settings.signOut"), model::signOut);
+    checkForUpdates =
+        Dialogs.button(
+            "settings.checkForUpdates",
+            text.get("settings.checkForUpdates"),
+            updates::checkForUpdates);
     version.setName("settings.version");
     JButton close = Dialogs.button("settings.close", text.get("button.close"), model::close);
 
@@ -106,12 +125,14 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     JLabel themeLabel = new JLabel(text.get("settings.theme"));
     add(content, line(themeLabel, light, dark));
     add(content, line(replaceSetup, signOut));
+    add(content, line(checkForUpdates));
+    add(content, updateLine);
     JPanel bottom = new JPanel(new BorderLayout());
     bottom.add(new JSeparator(), BorderLayout.NORTH);
     bottom.add(version, BorderLayout.WEST);
     bottom.add(Dialogs.buttons(close), BorderLayout.EAST);
     Dialogs.finish(
-        dialog, content, bottom, close, model::close, deleteLastWeeks, new Dimension(480, 360));
+        dialog, content, bottom, close, model::close, deleteLastWeeks, new Dimension(480, 440));
   }
 
   private static JPanel line(JComponent... parts) {
@@ -129,10 +150,28 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     column.add(Box.createVerticalStrut(12));
   }
 
+  /**
+   * The dialog's window: the full download shows over it while Settings is open. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 4.
+   */
+  public Window window() {
+    return dialog;
+  }
+
   /** Opens Settings and waits until it closes. Swing thread only. */
   public void open() {
-    model.open(this);
-    dialog.setVisible(true);
+    updates.watchUpdates(this::showUpdate);
+    try {
+      model.open(this);
+      dialog.setVisible(true);
+    } finally {
+      updates.stopWatchingUpdates();
+    }
+  }
+
+  private void showUpdate(UpdateChecks.Status status) {
+    checkForUpdates.setEnabled(!status.running());
+    updateLine.show(status.line());
   }
 
   private void themeChosen(Theme theme) {
@@ -178,11 +217,6 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   @Override
   public void applyTheme(Theme theme) {
     Themes.apply(theme);
-  }
-
-  @Override
-  public void nameChanged(String newName) {
-    outside.nameChanged(newName);
   }
 
   @Override

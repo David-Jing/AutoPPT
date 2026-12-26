@@ -56,9 +56,6 @@ public final class SettingsViewModel {
     /** The theme changed: apply it to every open window at once (R25). */
     void applyTheme(Theme theme);
 
-    /** Settings closed with a new name: the greeting changes now (AC14.1.2). */
-    void nameChanged(String name);
-
     /** The result of Replace setup file, for its own dialog (M8c). */
     void showReplaceResult(String line);
 
@@ -177,8 +174,8 @@ public final class SettingsViewModel {
   }
 
   /**
-   * Close, or Escape: a name that is not empty and not the saved one is saved, and the greeting
-   * changes. An empty name keeps the saved name.
+   * Close, or Escape: a name that is not empty and not the saved one is saved. An empty name keeps
+   * the saved name. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
    */
   public void close() {
     String typed = name.strip();
@@ -186,7 +183,6 @@ public final class SettingsViewModel {
       savedName = typed;
       nameToSave = Optional.of(typed);
       save();
-      listener.nameChanged(typed);
     }
     listener.close();
   }

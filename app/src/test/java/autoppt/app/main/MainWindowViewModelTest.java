@@ -9,6 +9,8 @@ import autoppt.app.editor.EditorPanel;
 import autoppt.app.editor.EditorView;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
+import autoppt.app.settings.UpdateChecks;
+import autoppt.app.ui.StatusDot;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
@@ -72,6 +74,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import javax.swing.JLabel;
 import javax.swing.JTextField;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -276,7 +279,8 @@ class MainWindowViewModelTest {
 
     MainWindowViewModel.State state = model.state();
     assertThat(state.opened()).isTrue();
-    assertThat(state.greeting()).isEqualTo("Hi Grace!");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+    assertThat(state.signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
     assertThat(state.serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
     assertThat(state.pastDateLine()).isEmpty();
     assertThat(state.rows())
@@ -544,7 +548,8 @@ class MainWindowViewModelTest {
 
     model.checkForUpdates();
 
-    assertThat(model.state().bottomNote()).isEqualTo("Hymns are up to date.");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+    assertThat(model.updateStatus().line()).isEqualTo("Hymns are up to date.");
     assertThat(store.saved()).isEmpty();
   }
 
@@ -612,47 +617,100 @@ class MainWindowViewModelTest {
     assertThat(bible.queries()).containsExactly("John 3:16", "John 3:17");
   }
 
-  // Check for updates (W8).
+  // Check for updates (W8), shown in Settings (Changed 2026-12-25, u4-service-builder
+  // code-generation, Step 20 feedback 4).
 
+  private static final String START_NOTE = "Couldn't check for hymn updates";
+
+  private static UpdateChecks.Status checking() {
+    return new UpdateChecks.Status("Checking for updates\u2026", true);
+  }
+
+  private static UpdateChecks.Status ended(String line) {
+    return new UpdateChecks.Status(line, false);
+  }
+
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
-  void checkForUpdatesSaysCheckingThenUpToDateAndTheButtonIsOffWhileItRuns() {
-    MainWindowViewModel model = opened();
+  void checkForUpdatesSaysCheckingThenUpToDateInSettingsAndTheBottomNoteStays() {
+    MainWindowViewModel model = opened(Optional.of(START_NOTE));
+    assertThat(model.updateStatus()).isEqualTo(ended(""));
     work.hold(TaskKind.CHECK_FOR_UPDATES);
 
     model.checkForUpdates();
-    assertThat(model.state().checkingForUpdates()).isTrue();
-    assertThat(model.state().bottomNote()).isEqualTo("Checking for updates\u2026");
+    model.checkForUpdates();
+    assertThat(model.updateStatus()).isEqualTo(checking());
+    assertThat(work.heldCount(TaskKind.CHECK_FOR_UPDATES)).isEqualTo(1);
+    assertThat(model.state().bottomNote()).isEqualTo(START_NOTE);
 
     work.runHeld(TaskKind.CHECK_FOR_UPDATES);
-    assertThat(model.state().checkingForUpdates()).isFalse();
-    assertThat(model.state().bottomNote()).isEqualTo("Hymns are up to date.");
+    assertThat(model.updateStatus()).isEqualTo(ended("Hymns are up to date."));
+    assertThat(model.state().bottomNote()).isEqualTo(START_NOTE);
   }
 
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void eachFailureOfCheckForUpdatesHasItsLineAndALostConnectionShowsTheCover() {
-    MainWindowViewModel model = opened();
+    MainWindowViewModel model = opened(Optional.of("start note"));
 
     library.refreshFailures().failNext(Kind.KeyRejected);
     model.checkForUpdates();
-    assertThat(model.state().bottomNote()).isEqualTo("Ask the developer for a new setup file.");
+    assertThat(model.updateStatus()).isEqualTo(ended("Ask the developer for a new setup file."));
 
     library.refreshFailures().failNext(Kind.ServerBusy);
     model.checkForUpdates();
-    assertThat(model.state().bottomNote()).isEqualTo("Couldn't check for hymn updates");
+    assertThat(model.updateStatus()).isEqualTo(ended("Couldn't check for hymn updates"));
+
+    library.refreshFailures().failNext(Kind.NeedsAppUpdate);
+    model.checkForUpdates();
+    assertThat(model.updateStatus().line()).startsWith("A newer version of AutoPPT is needed");
 
     library.refreshFailures().failNext(Kind.ConnectionLost);
     model.checkForUpdates();
-    assertThat(model.state().bottomNote()).isEqualTo("The internet connection was lost");
+    assertThat(model.updateStatus()).isEqualTo(ended("The internet connection was lost"));
     assertThat(covers).containsExactly("cover");
 
     library.refreshResult(new RefreshResult(List.of(), List.of(), List.of("hymns/x.md")));
     model.checkForUpdates();
-    assertThat(model.state().bottomNote()).startsWith("A newer version of AutoPPT is needed");
+    assertThat(model.updateStatus().line()).startsWith("A newer version of AutoPPT is needed");
+    assertThat(model.updateStatus().running()).isFalse();
+    assertThat(model.state().bottomNote()).isEqualTo("start note");
   }
 
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
+  @Test
+  void settingsIsToldWhenTheUpdateLineChangesAndSeesTheLastLineWhenOpenedAgain() {
+    MainWindowViewModel model = opened();
+    work.hold(TaskKind.CHECK_FOR_UPDATES);
+    List<UpdateChecks.Status> first = new ArrayList<>();
+    model.watchUpdates(first::add);
+
+    model.checkForUpdates();
+    assertThat(first).containsExactly(ended(""), checking());
+
+    // Settings closes while the check runs, and is opened again before it ends.
+    model.stopWatchingUpdates();
+    List<UpdateChecks.Status> second = new ArrayList<>();
+    model.watchUpdates(second::add);
+    assertThat(second).containsExactly(checking());
+
+    // The check ends while Settings is closed.
+    model.stopWatchingUpdates();
+    work.runHeld(TaskKind.CHECK_FOR_UPDATES);
+    assertThat(first).hasSize(2);
+    assertThat(second).hasSize(1);
+
+    List<UpdateChecks.Status> third = new ArrayList<>();
+    model.watchUpdates(third::add);
+    assertThat(third).containsExactly(ended("Hymns are up to date."));
+  }
+
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void aFullDownloadShowsItsProgressAndTheConfigurationAndHymnsAreReadAgain() {
-    MainWindowViewModel model = opened();
+    MainWindowViewModel model = opened(Optional.of(START_NOTE));
+    List<UpdateChecks.Status> told = new ArrayList<>();
+    model.watchUpdates(told::add);
     library.refreshResult(RefreshResult.needsFullDownload());
     library.withHymn(
         new Hymn(
@@ -672,7 +730,8 @@ class MainWindowViewModelTest {
     assertThat(states).anySatisfy(state -> assertThat(state.downloadProgress()).isEqualTo(0.5));
     assertThat(model.state().downloading()).isFalse();
     assertThat(model.hymns()).extracting(Hymn::hymnId).containsExactly("new");
-    assertThat(model.state().bottomNote()).isEqualTo("Hymns are up to date.");
+    assertThat(told).containsExactly(ended(""), checking(), ended("Hymns are up to date."));
+    assertThat(model.state().bottomNote()).isEqualTo(START_NOTE);
   }
 
   // Making slides (W6, R16, R20, R27; added 2026-12-25, Step 14).
@@ -1123,7 +1182,7 @@ class MainWindowViewModelTest {
         .containsExactly("John 8:12");
   }
 
-  // Opening and Settings (W1 steps 4 and 5, W9 step 3; added 2026-12-25, Step 18).
+  // Opening (W1 steps 4 and 5; added 2026-12-25, Step 18).
 
   @Test
   void theSavedThemeAndWindowPlaceAreGivenToTheWindowWhenTheServiceIsRead() throws Exception {
@@ -1135,23 +1194,99 @@ class MainWindowViewModelTest {
     assertThat(places).containsExactly("DARK WindowBounds[x=40, y=50, width=1200, height=800]");
   }
 
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
-  void withNothingSavedTheWindowIsLightAndCentredAndANewNameChangesTheGreeting() {
-    MainWindowViewModel model = opened();
+  void withNothingSavedTheWindowIsLightAndCentred() {
+    opened();
 
     assertThat(places).containsExactly("LIGHT centred");
-    model.nameChanged("Peter");
-    assertThat(model.state().greeting()).isEqualTo("Hi Peter!");
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. */
-  @Test
-  void theGreetingEndsWithAnExclamationMarkAndABlankNameHasNone() {
-    MainWindowViewModel model = opened();
+  // The sign-in status at the bottom right (added 2026-12-25, u4-service-builder code-generation,
+  // Step 20 feedback 4; written before the code).
 
-    model.nameChanged("David");
-    assertThat(model.state().greeting()).isEqualTo("Hi David!");
-    model.nameChanged("  ");
-    assertThat(model.state().greeting()).isEmpty();
+  @Test
+  void aLostConnectionShowsOfflineUntilItReturns() {
+    MainWindowViewModel model = opened();
+    assertThat(model.state().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
+
+    monitor.reportLost();
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.OFFLINE);
+
+    monitor.checkNow();
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
+  }
+
+  @Test
+  void aRunStoppedByAnExpiredSignInNeedsSigningInUntilItWorksAndOfflineWins() {
+    MainWindowViewModel model = opened();
+    model.setPassage(firstRow(model), "John 8:12");
+    slides.accessFailures().failNext(Kind.SignInExpired);
+
+    model.makeSlides();
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGN_IN_NEEDED);
+
+    monitor.reportLost();
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.OFFLINE);
+    monitor.checkNow();
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGN_IN_NEEDED);
+
+    model.signedInAgain();
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
+    assertThat(model.state().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
+  @Test
+  void aFinishedRunAfterASignInStopShowsSignedInAgain() {
+    MainWindowViewModel model = opened();
+    model.setPassage(firstRow(model), "John 8:12");
+    slides.accessFailures().failNext(Kind.SignInExpired);
+    model.makeSlides();
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGN_IN_NEEDED);
+
+    model.makeSlides();
+
+    assertThat(events).containsExactly("open " + COPY_LINK);
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
+  @Test
+  void aRunStoppedForAnotherReasonLeavesSigningInNeeded() {
+    MainWindowViewModel model = opened();
+    model.setPassage(firstRow(model), "John 8:12");
+    slides.accessFailures().failNext(Kind.SignInExpired).failNext(Kind.TimedOut);
+    model.makeSlides();
+
+    model.makeSlides();
+
+    assertThat(slides.calls()).containsExactly("checkAccess", "checkAccess");
+    assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGN_IN_NEEDED);
+  }
+
+  @Test
+  void eachSignInStatusShowsItsDotLineAndAccessibleName() {
+    UiText text = new UiText();
+    JLabel label = new JLabel();
+
+    MainWindow.showSignIn(label, MainWindowViewModel.SignInStatus.SIGNED_IN, text);
+    assertSignInLabel(
+        label, StatusDot.GREEN, "Signed in with Google", "Signed in Signed in with Google");
+
+    MainWindow.showSignIn(label, MainWindowViewModel.SignInStatus.OFFLINE, text);
+    assertSignInLabel(
+        label, StatusDot.AMBER, "No internet connection", "Offline No internet connection");
+
+    MainWindow.showSignIn(label, MainWindowViewModel.SignInStatus.SIGN_IN_NEEDED, text);
+    assertSignInLabel(
+        label, StatusDot.RED, "Sign in again needed", "Sign in needed Sign in again needed");
+  }
+
+  private static void assertSignInLabel(
+      JLabel label, StatusDot dot, String line, String accessibleName) {
+    assertThat(label.getIcon()).isEqualTo(dot.sized(label.getFont()));
+    assertThat(label.getText()).isEqualTo(line);
+    assertThat(label.getAccessibleContext().getAccessibleName()).isEqualTo(accessibleName);
   }
 }

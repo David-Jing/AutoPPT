@@ -7,7 +7,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 - Every screen is fully usable by keyboard alone (NFR8; story US18.4).
 - Text keeps a contrast ratio of at least 4.5:1 in both the light and dark themes (NFR8).
 - Screen-reader support is not part of the first version, so no screen-reader announcement is required or checked (rough-mockups-questions.md Q2).
-- Every state is shown with a symbol and a word as well as any colour (refined-mockups-questions.md Q5). The warning, done and problem icons each have their own shape and are read out as "Warning", "Done" and "Problem" (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
+- Every state is shown with a symbol and a word as well as any colour (refined-mockups-questions.md Q5). The warning, done and problem icons each have their own shape and are read out as "Warning", "Done" and "Problem" (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). The bottom bar's sign-in dot is read out as "Signed in", "Offline" or "Sign in needed", and its line says the state in words (functional-spec R35; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4).
 
 The checks for each screen are the four that a Swing window can be tested on: tab order, initial focus, the default button, and where focus returns after a dialog closes (decided, refined-mockups-questions.md Q6). Web page ideas such as heading levels and page regions do not apply to a Swing window, and screen readers are out of scope, so they are not checked. Items marked "proposed" are confirmed when the screens are built.
 
@@ -19,7 +19,7 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | G2 | Visible focus | The focused control has a visible outline in both themes | proposed |
 | G3 | Tab order | Tab follows the order in the Screen Checks table below | decided (Q6) |
 | G4 | Text contrast | A contrast measure of 4.5:1 or more for text on its background, in both themes | decided |
-| G5 | Not colour alone | Each state has a symbol or an icon of its own shape, and a word (a green tick and Done, a red cross and Problem, an amber triangle for a warning, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, `● Only on this computer`) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) | decided |
+| G5 | Not colour alone | Each state has a symbol or an icon of its own shape, and a word (a green tick and Done, a red cross and Problem, an amber triangle for a warning, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, `● Only on this computer`) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). The sign-in dot always has its line: "Signed in with Google", "No internet connection" or "Sign in again needed" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | decided |
 | G6 | Default buttons | Each dialog has the default button named in `interaction-spec.md`, and Enter presses it | decided |
 | G7 | Escape | Each dialog follows the single Escape rule in `interaction-spec.md` | decided (Q6) |
 | G8 | Labels | Every field has a visible label above it, not a tooltip alone | proposed |
@@ -40,11 +40,12 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | Wizard step 2 (M1b) | Name field, Back, Next | Name field | Next, once on (Escape does nothing) | Not applicable |
 | Wizard step 3 (M1c) | Sign in with Google, Back, Next; while waiting for the browser only Cancel (Sign in with Google and Back are off) (Changed 2026-12-05, S-01) | Sign in with Google; Cancel while waiting, and Sign in with Google again after Cancel | Sign in with Google; Next once sign-in succeeds (Escape does nothing, also while waiting) | Not applicable |
 | Wizard step 4 (M1d) | Back, Finish | Finish, once on | Finish, once on (Escape does nothing) | The main window |
-| Main window (M2) | Top bar (date, New service, Make slides; no order control since 2026-12-04), slide list, Add, Remove, Move up, Move down, settings panel, bottom bar | The slide list | None: Enter never starts Make slides (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | A dialog returns focus to the control that opened it |
+| Main window (M2) | Top bar (date, New service, Make slides; no order control since 2026-12-04), slide list, Add, Remove, Move up, Move down, settings panel, bottom bar (Settings; the sign-in status is not a Tab stop) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | The slide list | None: Enter never starts Make slides (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | A dialog returns focus to the control that opened it |
 | Editors (M3) | Fields in reading order, then the buttons of the panel | The first field of the panel | None, except in the New hymn dialog (Add hymn) | The `?` pop-up and New hymn dialog return focus to their opener |
 | Progress dialog (M4) | Open in browser, Copy link, Close | None during a run; Close once the run ends | Close (once on) | The Make slides button |
 | Error dialog (M5) | Copy details for support, Open log folder, OK | OK | OK | The control that was in use |
-| Settings (M6) | Delete last week's slides, Your name, Theme, Replace setup file, Sign out of Google, Reload all hymns, Close | The first check box | Close | The Settings link in the bottom bar |
+| Settings (M6) | Delete last week's slides, Your name, Theme, Check for updates (skipped while a check runs), Replace setup file, Sign out of Google, Reload all hymns, Close (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | The first check box | Close | The Settings link in the bottom bar |
+| Full download over Settings (W8) | None; no buttons | None | None; Escape does nothing | Check for updates in Settings (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | Hymn confirmations (M7) | Cancel, then the action button | Cancel | Cancel (Escape cancels) | The button that opened it |
 | Reload all hymns confirmation (M7) | Cancel, then Reload all hymns | Cancel | Cancel (Escape cancels) | The Reload all hymns button in Settings |
 | Reload all hymns progress (M7) | Close, off until the download ends | None while it downloads | None while it downloads; Escape does nothing | The Reload all hymns button in Settings |

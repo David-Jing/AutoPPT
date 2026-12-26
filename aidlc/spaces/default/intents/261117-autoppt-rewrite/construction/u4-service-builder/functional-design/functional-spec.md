@@ -253,8 +253,8 @@ Passage text is never saved: the service keeps the passage field as typed, and t
 2. Each row's warning is worked out (R9). A row whose type is no longer in `slide-types.yaml` stays in the list with its warning (R6).
 3. Each hymn row is matched with the shared library (R12).
 4. The main window opens at its saved size and position, or at 1100 by 700, centred, the first time; the minimum is 900 by 600 (interaction-spec.md, Window size). A saved position that is off every screen is moved onto the main screen.
-5. The theme from `settings.json` is applied, and the right end of the bottom bar greets "Hi [name]!" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
-6. A start-up note from U2 ("Couldn't check for hymn updates", "Ask the developer for a new setup file." or "A newer version of AutoPPT is needed…") shows in the bottom bar (FR1.4).
+5. The theme from `settings.json` is applied, and the right end of the bottom bar shows the sign-in status, a green dot and "Signed in with Google" (R35). There is no greeting (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4).
+6. A start-up note from U2 ("Couldn't check for hymn updates", "Ask the developer for a new setup file." or "A newer version of AutoPPT is needed…") shows at the left of the bottom bar, after Settings (FR1.4). It stays in the bottom bar; only the results of Check for updates show in Settings (W8) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4).
 
 ### W2. New service
 
@@ -309,21 +309,26 @@ Only a run that FINISHED with a PPT (every row Done, the Chinese Monthly Scriptu
 
 ### W8. Check for updates
 
-1. The user chooses Check for updates in the bottom bar. The button is off and the bottom bar says "Checking for updates…" while it runs (AC7.6.1).
-2. `LibrarySyncPort.refresh()` downloads only the changed files. When it returns `fullDownloadNeeded`, `firstDownload` runs with a blocking progress dialog, "Downloading the shared library…", like U2's step 4.
-3. When it ends, the bottom bar says "Hymns are up to date." for a success, "A newer version of AutoPPT is needed…" when `tooNew` is not empty, "Ask the developer for a new setup file." for `KeyRejected`, "The internet connection was lost" with the cover for `ConnectionLost`, and "Couldn't check for hymn updates" for every other failure; the cached copy stays in use on every failure (FR7.8).
+(Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: Check for updates is a button in Settings, and its results show there.)
+
+1. The user chooses Check for updates in Settings (W9). While it runs, the button is off and the line next to it says "Checking for updates…" (AC7.6.1).
+2. `LibrarySyncPort.refresh()` downloads only the changed files. When it returns `fullDownloadNeeded`, `firstDownload` runs with a blocking progress dialog, "Downloading the shared library…", like U2's step 4: over Settings while Settings is open, otherwise over the main window.
+3. When it ends, the line next to the button says "Hymns are up to date." for a success, "A newer version of AutoPPT is needed…" when `tooNew` is not empty, "Ask the developer for a new setup file." for `KeyRejected`, "The internet connection was lost" with the cover for `ConnectionLost`, and "Couldn't check for hymn updates" for every other failure; the cached copy stays in use on every failure (FR7.8). The button is on again.
 4. After a success, the configuration is read again when files under `config/` changed, every hymn row is matched again (R12), and every row's warning is worked out again (R9).
+5. The check runs in the main window's view model, not in Settings, so closing Settings does not stop it. A check still running when Settings closes finishes in the background and does steps 3 and 4 as usual. Its line shows the next time Settings opens.
+6. None of these lines shows in the bottom bar. The start-up note "Couldn't check for hymn updates" from U2 still shows there (W1 step 6).
 
 ### W9. Settings
 
-1. Settings opens as a modal dialog from the bottom bar (M6). Close is the default button and Escape closes it.
+1. Settings opens as a modal dialog from the Settings button at the left of the bottom bar (M6). Close is the default button and Escape closes it. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 2. "Delete last week's slides when I make new ones" is saved when it is ticked or unticked.
-3. The name is saved when Settings closes, and the greeting changes then (AC14.1.2). A name left empty keeps the saved name.
+3. The name is saved when Settings closes, and hymn saves use it later (AC14.1.2). A name left empty keeps the saved name. Nothing on the main window shows the name. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 4. The theme applies at once and is saved (R25).
 5. Replace setup file opens a file chooser. The chosen file goes through U2's step 1 checks (`SetupService`, FR2.9) off the Swing thread, and the result shows in its own dialog: "✔ Setup file replaced." or the plain reason from the checks, with the old file still in use (M8c, AC2.3.3).
 6. Sign out of Google removes the saved sign-in (`GoogleAuthPort.signOut`), closes Settings and opens the sign-in-again step (M8b). A successful sign-in returns to the main window with the service as it was.
 7. The version shows at the bottom: "AutoPPT 1.0.0", the same as on the start-up screen and in the support details (AC14.2.1).
 8. Reload all hymns is not in U4's Settings; U5 adds its button (FR14.5).
+9. Check for updates is a button in Settings, with its result line next to it (W8). (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 
 ## State machines
 
@@ -450,6 +455,11 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 - **R31. Quitting during a run.** Quitting the app while Make slides runs (closing the main window, Cmd+Q, or closing from the taskbar) first asks "Slides are being made. Quit anyway?" with Keep making slides (the default; Escape keeps making slides) and Quit anyway. Keep making slides changes nothing. Quit anyway saves the service and settings as usual, then stops the run where it is: a copy already made stays in Drive marked in progress, and the next finished run moves it to the Trash (FR12.5); last week's PPT is not touched (Changed 2026-12-24, u4-service-builder nfr-design, Q6).
 - **R32. Undo and redo.** Undo is Cmd+Z on macOS and Ctrl+Z on Windows; redo is Cmd+Shift+Z on macOS and Ctrl+Y (or Ctrl+Shift+Z) on Windows. In a focused text field they undo and redo the typing in that field only. Anywhere else in the main window they undo and redo the last change to the service as a whole: add, remove, move, drag and drop, New service, choosing a hymn, the date, and the typing in a field, where one run of typing in one field of one row is one step. Up to 50 steps are kept, in memory only, and they are gone when the app closes. An undone or redone change is saved like any other change (W5, R13), and the selected row stays when it is still there. Opening the window, selecting a row, a passage check and the hymn refresh after Check for updates are not steps. Choosing a hymn clears the hymn search field's own history, so the next undo there takes the pick back (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback: David's "I want to be avalaible CTRL-Z whenever possible (undoing slide delete, text insert, etc.)")
 - **R33. Status icons.** Where a screen shows a status, a colour icon stands in for the text symbol: an amber warning triangle for a warning (`⚠`), a green tick for done or success (`✔`), and a red cross for a problem or a failure. The red cross is on a progress row that is a Problem, on the first line of a stopped run and of a run that made no slides (R18, R19), and on the error dialog's summary (R28); every other line that starts with `⚠` shows the amber triangle, and every line that starts with `✔` the green tick. In the slide list, a row with no warning shows the green tick and a row with a warning the amber triangle (R9) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). The icons are drawn by the app with fixed colours, so they look the same on macOS and Windows and in the light and dark themes, and each is read out as "Warning", "Done" or "Problem"; these three words are screen text in `messages.properties` (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). The words of each line stay as they are, so a symbol never stands alone. The log, the support details and anything copied keep the text symbols. Other marks (`⟳`, `–`, `✎`, `▶`) stay as text. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2: David's "For the icons, can we use the emoji/color variants of them like ⚠️, ✅, ❌" and "Let's go with A for color icon image")
+- **R35. The sign-in status.** The right end of the bottom bar, right aligned, shows a small colour dot and a line beside it. The dot is painted by the app with fixed colours, like the status icons (R33), so it looks the same on macOS and Windows and in both themes. It shows one of three states:
+  - a green dot and "Signed in with Google" when the user is signed in;
+  - an amber dot and "No internet connection" while U2's connection monitor reports the connection lost;
+  - a red dot and "Sign in again needed" after a run stopped because sign-in expired (`SignInExpired`, R20), until signing in again works: the sign-in-again step succeeds, or a later run finishes, which also shows that Google sign-in works. A run that stops for any other reason leaves the red dot.
+  While the connection is lost, the amber dot shows, even when sign-in is needed. When the connection returns, the red dot shows again if sign-in is still needed, otherwise the green one. A screen reader reads the dot as "Signed in", "Offline" or "Sign in needed". These three words and the three lines are screen text in `messages.properties`. The line never shows the account's address. The bottom bar's other note (W1 step 6, R13) stays at the left, after Settings. There is no greeting anywhere on the main window. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: David's "Let's actually remove the "Hi <name>!" greeting altogether and move Signed in with Google onto the right side, let's add a small 🟢 (green dot, so "🟢 Signed in with Google") or something to indicate status, we can use other color dots to indicate failures/errors like")
 
 ## Error handling and corner sweep
 
@@ -462,10 +472,11 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 | A preset row with an unknown key | Skipped and logged; the rest load (contract C7) |
 | An unreadable service file | R5 |
 | A full disk on save | R13 |
-| The connection lost while editing, checking or saving | The cover (U2); typed work stays; a passage check ends with no warning |
+| The connection lost while editing, checking or saving | The cover (U2); typed work stays; a passage check ends with no warning; the bottom bar shows the amber dot and "No internet connection" (R35) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | The connection lost during a run | R19; the copy is left marked in progress (FR12.5) |
 | The connection lost during Check for updates | W8 step 3 |
-| Sign-in expired at Make slides | R20, Sign in again |
+| Sign-in expired at Make slides | R20, Sign in again; the bottom bar shows the red dot and "Sign in again needed" until signing in again works (R35) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
+| Settings closed while Check for updates runs | The check finishes in the background, and its line shows the next time Settings opens (W8 step 5) (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | Signed out in Settings | W9 step 6 |
 | The window's saved position off every screen | Moved onto the main screen (W1) |
 | A very long title pasted | Cut at `titleMaxLength` (R10) |
@@ -481,7 +492,7 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 |---|---|
 | AC2.3.3 | W9 step 5 |
 | AC3.1.1 to AC3.1.3 | W2, R1, R2 |
-| AC3.2.1 to AC3.2.3 | W3, `frontend-components.md` MainWindow |
+| AC3.2.1 to AC3.2.3 | W3, R35 (AC3.2.1's sign-in status; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), `frontend-components.md` MainWindow |
 | AC3.3.1, AC3.3.2 | R9, the corner sweep |
 | AC3.4.1, AC3.4.2 | R4, W5, SM2 |
 | AC3.5.1 | R16, R23 |
@@ -499,9 +510,9 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 | AC12.2.1 to AC12.2.5 | R17 to R22 |
 | AC12.3.1 to AC12.3.3, AC12.4.1 to AC12.4.3 | W7, R19, R24 |
 | AC12.5.1, AC12.7.1, AC12.7.2 | R19 (the run's messages, U3) |
-| AC14.1.1 to AC14.1.3, AC14.2.1 | W9 |
+| AC14.1.1 to AC14.1.3, AC14.2.1 | W9, W8 (Check for updates in Settings; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | AC15.1.1 to AC15.1.3 | R9, R26, R28 |
-| AC15.3.1 to AC15.3.3 | R19, R20, W8 |
+| AC15.3.1 to AC15.3.3 | R19, R20, W8, R35 (the red and amber dots; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | AC15.4.1, AC15.4.2, AC18.10.1 | R29 |
 | AC18.1.1 | R17 |
 | AC18.4.1, AC18.4.2 | R25, R30, R31 (the quit dialog's default and Escape) |
@@ -511,7 +522,7 @@ A row in the dialog goes Waiting, then In progress from when work on it begins, 
 
 - [assumption] **Supplications typed with their own numbers.** A Supplications box has no Numbered list button, but an operator can still type "1. " at the start of an item; it is then a numbered list inside the item, and the slide shows both numbers. The editor does not strip it, because pasted text goes in as it is (Q1 A).
 - [assumption] **"Unnamed slide" and "Slide no longer available"** are the app's own words for a row it cannot name (R6, R11). They are screen text, not settings, and the row always carries a warning.
-- [assumption] **The bottom bar says "Signed in with Google"** without the account's address: the app asks Google for Slides and Drive access only and makes no call to learn the address (mockup M2 shows "Signed in as grace@example.com").
+- [assumption] **The bottom bar says "Signed in with Google"**, beside its green dot at the right end (R35), without the account's address: the app asks Google for Slides and Drive access only and makes no call to learn the address (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4).
 - [assumption] **Name suggestions** join after a finished run with a PPT, newest first, at most 30, as R27 says. The documents say only "fields suggest names used before" (FR10.2).
 - [assumption] The service saves on every change with no delay timer: one save at a time, and the latest state written last (W5). The app is not performance sensitive (requirements.md Assumptions).
 - [assumption] A stopped run also offers Copy details for support and Open log folder (R19), because FR15.2 says runtime problems do; the M4c mockup did not show them.

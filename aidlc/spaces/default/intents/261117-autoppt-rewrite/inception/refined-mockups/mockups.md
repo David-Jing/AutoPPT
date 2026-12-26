@@ -133,14 +133,14 @@ Size (starting value): a fixed 560 by 420 pixel window, centred. One step per sc
 │                                                         │
 │ What should we call you?                                │
 │ [______________________]                                │
-│ Used when you save a hymn for everyone, and to greet    │
-│ you.                                                    │
+│ Used when you save a hymn for everyone.                 │
 │                                                         │
 │                           [ Back ]      [ Next ▸ ]*off  │
 └─────────────────────────────────────────────────────────┘
 ```
 
 - The name field has focus. Next is off until a name is typed (AC2.2.1).
+- The hint under the field says only that the name is used for hymn saves, because the app has no greeting (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4).
 
 ### M1c. Step 3 of 4: Sign in with Google
 
@@ -204,17 +204,17 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 │ [ + Add slide ▾ ] [ Remove ]             │ [ Discard my changes ] [ Save for everyone ]    │
 │ [ Move up ] [ Move down ]                │ [ Delete for everyone ]                         │
 ├──────────────────────────────────────────┴─────────────────────────────────────────────────┤
-│ Check for updates     Settings     Signed in with Google                         Hi Grace! │
+│ Settings                                                           ● Signed in with Google │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-(M2 drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: each row shows the green Done icon in place of `≡`, the slide type's name and its main setting at the right; the list is drawn wider so the settings fit. The drawing shows part of the default slide list.)
+(M2 drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: each row shows the green Done icon in place of `≡`, the slide type's name and its main setting at the right; the list is drawn wider so the settings fit. The drawing shows part of the default slide list. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar has Settings at the left and the sign-in status at the right, and no greeting.)
 
-- **Top bar:** the service date first, at the left with its text left aligned (a drop-down date picker defaulting to the coming Sunday; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2: the greeting moved to the bottom bar), then New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
+- **Top bar:** the service date first, at the left with its text left aligned (a drop-down date picker defaulting to the coming Sunday; the top bar has no greeting, Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), then New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
 - **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **Hymn lyrics:** the lyrics show as pasted, parts separated by a blank line, with no `[Verse 1]` or `[Chorus]` headers, and the hint under them reads "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 - **List rows:** the green Done icon (`✔`) when the row has no warning, or the amber warning icon (`⚠`) when it has one; then the slide type's name from the shared library, never the typed title; and at the right, right aligned, the row's main setting. A passage row shows its passage as typed, a hymn row the hymn's title, Announcements and Supplications their item count "(5)", a Catechism or header row its typed title, the Sermon row its sermon title, and Chinese Monthly Scripture `✎`; static and schedule rows show nothing there. A hymn row with no hymn shows only its warning icon. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
-- **Bottom bar:** Check for updates, Settings, and "Signed in with Google", the wording U2's sign-in step already uses; the app does not ask Google for the account's address (Changed 2026-12-24, u4-service-builder functional-design: was "the signed-in account", drawn as "Signed in as grace@example.com"). One note shows here at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), the result of Check for updates, or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A). At its right end, right aligned, the greeting "Hi [name]!" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
+- **Bottom bar:** Settings at the left, then one note at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A). Check for updates and its results are in Settings (M6). At the right end, right aligned, the sign-in status: a small colour dot and a line. In the drawing the dot is `●`; on screen it is a small green, amber or red dot painted by the app. Green with "Signed in with Google" (the wording U2's sign-in step already uses; the app does not ask Google for the account's address), amber with "No internet connection" while the connection is lost, and red with "Sign in again needed" after a run stopped because sign-in expired, until signing in again works. Amber wins while the connection is lost; when it returns, red shows again if sign-in is still needed. A screen reader reads the dot as "Signed in", "Offline" or "Sign in needed" (functional-spec R35). There is no greeting. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - **A date that has passed:** a saved service whose date is before today keeps the date, and a line under it says "This date has passed. Choose New service to start this week's service, or change the date." (Changed 2026-12-24, u4-service-builder functional-design, Q4 A).
 - **New service** asks first, as M7 shows (Changed 2026-12-24, u4-service-builder functional-design, Q3 A).
 - **Offering row:** the default slide list includes it (FR3.3).
@@ -261,10 +261,14 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 │ │ ⚠ You're not connected to the internet. Connect, then choose Try again.      │ │
 │ │                                          [ Try again ]*   [ Quit ]           │ │
 │ └──────────────────────────────────────────────────────────────────────────────┘ │
+│ Settings                                                ● No internet connection │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+(M2d drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar behind the cover shows the amber dot and "No internet connection".)
+
 - The cover blocks every control behind it. Try again is the default button and has focus. Escape does nothing. The cover closes by itself when the connection returns, and typed work stays (FR1.6).
+- While the connection is lost, the bottom bar's right end shows an amber dot (`●` in the drawing) and "No internet connection", even when sign-in is also needed. When the connection returns, it shows the green dot and "Signed in with Google", or the red dot and "Sign in again needed" if sign-in is still needed (functional-spec R35; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4).
 
 ## M3. Editors for each slide type (stories US4.1, US4.2, US5.1 to US5.7, US9.1 to US9.5, US10.1, US10.2, US11.1)
 
@@ -561,6 +565,8 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 │                                                             │
 │ Theme       (•) Light    ( ) Dark                           │
 │                                                             │
+│ [ Check for updates ]  Hymns are up to date.                │
+│                                                             │
 │ [ Replace setup file ]     [ Sign out of Google ]           │
 │                                                             │
 │ [ Reload all hymns ]                                        │
@@ -571,7 +577,8 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 └─────────────────────────────────────────────────────────────┘
 ```
 
-- A modal dialog, 480 by 400 pixels as a starting value. There is no language selector in the first version (FR13.6). Changing the name updates the greeting when Settings closes. Changing the theme applies at once (decided, Q6). Escape closes the dialog (Q6).
+- A modal dialog, 480 by 400 pixels as a starting value. There is no language selector in the first version (FR13.6). A changed name is saved when Settings closes, and hymn saves use it later (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4). Changing the theme applies at once (decided, Q6). Escape closes the dialog (Q6).
+- **Check for updates** (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4): the button refreshes the shared library (FR7.8), and its result shows on the line next to it. While the check runs, the button is off and the line says "Checking for updates…". Then it says "Hymns are up to date.", "A newer version of AutoPPT is needed…", "Ask the developer for a new setup file.", "The internet connection was lost" (with the connection cover) or "Couldn't check for hymn updates". When the full download is needed, its progress dialog opens over Settings. Closing Settings does not stop a check; a check that ends while Settings is closed leaves its line for the next time Settings opens. The drawing shows the line after a check that worked. The start-up note "Couldn't check for hymn updates" still shows in the main window's bottom bar (M2).
 - Replace setup file and Sign out of Google lead to the screens in M8. Reload all hymns opens the confirmation in M7 (FR14.5; Q7). The size is now 480 by 400 as a starting value, to fit the extra button and its line.
 
 ## M7. Hymn confirmations and the conflict message (stories US7.2, US7.3, US7.5, US14.3)

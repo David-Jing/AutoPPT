@@ -458,7 +458,7 @@ components:
     entities: []
   - name: UserSettings
     summary: "Owns the user's own settings and name suggestions."
-    behaviour: "Holds the user's name, the theme, the 'delete last week's slides' option (on by default), the main window size and position, and the names used in the schedule for suggestions (FR2.6, FR14.1, FR10.2, Q2 of Refined Mockups). Changing the name updates the greeting (FR14.3). Written like the service file. Lives in the app-data folder so a new app folder keeps it (FR16.2)."
+    behaviour: "Holds the user's name, the theme, the 'delete last week's slides' option (on by default), the main window size and position, and the names used in the schedule for suggestions (FR2.6, FR14.1, FR10.2, Q2 of Refined Mockups). A changed name is saved when Settings closes and is used in later hymn save messages; the app shows no greeting (FR14.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4). Written like the service file. Lives in the app-data folder so a new app folder keeps it (FR16.2)."
     responsibilities:
       - "The settings file"
       - "Schedule name suggestions"
@@ -467,7 +467,7 @@ components:
       - component: MakeSlidesRun
         interaction: "Reads the delete-last-week option"
       - component: ScreenViews
-        interaction: "Settings and the greeting"
+        interaction: "Settings (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: no greeting)"
     external_dependencies:
       - name: "Settings file in the OS app-data folder"
         kind: other
@@ -704,7 +704,7 @@ components:
         interaction: "Sign in with Google and sign out"
         style: sync
       - component: UserSettings
-        interaction: "Settings and the greeting"
+        interaction: "Settings (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: no greeting)"
         style: sync
       - component: ServiceBuilder
         interaction: "Shows the service"
@@ -889,7 +889,8 @@ graph TD
   ScreenViews -->|"Shows the already-open message"| SingleInstanceGuard
   ScreenViews -->|"Runs the wizard"| SetupService
   ScreenViews -->|"Sign in with Google and sign out"| GoogleAuth
-  ScreenViews -->|"Settings and the greeting"| UserSettings
+  ScreenViews -->|"Settings"| UserSettings
+  %% Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the edge label no longer names the greeting, which is gone
   ScreenViews -->|"Shows the service"| ServiceBuilder
   ScreenViews -->|"Starts a run and shows progress"| MakeSlidesRun
   ScreenViews -->|"Shows errors"| ErrorModel

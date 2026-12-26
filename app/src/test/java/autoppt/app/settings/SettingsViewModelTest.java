@@ -104,11 +104,6 @@ class SettingsViewModelTest {
           }
 
           @Override
-          public void nameChanged(String name) {
-            events.add("name " + name);
-          }
-
-          @Override
           public void showReplaceResult(String line) {
             events.add("result " + line);
           }
@@ -207,6 +202,7 @@ class SettingsViewModelTest {
     assertThat(settings.theme()).isEqualTo(Theme.DARK);
   }
 
+  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void theNameIsSavedOnCloseAndAnEmptyNameKeepsTheSavedOne() {
     model.nameTyped("  Peter ");
@@ -214,12 +210,12 @@ class SettingsViewModelTest {
 
     model.close();
     assertThat(settings.name()).contains("Peter");
-    assertThat(events).containsExactly("name Peter", "close");
+    assertThat(events).containsExactly("close");
 
     model.nameTyped("   ");
     model.close();
     assertThat(settings.name()).contains("Peter");
-    assertThat(events).containsExactly("name Peter", "close", "close");
+    assertThat(events).containsExactly("close", "close");
   }
 
   @Test
@@ -250,7 +246,9 @@ class SettingsViewModelTest {
     model.signOut();
 
     assertThat(auth.calls()).singleElement().asString().startsWith("signOut");
-    assertThat(events).containsExactly("name Peter", "close", "sign in again");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+    assertThat(settings.name()).contains("Peter");
+    assertThat(events).containsExactly("close", "sign in again");
     assertThat(work.started()).contains(TaskKind.SIGN_OUT);
   }
 }

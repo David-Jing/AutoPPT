@@ -5,6 +5,7 @@ import autoppt.app.editor.EditorView;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.run.ToUi;
+import autoppt.app.settings.UpdateChecks;
 import autoppt.app.ui.Dates;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.BackgroundWork;
@@ -49,6 +50,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 import org.slf4j.Logger;
@@ -67,11 +69,33 @@ import org.slf4j.LoggerFactory;
  * #redo()} can go back and forward through them; opening, selecting, passage check results and the
  * hymn refresh after Check for updates are not steps. Changed 2026-12-25, u4-service-builder
  * code-generation, Step 20 feedback.
+ *
+ * <p>Check for updates is asked for in Settings, through {@link UpdateChecks}: its line and whether
+ * it runs go there, not to the bottom bar. The bottom bar's right end shows the {@link
+ * SignInStatus} instead of a greeting. Changed 2026-12-25, u4-service-builder code-generation, Step
+ * 20 feedback 4.
  */
-public final class MainWindowViewModel {
+public final class MainWindowViewModel implements UpdateChecks {
 
   /** One row as the slide list shows it. */
   public record RowView(RowId id, String name, String summary, Optional<String> warning) {}
+
+  /**
+   * The sign-in status at the bottom bar's right end. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 4.
+   */
+  public enum SignInStatus {
+    /** Signed in with Google. */
+    SIGNED_IN,
+    /** The connection monitor reports the connection lost; this wins over the others. */
+    OFFLINE,
+    /**
+     * A run stopped because the sign-in expired, and since then neither signing in again has worked
+     * nor a run has finished. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+     * feedback 4.
+     */
+    SIGN_IN_NEEDED
+  }
 
   /**
    * What the main window shows.
@@ -79,19 +103,19 @@ public final class MainWindowViewModel {
    * @param pastDateLine the line under the date when it has passed (R7); empty otherwise
    * @param emptyService the panel's text when the service has no rows; empty otherwise
    * @param bottomNote the one note in the bottom bar; empty for none
-   * @param checkingForUpdates Check for updates runs, so its button is off (AC7.6.1)
+   * @param signInStatus the status at the bottom bar's right end (Changed 2026-12-25,
+   *     u4-service-builder code-generation, Step 20 feedback 4)
    * @param downloading the full download runs, so its dialog shows (W8 step 2)
    */
   public record State(
       boolean opened,
-      String greeting,
       LocalDate serviceDate,
       String pastDateLine,
       List<RowView> rows,
       Optional<RowId> selected,
       String emptyService,
       String bottomNote,
-      boolean checkingForUpdates,
+      SignInStatus signInStatus,
       boolean downloading,
       double downloadProgress,
       boolean makeSlidesEnabled) {
@@ -168,7 +192,6 @@ public final class MainWindowViewModel {
   private ConfigurationSnapshot current;
 
   private boolean opened;
-  private String greeting = "";
   private Optional<RowId> selected = Optional.empty();
   private String note = "";
   private List<Hymn> hymns = List.of();
@@ -187,9 +210,17 @@ public final class MainWindowViewModel {
   // Passage checks (D4): the latest text of each row waiting to be checked.
   private final Map<RowId, String> waitingChecks = new LinkedHashMap<>();
 
-  // Check for updates (W8).
+  // Check for updates (W8). The line and the flag are Settings' (UpdateChecks); they are kept for
+  // as long as the app runs.
   private boolean downloading;
   private double downloadProgress;
+  private String updateLine = "";
+  private boolean checkingUpdates;
+  private Consumer<UpdateChecks.Status> updateWatcher = status -> {};
+
+  // A run stopped because the sign-in expired, and since then neither signing in again has worked
+  // nor a run has finished.
+  private boolean signInNeeded;
 
   @Inject
   public MainWindowViewModel(
@@ -246,40 +277,54 @@ public final class MainWindowViewModel {
     this.errors = errors;
     this.text = text;
     this.clock = clock;
+    // The sign-in status follows the connection (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 4).
+    monitor.addListener(
+        new ConnectionMonitor.Listener() {
+          @Override
+          public void lost() {
+            changed();
+          }
+
+          @Override
+          public void restored() {
+            changed();
+          }
+        });
   }
 
   // Opening the main window (W1).
 
   /**
    * What the opening task read, off the Swing thread: the service, or the unexpected failure that
-   * stopped it being read; the hymns, the name, the theme and the window's saved place.
+   * stopped it being read; the hymns, the theme and the window's saved place. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 4.
    */
   private record Opened(
       Optional<ServiceLoad> service,
       Optional<Exception> unreadable,
       List<Hymn> hymns,
-      String name,
       Theme theme,
       Optional<WindowBounds> bounds) {}
 
   /** Reads everything the window opens with; the service last, so a failure keeps the rest. */
   private Opened read() {
     List<Hymn> cached = library.cachedHymns();
-    String name = settings.name().orElse("");
     Theme theme = settings.theme();
     Optional<WindowBounds> bounds = settings.windowBounds();
     try {
-      return new Opened(Optional.of(store.load()), Optional.empty(), cached, name, theme, bounds);
+      return new Opened(Optional.of(store.load()), Optional.empty(), cached, theme, bounds);
     } catch (RuntimeException e) {
       // Only the class is logged, never a message (S1).
       LOG.warn("service not read class={}", e.getClass().getName());
-      return new Opened(Optional.empty(), Optional.of(e), cached, name, theme, bounds);
+      return new Opened(Optional.empty(), Optional.of(e), cached, theme, bounds);
     }
   }
 
   /**
-   * Opens the window with the configuration and start-up's note (W1). The service, the hymns and
-   * the name are read in the background; until then the window shows no rows.
+   * Opens the window with the configuration and start-up's note (W1). The service and the hymns are
+   * read in the background; until then the window shows no rows. Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 4.
    */
   public void open(
       Listener viewListener, ConfigurationSnapshot snapshot, Optional<String> startNote) {
@@ -314,7 +359,6 @@ public final class MainWindowViewModel {
                     Optional.empty(),
                     Optional.of(failure),
                     List.of(),
-                    "",
                     Theme.LIGHT,
                     Optional.empty()));
           }
@@ -329,7 +373,6 @@ public final class MainWindowViewModel {
    * say "Changes not saved" yet. Changed 2026-12-25, u4-service-builder code-generation, review-01.
    */
   private void unreadable(Opened read) {
-    greeting = read.name().isBlank() ? "" : text.get("main.greeting", read.name());
     hymns = read.hymns();
     builder.newService();
     builder.matchHymns(hymns);
@@ -346,7 +389,6 @@ public final class MainWindowViewModel {
   }
 
   private void opened(Opened read) {
-    greeting = read.name().isBlank() ? "" : text.get("main.greeting", read.name());
     hymns = read.hymns();
     ServiceLoad load = read.service().orElseThrow();
     Optional<ServiceSnapshot> saved = load.service();
@@ -582,9 +624,12 @@ public final class MainWindowViewModel {
     return -1;
   }
 
-  /** Settings closed with a new name: the greeting changes now (W9 step 3, AC14.1.2). */
-  public void nameChanged(String name) {
-    greeting = name.isBlank() ? "" : text.get("main.greeting", name);
+  /**
+   * Signing in again worked: the status no longer asks for it (W9 step 6). Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 4.
+   */
+  public void signedInAgain() {
+    signInNeeded = false;
     changed();
   }
 
@@ -932,13 +977,52 @@ public final class MainWindowViewModel {
   private record Updated(
       RefreshResult result, Optional<ConfigurationSnapshot> config, List<Hymn> hymns) {}
 
-  /** Check for updates (W8): the button is off and the bottom bar says so while it runs. */
+  /**
+   * The update check as Settings shows it. Added 2026-12-25, u4-service-builder code-generation,
+   * Step 20 feedback 4.
+   */
+  @Override
+  public UpdateChecks.Status updateStatus() {
+    return new UpdateChecks.Status(updateLine, checkingUpdates);
+  }
+
+  /**
+   * Tells the watcher the update check's status now and after each change. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 4.
+   */
+  @Override
+  public void watchUpdates(Consumer<UpdateChecks.Status> watcher) {
+    updateWatcher = Objects.requireNonNull(watcher, "watcher");
+    updateWatcher.accept(updateStatus());
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
+  @Override
+  public void stopWatchingUpdates() {
+    updateWatcher = status -> {};
+  }
+
+  /**
+   * Keeps the update check's line and whether it runs, and tells the watcher. Added 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 4.
+   */
+  private void updateCheck(String line, boolean running) {
+    updateLine = line;
+    checkingUpdates = running;
+    updateWatcher.accept(updateStatus());
+  }
+
+  /**
+   * Check for updates (W8): while it runs, Settings says so and its button is off. The start-up
+   * note in the bottom bar stays. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback 4.
+   */
+  @Override
   public void checkForUpdates() {
     if (refused() || work.isRunning(TaskKind.CHECK_FOR_UPDATES)) {
       return;
     }
-    note = text.get("main.checkingUpdates");
-    changed();
+    updateCheck(text.get("main.checkingUpdates"), true);
     work.run(
         TaskKind.CHECK_FOR_UPDATES,
         context -> {
@@ -964,7 +1048,7 @@ public final class MainWindowViewModel {
           @Override
           public void failed(PortFailure failure) {
             downloading = false;
-            note =
+            String line =
                 switch (failure.kind()) {
                   case KeyRejected -> text.get("note.newSetupFile");
                   case NeedsAppUpdate -> text.get("note.newerVersion");
@@ -974,7 +1058,9 @@ public final class MainWindowViewModel {
             if (failure.kind() == Kind.ConnectionLost) {
               monitor.reportLost();
             }
+            // Closes the full-download dialog if it was open.
             changed();
+            updateCheck(line, false);
           }
         });
   }
@@ -995,11 +1081,12 @@ public final class MainWindowViewModel {
             });
     hymns = updated.hymns();
     builder.matchHymns(hymns);
-    note =
+    changed();
+    updateCheck(
         updated.result().tooNew().isEmpty()
             ? text.get("main.upToDate")
-            : text.get("note.newerVersion");
-    changed();
+            : text.get("note.newerVersion"),
+        false);
     // The copies of the hymn rows may have changed, so save. That is not the operator's change:
     // where service.json was never read it must not bring up "Changes not saved".
     if (!serviceNeverRead) {
@@ -1163,6 +1250,14 @@ public final class MainWindowViewModel {
     if (outcome.stopReason().filter(kind -> kind == Kind.ConnectionLost).isPresent()) {
       monitor.reportLost();
     }
+    // The status asks to sign in again until that works, or until a run finishes, which has used
+    // Google; any other end leaves it as it is (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 4).
+    if (outcome.kind() == RunOutcome.Kind.FINISHED) {
+      signInNeeded = false;
+    } else if (outcome.stopReason().filter(kind -> kind == Kind.SignInExpired).isPresent()) {
+      signInNeeded = true;
+    }
     changed();
     if (outcome.kind() == RunOutcome.Kind.FINISHED) {
       outcome.link().ifPresent(listener::openLink);
@@ -1175,14 +1270,13 @@ public final class MainWindowViewModel {
     if (builder == null) {
       return new State(
           false,
-          "",
           LocalDate.now(clock),
           "",
           List.of(),
           Optional.empty(),
           "",
           note,
-          false,
+          signInStatus(),
           false,
           0,
           false);
@@ -1196,17 +1290,27 @@ public final class MainWindowViewModel {
     boolean empty = opened && rows.isEmpty();
     return new State(
         opened,
-        greeting,
         builder.serviceDate(),
         builder.dateHasPassed() ? text.get("main.datePassed") : "",
         rows,
         selected,
         empty ? text.get("main.emptyService") : "",
         saveFailing ? text.get("main.changesNotSaved") : note,
-        work.isRunning(TaskKind.CHECK_FOR_UPDATES),
+        signInStatus(),
         downloading,
         downloadProgress,
         opened && closing == null && !rows.isEmpty() && !work.isRunning(TaskKind.RUN));
+  }
+
+  /**
+   * Offline wins while the connection is lost. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 4.
+   */
+  private SignInStatus signInStatus() {
+    if (!monitor.isConnected()) {
+      return SignInStatus.OFFLINE;
+    }
+    return signInNeeded ? SignInStatus.SIGN_IN_NEEDED : SignInStatus.SIGNED_IN;
   }
 
   /** The exception a task threw (BackgroundWork wraps any other one in a PortFailure). */

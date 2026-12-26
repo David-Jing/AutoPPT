@@ -4,6 +4,7 @@ import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Window;
+import java.util.function.Supplier;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -16,17 +17,21 @@ import javax.swing.SwingUtilities;
  * no buttons. Escape and the close button do nothing; it closes when the download ends. It follows
  * the main window's state ({@code downloading}, {@code downloadProgress}). Added 2026-12-25,
  * u4-service-builder code-generation, Step 17.
+ *
+ * <p>It opens over the window the screen flow gives at that moment: Settings while Settings is
+ * open, else the main window. Changed 2026-12-25, u4-service-builder code-generation, Step 20
+ * feedback 4.
  */
 public final class LibraryDownloadDialog {
 
   private static final int STEPS = 1000;
 
-  private final Window owner;
+  private final Supplier<Window> owner;
   private final UiText text;
   private final JProgressBar bar = new JProgressBar(0, STEPS);
   private JDialog dialog;
 
-  public LibraryDownloadDialog(Window owner, UiText text) {
+  public LibraryDownloadDialog(Supplier<Window> owner, UiText text) {
     this.owner = owner;
     this.text = text;
     bar.setName("libraryDownload.bar");
@@ -40,6 +45,11 @@ public final class LibraryDownloadDialog {
         dialog = null;
       }
       return;
+    }
+    if (dialog != null && dialog.getOwner() != owner.get()) {
+      // Settings closed under it (signing out closes it): show it over the window there is now.
+      dialog.dispose();
+      dialog = null;
     }
     if (dialog == null) {
       dialog = build();
@@ -56,7 +66,7 @@ public final class LibraryDownloadDialog {
   }
 
   private JDialog build() {
-    JDialog built = Dialogs.modal(owner, "libraryDownload", text.get("app.title"), () -> {});
+    JDialog built = Dialogs.modal(owner.get(), "libraryDownload", text.get("app.title"), () -> {});
     JLabel message = new JLabel(text.get("library.downloading"));
     message.setName("libraryDownload.text");
     JPanel content = new JPanel(new BorderLayout(0, 8));

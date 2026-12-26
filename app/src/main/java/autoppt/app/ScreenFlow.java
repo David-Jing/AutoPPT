@@ -31,6 +31,7 @@ import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.settings.UserSettings.WindowBounds;
 import jakarta.inject.Inject;
 import java.awt.Desktop;
+import java.awt.Window;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
@@ -48,7 +49,8 @@ import org.slf4j.LoggerFactory;
  * quitting while the main window is open (its close button, Cmd+Q, Quit on the cover, closing the
  * sign-in-again step) goes through the main window's closing steps (D3), so the service and the
  * window's place are saved first. Swing thread only. (Changed 2026-12-25, u4-service-builder
- * code-generation, Step 18: the main window replaces U2's slice window.)
+ * code-generation, Step 18: the main window replaces U2's slice window.) Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 4.
  */
 public final class ScreenFlow {
 
@@ -68,6 +70,7 @@ public final class ScreenFlow {
   private WizardWindow wizardWindow;
   private MainWindow mainWindow;
   private LibraryDownloadDialog download;
+  private Window settingsWindow;
   private ConnectionCover coverView;
   private JFrame current;
 
@@ -178,6 +181,7 @@ public final class ScreenFlow {
         wizardWindow.close();
         wizardWindow = null;
         current = mainWindow.frame();
+        main.signedInAgain();
         mainWindow.show();
       }
     };
@@ -234,7 +238,7 @@ public final class ScreenFlow {
                 closeMainWindow();
               }
             });
-    download = new LibraryDownloadDialog(mainWindow.frame(), text);
+    download = new LibraryDownloadDialog(this::downloadOwner, text);
     Optional<String> note = notes.isEmpty() ? Optional.empty() : Optional.of(notes.getLast());
     main.open(mainListener(), configuration, note);
   }
@@ -280,23 +284,21 @@ public final class ScreenFlow {
 
   /** Settings (W9): a modal dialog over the main window. */
   private void openSettings() {
-    new SettingsDialog(
-            mainWindow.frame(),
-            settings,
-            text,
-            logsFolder,
-            new SettingsDialog.Outside() {
-              @Override
-              public void nameChanged(String name) {
-                main.nameChanged(name);
-              }
+    SettingsDialog dialog =
+        new SettingsDialog(
+            mainWindow.frame(), settings, main, text, logsFolder, this::openSignInAgain);
+    settingsWindow = dialog.window();
+    dialog.open();
+  }
 
-              @Override
-              public void openSignInAgain() {
-                ScreenFlow.this.openSignInAgain();
-              }
-            })
-        .open();
+  /**
+   * The full download shows over Settings while it is open, else over the main window. Added
+   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+   */
+  private Window downloadOwner() {
+    return settingsWindow != null && settingsWindow.isShowing()
+        ? settingsWindow
+        : mainWindow.frame();
   }
 
   /**

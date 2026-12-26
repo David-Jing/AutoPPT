@@ -1,6 +1,6 @@
 # Frontend Components: u4-service-builder
 
-The screens and parts U4 builds in the `app` module, in Java Swing with FlatLaf. A **view model** holds a screen's state and talks to `core`, with no Swing in it, so a test can run it without a window. The workflows and rules behind these screens are in `functional-spec.md` (W1 to W9, R1 to R30), and the look of each screen is in `mockups.md` (M2 to M8).
+The screens and parts U4 builds in the `app` module, in Java Swing with FlatLaf. A **view model** holds a screen's state and talks to `core`, with no Swing in it, so a test can run it without a window. The workflows and rules behind these screens are in `functional-spec.md` (W1 to W9, R1 to R35; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), and the look of each screen is in `mockups.md` (M2 to M8).
 
 Inputs: `functional-spec.md`, `mockups.md`, `interaction-spec.md`, `design-system-mapping.md`, `accessibility-checklist.md`, `components.md` (`ScreenViews`, `SlideEditors`), U2's `frontend-components.md`, and `functional-design-questions.md` (Q1 to Q5, Q8).
 
@@ -24,11 +24,13 @@ MainWindow (M2)                         MainWindowViewModel
 |   +-- SermonEditor (sermon)
 |   +-- TitleOnlyEditor (title-only)
 |   +-- StaticNote (static), GoneTypeNote (a type that is gone)
-+-- BottomBar                           Check for updates, Settings, sign-in line, notes, greeting
++-- BottomBar                           Settings, one note (left)
+|   +-- SignInStatus (right end)        colour dot and line (R35)
 +-- ConnectionCover (U2, over the whole window)
 ProgressDialog (M4)                     ProgressViewModel (a RunListener)
 ErrorDialog (M5)                        ErrorViewModel (from ErrorModel)
 SettingsDialog (M6)                     SettingsViewModel
+    +-- Check for updates, its line     the check runs in MainWindowViewModel (W8)
 ConfirmDialog (M7: New service)         plain
 QuitDuringRunDialog                     plain (Changed 2026-12-24, u4-service-builder nfr-design, Q6)
 ReplaceSetupResultDialog (M8c)          plain
@@ -36,9 +38,9 @@ SignInAgainStep (M8b, U2's wizard step) U2's WizardViewModel
 LibraryDownloadDialog (W8 full download) a ProgressListener
 ```
 
-<!-- Text fallback: the main window holds the top bar, the slide list on the left, the editor panel on the right with one editor for the selected row, and the bottom bar, with U2's connection cover over all of it. The progress, error, Settings, New service confirmation, Replace setup file result and library download dialogs open over it. The sign-in-again step is U2's wizard step. -->
+<!-- Text fallback: the main window holds the top bar, the slide list on the left, the editor panel on the right with one editor for the selected row, and the bottom bar, with U2's connection cover over all of it. The bottom bar has Settings and one note at the left, and the sign-in status (a colour dot and a line) at its right end. The progress, error, Settings, New service confirmation and Replace setup file result dialogs open over the main window. Settings holds Check for updates and its result line, and the library download dialog opens over Settings. The sign-in-again step is U2's wizard step. -->
 
-(Hierarchy changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: what RowRenderer shows, and the SermonEditor for the `sermon` editor.)
+(Hierarchy changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: what RowRenderer shows, and the SermonEditor for the `sermon` editor. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar's SignInStatus, and Check for updates in Settings.)
 
 Every view model is built through Guice constructor injection, holds no Swing type, and is tested without a window. Background work (saving, passage checks, Make slides, Check for updates, Replace setup file, reading the schedule roles) runs off the Swing thread through U2's `BackgroundWork`, and each result is moved to the Swing thread by the view (contract C1, C3). U2's temporary `SliceWindow` and its view model, and U3's `S2Rows` with the `-Ps2Rows` option, are removed; the wizard's Finish and the sign-in-again step open `MainWindow`.
 
@@ -50,14 +52,14 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 |---|---|
 | Purpose | The one window where the service is built and Make slides starts. |
 | Size | Opens at the saved size and position, or 1100 by 700 centred; resizes freely; minimum 900 by 600; the size and position are saved on close (W1, W5). |
-| State | the service (rows, date), the selected row, save state (Saved, Saving, Failing), the bottom-bar note, whether a run or a check is going |
+| State | the service (rows, date), the selected row, save state (Saved, Saving, Failing), the bottom-bar note, the sign-in status (signed in, offline, sign in needed; R35), whether a run or a check is going, and the last Check for updates line, which Settings shows (W8) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | Default button | None. Make slides starts only with a click, or Space while it has the focus; it has no keyboard shortcut (W6 step 1, R30). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 
-- **Top bar:** the date picker at the left, then New service and Make slides at the right. Make slides is off when the service has no rows or a run goes (R16). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2: the greeting moved to the bottom bar)
+- **Top bar:** the date picker at the left, then New service and Make slides at the right. Make slides is off when the service has no rows or a run goes (R16). There is no greeting. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year), its text left aligned, and still left aligned after a theme change (FlatLaf's `Spinner.editorAlignment` set to leading; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). It is as wide as the widest date it can show (the widest day name, day and month), so its text never scrolls sideways (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback; left aligned: Step 20 feedback 2). Under it, the past-date line of R7 when the date is before today.
 - **Undo and redo:** the platform's keys (Cmd+Z and Cmd+Shift+Z on macOS, Ctrl+Z and Ctrl+Y on Windows) undo and redo the typing in a focused text field, and anywhere else the last change to the service (R32). There is no menu or button for them. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
 - **New service:** opens the ConfirmDialog (R3).
-- **Bottom bar:** Check for updates, Settings, "Signed in with Google", and one note at a time: the start-up note (W1), the Check for updates result (W8), or "Changes not saved" with the amber warning icon (R13, R33), the last one winning until it goes away. At its right end, right aligned, the greeting "Hi [name]!". (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2)
+- **Bottom bar:** at the left, the Settings button, then one note at a time: the start-up note (W1 step 6) or "Changes not saved" with the amber warning icon (R13, R33), the last one winning until it goes away. Check for updates and its results are in Settings (W8), not here. At its right end, right aligned, the SignInStatus (R35): a small colour dot painted by the app, and a line beside it. Green with "Signed in with Google" when signed in; amber with "No internet connection" while the connection is lost; red with "Sign in again needed" after a run stopped because sign-in expired, until signing in again works. Amber wins while the connection is lost; when it returns, red shows again if sign-in is still needed. A screen reader reads the dot as "Signed in", "Offline" or "Sign in needed"; these words and the three lines are screen text in `messages.properties`. There is no greeting. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - **Status icons:** every status line on the app's screens, and every slide-list row, shows a colour icon in place of its symbol (R33): an amber triangle (Warning), a green tick (Done) or a red cross (Problem), painted by the app at the line's font size. The words Warning, Done and Problem are screen text in `messages.properties`. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2; slide-list rows and the words: Step 20 feedback 3)
 - **Empty service:** the list shows "(no rows)" and the panel "This service has no slides yet. Choose New service to start from the usual slides, or add slides one at a time with + Add slide." (corner sweep).
 - **While a modal dialog or the cover shows,** nothing behind it takes input.
@@ -188,14 +190,15 @@ A modal dialog from `ErrorModel` (R28): a plain summary with `⚠`, a line sayin
 | Control | Behaviour |
 |---|---|
 | ☑ Delete last week's slides when I make new ones | Saved when it changes (W9). On at first. |
-| Your name | Saved when Settings closes; an empty name keeps the saved name. |
+| Your name | Saved when Settings closes, and hymn saves use it later; an empty name keeps the saved name (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4). |
 | Theme: (•) Light ( ) Dark | Applies at once to every open window and is saved (R25). |
+| Check for updates | Starts the check, which runs in `MainWindowViewModel` (W8). The button is off while a check runs. The line next to it says "Checking for updates…", then the result: "Hymns are up to date.", "A newer version of AutoPPT is needed…", "Ask the developer for a new setup file.", "The internet connection was lost" or "Couldn't check for hymn updates". The LibraryDownloadDialog opens over Settings. A check that ends while Settings is closed leaves its line for the next time Settings opens. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | Replace setup file | A file chooser, then the checks, then ReplaceSetupResultDialog (W9 step 5). |
 | Sign out of Google | Signs out, closes Settings and opens the sign-in-again step (W9 step 6). |
 | AutoPPT [version] | At the bottom, left (AC14.2.1). |
 | Close | The default button; Escape closes. |
 
-There is no Reload all hymns button and no language selector in U4 (U5 adds the button; FR13.6). The dialog is 480 by 360 as a starting value until U5 adds its button.
+There is no Reload all hymns button and no language selector in U4 (U5 adds the button; FR13.6). The dialog is 480 by 440 as a starting value until U5 adds its button (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: was 360, before the Check for updates row). The update line it shows is the last one of this session: a check that ended while Settings was closed, or one that ended while it was open, shows the next time it opens.
 
 ### ConfirmDialog (M7, New service)
 
@@ -211,7 +214,7 @@ There is no Reload all hymns button and no language selector in U4 (U5 adds the 
 
 ### LibraryDownloadDialog
 
-Shown only when Check for updates needs the full download (W8): "Downloading the shared library…" with a progress bar by bytes read and no buttons; Escape does nothing. It closes when the download ends.
+Shown only when Check for updates needs the full download (W8), modal over Settings while it is open, otherwise over the main window (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4): "Downloading the shared library…" with a progress bar by bytes read and no buttons; Escape does nothing. It closes when the download ends.
 
 ## Interaction flows
 
@@ -221,18 +224,19 @@ Shown only when Check for updates needs the full download (W8): "Downloading the
 | Make slides | Make slides; the progress dialog shows each row; a finished run opens the PPT in the browser; Close. |
 | Fix a Problem | The dialog says no slides were made; Close; fix the rows marked ⚠; Make slides again. |
 | A stopped run | The dialog says why; Try again or Sign in again when offered, otherwise Close. |
-| Check for updates | Check for updates; the bottom bar says checking, then the result; hymn rows follow the shared versions. |
-| Settings | Settings; change the option, name or theme; Replace setup file or Sign out when needed; Close. |
+| Check for updates | Settings; Check for updates; the line next to the button says checking, then the result; hymn rows follow the shared versions; Close. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
+| Settings | Settings; change the option, name or theme; Check for updates, Replace setup file or Sign out when needed; Close. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
+| See the sign-in status | Look at the right end of the bottom bar: green "Signed in with Google", amber "No internet connection" or red "Sign in again needed" (R35). (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 
 ## Keyboard and focus
 
 | Screen | Tab order | First focus | Default button | Escape |
 |---|---|---|---|---|
-| Main window | top bar (date, New service, Make slides), slide list, list buttons, editor fields, bottom bar | the slide list | none (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | nothing |
+| Main window | top bar (date, New service, Make slides), slide list, list buttons, editor fields, bottom bar (Settings; the sign-in status is a line, not a Tab stop; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | the slide list | none (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | nothing |
 | Editor | its fields top to bottom, each box's buttons before the box | the first field when a row is chosen by keyboard | none (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | closes an open `?` pop-up |
 | Progress dialog | its enabled buttons | Close once on | Close | nothing during a run, closes after |
 | Error dialog | Copy details, Open log folder, OK | OK | OK | closes |
-| Settings | top to bottom, Close last | the option | Close | closes |
+| Settings | the option, Your name, Theme, Check for updates (skipped while it is off), Replace setup file, Sign out of Google, Close (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | the option | Close | closes |
 | New service confirmation | Cancel, New service | Cancel | Cancel | cancels |
 | Link address dialog | the field, OK, Cancel | the field | OK | cancels |
 
@@ -246,5 +250,5 @@ All text in this file is the screen's text and goes in the app's resource files 
 
 - [assumption] The date picker is a `JSpinner` with a date model (design-system-mapping.md left it "decided when coding").
 - [assumption] The dialog sizes are starting values, finalised in code (mockups.md).
-- The other assumptions (the Sermon Header's tag rules, numbers typed in a Supplications item, the names for a row the app cannot name, and the "Signed in with Google" line) are in `functional-spec.md`.
+- The other assumptions (the Sermon Header's tag rules, numbers typed in a Supplications item, the names for a row the app cannot name, and the "Signed in with Google" line of the sign-in status) are in `functional-spec.md`.
 - None otherwise.

@@ -58,7 +58,7 @@ As an Operator, I want the date and the usual slides filled in, so that I start 
 
 ### US3.2 Arrange the slide list
 As an Operator, I want to reorder, add and remove slides, so that the PPT matches this week's service. Priority: Must Have. Requirements: FR3.1, FR3.4, FR3.5.
-- AC3.2.1 Given the main window is open, When I look at it, Then the slides are listed in generation order on the left, the selected slide's settings are on the right, and the top bar says "Hi [name]".
+- AC3.2.1 Given the main window is open, When I look at it, Then the slides are listed in generation order on the left, the selected slide's settings are on the right, and the right end of the bottom bar shows a green dot and "Signed in with Google" when I am signed in. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - AC3.2.2 Given a slide is selected, When I drag its handle or use Alt+Up or Alt+Down, Then it moves.
 - AC3.2.3 Given I choose "+ Add slide", When I pick a type, Then it is added, the same type can be added again, and Remove takes a row out of this service only.
 
@@ -322,8 +322,8 @@ As a Developer, I want a "Check template" command, so that I find template mista
 
 ### US14.1 Settings
 As an Operator, I want to change my name, theme and the clean-up option, so that the app suits me. Priority: Must Have. Requirements: FR14.1, FR14.2, FR14.3.
-- AC14.1.1 Given Settings, When I open it, Then I can set "Delete last week's slides" on or off, change my name, choose light or dark theme, replace the setup file, sign out of Google and reload all hymns (US14.3).
-- AC14.1.2 Given I change my name, When I close Settings, Then the top bar greets me with the new name.
+- AC14.1.1 Given Settings, When I open it, Then I can set "Delete last week's slides" on or off, change my name, choose light or dark theme, check for updates and see the result next to the button (US7.6), replace the setup file, sign out of Google and reload all hymns (US14.3). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
+- AC14.1.2 Given I change my name, When I close Settings, Then the new name is saved, and later hymn saves use it. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - AC14.1.3 Given I sign out of Google, When I make slides, Then the app asks me to sign in again.
 
 ### US14.2 Know the version

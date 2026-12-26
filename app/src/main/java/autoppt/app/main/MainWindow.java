@@ -3,6 +3,7 @@ package autoppt.app.main;
 import autoppt.app.editor.EditorPanel;
 import autoppt.app.ui.Dates;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.StatusDot;
 import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.app.ui.UndoKeys;
@@ -43,8 +44,8 @@ import javax.swing.WindowConstants;
  * The main window (M2, frontend-components MainWindow), a thin Swing view over {@link
  * MainWindowViewModel}. The top bar has the date picker at its left, its text left aligned, with
  * the past-date line under it, and New service and Make slides at its right. The slide list is on
- * the left, the editor panel on the right, and the bottom bar has Check for updates, Settings,
- * "Signed in with Google" and the one note, with the greeting at its right end. It opens at 1100 by
+ * the left, the editor panel on the right, and the bottom bar has Settings and the one note at its
+ * left, with the sign-in status, a colour dot and its line, at its right end. It opens at 1100 by
  * 700, centred, and cannot be made smaller than 900 by 600. Every interactive part has a stable
  * name. It holds no rules: what it shows comes from {@link MainWindowViewModel.State}, and every
  * action goes to the view model. A note's leading symbol shows as a colour icon.
@@ -59,7 +60,7 @@ import javax.swing.WindowConstants;
  * call the actions given here, which open their dialogs. Added 2026-12-25, u4-service-builder
  * code-generation, Step 16 (Changed 2026-12-25, Step 18). Changed 2026-12-25, u4-service-builder
  * code-generation, Step 20 feedback. Changed 2026-12-25, u4-service-builder code-generation, Step
- * 20 feedback 2.
+ * 20 feedback 2. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
  */
 public final class MainWindow {
 
@@ -84,22 +85,23 @@ public final class MainWindow {
   private final MainWindowViewModel model;
   private final EditorPanel editors;
   private final JFrame frame;
-  private final JLabel greeting = new JLabel();
+  private final UiText text;
   private final SpinnerDateModel dates = new SpinnerDateModel();
   private final JSpinner date = new JSpinner(dates);
   private final JTextArea pastDate = Lines.line("main.pastDate");
   private final JButton newService;
   private final JButton makeSlides;
   private final SlideList slides;
-  private final JButton checkForUpdates;
   private final JButton settings;
   private final JLabel note = new JLabel();
+  private final JLabel signIn = new JLabel();
   private boolean rendering;
 
   public MainWindow(MainWindowViewModel model, UiText text, EditorPanel editors, Actions actions) {
     this.model = Objects.requireNonNull(model, "model");
     this.editors = Objects.requireNonNull(editors, "editors");
     Objects.requireNonNull(actions, "actions");
+    this.text = Objects.requireNonNull(text, "text");
     frame = new JFrame(text.get("main.title"));
     frame.setName("main");
     frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -111,7 +113,6 @@ public final class MainWindow {
           }
         });
 
-    greeting.setName("main.greeting");
     date.setName("main.date");
     date.getAccessibleContext().setAccessibleName(text.get("main.dateLabel"));
     JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(date, Dates.PATTERN);
@@ -133,12 +134,9 @@ public final class MainWindow {
     makeSlides = button("main.makeSlides", text.get("main.makeSlides"), model::makeSlides);
     // Making slides is always a deliberate click: no look and feel may make Enter press it.
     makeSlides.setDefaultCapable(false);
-    checkForUpdates =
-        button("main.checkForUpdates", text.get("main.checkForUpdates"), model::checkForUpdates);
     settings = button("main.settings", text.get("main.settings"), actions::settings);
     note.setName("main.note");
-    JLabel signedIn = new JLabel(text.get("main.signedIn"));
-    signedIn.setName("main.signedIn");
+    signIn.setName("main.signedIn");
 
     slides = new SlideList(model, text, editors::focusEditor);
 
@@ -161,16 +159,14 @@ public final class MainWindow {
     top.add(right, BorderLayout.EAST);
 
     JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 4));
-    controls.add(checkForUpdates);
     controls.add(settings);
-    controls.add(signedIn);
     controls.add(note);
-    greeting.setHorizontalAlignment(JLabel.RIGHT);
+    signIn.setHorizontalAlignment(JLabel.RIGHT);
     // The same room around it as around the controls beside it.
-    greeting.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 16));
+    signIn.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 16));
     JPanel bottom = new JPanel(new BorderLayout());
     bottom.add(controls, BorderLayout.CENTER);
-    bottom.add(greeting, BorderLayout.EAST);
+    bottom.add(signIn, BorderLayout.EAST);
 
     JPanel middle = new JPanel(new BorderLayout());
     middle.add(slides.component(), BorderLayout.WEST);
@@ -264,8 +260,6 @@ public final class MainWindow {
   public void changed(MainWindowViewModel.State state) {
     rendering = true;
     try {
-      greeting.setText(state.greeting());
-      greeting.setVisible(!state.greeting().isEmpty());
       if (!toLocalDate((Date) date.getValue()).equals(state.serviceDate())) {
         date.setValue(toDate(state.serviceDate()));
       }
@@ -274,13 +268,36 @@ public final class MainWindow {
       makeSlides.setEnabled(state.makeSlidesEnabled());
       slides.show(state.rows(), state.selected());
       editors.show(state.selected().flatMap(model::editor), state.emptyService());
-      checkForUpdates.setEnabled(state.opened() && !state.checkingForUpdates());
       StatusLine.label(note, state.bottomNote());
       note.setVisible(!state.bottomNote().isEmpty());
+      showSignIn(signIn, state.signInStatus(), text);
     } finally {
       rendering = false;
     }
     frame.revalidate();
     frame.repaint();
+  }
+
+  /**
+   * Shows the sign-in status on the label: its colour dot, its line, and both said to a screen
+   * reader. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+   */
+  static void showSignIn(JLabel label, MainWindowViewModel.SignInStatus status, UiText text) {
+    StatusDot dot =
+        switch (status) {
+          case SIGNED_IN -> StatusDot.GREEN;
+          case OFFLINE -> StatusDot.AMBER;
+          case SIGN_IN_NEEDED -> StatusDot.RED;
+        };
+    String key =
+        switch (status) {
+          case SIGNED_IN -> "main.signedIn";
+          case OFFLINE -> "main.offline";
+          case SIGN_IN_NEEDED -> "main.signInNeeded";
+        };
+    String line = text.get(key);
+    label.setIcon(dot.sized(label.getFont()));
+    label.setText(line);
+    label.getAccessibleContext().setAccessibleName(text.get(dot.key()) + " " + line);
   }
 }
