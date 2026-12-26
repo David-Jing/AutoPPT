@@ -1,5 +1,6 @@
 package autoppt.app;
 
+import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.UiThread;
 import autoppt.core.config.DevConfigFolder;
@@ -13,6 +14,8 @@ import autoppt.core.log.RedactorHolder;
 import autoppt.core.log.SafeThrowableFormatter;
 import autoppt.core.secrets.FileSecretStore;
 import autoppt.core.secrets.SecretStore;
+import autoppt.core.settings.UserSettings;
+import autoppt.core.settings.UserSettings.Theme;
 import com.formdev.flatlaf.FlatLightLaf;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
@@ -46,7 +49,9 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
  *       its configuration files are checked; a problem shows its message and the app exits (added
  *       2026-12-05, docs/layout-calibration.md);
  *   <li>the one injector is built;
- *   <li>the screens start on the Swing thread with FlatLaf's light theme.
+ *   <li>the saved theme is read from settings.json, light when there is none, and the screens start
+ *       on the Swing thread with it (Changed 2026-12-25, u4-service-builder code-generation, Step
+ *       20 feedback 10-11).
  * </ol>
  *
  * Logback configures itself through {@code AutoPptLogConfigurator} when the first logger exists.
@@ -121,9 +126,12 @@ public final class Main {
     Injector injector =
         Guice.createInjector(
             new AppModule(location, files, redactor, secrets, UiThread.swing(), devConfig));
+    // The saved theme, read here off the Swing thread, so the start-up screen and the wizard use
+    // it too (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+    Theme theme = StartupOrder.startTheme(injector.getInstance(UserSettings.class), log);
     SwingUtilities.invokeLater(
         () -> {
-          FlatLightLaf.setup();
+          Themes.apply(theme);
           injector.getInstance(ScreenFlow.class).start();
         });
   }

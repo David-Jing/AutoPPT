@@ -26,6 +26,7 @@ public final class EditorPanel {
   private final UiText text;
   private final ScheduleRolesViewModel roles;
   private final AddressAsker link;
+  private final PasteAsker paste;
   private final TextWarning warnings;
   private final JPanel holder = new JPanel(new BorderLayout());
   private final JScrollPane scroll = new JScrollPane(holder);
@@ -35,12 +36,21 @@ public final class EditorPanel {
   private Optional<EditorKind> shownKind = Optional.empty();
   private boolean shownGone;
 
+  /**
+   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: {@code paste}
+   * asks for the text of "Paste several…".
+   */
   public EditorPanel(
-      MainWindowViewModel model, UiText text, ScheduleRolesViewModel roles, AddressAsker link) {
+      MainWindowViewModel model,
+      UiText text,
+      ScheduleRolesViewModel roles,
+      AddressAsker link,
+      PasteAsker paste) {
     this.model = model;
     this.text = text;
     this.roles = roles;
     this.link = link;
+    this.paste = paste;
     this.warnings = new TextWarning(text);
     scroll.setName("main.editorPanel");
     scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -102,7 +112,7 @@ public final class EditorPanel {
     return switch (view.kind().get()) {
       case PASSAGE, REFERENCE_PASSAGE -> new PassageEditor(model, text, view);
       case HYMN -> new HymnPicker(model, text, view);
-      case TEXT_BLOCKS -> new TextEditor(model, text, warnings, link, view);
+      case TEXT_BLOCKS -> new TextEditor(model, text, warnings, link, paste, view);
       case CATECHISM -> new CatechismEditor(model, text, warnings, link, view);
       case QUOTE -> new QuoteEditor(model, text, warnings, link, view);
       case SCHEDULE -> new ScheduleEditor(model, text, roles, view);

@@ -318,7 +318,9 @@ public final class ServiceBuilder {
    * is now found a problem; the row still needs something typed for its editor ({@link
    * MissingContent}, the run's rule too). Empty when none applies. A sermon row's passage may be
    * empty, so only the check of a filled field warns (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 3 and Step 20 feedback 9).
+   * code-generation, Step 20 feedback 3 and Step 20 feedback 9). A text-blocks row with no item is
+   * no warning: it makes no slides (Changed 2026-12-25, u4-service-builder code-generation, Step 20
+   * feedback 10-11).
    */
   public Optional<String> warning(RowSnapshot row) {
     Optional<SlideType> found = config.slideType(row.type());
@@ -380,7 +382,9 @@ public final class ServiceBuilder {
    * passage), for a text-blocks type the items one by one and joined into one text, and the hymn
    * (R14). Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. When no item
    * has text, none is handed, so a numbered type writes no list of bare numbers and the text is
-   * blank (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
+   * blank (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9); the run
+   * then makes no slides for the row (Changed 2026-12-25, u4-service-builder code-generation, Step
+   * 20 feedback 10-11).
    */
   private RunRequest.Row runRow(RowSnapshot row) {
     Optional<SlideType> type = config.slideType(row.type());

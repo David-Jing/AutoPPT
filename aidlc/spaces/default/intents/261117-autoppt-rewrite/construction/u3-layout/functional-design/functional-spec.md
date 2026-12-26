@@ -471,6 +471,8 @@ rows:
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: today the two rows titled "BIBLE VERSE MEMORIZATION" and "BIBLE VERSE MEMORIZATION (NEXT WEEK)" above are titled "Bible Verse Memorization" and "Bible Verse Memorization (Next Week)", in title case like every preset title. The slides still show them in capitals.)
 
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: today the file also has a `type: supplications` row right after the `spiritual-wisdom` row above. An Announcements or Supplications row with no item that has text makes no slides; U4's functional-spec, R15, says so.)
+
 ### `config/layout.yaml` and `config/fonts.yaml`
 
 No setting has a fallback any more (Q38 C): every setting a slide type uses must be in the file **before the first U3 build is used**, or Make slides makes no slides and shows "A setting is missing from the shared library. Ask the developer." The U2 build ignores keys it does not know, so all of these can be added now. Keep `sourceIndent` as it is (see above).

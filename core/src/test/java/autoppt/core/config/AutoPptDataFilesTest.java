@@ -180,7 +180,8 @@ class AutoPptDataFilesTest {
         .contains("本月金句");
 
     assertThat(config.normalPreset().skippedKeys()).isEmpty();
-    assertThat(config.normalPreset().rows()).hasSize(24);
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: was 24.
+    assertThat(config.normalPreset().rows()).hasSize(25);
     assertThat(config.normalPreset().rows().getFirst().type()).isEqualTo("opening-passage");
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the Monthly
     // Scripture row (3rd) uses its own type and keeps its title.
@@ -204,13 +205,23 @@ class AutoPptDataFilesTest {
         .containsExactly(
             new PresetRow("sunday-service-header", Optional.empty()),
             new PresetRow("worship-header", Optional.empty()));
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: the
+    // Supplications row comes right after Spiritual Wisdom and takes its type's default title, so
+    // the rows after it are one place further on.
+    assertThat(config.normalPreset().rows().subList(9, 12))
+        .containsExactly(
+            new PresetRow("spiritual-wisdom", Optional.empty()),
+            new PresetRow("supplications", Optional.empty()),
+            new PresetRow("worship-header", Optional.empty()));
+    assertThat(config.slideType("supplications").orElseThrow().defaultTitle())
+        .contains("Supplications");
     // Q11 A: the Call to Worship row has no title; so does the one sermon row, where the Sermon
     // Header and Sermon Passage rows were.
-    assertThat(config.normalPreset().rows().get(11))
+    assertThat(config.normalPreset().rows().get(12))
         .isEqualTo(new PresetRow("call-to-worship", Optional.empty()));
-    assertThat(config.normalPreset().rows().get(15))
+    assertThat(config.normalPreset().rows().get(16))
         .isEqualTo(new PresetRow("prayer-of-confession", Optional.of("Prayer of Confession")));
-    assertThat(config.normalPreset().rows().get(17))
+    assertThat(config.normalPreset().rows().get(18))
         .isEqualTo(new PresetRow("sermon", Optional.empty()));
     assertThat(config.normalPreset().rows().getLast().type()).isEqualTo("next-week-schedule");
     assertThat(config.normalPreset().rows())

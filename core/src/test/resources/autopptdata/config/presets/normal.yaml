@@ -26,6 +26,7 @@ rows:
   - type: catechism
     title: "Catechism (next week)"
   - type: spiritual-wisdom
+  - type: supplications # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 10-11): added after Spiritual Wisdom
   - type: worship-header
   - type: call-to-worship
   - type: lords-prayer

@@ -17,8 +17,6 @@ public enum MissingContent {
   QUOTE_EMPTY("run.quoteEmpty"),
   /** A sermon with a blank title or speaker; its passage may be blank. */
   SERMON_INCOMPLETE("run.sermonIncomplete"),
-  /** A text-blocks row with no item that has text. */
-  ITEMS_EMPTY("run.itemsEmpty"),
   /** A schedule with every role name blank. */
   NAMES_EMPTY("run.namesEmpty");
 
@@ -34,18 +32,19 @@ public enum MissingContent {
   }
 
   /**
-   * What this row of a type with this editor still needs, or empty. A text-blocks row's {@code
-   * text} holds its items joined, so it is blank when no item has text. A schedule's names are
-   * those the row holds; with none at all, none is typed.
+   * What this row of a type with this editor still needs, or empty. A text-blocks row needs
+   * nothing: with no item that has text it makes no slides (Changed 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 10-11). A schedule's names are those the row holds; with none
+   * at all, none is typed.
    */
   public static Optional<MissingContent> of(EditorKind editor, RunRequest.Row row) {
     return switch (editor) {
       case CATECHISM -> when(row.text().isBlank(), CATECHISM_EMPTY);
       case QUOTE -> when(row.text().isBlank(), QUOTE_EMPTY);
       case SERMON -> when(row.title().isBlank() || row.speaker().isBlank(), SERMON_INCOMPLETE);
-      case TEXT_BLOCKS -> when(row.text().isBlank(), ITEMS_EMPTY);
       case SCHEDULE -> when(row.roles().values().stream().allMatch(String::isBlank), NAMES_EMPTY);
-      case PASSAGE, REFERENCE_PASSAGE, HYMN, HEADER, TITLE_ONLY, STATIC -> Optional.empty();
+      case PASSAGE, REFERENCE_PASSAGE, HYMN, TEXT_BLOCKS, HEADER, TITLE_ONLY, STATIC ->
+          Optional.empty();
     };
   }
 

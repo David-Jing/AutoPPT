@@ -53,7 +53,7 @@ As an Operator, I want one step per screen with Back and Next, so that I am neve
 ### US3.1 Start a service
 As an Operator, I want the date and the usual slides filled in, so that I start from what the church normally does. Priority: Must Have. Requirements: FR3.2, FR3.3. (Changed 2026-12-04: one default slide list, no order choice.)
 - AC3.1.1 Given today is a Sunday, When I start a service, Then the date is today, and on any other day it is the next Sunday, using my computer's local time zone.
-- AC3.1.2 Given I start a service or choose "New service", When the slide list appears, Then it holds the default slide list in today's order, including the Offering and not the Holy Communion slides, and the main window has no order or preset control.
+- AC3.1.2 Given I start a service or choose "New service", When the slide list appears, Then it holds the default slide list in today's order, including the Offering and a Supplications row right after Spiritual Wisdom (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11), and not the Holy Communion slides, and the main window has no order or preset control.
 - AC3.1.3 Given I choose "New service", When it starts, Then the settings are empty and nothing is copied from earlier services or PPTs.
 
 ### US3.2 Arrange the slide list
@@ -64,7 +64,7 @@ As an Operator, I want to reorder, add and remove slides, so that the PPT matche
 
 ### US3.3 See what is wrong with a row
 As an Operator, I want each row to tell me in plain words when it cannot be made, so that I fix it before making slides. Priority: Must Have. Requirements: FR3.6, FR3.8.
-- AC3.3.1 Given a hymn row has no hymn chosen, When I look at the list, Then the row shows a warning with "Choose a hymn".
+- AC3.3.1 Given a hymn row has no hymn chosen, When I look at the list, Then the row shows a warning with "Choose a hymn", and Make slides is off, with the tooltip "Fix the rows marked ⚠ first.", until no row shows a warning (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 - AC3.3.2 Given an empty service or an empty hymn library, When I look at the screen, Then I see "This service has no slides yet." or "No hymns yet" with a hint for what to do next.
 
 ### US3.4 Never lose typed work
@@ -213,12 +213,12 @@ As a Developer, I want a one-time tool that builds the first shared library from
 
 ### US9.1 Write announcements and supplications
 As an Operator, I want to write each announcement or supplication as its own block with simple formatting, so that I do not use another tool. Priority: Must Have. Requirements: FR9.1, FR9.2.
-- AC9.1.1 Given the editor, When I use the buttons, Then I can add, remove and reorder blocks and use bold, italic, bullet list, numbered list and link.
+- AC9.1.1 Given the editor, When I use the buttons, Then I can add, remove and reorder blocks and use bold, italic, bullet list, numbered list and link, and with "Paste several…" I can paste several items at once, a blank line between them, and each part becomes its own item after the existing ones (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 - AC9.1.2 Given I paste something the app cannot render, such as a table, When I type it, Then the editor shows a warning, the slide shows it as plain text, and underline is not offered (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8).
 
 ### US9.2 Text that continues across slides
 As an Operator, I want long announcements to continue on another slide sensibly, so that no sentence is cut. Priority: Must Have. Requirements: FR9.3, FR9.6, FR5.7.
-- AC9.2.1 Given announcements, When the PPT is made, Then each announcement starts its own slide with the row's title and never shares a slide with another, even when two would fit on one (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), and a long one continues on another slide with the same title, split between whole paragraphs, a paragraph taller than a slide split at sentence boundaries and a sentence taller than a slide at a word, balanced as FR5.7 says (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
+- AC9.2.1 Given announcements, When the PPT is made, Then each announcement starts its own slide with the row's title and never shares a slide with another, even when two would fit on one (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), and a long one continues on another slide with the same title, split between whole paragraphs, a paragraph taller than a slide split at sentence boundaries and a sentence taller than a slide at a word, balanced as FR5.7 says (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7). An Announcements or Supplications row with no item that has text shows its done mark, makes no slides and shows Done in the progress view (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 - AC9.2.2 Given supplications, When the PPT is made, Then each supplication starts its own slide, the numbers are plain text that count 1, 2, 3 across the slides (the fourth and fifth supplications show 4 and 5), and bullets use the slides' own bullets (Changed 2026-12-08, u3-layout functional-design; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
 - AC9.2.3 Given text that needs several slides (for Announcements and Supplications, one item; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), When the PPT is made, Then it uses the fewest slides, keeps whole paragraphs together where they fit, aims for slides that differ by at most 2 lines, and no other split of whole paragraphs into the same number of slides that fit has a smaller sum of squared line counts (Changed 2026-12-19, u3-layout code-generation, Step 9 Q7).
 
@@ -322,7 +322,7 @@ As a Developer, I want a "Check template" command, so that I find template mista
 
 ### US14.1 Settings
 As an Operator, I want to change my name, theme and the clean-up option, so that the app suits me. Priority: Must Have. Requirements: FR14.1, FR14.2, FR14.3.
-- AC14.1.1 Given Settings, When I open it, Then I can set "Delete last week's slides" on or off, change my name, choose light or dark theme, check for updates and see the result next to the button (US7.6), replace the setup file, sign out of Google and reload all hymns (US14.3). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
+- AC14.1.1 Given Settings, When I open it, Then I can set "Delete last week's slides" on or off, change my name, choose light or dark theme, check for updates and see the result next to the button (US7.6), replace the setup file, sign out of Google and reload all hymns (US14.3). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) The theme I choose is also used by the start-up screen and the first-start wizard the next time I start the app; they are light when no theme is saved (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 - AC14.1.2 Given I change my name, When I close Settings, Then the new name is saved, and later hymn saves use it. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - AC14.1.3 Given I sign out of Google, When I make slides, Then the app asks me to sign in again.
 

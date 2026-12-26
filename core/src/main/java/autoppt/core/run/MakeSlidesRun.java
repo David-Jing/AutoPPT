@@ -56,9 +56,11 @@ import org.slf4j.event.Level;
  *       u4-service-builder code-generation, Step 3: a type that is gone was a stop of the whole
  *       run). A sermon row with an empty passage is no Problem: it makes its header slide only
  *       (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). A catechism
- *       with no body, a quote with no text, a sermon with no title or speaker, a text-blocks row
- *       with no item and a schedule with no name are Problems too ({@link MissingContent}; Changed
- *       2026-12-25, u4-service-builder code-generation, Step 20 feedback 9);
+ *       with no body, a quote with no text, a sermon with no title or speaker and a schedule with
+ *       no name are Problems too ({@link MissingContent}; Changed 2026-12-25, u4-service-builder
+ *       code-generation, Step 20 feedback 9). A text-blocks row with no item that has text is not:
+ *       it makes no slides, needs no template slide, layout or write, and ends Done (Changed
+ *       2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11);
  *   <li>the settings check of the other rows, once, before any passage is fetched: a missing
  *       setting or a layout kind that is not known ends the run with "A setting is missing from the
  *       shared library. Ask the developer.";
@@ -475,6 +477,12 @@ public final class MakeSlidesRun {
     // The settings check has already found the type and its kind.
     SlideType type = config.slideType(row.slideType()).orElseThrow();
     LayoutKind kind = LayoutKind.of(type.layoutKind()).orElseThrow();
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
+    if (makesNoSlides(type, row)) {
+      PlannedRow none = new PlannedRow(row.id(), List.of());
+      log.accept(Level.INFO, layoutLog(row, type.key(), none));
+      return Optional.of(new Prepared(row, kind, none, Optional.empty()));
+    }
     String tag = type.tags().getFirst();
     OptionalDouble scale = type.titleSmallScale();
     List<Passage> pieces = List.of();
@@ -525,6 +533,17 @@ public final class MakeSlidesRun {
       problem(listener, row, "Layout", e.reason().name(), e.getMessage(), attempt);
       return Optional.empty();
     }
+  }
+
+  /**
+   * Whether the row has nothing to show: a text-blocks row (Announcements, Supplications) with no
+   * item that has text. It needs no template slide, is not laid out or written, and ends Done.
+   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
+   */
+  private static boolean makesNoSlides(SlideType type, Row row) {
+    return type.hasTextBlocksEditor()
+        && row.text().isBlank()
+        && row.items().stream().allMatch(String::isBlank);
   }
 
   /** The slides of a header, schedule, title-only, static or Sermon Header slide. */
@@ -633,6 +652,11 @@ public final class MakeSlidesRun {
       clearNotes(copy);
       List<SlideRef> written = new ArrayList<>();
       for (Prepared prepared : attempt.prepared) {
+        // A row with no slides has nothing to write (Changed 2026-12-25, u4-service-builder
+        // code-generation, Step 20 feedback 10-11).
+        if (prepared.plan().slides().isEmpty()) {
+          continue;
+        }
         attempt.at(prepared.row().id(), prepared.reference().orElse(null));
         written.addAll(write(prepared, copy));
         attempt.at(null, null);

@@ -208,6 +208,43 @@ class ServiceBuilderTest {
         .containsExactly("Worship");
   }
 
+  /**
+   * With the test copies of the shared configuration: the rows of a new service that still need
+   * something, so Make slides is off until they have it. The empty Announcements and Supplications
+   * rows are not among them. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback
+   * 10-11.
+   */
+  @Test
+  void aNewServiceWarnsTheRowsThatNeedSomethingAndNotItsEmptyAnnouncementsOrSupplications()
+      throws PortFailure {
+    ServiceBuilder builder =
+        new ServiceBuilder(sharedConfiguration(), WEDNESDAY, (level, line) -> {});
+
+    builder.newService();
+
+    assertThat(builder.rows()).extracting(RowSnapshot::type).contains("supplications");
+    assertThat(builder.rows())
+        .filteredOn(row -> builder.warning(row).isPresent())
+        .extracting(RowSnapshot::type)
+        .containsExactly(
+            "opening-passage",
+            "monthly-scripture",
+            "bible-verse-memorization",
+            "catechism",
+            "bible-verse-memorization-next-week",
+            "catechism",
+            "spiritual-wisdom",
+            "call-to-worship",
+            "hymn",
+            "hymn",
+            "prayer-of-confession",
+            "sermon",
+            "hymn",
+            "offering",
+            "hymn",
+            "next-week-schedule");
+  }
+
   private static ConfigurationSnapshot sharedConfiguration() throws PortFailure {
     FakeLibrarySync library = new FakeLibrarySync();
     for (String path :
@@ -1071,15 +1108,19 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, sermon))).contains("We couldn't find 'Jhon 3:16'");
   }
 
+  /**
+   * An empty Announcements or Supplications row is fine: no warning, and it makes no slides.
+   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
+   */
   @Test
-  void aTextBlocksRowWithNoItemThatHasTextAsksForOneAndHandsTheRunNone() {
+  void aTextBlocksRowWithNoItemThatHasTextHasNoWarningAndHandsTheRunNone() {
     ServiceBuilder builder = runBuilder();
     for (String type : List.of("announcements", "supplications")) {
       RowId row = builder.add(type, Optional.empty());
 
-      assertThat(builder.warning(row(builder, row))).as(type).contains("Add at least one item.");
+      assertThat(builder.warning(row(builder, row))).as(type).isEmpty();
       builder.setItems(row, List.of("", "  \n "));
-      assertThat(builder.warning(row(builder, row))).as(type).contains("Add at least one item.");
+      assertThat(builder.warning(row(builder, row))).as(type).isEmpty();
       // A numbered type writes no list of bare numbers.
       RunRequest.Row blank = runRow(builder.toRunRequest(builder.snapshot(), "t1", true), row);
       assertThat(blank.items()).as(type).isEmpty();

@@ -105,6 +105,10 @@ public final class MainWindowViewModel implements UpdateChecks {
    * @param signInStatus the status at the bottom bar's right end (Changed 2026-12-25,
    *     u4-service-builder code-generation, Step 20 feedback 4)
    * @param downloading the full download runs, so its dialog shows (W8 step 2)
+   * @param makeSlidesEnabled off while there are no rows, while a run goes and while any row warns
+   *     (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11)
+   * @param makeSlidesTip Make slides' tooltip while only a warned row keeps it off; empty otherwise
+   *     (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11)
    */
   public record State(
       boolean opened,
@@ -117,7 +121,8 @@ public final class MainWindowViewModel implements UpdateChecks {
       SignInStatus signInStatus,
       boolean downloading,
       double downloadProgress,
-      boolean makeSlidesEnabled) {
+      boolean makeSlidesEnabled,
+      String makeSlidesTip) {
     public State {
       rows = List.copyOf(rows);
     }
@@ -489,6 +494,21 @@ public final class MainWindowViewModel implements UpdateChecks {
       return;
     }
     edit(itemField(row, items), () -> builder.setItems(row, items));
+  }
+
+  /**
+   * "Paste several…": the pasted items after the row's items, as one change and so one undo step of
+   * its own; nothing happens when there are none. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 10-11.
+   */
+  public void addItems(RowId row, List<String> added) {
+    if (refused() || added.isEmpty()) {
+      return;
+    }
+    List<String> items = new ArrayList<>(row(row).map(RowSnapshot::items).orElse(List.of()));
+    items.addAll(added);
+    // No edit key: it is never joined with the typing before it.
+    edit(Optional.empty(), () -> builder.setItems(row, items));
   }
 
   public void setText(RowId row, String body) {
@@ -1103,7 +1123,8 @@ public final class MainWindowViewModel implements UpdateChecks {
 
   /**
    * Make slides (W6): the service as it is now goes to one {@code RUN} task, and the progress
-   * dialog shows the run. Nothing happens while the button is off (R16).
+   * dialog shows the run. Nothing happens while the button is off (R16), so no run starts while a
+   * row warns (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
    */
   public void makeSlides() {
     if (!state().makeSlidesEnabled()) {
@@ -1249,7 +1270,8 @@ public final class MainWindowViewModel implements UpdateChecks {
           signInStatus(),
           false,
           0,
-          false);
+          false,
+          "");
     }
     List<RowView> rows = new ArrayList<>();
     for (RowSnapshot row : builder.rows()) {
@@ -1258,6 +1280,10 @@ public final class MainWindowViewModel implements UpdateChecks {
               row.id(), builder.listName(row), builder.rowSummary(row), builder.warning(row)));
     }
     boolean empty = opened && rows.isEmpty();
+    // A warned row keeps Make slides off, and then only the tooltip says why (Changed 2026-12-25,
+    // u4-service-builder code-generation, Step 20 feedback 10-11).
+    boolean ready = opened && closing == null && !rows.isEmpty() && !work.isRunning(TaskKind.RUN);
+    boolean warned = rows.stream().anyMatch(row -> row.warning().isPresent());
     return new State(
         opened,
         builder.serviceDate(),
@@ -1269,7 +1295,8 @@ public final class MainWindowViewModel implements UpdateChecks {
         signInStatus(),
         downloading,
         downloadProgress,
-        opened && closing == null && !rows.isEmpty() && !work.isRunning(TaskKind.RUN));
+        ready && !warned,
+        ready && warned ? text.get("main.makeSlidesFix") : "");
   }
 
   /**

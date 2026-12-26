@@ -1725,6 +1725,8 @@ class MakeSlidesRunTest {
           edited("spiritual-wisdom", "autoppt:title-text 5", "quote", "quote"),
           sermon("autoppt:title-text 4"),
           edited("announcements", "autoppt:title-text 3", "text-blocks", "text-blocks"),
+          // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
+          edited("supplications", "autoppt:title-text 3", "text-blocks", "text-blocks"),
           edited("next-week-schedule", "autoppt:schedule", "schedule", "schedule"));
 
   /** A row of this type with these typed settings; the others empty. */
@@ -1750,7 +1752,6 @@ class MakeSlidesRunTest {
                 typed("k", "catechism", "Catechism", " \n ", "", Map.of(), List.of()),
                 typed("q", "spiritual-wisdom", "Wisdom", "", "", Map.of(), List.of()),
                 typed("s", "sermon", " ", "", "Pastor Lee", Map.of(), List.of()),
-                typed("a", "announcements", "Announcements", "", "", Map.of(), List.of()),
                 typed("w", "next-week-schedule", "", "", "", Map.of("{Presider}", "  "), List.of()),
                 Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")),
             listener);
@@ -1760,7 +1761,6 @@ class MakeSlidesRunTest {
             "problem k Type the catechism.",
             "problem q Type the quote.",
             "problem s Type the sermon title and speaker.",
-            "problem a Add at least one item.",
             "problem w Type at least one name.",
             "started r1",
             "skipped r1",
@@ -1774,10 +1774,56 @@ class MakeSlidesRunTest {
             "WARN run problem row=\"q\" kind=Row code=QUOTE_EMPTY reason=\"Type the quote.\"",
             "WARN run problem row=\"s\" kind=Row code=SERMON_INCOMPLETE"
                 + " reason=\"Type the sermon title and speaker.\"",
-            "WARN run problem row=\"a\" kind=Row code=ITEMS_EMPTY"
-                + " reason=\"Add at least one item.\"",
             "WARN run problem row=\"w\" kind=Row code=NAMES_EMPTY"
                 + " reason=\"Type at least one name.\"");
+  }
+
+  // A text-blocks row with no item that has text makes no slides and ends Done: it needs no
+  // template slide, layout or write (Added 2026-12-25, u4-service-builder code-generation, Step 20
+  // feedback 10-11; written before the code). The template here has a slide for the passage only.
+
+  @Test
+  void anEmptyAnnouncementsRowBesideAPassageRowIsDoneWithNoSlidesAndNoWrite() {
+    assertAnEmptyRowMakesNoSlides("announcements", List.of());
+  }
+
+  @Test
+  void anEmptySupplicationsRowBesideAPassageRowIsDoneWithNoSlidesAndNoWrite() {
+    assertAnEmptyRowMakesNoSlides("supplications", List.of("", "  \n "));
+  }
+
+  private void assertAnEmptyRowMakesNoSlides(String type, List<String> items) {
+    newRun(slides, bible, slides, config(LAYOUT_VALUES, EDITED_TYPES), this::keep)
+        .run(
+            request(
+                typed("e", type, "Title", "", "", Map.of(), items),
+                Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")),
+            listener);
+
+    assertThat(listener.events())
+        .containsExactly("started e", "started r1", "done e", "done r1", "ended FINISHED");
+    assertThat(slides.calls())
+        .containsExactly(
+            "checkAccess",
+            "read",
+            "copyTemplate",
+            "clearNotes",
+            "writeRow",
+            "finish",
+            "markFinished");
+    assertThat(slides.writtenRows()).extracting(PlannedRow::row).containsExactly(ROW);
+    assertThat(listener.outcome().link()).isPresent();
+    assertThat(lines).contains("INFO run layout row=\"e\" type=" + type + " slides=0");
+  }
+
+  @Test
+  void aServiceOfOnlyEmptyTextBlocksRowsFinishesWithNoRowWritten() {
+    newRun(slides, bible, slides, config(LAYOUT_VALUES, EDITED_TYPES), (level, line) -> {})
+        .run(request(typed("e", "announcements", "Title", "", "", Map.of(), List.of())), listener);
+
+    assertThat(listener.events()).containsExactly("started e", "done e", "ended FINISHED");
+    assertThat(slides.writtenRows()).isEmpty();
+    assertThat(slides.finishedOrder()).isEmpty();
   }
 
   @Test

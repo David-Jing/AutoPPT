@@ -1,6 +1,6 @@
 # Frontend Components: u4-service-builder
 
-The screens and parts U4 builds in the `app` module, in Java Swing with FlatLaf. A **view model** holds a screen's state and talks to `core`, with no Swing in it, so a test can run it without a window. The workflows and rules behind these screens are in `functional-spec.md` (W1 to W9, R1 to R35; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), and the look of each screen is in `mockups.md` (M2 to M8).
+The screens and parts U4 builds in the `app` module, in Java Swing with FlatLaf. A **view model** holds a screen's state and talks to `core`, with no Swing in it, so a test can run it without a window. The workflows and rules behind these screens are in `functional-spec.md` (W1 to W9, R1 to R36; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4; R36: Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11), and the look of each screen is in `mockups.md` (M2 to M8).
 
 Inputs: `functional-spec.md`, `mockups.md`, `interaction-spec.md`, `design-system-mapping.md`, `accessibility-checklist.md`, `components.md` (`ScreenViews`, `SlideEditors`), U2's `frontend-components.md`, and `functional-design-questions.md` (Q1 to Q5, Q8).
 
@@ -17,6 +17,7 @@ MainWindow (M2)                         MainWindowViewModel
 |   +-- PassageEditor (passage, reference-passage)
 |   +-- HymnPicker (hymn, read-only)
 |   +-- TextEditor (text-blocks)
+|   |   +-- PasteSeveralDialog (Paste several...)
 |   +-- CatechismEditor (catechism)
 |   +-- QuoteEditor (quote)
 |   +-- ScheduleEditor (schedule)
@@ -38,9 +39,9 @@ SignInAgainStep (M8b, U2's wizard step) U2's WizardViewModel
 LibraryDownloadDialog (W8 full download) a ProgressListener
 ```
 
-<!-- Text fallback: the main window holds the top bar, the slide list on the left, the editor panel on the right with one editor for the selected row, and the bottom bar, with U2's connection cover over all of it. The bottom bar has Settings and one note at the left, and the sign-in status (a colour dot and a line) at its right end. The progress, error, Settings, New service confirmation and Replace setup file result dialogs open over the main window. Settings holds Check for updates and its result line, and the library download dialog opens over Settings. The sign-in-again step is U2's wizard step. -->
+<!-- Text fallback: the main window holds the top bar, the slide list on the left, the editor panel on the right with one editor for the selected row, and the bottom bar, with U2's connection cover over all of it. The bottom bar has Settings and one note at the left, and the sign-in status (a colour dot and a line) at its right end. The text editor opens the Paste several items dialog. The progress, error, Settings, New service confirmation and Replace setup file result dialogs open over the main window. Settings holds Check for updates and its result line, and the library download dialog opens over Settings. The sign-in-again step is U2's wizard step. -->
 
-(Hierarchy changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: what RowRenderer shows, and the SermonEditor for the `sermon` editor. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar's SignInStatus, and Check for updates in Settings.)
+(Hierarchy changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: what RowRenderer shows, and the SermonEditor for the `sermon` editor. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the bottom bar's SignInStatus, and Check for updates in Settings. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: the TextEditor's PasteSeveralDialog.)
 
 Every view model is built through Guice constructor injection, holds no Swing type, and is tested without a window. Background work (saving, passage checks, Make slides, Check for updates, Replace setup file, reading the schedule roles) runs off the Swing thread through U2's `BackgroundWork`, and each result is moved to the Swing thread by the view (contract C1, C3). U2's temporary `SliceWindow` and its view model, and U3's `S2Rows` with the `-Ps2Rows` option, are removed; the wizard's Finish and the sign-in-again step open `MainWindow`.
 
@@ -55,7 +56,7 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | State | the service (rows, date), the selected row, save state (Saved, Saving, Failing), the bottom-bar note, the sign-in status (signed in, offline, sign in needed; R35), whether a run or a check is going, and the last Check for updates line, which Settings shows (W8) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | Default button | None. Make slides starts only with a click, or Space while it has the focus; it has no keyboard shortcut (W6 step 1, R30). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 
-- **Top bar:** the date picker at the left, then New service and Make slides at the right. Make slides is off when the service has no rows or a run goes (R16). There is no greeting.
+- **Top bar:** the date picker at the left, then New service and Make slides at the right. Make slides is off when the service has no rows, while a run goes, and while any row shows a warning (R16). While it is off because a row shows a warning, its tooltip says "Fix the rows marked ⚠ first."; it comes on as soon as the last warning goes (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). There is no greeting.
 - **Make slides:** filled with the theme's accent colour (FlatLaf's `Component.accentColor`) with white text, so it stands out: #2675bf at 4.80:1 in the light theme and #4b6eaf at 5.06:1 in the dark theme. Its hover and pressed shades are a little darker, so the text stays readable. While it is off it looks like any other button that is off. It changes at once with the theme, and it is still not a default button (R25, R30). (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - **Date picker:** a `JSpinner` with a date model showing "Sunday 22 Nov 2026" (day name, day, short month, year), its text left aligned, and still left aligned after a theme change (FlatLaf's `Spinner.editorAlignment` set to leading; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). It is as wide as the widest date it can show (the widest day name, day and month), so its text never scrolls sideways (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback; left aligned: Step 20 feedback 2). Under it, the past-date line of R7 when the date is before today.
 - **Undo and redo:** the platform's keys (Cmd+Z and Cmd+Shift+Z on macOS, Ctrl+Z and Ctrl+Y on Windows) undo and redo the typing in a focused text field, and anywhere else the last change to the service (R32). There is no menu or button for them. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback)
@@ -70,7 +71,7 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | Field | Value |
 |---|---|
 | Purpose | The service's rows in list order, the order the slides are made in. |
-| Row shows | The green Done icon when the row has no warning, or the amber Warning icon when it has one (R9, R33); the green tick means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5); the row's name, always in full; and, at the right, right aligned, its main setting, at most 20 characters, a longer one cut there with "…", and cut shorter still with "…" when the row is too narrow for both (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). The name keeps its look. The setting is drawn in a muted grey taken from the FlatLaf theme, readable in the light and the dark theme, with at least 4.5:1 contrast on the list's background; on a selected row the name and the setting both use the selection's text colour (R11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). A screen reader hears the name, the full setting, never cut (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9), and "Warning" with the reason when there is one. The selected row is highlighted with the theme's accent and marked `▶`. A row is moved by dragging the row itself; it has no drag handle. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
+| Row shows | The green Done icon when the row has no warning, or the amber Warning icon when it has one (R9, R33); the green tick means the row does not keep Make slides off (R16) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11); an Announcements or Supplications row with no item that has text shows the green tick (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11); the row's name, always in full; and, at the right, right aligned, its main setting, at most 20 characters, a longer one cut there with "…", and cut shorter still with "…" when the row is too narrow for both (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). The name keeps its look. The setting is drawn in a muted grey taken from the FlatLaf theme, readable in the light and the dark theme, with at least 4.5:1 contrast on the list's background; on a selected row the name and the setting both use the selection's text colour (R11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). A screen reader hears the name, the full setting, never cut (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9), and "Warning" with the reason when there is one. The selected row is highlighted with the theme's accent and marked `▶`. A row is moved by dragging the row itself; it has no drag handle. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
 | Keyboard | Up and Down select; Alt+Up and Alt+Down move; Delete removes; Enter moves focus to the editor; the undo and redo keys undo and redo the last change to the service (R32). |
 | Width | As wide as its widest row (the name and its summary), at least 320 and at most 450 pixels (half the smallest window), with no horizontal scroll bar. It scrolls up and down. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) In a row wider than that, the name is never cut; only the setting at the right is cut with "…" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). |
 
@@ -108,7 +109,7 @@ There are no Discard my changes, Save for everyone or Delete for everyone button
 | Field | Value |
 |---|---|
 | Used by | `text-blocks`: Announcements and Supplications (several items). The Catechism has its own editor (CatechismEditor, Q13). |
-| Fields | Title (R10; up to 50 characters; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9); one box per item, each with Bold, Italic, Bullet list, Numbered list, Link, and for several items Up, Down and Remove; "+ Add item" under the last item |
+| Fields | Title (R10; up to 50 characters; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9); one box per item, each with Bold, Italic, Bullet list, Numbered list, Link, and for several items Up, Down and Remove; "+ Add item" under the last item, and "Paste several…" beside it, which opens the PasteSeveralDialog (R36) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
 | Box | A plain text area that shows the Markdown markers as typed (Q1 A). Pasted text goes in exactly as it is. |
 
 The buttons write markers into the box (Q1 A):
@@ -121,10 +122,26 @@ The buttons write markers into the box (Q1 A):
 | Numbered list | `1. `, `2. `, `3. ` at the start of the selected lines, counting from 1; lines that already start with a number are renumbered, so pressing it again after moving lines renumbers them (FR9.6) |
 | Link | Asks "Web address" in a small dialog (OK the default, Escape cancels), then writes `[selected words](address)`; an empty address writes nothing |
 
-- **The row's warning:** under the heading, "⚠ Add at least one item." while no item has text in it (R9) (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
+- **No items:** a row with no item that has text shows no warning; it makes no slides (R9, R15) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 - Every Enter is a new line on the slide, and a blank line starts a new paragraph (U3 Q9). Underline is not offered.
 - **The warning** (U3 Q8 B): under the box, "⚠ Some of this can't be shown on the slides and will appear as plain text." shows while the box holds anything the layout writes as plain text: a heading (`#`), a block quote (`>`), a code block or inline code, HTML, a horizontal line, an image, or a line that starts and ends with `|` (a pasted table) (AC9.1.2). It goes away as soon as the text no longer has one. Make slides shows no warning.
 - For a type with `numberedItems: true` (Supplications), the app numbers the items (functional-spec R15, Q9 A): each box shows "Item 1", "Item 2" above it, has no Numbered list button, and the user types no numbers. "+ Add item" adds an empty box after the last and gives it focus; Up and Down move an item, and the item labels renumber.
+
+### PasteSeveralDialog (M3f)
+
+(Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: David's "A bulk add feature for announcements and supplications?")
+
+| Field | Value |
+|---|---|
+| Opened by | "Paste several…" beside "+ Add item" in the TextEditor, for Announcements and Supplications |
+| Kind | A modal `JDialog` over the main window, titled "Paste several items", 480 by 360 as a starting value |
+| Note | Above the box: "Leave a blank line between items. Each part becomes its own item." |
+| Box | A multi-line `JTextArea` in a scroll pane, empty when the dialog opens, with the focus. Enter in the box is a new line; it never presses a button. Pasted text goes in as it is. |
+| Buttons | Add and Cancel. Add is the default button (Enter presses it when the focus is on a button, not in the box). |
+| Add | Splits the box's text at blank lines (one or more lines that are empty or hold only spaces), trims each part, and drops a part with no text. A single line break inside a part stays. The parts become new items after the existing ones, in order, as one undo step, and the dialog closes. When no part has text, nothing is added (R36). |
+| Cancel and Escape | Close the dialog and add nothing. |
+
+After Add, the new items show in the editor as if each had been added with "+ Add item" and typed in; for Supplications the item labels number on from the last existing item (R15). Focus goes back to "Paste several…".
 
 ### CatechismEditor (M3g)
 
@@ -223,9 +240,10 @@ Shown only when Check for updates needs the full download (W8), modal over Setti
 
 | Flow | Steps |
 |---|---|
-| Build the week's service | Open the app (the service as left, or a new one); change the date if the past-date line shows, or choose New service and confirm; select each row and fill it in; see warnings in the list; press Make slides. |
+| Build the week's service | Open the app (the service as left, or a new one); change the date if the past-date line shows, or choose New service and confirm; select each row and fill it in; fix the rows marked ⚠ in the list, and Make slides comes on when none is left; press Make slides. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
+| Add several announcements | Select the Announcements or Supplications row; Paste several…; paste the items with a blank line between them; Add. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
 | Make slides | Make slides; the progress dialog shows each row; a finished run opens the PPT in the browser; Close. |
-| Fix a Problem | The dialog says no slides were made; Close; fix the rows marked ⚠; Make slides again. |
+| Fix a Problem | The dialog says no slides were made; Close; fix the rows marked Problem; Make slides again. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
 | A stopped run | The dialog says why; Try again or Sign in again when offered, otherwise Close. |
 | Check for updates | Settings; Check for updates; the line next to the button says checking, then the result; hymn rows follow the shared versions; Close. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
 | Settings | Settings; change the option, name or theme; Check for updates, Replace setup file or Sign out when needed; Close. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) |
@@ -242,6 +260,7 @@ Shown only when Check for updates needs the full download (W8), modal over Setti
 | Settings | the option, Your name, Theme, Check for updates (skipped while it is off), Replace setup file, Sign out of Google, Close (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | the option | Close | closes |
 | New service confirmation | Cancel, New service | Cancel | Cancel | cancels |
 | Link address dialog | the field, OK, Cancel | the field | OK | cancels |
+| Paste several items | the box, Add, Cancel (Tab in the box moves to Add; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) | the box | Add, pressed by Enter only when the focus is on a button; Enter in the box is a new line | cancels |
 
 Every field has a visible label above it, and every state shows a symbol or a colour icon with its own shape, and a word, as well as any colour (NFR8, R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). Text contrast is at least 4.5:1 in the light and the dark theme, Make slides' white text on the accent colour included (R25; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 

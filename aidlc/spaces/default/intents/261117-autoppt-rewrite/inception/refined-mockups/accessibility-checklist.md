@@ -23,7 +23,7 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | G6 | Default buttons | Each dialog has the default button named in `interaction-spec.md`, and Enter presses it | decided |
 | G7 | Escape | Each dialog follows the single Escape rule in `interaction-spec.md` | decided (Q6) |
 | G8 | Labels | Every field has a visible label above it, not a tooltip alone | proposed |
-| G9 | Disabled controls | A disabled control shows its reason as visible text, not only in a tooltip | proposed |
+| G9 | Disabled controls | A disabled control shows its reason as visible text, not only in a tooltip. When Make slides is off because a row shows a warning, the visible reason is each row's `⚠` in the slide list with its warning line in the editor; the tooltip "Fix the rows marked ⚠ first." repeats it (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) | proposed |
 | G10 | Focus after a dialog | When a dialog closes, focus returns to the control that opened it | decided (Q6) |
 | G11 | Window sizes | At 900 by 600 no control is hidden, and the right panel scrolls | decided (Q2) |
 | G12 | Cover blocks input | While the connection cover shows, nothing behind it can take focus or input | decided (FR1.7) |
@@ -42,6 +42,7 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | Wizard step 4 (M1d) | Back, Finish | Finish, once on | Finish, once on (Escape does nothing) | The main window |
 | Main window (M2) | Top bar (date, New service, Make slides; no order control since 2026-12-04), slide list, Add, Remove, Move up, Move down, settings panel, bottom bar (Settings; the sign-in status is not a Tab stop) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | The slide list | None: Enter never starts Make slides (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | A dialog returns focus to the control that opened it |
 | Editors (M3) | Fields in reading order, then the buttons of the panel | The first field of the panel | None, except in the New hymn dialog (Add hymn) | The `?` pop-up and New hymn dialog return focus to their opener |
+| Paste several items (M3f) | The box, Add, Cancel; Tab leaves the box, and Enter in the box is a new line | The box | Add, pressed by Enter when the focus is not in the box (Escape cancels and adds nothing) | The Paste several… button (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
 | Progress dialog (M4) | Open in browser, Copy link, Close | None during a run; Close once the run ends | Close (once on) | The Make slides button |
 | Error dialog (M5) | Copy details for support, Open log folder, OK | OK | OK | The control that was in use |
 | Settings (M6) | Delete last week's slides, Your name, Theme, Check for updates (skipped while a check runs), Replace setup file, Sign out of Google, Reload all hymns, Close (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | The first check box | Close | The Settings link in the bottom bar |

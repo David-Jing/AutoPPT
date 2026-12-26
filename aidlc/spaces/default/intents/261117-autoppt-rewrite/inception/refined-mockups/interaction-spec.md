@@ -10,7 +10,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md` (the sc
 | Dialog sizes | The sizes in `mockups.md` are starting values, finalised in code. | Q6 |
 | Modal dialogs | A dialog blocks the window behind it. Its default button has focus, and Enter presses it. | FR3.9, Q3 |
 | Escape (one rule, decided) | Escape cancels or closes any dialog, except the no-connection screen (does nothing), the new-version screen (means Continue) and the connection-lost cover (does nothing). The progress dialog ignores Escape during a run, and after the run Close is the default button and Escape closes it. First-start wizard steps are not dialogs: Escape does nothing on every step, including sign in again. | Q6; Q7 |
-| Theme | Choosing a theme in Settings applies at once. | Q6 |
+| Theme | Choosing a theme in Settings applies at once. The saved theme is read before the first window shows, so the start-up screen and the first-start wizard use it too; they are light when no theme is saved (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). | Q6; FR14.1 |
 | Closing during start-up | Closing the window during the start-up check quits the app. | Q6 |
 | State words | Every state shows a symbol and a word as well as any colour. Warning, done and problem show as colour icons, an amber triangle, a green tick and a red cross, each with its own shape (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). | Q5; NFR8 |
 | Keyboard | Every control is reachable by Tab and Shift+Tab, Space toggles a check box or radio button, and Alt+Up and Alt+Down move the selected slide row. | NFR8; FR3.4 |
@@ -36,6 +36,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md` (the sc
 | Reload all hymns progress (M7) | Close (off until the download ends) | Does nothing | FR14.5; R-11 fix |
 | Reload all hymns failure (M7) | OK | Closes | FR14.5; R-11 fix |
 | New hymn (M3e) | Add hymn (off until a title and lyrics are typed) | Cancels | the Escape rule (Q6) |
+| Paste several items (M3f) | Add; the box has the focus when the dialog opens, and Enter in the box is a new line, so Enter presses Add only when the focus is not in the box | Cancels, adding nothing | FR9.1; the Escape rule (Q6); the default button is proposed (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
 | AutoPPT is already open (M8a) | OK | Closes, then the second copy exits | Q6 |
 | Sign in again (M8b) | Sign in with Google (also the initial focus); Next stays off until sign-in succeeds, then becomes the default | Does nothing (it is a wizard step) | Q7; the same as wizard step 3 (M1c); the default button is proposed |
 | Replace setup file result (M8c) | OK | Closes | the Escape rule (Q6) |
@@ -56,9 +57,9 @@ States:
 
 | State | Description | Trigger |
 |---|---|---|
-| default | Rows in order, each with the green Done icon, the slide type's name (never the typed title) and, at the right, right aligned, the row's main setting (mockups M2) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). The green Done icon means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). The setting shows at most 20 characters, then "…", and is cut shorter when the row is too narrow; a screen reader hears it whole (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). | A service is open |
+| default | Rows in order, each with the green Done icon, the slide type's name (never the typed title) and, at the right, right aligned, the row's main setting (mockups M2) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). The green Done icon means the row does not keep Make slides off (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). The setting shows at most 20 characters, then "…", and is cut shorter when the row is too narrow; a screen reader hears it whole (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). | A service is open |
 | selected | One row highlighted with the accent colour and the `▶` mark. Its settings show on the right. | Click, or arrow keys |
-| warning | The amber warning icon in place of the green Done icon; the reason shows in the settings panel, and a screen reader hears it with the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). | A row cannot be made, or still needs something typed: a Catechism body, a quote, a sermon title or speaker, an item with text, or a schedule name (mockups M2a) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9) |
+| warning | The amber warning icon in place of the green Done icon; the reason shows in the settings panel, and a screen reader hears it with the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). | A row cannot be made, or still needs something typed: a Catechism body, a quote, a sermon title or speaker, or a schedule name (mockups M2a) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). An Announcements or Supplications row with no item is not a warning (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). While any row is in this state, Make slides is off (Make slides button, below) |
 | dragging | The row follows the pointer, with a line showing where it will drop. | Drag the row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: there is no drag handle) |
 | empty | The text "(no rows)" and the add button. | A new service with no rows |
 | locked | Greyed and not responding. | A modal dialog or the cover is open |
@@ -109,7 +110,9 @@ Behaviour: typing in the drop-down filters by title, other titles and first line
 | Description | An ordered list of text blocks with simple formatting, used by Announcements, Supplications, Catechism and Spiritual Wisdom. |
 | Category | input |
 
-Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list and Link, plus Up, Down and Remove for the block. "+ Add item" adds a block and gives it focus. Formatting is stored as CommonMark, and each block is a plain text box that shows the markers: the buttons write them (`**` for bold, `*` for italic, `- ` and `1. ` at the start of lines, `[words](address)` for a link), and pasted text goes in as it is (Changed 2026-12-24, u4-service-builder functional-design, Q1 A). Underline is not offered. Text the slides can't show is written to the slide as plain text, and a `⚠` warning under the box says so while the user types (FR9.1, FR9.2). The Catechism and Spiritual Wisdom editors use one block with the same buttons. In Announcements and Supplications, each block starts its own slide and never shares a slide with another block (FR9.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A row left without text warns, in the list and on a line under the editor's heading, and is a Problem at Make slides: "⚠ Add at least one item." when no block has text, "⚠ Type the catechism." for an empty Catechism body, and "⚠ Type the quote." for an empty quote; an empty quote source is fine (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
+Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list and Link, plus Up, Down and Remove for the block. "+ Add item" adds a block and gives it focus. Formatting is stored as CommonMark, and each block is a plain text box that shows the markers: the buttons write them (`**` for bold, `*` for italic, `- ` and `1. ` at the start of lines, `[words](address)` for a link), and pasted text goes in as it is (Changed 2026-12-24, u4-service-builder functional-design, Q1 A). Underline is not offered. Text the slides can't show is written to the slide as plain text, and a `⚠` warning under the box says so while the user types (FR9.1, FR9.2). The Catechism and Spiritual Wisdom editors use one block with the same buttons. In Announcements and Supplications, each block starts its own slide and never shares a slide with another block (FR9.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A Catechism or quote left without text warns, in the list and on a line under the editor's heading, and keeps Make slides off: "⚠ Type the catechism." for an empty Catechism body, and "⚠ Type the quote." for an empty quote; an empty quote source is fine (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). An Announcements or Supplications row with no block that has text shows no warning and makes no slides (FR9.1; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+
+In Announcements and Supplications, "Paste several…" beside "+ Add item" opens the Paste several items dialog (mockups M3f): a note, "Leave a blank line between items. Each part becomes its own item.", above a multi-line box, with Add and Cancel. Add splits the text at blank lines (one or more lines that are empty or hold only spaces), trims each part, drops a part with no text, keeps single line breaks inside a part, and adds the parts after the existing blocks as one undo step. When no part has text, nothing is added. Cancel and Escape add nothing (FR9.1; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 
 ### Schedule name field
 
@@ -119,7 +122,7 @@ Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list a
 | Description | A plain one-line text field for a role's name, with no drop-down. |
 | Category | input |
 
-Behaviour: one for each role in the template, labelled with the template's own text. It suggests no names. An empty field prints "N/A" in the PPT (FR10.1 to FR10.3). When every field is empty, the row warns "⚠ Type at least one name." and is a Problem at Make slides (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: it was an editable drop-down that suggested names used before.)
+Behaviour: one for each role in the template, labelled with the template's own text. It suggests no names. An empty field prints "N/A" in the PPT (FR10.1 to FR10.3). When every field is empty, the row warns "⚠ Type at least one name." and keeps Make slides off (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: it was an editable drop-down that suggested names used before.)
 
 ### Confirmation dialog
 
@@ -131,6 +134,27 @@ Behaviour: one for each role in the template, labelled with the template's own t
 
 Behaviour: a title, a sentence naming the hymn and the effect, and two buttons. Cancel is the default button and has focus, and Escape cancels. Cancel changes nothing. Confirming runs the action, and if someone else changed the hymn first, the conflict message shows (FR7.2, FR7.4).
 
+### Make slides button
+
+(Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.)
+
+| Field | Value |
+|---|---|
+| Component | Make slides button |
+| Description | The button at the right of the main window's top bar that starts a run (mockups M2). It is not a default button, and no key starts it; Space presses it while it has the focus. |
+| Category | input |
+
+States:
+
+| State | Description | Trigger |
+|---|---|---|
+| on | Filled with the theme's accent colour, with white text. | The service has rows, no run goes, and no row shows a warning |
+| off, a warning | Looks like any other button that is off. Its tooltip says "Fix the rows marked ⚠ first." | Any row shows a warning (slide list, warning state) |
+| off, no rows | Looks like any other button that is off. | The service has no rows (mockups M2b) |
+| off, a run | Looks like any other button that is off. | A run goes (FR3.9) |
+
+Behaviour: it comes on as soon as the last warning goes. In a new service, the rows that warn until they are filled keep it off. The run still checks every row; its Problems are for what only the run finds, such as a passage not found when it is fetched (FR3.6, FR12.3). This replaces the earlier rule that a warning never turned Make slides off.
+
 ### Progress row
 
 | Field | Value |
@@ -139,7 +163,7 @@ Behaviour: a title, a sentence naming the hymn and the effect, and two buttons. 
 | Description | One row of the progress dialog, with a status symbol, a word and the row's name as the slide list shows it: the slide type's name and, beside it, the row's main setting, for example "Hymn  Love Incarnate" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). |
 | Category | feedback |
 
-States: waiting (no symbol, grey word "Waiting"), In progress `⟳`, Done (a green tick icon), Problem (a red cross icon) with a plain reason, Skipped `–`, To do in Google Slides `✎` with the slide number (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
+States: waiting (no symbol, grey word "Waiting"), In progress `⟳`, Done (a green tick icon), Problem (a red cross icon) with a plain reason, Skipped `–`, To do in Google Slides `✎` with the slide number (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). An Announcements or Supplications row with no item that has text makes no slides and shows Done (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 
 Behaviour: a row is In progress from when work on it begins, before its passage is fetched and it is laid out, until it ends, so the view shows activity from the start; because every row is checked before anything is made, the rows that checked out fine stay In progress until each is written, and a row that ends Problem or Skipped shows In progress first (Changed 2026-12-19, u3-layout code-generation, Step 11 Q14; was: one row is In progress at a time). The count is the rows no longer waiting or in progress, over all rows. A run STOPS when the connection is lost, sign-in fails, the template copy fails (including the template not being shared, FR12.6) or the Drive is full, and the rows not yet done show Skipped. When a row is a Problem, the rows that checked out fine show Skipped and no PPT is made (Changed 2026-12-19, u3-layout code-generation, Step 11 Q11). A run makes a PPT only when every row is Done, the Chinese Monthly Scripture row To do in Google Slides (FR12.3; Changed 2026-12-24, u4-service-builder functional-design: was "when every row was attempted"); when a row is a Problem the first line is "⚠ No slides were made. Fix the rows marked Problem, then choose Make slides again." (Q5 A). After a stopped run, Open in browser and Copy link are off, Close is on and the default button, and the dialog says what happened to the half-built PPT (FR12.5). Escape is ignored during a run and closes the dialog after it (decided, Q6).
 
@@ -193,7 +217,7 @@ Behaviour: the check runs in the main window, not in Settings, so closing Settin
 
 States: checking (the three status lines in order); no connection (M0b); new version available (M0c); library not available (M0d).
 
-Behaviour: the version check uses a 5-second timeout, and a failure carries on silently. The whole start-up should finish within 10 seconds when every check answers normally (NFR2). Download opens the browser and the screen stays open.
+Behaviour: the version check uses a 5-second timeout, and a failure carries on silently. The whole start-up should finish within 10 seconds when every check answers normally (NFR2). Download opens the browser and the screen stays open. The screen uses the saved theme, light when none is saved (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 
 ### Wizard step
 
@@ -209,7 +233,8 @@ Behaviour: a "Step n of 4" marker, Back at the left and Next or Finish at the ri
 
 | Flow | Steps | Source |
 |---|---|---|
-| Make a PPT | Fill in rows, press Make slides, the progress dialog blocks the window, the PPT opens in the browser when the run ends, press Close. | US12.1, US12.2 |
+| Make a PPT | Fill in rows until no row shows `⚠` and Make slides comes on, press Make slides, the progress dialog blocks the window, the PPT opens in the browser when the run ends, press Close. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) | US12.1, US12.2, US3.3 |
+| Paste several items | In Announcements or Supplications, choose Paste several…, paste the items with a blank line between them, and press Add; the items appear after the existing ones. (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) | US9.1 |
 | Save a hymn | Edit the lyrics, choose Save for everyone, confirm, and see it saved or see the conflict message. | US7.2 |
 | Delete a hymn | Choose Delete for everyone, confirm, and see it removed or see the conflict message. | US7.5 |
 | Recover from no internet | See the cover, connect, and the cover closes by itself. | US1.3 |

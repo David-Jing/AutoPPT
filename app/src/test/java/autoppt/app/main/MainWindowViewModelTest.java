@@ -74,6 +74,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
 import org.junit.jupiter.api.BeforeEach;
@@ -282,6 +283,10 @@ class MainWindowViewModelTest {
 
     MainWindowViewModel.State state = model.state();
     assertThat(state.opened()).isTrue();
+    // The new passage row warns, so Make slides is off (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 10-11).
+    assertThat(state.makeSlidesEnabled()).isFalse();
+    assertThat(state.makeSlidesTip()).isEqualTo(FIX_FIRST);
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
     assertThat(state.signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
     assertThat(state.serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
@@ -291,7 +296,6 @@ class MainWindowViewModelTest {
         .containsExactly("Bible Passage");
     assertThat(state.selected()).contains(state.rows().getFirst().id());
     assertThat(state.bottomNote()).isEqualTo("Couldn't check for hymn updates");
-    assertThat(state.makeSlidesEnabled()).isTrue();
     assertThat(store.saved()).hasSize(1);
     assertThat(work.started()).containsExactly(TaskKind.SERVICE_LOAD, TaskKind.SERVICE_SAVE);
   }
@@ -417,6 +421,52 @@ class MainWindowViewModelTest {
     assertThat(errors).hasSize(1);
   }
 
+  // A row with a warning keeps Make slides off (Added 2026-12-25, u4-service-builder
+  // code-generation, Step 20 feedback 10-11; written before the code).
+
+  private static final String FIX_FIRST = "Fix the rows marked \u26a0 first.";
+
+  @Test
+  void aWarnedRowKeepsMakeSlidesOffWithItsReasonUntilEveryWarningIsFixed() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    assertThat(model.state().makeSlidesEnabled()).isFalse();
+    assertThat(model.state().makeSlidesTip()).isEqualTo(FIX_FIRST);
+
+    model.setPassage(row, "John 8:12");
+    assertThat(model.state().makeSlidesEnabled()).isTrue();
+    assertThat(model.state().makeSlidesTip()).isEmpty();
+    // The view was told, not only the model.
+    assertThat(last().makeSlidesEnabled()).isTrue();
+
+    // A passage the check did not find warns the row.
+    model.setPassage(row, "Jhon 3:16");
+    model.passageFieldLeft(row);
+    assertThat(last().makeSlidesEnabled()).isFalse();
+    assertThat(last().makeSlidesTip()).isEqualTo(FIX_FIRST);
+
+    // One warned row among good ones is enough.
+    model.setPassage(row, "John 8:12");
+    model.add("bible-passage");
+    assertThat(model.state().makeSlidesEnabled()).isFalse();
+    assertThat(model.state().makeSlidesTip()).isEqualTo(FIX_FIRST);
+
+    model.remove(model.state().selected().orElseThrow());
+    assertThat(model.state().makeSlidesEnabled()).isTrue();
+    assertThat(model.state().makeSlidesTip()).isEmpty();
+  }
+
+  @Test
+  void makeSlidesDoesNotStartWhileARowWarns() {
+    MainWindowViewModel model = opened();
+
+    model.makeSlides();
+
+    assertThat(progresses).isEmpty();
+    assertThat(work.started()).doesNotContain(TaskKind.RUN);
+    assertThat(slides.calls()).isEmpty();
+  }
+
   @Test
   void withNoRowsMakeSlidesIsOffAndThePanelSaysHowToStart() {
     MainWindowViewModel model = opened();
@@ -424,6 +474,9 @@ class MainWindowViewModelTest {
     model.remove(firstRow(model));
 
     assertThat(model.state().makeSlidesEnabled()).isFalse();
+    // Off for having no rows, not for a warning (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 10-11).
+    assertThat(model.state().makeSlidesTip()).isEmpty();
     assertThat(model.state().selected()).isEmpty();
     assertThat(model.state().emptyService())
         .isEqualTo(
@@ -433,6 +486,10 @@ class MainWindowViewModelTest {
     model.newService();
     assertThat(model.state().rows()).hasSize(1);
     assertThat(model.state().emptyService()).isEmpty();
+    // The new passage row has no passage yet (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 10-11).
+    assertThat(model.state().makeSlidesEnabled()).isFalse();
+    model.setPassage(firstRow(model), "John 8:12");
     assertThat(model.state().makeSlidesEnabled()).isTrue();
   }
 
@@ -820,6 +877,9 @@ class MainWindowViewModelTest {
   @Test
   void aRunThatMadeNoSlidesOpensNothing() {
     MainWindowViewModel model = opened();
+    // A passage the run finds wrong: the field was not left, so no check has warned the row
+    // (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+    model.setPassage(firstRow(model), "Jhon 3:16");
 
     model.makeSlides();
 
@@ -828,7 +888,7 @@ class MainWindowViewModelTest {
         .isEqualTo(
             "\u26a0 No slides were made. Fix the rows marked Problem, then choose Make slides"
                 + " again.");
-    assertThat(progress.rows().getFirst().detail()).isEqualTo("Choose a passage");
+    assertThat(progress.rows().getFirst().detail()).isEqualTo("We couldn't find 'Jhon 3:16'");
     assertThat(progress.openInBrowser()).isFalse();
     assertThat(events).isEmpty();
   }
@@ -859,6 +919,31 @@ class MainWindowViewModelTest {
     assertThat(progresses.getLast().state().firstLine())
         .isEqualTo("\u26a0 The run stopped: The internet connection was lost");
     assertThat(covers).containsExactly("cover");
+  }
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11. */
+  @Test
+  void anEmptyAnnouncementsRowIsDoneInTheProgressDialogAndTheOtherRowsAreMade() throws Exception {
+    library.withFile(
+        new LibraryFile(Configuration.SLIDE_TYPES, "b-announcements", 1, ANNOUNCEMENT_TYPES));
+    // The settings check still covers the empty row, so its layout value is there.
+    library.withFile(
+        new LibraryFile(
+            Configuration.LAYOUT, "d-announcements", 1, ConfigFiles.LAYOUT + "paragraphGap: 12\n"));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    model.setPassage(firstRow(model), "John 8:12");
+    model.add("announcements");
+    assertThat(model.state().rows().getLast().warning()).isEmpty();
+    assertThat(model.state().makeSlidesEnabled()).isTrue();
+
+    model.makeSlides();
+
+    assertThat(progresses.getFirst().state().rows())
+        .extracting(ProgressViewModel.RowLine::name, ProgressViewModel.RowLine::word)
+        .containsExactly(tuple("Bible Passage", "Done"), tuple("Announcements", "Done"));
+    assertThat(slides.writtenRows()).hasSize(1);
+    assertThat(events).containsExactly("open " + COPY_LINK);
   }
 
   // What the slide list and the editors read (added 2026-12-25, Step 16; R6, R10, R11).
@@ -950,7 +1035,7 @@ class MainWindowViewModelTest {
     // code-generation, Step 20 feedback 9).
     assertThat(view.warningLine()).isEqualTo("\u26a0 Type the sermon title and speaker.");
 
-    EditorPanel panel = new EditorPanel(model, new UiText(), null, null);
+    EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null);
     panel.show(Optional.of(view), "");
     field(panel.component(), "editor.title").setText("The Light");
     field(panel.component(), "header.speaker").setText("Pastor Lee");
@@ -1173,6 +1258,112 @@ class MainWindowViewModelTest {
     assertThat(undone)
         .containsExactly(
             List.of("xy", "z"), List.of("xy", ""), List.of("xy"), List.of(""), List.of());
+  }
+
+  // "Paste several…" (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback
+  // 10-11; written before the code).
+
+  @Test
+  void pastedItemsComeAfterTheRowsItemsAndOneUndoTakesThemAllBack() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setItems(row, List.of("Choir"));
+    int saves = store.saved().size();
+
+    model.addItems(row, List.of("Tea", "Prayer"));
+
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir", "Tea", "Prayer");
+    assertThat(store.saved()).hasSize(saves + 1);
+    assertThat(store.saved().getLast().rows().getFirst().items())
+        .containsExactly("Choir", "Tea", "Prayer");
+
+    model.undo();
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
+  }
+
+  @Test
+  void onePastedItemIsItsOwnUndoStepNotPartOfTheTypingBeforeIt() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setItems(row, List.of("Choir"));
+
+    model.addItems(row, List.of("Tea"));
+    model.undo();
+
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
+  }
+
+  /**
+   * A bible passage (the preset's row) and Announcements. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 10-11.
+   */
+  private static final String ANNOUNCEMENT_TYPES =
+      ConfigFiles.TYPES
+          + "  - key: announcements\n    name: \"Announcements\"\n"
+          + "    tag: \"autoppt:title-text 2\"\n    layoutKind: text-blocks\n"
+          + "    editor: text-blocks\n    titleMaxLength: 50\n    titleSmallScale: 0.8\n"
+          + "    numberedItems: false\n";
+
+  @Test
+  void theEditorsPasteButtonAddsTheSplitTextAndCancelAddsNothing() throws Exception {
+    library.withFile(
+        new LibraryFile(Configuration.SLIDE_TYPES, "b-announcements", 1, ANNOUNCEMENT_TYPES));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    model.add("announcements");
+    RowId row = model.state().selected().orElseThrow();
+    List<Optional<String>> answers =
+        new ArrayList<>(List.of(Optional.empty(), Optional.of("Tea\n\n  \nPrayer\nat 9\n")));
+    EditorPanel panel =
+        new EditorPanel(model, new UiText(), null, null, parent -> answers.removeFirst());
+    panel.show(model.editor(row), "");
+    JButton paste = button(panel.component(), "text.pasteSeveral");
+    assertThat(paste.getText()).isEqualTo("Paste several\u2026");
+
+    paste.doClick(0);
+    assertThat(model.row(row).orElseThrow().items()).isEmpty();
+
+    paste.doClick(0);
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Tea", "Prayer\nat 9");
+    assertThat(answers).isEmpty();
+  }
+
+  /**
+   * The button with this component name inside the container. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 10-11.
+   */
+  private static JButton button(Container container, String name) {
+    return findButton(container, name).orElseThrow(() -> new AssertionError("no button " + name));
+  }
+
+  private static Optional<JButton> findButton(Container container, String name) {
+    for (Component child : container.getComponents()) {
+      if (child instanceof JButton found && name.equals(found.getName())) {
+        return Optional.of(found);
+      }
+      if (child instanceof Container inner) {
+        Optional<JButton> deeper = findButton(inner, name);
+        if (deeper.isPresent()) {
+          return deeper;
+        }
+      }
+    }
+    return Optional.empty();
+  }
+
+  @Test
+  void pastingNoItemsChangesAndSavesNothing() {
+    MainWindowViewModel model = opened();
+    RowId row = firstRow(model);
+    model.setItems(row, List.of("Choir"));
+    int saves = store.saved().size();
+    int told = states.size();
+
+    model.addItems(row, List.of());
+
+    assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
+    assertThat(store.saved()).hasSize(saves);
+    assertThat(states).hasSize(told);
   }
 
   @Test

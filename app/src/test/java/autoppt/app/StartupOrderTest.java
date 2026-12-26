@@ -8,6 +8,8 @@ import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.log.Redactor;
 import autoppt.core.log.RedactorHolder;
+import autoppt.core.settings.UserSettings;
+import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.testing.U2;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -100,6 +102,50 @@ class StartupOrderTest {
                     new Redactor(), files, recordingLoggers(location), h -> steps.add("handler")))
         .isInstanceOf(IOException.class);
     assertThat(steps).isEmpty();
+  }
+
+  // The theme of the start-up screen and the wizard, read before the first window (Added
+  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11; written before the
+  // code).
+
+  private UserSettings settings() throws IOException {
+    PrivateFiles files = new PrivateFiles(location(), PlatformPermissions.forThisSystem());
+    files.createFolders();
+    return new UserSettings(location(), files);
+  }
+
+  @Test
+  void withNoSettingsFileTheStartUpThemeIsLight() throws Exception {
+    UserSettings settings = settings();
+
+    assertThat(StartupOrder.startTheme(settings, NOPLogger.NOP_LOGGER)).isEqualTo(Theme.LIGHT);
+    assertThat(location().settingsFile()).doesNotExist();
+  }
+
+  @Test
+  void aSavedDarkThemeIsTheStartUpTheme() throws Exception {
+    UserSettings settings = settings();
+    settings.saveTheme(Theme.DARK);
+
+    assertThat(StartupOrder.startTheme(settings, NOPLogger.NOP_LOGGER)).isEqualTo(Theme.DARK);
+  }
+
+  @Test
+  void aSettingsFileThatCannotBeReadGivesLight() throws Exception {
+    UserSettings settings = settings();
+    Files.writeString(location().settingsFile(), "{\"theme\": \"dark\"");
+
+    assertThat(StartupOrder.startTheme(settings, NOPLogger.NOP_LOGGER)).isEqualTo(Theme.LIGHT);
+
+    UserSettings failing =
+        new UserSettings(
+            location(), new PrivateFiles(location(), PlatformPermissions.forThisSystem())) {
+          @Override
+          public Theme theme() {
+            throw new IllegalStateException("cannot read the settings");
+          }
+        };
+    assertThat(StartupOrder.startTheme(failing, NOPLogger.NOP_LOGGER)).isEqualTo(Theme.LIGHT);
   }
 
   @Test

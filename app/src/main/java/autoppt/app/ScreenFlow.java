@@ -7,6 +7,7 @@ import autoppt.app.dialogs.ConfirmDialog;
 import autoppt.app.dialogs.ErrorDialog;
 import autoppt.app.dialogs.LibraryDownloadDialog;
 import autoppt.app.dialogs.LinkAddressDialog;
+import autoppt.app.dialogs.PasteItemsDialog;
 import autoppt.app.dialogs.ProgressDialog;
 import autoppt.app.dialogs.QuitDuringRunDialog;
 import autoppt.app.dialogs.SettingsDialog;
@@ -214,7 +215,11 @@ public final class ScreenFlow {
       mainWindow.show();
       return;
     }
-    EditorPanel editors = new EditorPanel(main, text, scheduleRoles, new LinkAddressDialog(text));
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: the editors
+    // also get the "Paste several…" dialog.
+    EditorPanel editors =
+        new EditorPanel(
+            main, text, scheduleRoles, new LinkAddressDialog(text), new PasteItemsDialog(text));
     mainWindow =
         new MainWindow(
             main,

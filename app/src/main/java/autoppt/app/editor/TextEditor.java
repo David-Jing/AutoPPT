@@ -4,9 +4,11 @@ import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.model.RowId;
+import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -20,7 +22,8 @@ import javax.swing.JTextField;
  * with its Up, Down and Remove, and "+ Add item" under the last. When the app numbers the items
  * (numberedItems), the boxes have no Numbered list button. Added 2026-12-25, u4-service-builder
  * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 2.
+ * feedback 2. "Paste several…" beside "+ Add item" adds many items at once. Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 10-11.
  */
 final class TextEditor implements Editor {
 
@@ -28,6 +31,7 @@ final class TextEditor implements Editor {
   private final UiText text;
   private final TextWarning warnings;
   private final AddressAsker link;
+  private final PasteAsker paste;
   private final RowId id;
   private final boolean numbered;
   private final boolean hasTitle;
@@ -45,11 +49,13 @@ final class TextEditor implements Editor {
       UiText text,
       TextWarning warnings,
       AddressAsker link,
+      PasteAsker paste,
       EditorView view) {
     this.model = model;
     this.text = text;
     this.warnings = warnings;
     this.link = link;
+    this.paste = paste;
     this.id = view.row().id();
     this.numbered = view.numberedItems();
     this.hasTitle = view.titleField();
@@ -67,7 +73,13 @@ final class TextEditor implements Editor {
       EditorParts.add(panel, title);
     }
     EditorParts.add(panel, itemsPanel);
-    EditorParts.add(panel, addItem);
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
+    JPanel adding = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    adding.add(addItem);
+    adding.add(Box.createHorizontalStrut(8));
+    adding.add(
+        EditorParts.button("text.pasteSeveral", text.get("text.pasteSeveral"), this::pasteSeveral));
+    EditorParts.add(panel, adding);
     buildBoxes();
     update(view);
   }
@@ -120,6 +132,15 @@ final class TextEditor implements Editor {
     move(Items.add(items));
     // "+ Add item" gives the new box the focus.
     boxes.getLast().area().requestFocusInWindow();
+  }
+
+  /**
+   * "Paste several…": asks for the text and adds its items after these, as one undo step. The
+   * window then shows the new boxes through {@link #update}. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 10-11.
+   */
+  private void pasteSeveral() {
+    paste.ask(panel).ifPresent(pasted -> model.addItems(id, PastedItems.split(pasted)));
   }
 
   /** An item was added, moved or removed: the boxes are built again in the new order. */
