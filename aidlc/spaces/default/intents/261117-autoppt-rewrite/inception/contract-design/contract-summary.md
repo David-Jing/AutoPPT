@@ -545,6 +545,7 @@ config:
     metrics:                   # per font named under fonts, no fallback (Changed 2026-12-12, u3-layout functional-design, u3-layout Q38 C; was optional): lineHeight is required for the paged types (passage, reference-passage, sermon, hymn, text-blocks, quote); widthScale for those and for every type whose title is measured (every type that has titleSmallScale) (Changed 2026-12-19, u3-layout code-generation, Step 3 Q1 C; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
       "Century Gothic": { lineHeight: 1.23, widthScale: 1.0 }   # lineHeight: line height as a multiple of the font size, replaces the measurement font's own; widthScale: multiplies measured widths; each above 0 and at most 5; provisional until spike S1
 rules:
+  - Every defaultTitle in slide-types.yaml and every title in presets/normal.yaml is written in title case ("Monthly Scripture", "Spiritual Wisdom and Profound Sayings"); the editors show it so, and the slides show every title in capitals (FR4.5). Text with no upper case, such as 本月金句, is unchanged. sunday-service-header has defaultTitle "Sunday Service" and worship-header has defaultTitle "Worship" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
   - The slide-type key is the identity of a type. Keys are unique in slide-types.yaml. A preset row and a service-file row name a type by its key; the tag (or the ordered tags list) is a property of the type, and several types may share one layout tag. Changed at U2's Functional Design (review R-13, the developer's decision; a U2-owned change).
   - A preset row whose key is not in slide-types.yaml is skipped and reported, and the rest of the preset loads.
   - presets/normal.yaml is the only preset and the default slide list for every new service; the app offers no preset choice, and it does not read any other file in presets/. The presets/ folder stays so a later Chinese template can have its own list (FR3.3, FR13.6). There is no presets/holy-communion.yaml; the Holy Communion slides are the static type holy-communion, added with "+ Add slide". Changed 2026-12-04 (the developer's decision).
@@ -594,8 +595,9 @@ settings-file:                  # owner: U2 holds the name, U4 adds the rest (Us
   theme: light | dark
   deleteLastWeeks: boolean      # on by default
   windowBounds: { x: int, y: int, width: int, height: int }
-  nameSuggestions: [string]
+  # no nameSuggestions: the schedule name suggestions are removed (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8)
 rules:
+  - A nameSuggestions key written by an earlier build is a key this app does not know, so it is kept unchanged by the rule below and not used (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
   - Neither file carries a schemaVersion, and there is no too-new rule. An older file that still holds the field reads normally, because unknown fields are ignored (Changed 2026-12-06, simplification).
   - A rewrite keeps every key it does not know, unchanged (versioning policy; added 2026-12-05, review A-02). It is written with no schemaVersion (Changed 2026-12-06, simplification).
   - macOS: folder 0700, files 0600. Windows: made normally under %APPDATA%\AutoPPT with the profile's inherited permissions (Added 2026-12-06, simplification).

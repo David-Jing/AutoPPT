@@ -101,7 +101,7 @@
     { "id": "AC10.1.2", "status": "N/A", "target": "delivered by u3-layout (N/A for an empty role)" },
     { "id": "AC10.2.1", "status": "N/A", "target": "delivered by u3-layout (next week's schedule date)" },
     { "id": "AC10.2.2", "status": "N/A", "target": "delivered by u3-layout (next week's schedule date)" },
-    { "id": "AC10.2.3", "status": "OK", "target": "core/src/main/java/autoppt/core/settings/UserSettings.java" },
+    { "id": "AC10.2.3", "status": "OK", "target": "app/src/main/java/autoppt/app/editor/ScheduleEditor.java" },
     { "id": "AC11.1.1", "status": "OK", "target": "app/src/main/java/autoppt/app/editor/TitleOnlyEditor.java" },
     { "id": "AC11.1.2", "status": "OK", "target": "app/src/main/java/autoppt/app/run/ProgressViewModel.java" },
     { "id": "AC12.1.1", "status": "OK", "target": "app/src/main/java/autoppt/app/main/MainWindowViewModel.java" },

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import autoppt.core.config.AppConfig;
+import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.config.FontMap;
 import autoppt.core.config.LayoutSettings;
@@ -11,10 +12,17 @@ import autoppt.core.config.Preset;
 import autoppt.core.config.PresetRow;
 import autoppt.core.config.SlideType;
 import autoppt.core.dates.ServiceDate;
+import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBlock;
+import autoppt.core.model.LibraryFile;
 import autoppt.core.model.RowId;
+import autoppt.core.ports.PortFailure;
 import autoppt.core.run.RunRequest;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,6 +30,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
@@ -176,6 +185,48 @@ class ServiceBuilderTest {
     assertThat(row.names()).isEmpty();
     assertThat(builder.serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
     assertThat(builder(SUNDAY_NIGHT).serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
+  }
+
+  /**
+   * With the test copies of the shared configuration. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 6-8.
+   */
+  @Test
+  void aNewServicesHeaderRowsStartWithSundayServiceAndWorship() throws PortFailure {
+    ServiceBuilder builder =
+        new ServiceBuilder(sharedConfiguration(), WEDNESDAY, (level, line) -> {});
+
+    builder.newService();
+
+    assertThat(builder.rows())
+        .filteredOn(row -> row.type().equals("sunday-service-header"))
+        .extracting(RowSnapshot::title)
+        .containsExactly("Sunday Service");
+    assertThat(builder.rows())
+        .filteredOn(row -> row.type().equals("worship-header"))
+        .extracting(RowSnapshot::title)
+        .containsExactly("Worship");
+  }
+
+  private static ConfigurationSnapshot sharedConfiguration() throws PortFailure {
+    FakeLibrarySync library = new FakeLibrarySync();
+    for (String path :
+        List.of(
+            Configuration.APP,
+            Configuration.SLIDE_TYPES,
+            Configuration.NORMAL_PRESET,
+            Configuration.LAYOUT,
+            Configuration.FONTS)) {
+      try (InputStream in =
+          Objects.requireNonNull(
+              ServiceBuilderTest.class.getResourceAsStream("/autopptdata/" + path), path)) {
+        String content = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        library.withFile(new LibraryFile(path, "sha-" + path, 1, content));
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+    }
+    return new Configuration(library).load();
   }
 
   @Test

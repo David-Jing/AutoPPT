@@ -33,16 +33,26 @@ class UserSettingsTest {
 
   @Test
   void savesFromTwoThreadsAtOnceLoseNeitherChange() throws Exception {
-    // Added 2026-12-25 after the code-generation review: the name suggestions are saved inside
-    // the run while the closing save writes the window bounds, so two saves can overlap.
+    // Added 2026-12-25 after the code-generation review: two saves on different threads can
+    // overlap. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the
+    // name is saved in place of the removed name suggestions; each thread reads its own value back
+    // after each save, so a save that wrote over the other's with older content shows. Each read
+    // holds the lock a save holds, so no file is read while another thread replaces it, which
+    // Windows can refuse.
     int rounds = 25;
+    java.util.List<String> lost = new java.util.concurrent.CopyOnWriteArrayList<>();
     Thread names =
         Thread.ofVirtual()
             .start(
                 () -> {
                   for (int i = 0; i < rounds; i++) {
                     try {
-                      settings.addSuggestions(java.util.List.of("Name" + i));
+                      settings.saveName("Name" + i);
+                      synchronized (settings) {
+                        if (!settings.name().equals(java.util.Optional.of("Name" + i))) {
+                          lost.add("name " + i);
+                        }
+                      }
                     } catch (IOException e) {
                       throw new java.io.UncheckedIOException(e);
                     }
@@ -54,8 +64,15 @@ class UserSettingsTest {
                 () -> {
                   for (int i = 0; i < rounds; i++) {
                     try {
-                      settings.saveWindowBounds(new UserSettings.WindowBounds(i, i, 900, 600));
+                      var place = new UserSettings.WindowBounds(i, i, 900, 600);
+                      settings.saveWindowBounds(place);
                       settings.saveDeleteLastWeeks(i % 2 == 0);
+                      synchronized (settings) {
+                        if (!settings.windowBounds().equals(java.util.Optional.of(place))
+                            || settings.deleteLastWeeks() != (i % 2 == 0)) {
+                          lost.add("window " + i);
+                        }
+                      }
                     } catch (IOException e) {
                       throw new java.io.UncheckedIOException(e);
                     }
@@ -64,7 +81,8 @@ class UserSettingsTest {
     names.join();
     bounds.join();
 
-    assertThat(settings.nameSuggestions()).hasSize(rounds);
+    assertThat(lost).isEmpty();
+    assertThat(settings.name()).contains("Name" + (rounds - 1));
     assertThat(settings.windowBounds())
         .contains(new UserSettings.WindowBounds(rounds - 1, rounds - 1, 900, 600));
     // The last round (24) saves the option on.
@@ -123,15 +141,30 @@ class UserSettingsTest {
     assertThat(after.get("futureField").isNull()).isTrue();
   }
 
-  // U4's settings (functional-spec R25, R27, W5 step 4, W9; contract C9; Changed 2026-12-25,
-  // u4-service-builder code-generation, Step 5).
+  // U4's settings (functional-spec R25, W5 step 4, W9; contract C9; Changed 2026-12-25,
+  // u4-service-builder code-generation, Step 5). The name suggestions (R27) are removed (Changed
+  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
+
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8. */
+  @Test
+  void theNameSuggestionsAnEarlierBuildSavedAreKeptUnchangedAsAnUnknownKey() throws IOException {
+    String written = "{\"userName\":\"Grace\",\"nameSuggestions\":[\"Peter\",\" ruth \",\"\"]}";
+    Files.writeString(location.settingsFile(), written);
+    JsonNode before = new ObjectMapper().readTree(written).get("nameSuggestions");
+
+    assertThat(settings.name()).contains("Grace");
+    settings.saveTheme(UserSettings.Theme.DARK);
+    settings.saveWindowBounds(new UserSettings.WindowBounds(0, 0, 900, 600));
+
+    assertThat(savedFile().get("nameSuggestions")).isEqualTo(before);
+    assertThat(settings.theme()).isEqualTo(UserSettings.Theme.DARK);
+  }
 
   @Test
   void withNoFileEachSettingHasItsDefault() {
     assertThat(settings.theme()).isEqualTo(UserSettings.Theme.LIGHT);
     assertThat(settings.deleteLastWeeks()).isTrue();
     assertThat(settings.windowBounds()).isEmpty();
-    assertThat(settings.nameSuggestions()).isEmpty();
   }
 
   @Test
@@ -156,13 +189,12 @@ class UserSettingsTest {
   void aValueThatIsNotOneTheAppKnowsReadsAsTheDefault() throws IOException {
     Files.writeString(
         location.settingsFile(),
-        "{\"theme\":\"blue\",\"deleteLastWeeks\":\"no\",\"nameSuggestions\":\"Grace\","
+        "{\"theme\":\"blue\",\"deleteLastWeeks\":\"no\","
             + "\"windowBounds\":{\"x\":1,\"y\":2,\"width\":0,\"height\":600}}");
 
     assertThat(settings.theme()).isEqualTo(UserSettings.Theme.LIGHT);
     assertThat(settings.deleteLastWeeks()).isTrue();
     assertThat(settings.windowBounds()).isEmpty();
-    assertThat(settings.nameSuggestions()).isEmpty();
 
     Files.writeString(location.settingsFile(), "{\"windowBounds\":{\"x\":1,\"y\":2,\"width\":9}}");
     assertThat(settings.windowBounds()).isEmpty();
@@ -175,49 +207,12 @@ class UserSettingsTest {
     settings.saveTheme(UserSettings.Theme.DARK);
     settings.saveDeleteLastWeeks(false);
     settings.saveWindowBounds(new UserSettings.WindowBounds(0, 0, 900, 600));
-    settings.addSuggestions(java.util.List.of("Ben"));
 
     assertThat(settings.name()).contains("Grace");
     assertThat(settings.theme()).isEqualTo(UserSettings.Theme.DARK);
     assertThat(settings.deleteLastWeeks()).isFalse();
     assertThat(settings.windowBounds()).contains(new UserSettings.WindowBounds(0, 0, 900, 600));
-    assertThat(settings.nameSuggestions()).containsExactly("Ben");
     assertThat(savedFile().get("futureField").toString()).isEqualTo("[1,2]");
-  }
-
-  @Test
-  void suggestionsAreNewestFirstAndANameAlreadyThereMovesToTheFrontWithItsNewSpelling()
-      throws IOException {
-    settings.addSuggestions(java.util.List.of("Grace", "Ben"));
-    settings.addSuggestions(java.util.List.of("  ruth ", "BEN"));
-
-    assertThat(settings.nameSuggestions()).containsExactly("ruth", "BEN", "Grace");
-  }
-
-  @Test
-  void emptyNamesAndRepeatsInOneRunAreNotKept() throws IOException {
-    settings.addSuggestions(java.util.List.of("", "  ", "Grace", "grace "));
-
-    assertThat(settings.nameSuggestions()).containsExactly("Grace");
-
-    settings.addSuggestions(java.util.List.of(" ", ""));
-    assertThat(settings.nameSuggestions()).containsExactly("Grace");
-  }
-
-  @Test
-  void onlyTheNewest30SuggestionsAreKept() throws IOException {
-    java.util.List<String> old = new java.util.ArrayList<>();
-    for (int i = 1; i <= 30; i++) {
-      old.add("Name " + i);
-    }
-    settings.addSuggestions(old);
-
-    settings.addSuggestions(java.util.List.of("Newest"));
-
-    assertThat(settings.nameSuggestions())
-        .hasSize(UserSettings.MOST_SUGGESTIONS)
-        .startsWith("Newest", "Name 1")
-        .doesNotContain("Name 30");
   }
 
   @Test

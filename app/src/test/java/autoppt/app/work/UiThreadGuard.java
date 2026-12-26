@@ -89,12 +89,6 @@ public final class UiThreadGuard {
         check("UserSettings.saveWindowBounds");
         super.saveWindowBounds(bounds);
       }
-
-      @Override
-      public void addSuggestions(List<String> typed) throws IOException {
-        check("UserSettings.addSuggestions");
-        super.addSuggestions(typed);
-      }
     };
   }
 

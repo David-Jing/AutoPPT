@@ -35,7 +35,9 @@ import org.junit.jupiter.api.Test;
  * one sermon type and preset row in place of the Sermon Header and Sermon Passage, Catechism on
  * title-text 2 and Call to Worship on title-text 4. Changed 2026-12-25, u4-service-builder
  * code-generation, Step 20 feedback 3. They have the Monthly Scripture type and its preset row.
- * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+ * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. Every default title
+ * and preset title is in title case, and the two header types have default titles. Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8.
  */
 @U2
 class AutoPptDataFilesTest {
@@ -117,27 +119,31 @@ class AutoPptDataFilesTest {
     assertThat(monthly.tags()).containsExactly("autoppt:title-text 2");
     assertThat(monthly.layoutKind()).isEqualTo("passage");
     assertThat(monthly.editor()).contains("passage");
-    assertThat(monthly.defaultTitle()).contains("MONTHLY SCRIPTURE");
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: title case.
+    assertThat(monthly.defaultTitle()).contains("Monthly Scripture");
     assertThat(monthly.titleMaxLength()).hasValue(40);
     assertThat(monthly.titleSmallScale()).hasValue(0.8);
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: Bible Verse
     // Memorization this week and next week are passage types of their own.
-    Map<String, List<String>> memorization = new LinkedHashMap<>();
-    memorization.put(
-        "bible-verse-memorization",
-        List.of("Bible Verse Memorization", "BIBLE VERSE MEMORIZATION"));
-    memorization.put(
-        "bible-verse-memorization-next-week",
-        List.of("Bible Verse Memorization (Next Week)", "BIBLE VERSE MEMORIZATION (NEXT WEEK)"));
+    // Each default title is the name, in title case (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 6-8: they were in capitals).
+    Map<String, String> memorization = new LinkedHashMap<>();
+    memorization.put("bible-verse-memorization", "Bible Verse Memorization");
+    memorization.put("bible-verse-memorization-next-week", "Bible Verse Memorization (Next Week)");
     memorization.forEach(
-        (key, nameAndTitle) -> {
+        (key, title) -> {
           SlideType type = config.slideType(key).orElseThrow();
           assertThat(type.tags()).as(key).containsExactly("autoppt:title-text 2");
           assertThat(type.layoutKind()).as(key).isEqualTo("passage");
           assertThat(type.editor()).as(key).contains("passage");
-          assertThat(type.name()).as(key).contains(nameAndTitle.get(0));
-          assertThat(type.defaultTitle()).as(key).contains(nameAndTitle.get(1));
+          assertThat(type.name()).as(key).contains(title);
+          assertThat(type.defaultTitle()).as(key).contains(title);
         });
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the two header
+    // types start with a title.
+    assertThat(config.slideType("sunday-service-header").orElseThrow().defaultTitle())
+        .contains("Sunday Service");
+    assertThat(config.slideType("worship-header").orElseThrow().defaultTitle()).contains("Worship");
     // The template's layouts as S2 read them (U3 Q18, Q19): title-text 3 is unused, title-text 5
     // is Prayer of Confession's alone, and the Offering has its own slide.
     for (String key :
@@ -166,8 +172,9 @@ class AutoPptDataFilesTest {
             "autoppt:static holy-communion 2",
             "autoppt:static holy-communion 3");
     assertThat(config.slideType("holy-communion").orElseThrow().editor()).isEmpty();
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: title case.
     assertThat(config.slideType("spiritual-wisdom").orElseThrow().defaultTitle())
-        .contains("SPIRITUAL WISDOM AND PROFOUND SAYINGS");
+        .contains("Spiritual Wisdom and Profound Sayings");
     assertThat(config.slideType("chinese-monthly-scripture").orElseThrow().defaultTitle())
         .contains("本月金句");
 
@@ -180,14 +187,22 @@ class AutoPptDataFilesTest {
         .isEqualTo(new PresetRow("monthly-scripture", Optional.of("Monthly Scripture")));
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: the two
     // memorization rows (6th and 8th) use their own types.
+    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: title case.
     assertThat(config.normalPreset().rows().get(5))
         .isEqualTo(
-            new PresetRow("bible-verse-memorization", Optional.of("BIBLE VERSE MEMORIZATION")));
+            new PresetRow("bible-verse-memorization", Optional.of("Bible Verse Memorization")));
     assertThat(config.normalPreset().rows().get(7))
         .isEqualTo(
             new PresetRow(
                 "bible-verse-memorization-next-week",
-                Optional.of("BIBLE VERSE MEMORIZATION (NEXT WEEK)")));
+                Optional.of("Bible Verse Memorization (Next Week)")));
+    // The header rows take their type's default title (Added 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 6-8).
+    assertThat(config.normalPreset().rows())
+        .filteredOn(row -> row.type().endsWith("-header"))
+        .containsExactly(
+            new PresetRow("sunday-service-header", Optional.empty()),
+            new PresetRow("worship-header", Optional.empty()));
     // Q11 A: the Call to Worship row has no title; so does the one sermon row, where the Sermon
     // Header and Sermon Passage rows were.
     assertThat(config.normalPreset().rows().get(11))

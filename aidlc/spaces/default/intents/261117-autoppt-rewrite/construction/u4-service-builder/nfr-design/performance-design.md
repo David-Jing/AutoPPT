@@ -13,7 +13,7 @@ Every slow U4 task runs through U2's `BackgroundWork` on its own virtual thread,
 | Kind | Used for | Notes |
 |---|---|---|
 | `SERVICE_SAVE` | Writing `service.json` | One at a time; D3 coalesces changes |
-| `SETTINGS_SAVE` | Writing `settings.json` (theme, option, name, window bounds, name suggestions) | One at a time; the same rule as D3 |
+| `SETTINGS_SAVE` | Writing `settings.json` (theme, option, name, window bounds; no name suggestions, R27; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8) | One at a time; the same rule as D3 |
 | `SERVICE_LOAD` | Reading `service.json` when the main window opens | Once |
 | `PASSAGE_CHECK` | One `BibleSource.passage` check of one field | D4 queues the rest |
 | `CHECK_FOR_UPDATES` | `LibrarySyncPort.refresh`, then `firstDownload` when it returns `fullDownloadNeeded` | The button is off while it runs |

@@ -789,18 +789,17 @@ class MainWindowViewModelTest {
     assertThat(model.state().bottomNote()).isEmpty();
   }
 
-  // Making slides (W6, R16, R20, R27; added 2026-12-25, Step 14).
+  // Making slides (W6, R16, R20; added 2026-12-25, Step 14). The name suggestions (R27) are
+  // removed (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
 
   @Test
-  void aFinishedRunShowsItsProgressOpensThePptAndAddsTheScheduleNames() throws Exception {
+  void aFinishedRunShowsItsProgressAndOpensThePpt() {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
     // The progress dialog names the row by its type, not its title (Changed 2026-12-25,
     // u4-service-builder code-generation, Step 20 feedback 5).
     model.setTitle(row, "Monthly Scripture");
     model.setPassage(row, "John 8:12");
-    model.setRoleName(row, "{Leader}", " Peter ");
-    model.setRoleName(row, "{Pianist}", "");
 
     model.makeSlides();
 
@@ -815,31 +814,12 @@ class MainWindowViewModelTest {
     assertThat(progress.count()).isEqualTo("1 of 1 rows finished");
     assertThat(progress.openInBrowser()).isTrue();
     assertThat(events).containsExactly("open " + COPY_LINK);
-    assertThat(settings.nameSuggestions()).containsExactly("Peter");
     assertThat(model.state().makeSlidesEnabled()).isTrue();
   }
 
   @Test
-  void aFailedSuggestionsSaveOpensTheErrorDialogAfterTheFinishedRun() throws Exception {
+  void aRunThatMadeNoSlidesOpensNothing() {
     MainWindowViewModel model = opened();
-    RowId row = firstRow(model);
-    model.setPassage(row, "John 8:12");
-    model.setRoleName(row, "{Leader}", "Peter");
-    disk.failWrites(true);
-
-    model.makeSlides();
-
-    assertThat(progresses.getFirst().state().openInBrowser()).isTrue();
-    assertThat(events).containsExactly("open " + COPY_LINK);
-    assertThat(errors).containsExactly("\u26a0 Something went wrong. | Error code: UNEXPECTED");
-    assertThat(settings.nameSuggestions()).isEmpty();
-    assertThat(settings.name()).contains("Grace");
-  }
-
-  @Test
-  void aRunThatMadeNoSlidesOpensNothingAndAddsNoSuggestions() throws Exception {
-    MainWindowViewModel model = opened();
-    model.setRoleName(firstRow(model), "{Leader}", "Peter");
 
     model.makeSlides();
 
@@ -851,7 +831,6 @@ class MainWindowViewModelTest {
     assertThat(progress.rows().getFirst().detail()).isEqualTo("Choose a passage");
     assertThat(progress.openInBrowser()).isFalse();
     assertThat(events).isEmpty();
-    assertThat(settings.nameSuggestions()).isEmpty();
   }
 
   @Test

@@ -116,10 +116,10 @@ Behaviour: each block has the buttons Bold, Italic, Bullet list, Numbered list a
 | Field | Value |
 |---|---|
 | Component | Schedule name field |
-| Description | An editable drop-down for a role's name, with suggestions. |
+| Description | A plain one-line text field for a role's name, with no drop-down. |
 | Category | input |
 
-Behaviour: one for each role in the template, labelled with the template's own text. It suggests names used before. An empty field prints "N/A" in the PPT (FR10.1 to FR10.3).
+Behaviour: one for each role in the template, labelled with the template's own text. It suggests no names. An empty field prints "N/A" in the PPT (FR10.1 to FR10.3). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: it was an editable drop-down that suggested names used before.)
 
 ### Confirmation dialog
 

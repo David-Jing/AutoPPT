@@ -11,7 +11,7 @@ Inputs: U4 `performance-design.md` (D1 to D8), `security-design.md` (S1 to S8), 
 | `ServiceBuilder` | core | new | Swing thread only (D2) | D2, D5, R9 to R15 | test-first |
 | `ServiceSnapshot`, `RowSnapshot` | core | new records | any (unchangeable) | D2 | through `ServiceBuilder` |
 | `ServiceStore` | core | new | background (`SERVICE_SAVE`, `SERVICE_LOAD`) | S3 | test-after |
-| `UserSettings` | core | changed: theme, option, window bounds, name suggestions | background (`SETTINGS_SAVE`, `LOAD`) | S3, R27 | test-after |
+| `UserSettings` | core | changed: theme, option, window bounds (no name suggestions, R27; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8) | background (`SETTINGS_SAVE`, `LOAD`) | S3 | test-after |
 | `ErrorModel` | core | new | any | S2, R26, R28 | test-first |
 | `MakeSlidesRun` | core | changed: early Problems, clean-up, Trash line, support facts, time line | background (`RUN`) | D6, D7, S2, R19, R22, R24 | test-first for the new rules |
 | `RunRequest`, `RunOutcome` | core | changed records (`deleteLastWeeks`; `support`) | any | C3 | through `MakeSlidesRun` |

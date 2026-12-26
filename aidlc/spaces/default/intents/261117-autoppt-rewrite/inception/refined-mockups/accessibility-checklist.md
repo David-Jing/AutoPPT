@@ -18,7 +18,7 @@ The checks for each screen are the four that a Swing window can be tested on: ta
 | G1 | Keyboard-only use | Every action on every screen can be done with Tab, Shift+Tab, Enter, Space, the arrow keys, Alt+Up, Alt+Down and Escape | decided |
 | G2 | Visible focus | The focused control has a visible outline in both themes | proposed |
 | G3 | Tab order | Tab follows the order in the Screen Checks table below | decided (Q6) |
-| G4 | Text contrast | A contrast measure of 4.5:1 or more for text on its background, in both themes | decided |
+| G4 | Text contrast | A contrast measure of 4.5:1 or more for text on its background, in both themes. This includes the muted grey setting at the right of each slide-list row, on the list's background (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8) | decided |
 | G5 | Not colour alone | Each state has a symbol or an icon of its own shape, and a word (a green tick and Done, a red cross and Problem, an amber triangle for a warning, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, `● Only on this computer`) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2). The sign-in dot always has its line: "Signed in with Google", "No internet connection" or "Sign in again needed" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) | decided |
 | G6 | Default buttons | Each dialog has the default button named in `interaction-spec.md`, and Enter presses it | decided |
 | G7 | Escape | Each dialog follows the single Escape rule in `interaction-spec.md` | decided (Q6) |

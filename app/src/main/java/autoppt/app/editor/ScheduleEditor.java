@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -22,14 +21,22 @@ import javax.swing.JTextField;
 
 /**
  * The Next Week's Schedule editor (M3j, frontend-components ScheduleEditor): the date line, one
- * editable drop-down per role in the template, labelled with the template's own text, in template
- * order and two to a line, each suggesting the names used before (R27), and the note. The roles
- * come from {@link ScheduleRolesViewModel}, read once per session off the Swing thread; meanwhile
- * the waiting line shows, and a failure offers Try again. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 2.
+ * plain text field per role in the template, labelled with the template's own text, in template
+ * order and two to a line, and the note. The roles come from {@link ScheduleRolesViewModel}, read
+ * once per session off the Swing thread; meanwhile the waiting line shows, and a failure offers Try
+ * again. Added 2026-12-25, u4-service-builder code-generation, Step 16. Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 2. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 6-8: plain text fields in place of the drop-downs, with no name
+ * suggestions.
  */
 final class ScheduleEditor implements Editor {
+
+  /**
+   * The columns a name field asks for, few enough for two roles to a line beside the widest slide
+   * list; the fields then grow into the space there is. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 feedback 6-8.
+   */
+  private static final int NAME_COLUMNS = 8;
 
   private final MainWindowViewModel model;
   private final RowId id;
@@ -40,16 +47,9 @@ final class ScheduleEditor implements Editor {
   private final JPanel fields = new JPanel(new GridBagLayout());
   private final JTextArea rolesLine = Lines.line("schedule.line");
   private final JButton tryAgain;
-  private final List<JComboBox<String>> combos = new ArrayList<>();
+  private final List<JTextField> nameFields = new ArrayList<>();
   private List<ScheduleRole> shownRoles = List.of();
-  private List<String> shownSuggestions = List.of();
   private Map<String, String> names;
-
-  /**
-   * Set while {@link #showNames} writes the drop-downs, so those writes are not changes. Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
-   */
-  private boolean showing;
 
   ScheduleEditor(
       MainWindowViewModel model, UiText text, ScheduleRolesViewModel roles, EditorView view) {
@@ -66,39 +66,30 @@ final class ScheduleEditor implements Editor {
     EditorParts.add(panel, fields);
     EditorParts.add(panel, EditorParts.note("schedule.note", text.get("schedule.note")));
     update(view);
-    // The roles are read the first time a schedule row is shown, and the suggestions every time.
+    // The roles are read the first time a schedule row is shown.
     roles.show(this::rolesChanged, view.templateId().orElse(""));
   }
 
   private void rolesChanged(ScheduleRolesViewModel.State state) {
     Lines.show(rolesLine, state.line());
     tryAgain.setVisible(state.tryAgain());
-    if (!state.roles().equals(shownRoles) || !state.suggestions().equals(shownSuggestions)) {
+    if (!state.roles().equals(shownRoles)) {
       shownRoles = state.roles();
-      shownSuggestions = state.suggestions();
       buildFields();
     }
   }
 
   private void buildFields() {
     fields.removeAll();
-    combos.clear();
+    nameFields.clear();
     for (int i = 0; i < shownRoles.size(); i++) {
       ScheduleRole role = shownRoles.get(i);
-      JComboBox<String> combo = new JComboBox<>(shownSuggestions.toArray(new String[0]));
-      combo.setName("schedule.role." + role.placeholderKey());
-      combo.setEditable(true);
-      JTextField typed = (JTextField) combo.getEditor().getEditorComponent();
-      typed.setName("schedule.roleText." + role.placeholderKey());
-      combo.setSelectedItem(names.getOrDefault(role.placeholderKey(), ""));
-      EditorParts.onChange(typed, name -> model.setRoleName(id, role.placeholderKey(), name));
-      combo.addActionListener(
-          event -> {
-            if (!showing && combo.getSelectedItem() instanceof String picked) {
-              model.setRoleName(id, role.placeholderKey(), picked);
-            }
-          });
-      JLabel label = EditorParts.label(role.label(), combo);
+      JTextField field =
+          EditorParts.field(
+              "schedule.role." + role.placeholderKey(),
+              name -> model.setRoleName(id, role.placeholderKey(), name));
+      field.setColumns(NAME_COLUMNS);
+      JLabel label = EditorParts.label(role.label(), field);
       int column = (i % 2) * 2;
       int line = i / 2;
       GridBagConstraints at = new GridBagConstraints();
@@ -107,15 +98,16 @@ final class ScheduleEditor implements Editor {
       at.anchor = GridBagConstraints.LINE_START;
       at.insets = new Insets(2, 0, 2, 8);
       fields.add(label, at);
-      GridBagConstraints field = new GridBagConstraints();
-      field.gridx = column + 1;
-      field.gridy = line;
-      field.weightx = 1;
-      field.fill = GridBagConstraints.HORIZONTAL;
-      field.insets = new Insets(2, 0, 2, 16);
-      fields.add(combo, field);
-      combos.add(combo);
+      GridBagConstraints beside = new GridBagConstraints();
+      beside.gridx = column + 1;
+      beside.gridy = line;
+      beside.weightx = 1;
+      beside.fill = GridBagConstraints.HORIZONTAL;
+      beside.insets = new Insets(2, 0, 2, 16);
+      fields.add(field, beside);
+      nameFields.add(field);
     }
+    showNames();
     fields.revalidate();
     fields.repaint();
   }
@@ -135,28 +127,18 @@ final class ScheduleEditor implements Editor {
   }
 
   /**
-   * Writes a name that is not what its drop-down shows, as after an undo of the service. Changed
+   * Writes a name that is not what its field shows, as after an undo of the service. Changed
    * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
    */
   private void showNames() {
-    for (int i = 0; i < combos.size(); i++) {
-      JComboBox<String> combo = combos.get(i);
-      JTextField typed = (JTextField) combo.getEditor().getEditorComponent();
+    for (int i = 0; i < nameFields.size(); i++) {
       String name = names.getOrDefault(shownRoles.get(i).placeholderKey(), "");
-      if (!typed.getText().equals(name)) {
-        showing = true;
-        try {
-          EditorParts.setQuietly(typed, name);
-          combo.setSelectedItem(name);
-        } finally {
-          showing = false;
-        }
-      }
+      EditorParts.setQuietly(nameFields.get(i), name);
     }
   }
 
   @Override
   public JComponent firstField() {
-    return combos.isEmpty() ? panel : combos.getFirst();
+    return nameFields.isEmpty() ? panel : nameFields.getFirst();
   }
 }

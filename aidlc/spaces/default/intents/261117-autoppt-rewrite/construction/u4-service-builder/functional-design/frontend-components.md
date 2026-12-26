@@ -69,9 +69,9 @@ Every view model is built through Guice constructor injection, holds no Swing ty
 | Field | Value |
 |---|---|
 | Purpose | The service's rows in list order, the order the slides are made in. |
-| Row shows | The green Done icon when the row has no warning, or the amber Warning icon when it has one (R9, R33); the green tick means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5); the row's name; and, at the right, right aligned, its main setting. A screen reader hears the name, the setting, and "Warning" with the reason when there is one. The selected row is highlighted with the theme's accent and marked `▶`. A row is moved by dragging the row itself; it has no drag handle. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
+| Row shows | The green Done icon when the row has no warning, or the amber Warning icon when it has one (R9, R33); the green tick means nothing will stop Make slides for that row (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5); the row's name, always in full; and, at the right, right aligned, its main setting, cut with "…" when the row is too narrow for both. The name keeps its look. The setting is drawn in a muted grey taken from the FlatLaf theme, readable in the light and the dark theme, with at least 4.5:1 contrast on the list's background; on a selected row the name and the setting both use the selection's text colour (R11; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). A screen reader hears the name, the setting, and "Warning" with the reason when there is one. The selected row is highlighted with the theme's accent and marked `▶`. A row is moved by dragging the row itself; it has no drag handle. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) |
 | Keyboard | Up and Down select; Alt+Up and Alt+Down move; Delete removes; Enter moves focus to the editor; the undo and redo keys undo and redo the last change to the service (R32). |
-| Width | As wide as its widest row (the name and its summary), at least 320 and at most 450 pixels (half the smallest window), with no horizontal scroll bar; only a row wider than that has its name cut with "…". It scrolls up and down. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
+| Width | As wide as its widest row (the name and its summary), at least 320 and at most 450 pixels (half the smallest window), with no horizontal scroll bar. It scrolls up and down. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) In a row wider than that, the name is never cut; only the setting at the right is cut with "…" (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). |
 
 Row names: the slide type's `name` from `slide-types.yaml`, never the typed title ("Bible Passage", "Monthly Scripture", "Call to Worship", "Sermon", "Next Week's Schedule", "Lord's Prayer") (R11; Monthly Scripture: Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). A row whose type has no `name` is "Unnamed slide", and a row whose type is gone is "Slide no longer available", each with its warning (R6, R11). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
 
@@ -130,14 +130,14 @@ Used by a type whose editor is `catechism` (Q13). Title (R10) and Body: one Text
 
 ### QuoteEditor (M3h)
 
-Title (default "SPIRITUAL WISDOM AND PROFOUND SAYINGS"), Quote (one TextEditor box with the same buttons and warning), and Source, a one-line field. The source line is written by the layout with "— " in front (AC9.4.2); the user types the source only.
+Title (default "Spiritual Wisdom and Profound Sayings", shown in capitals on the slides; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8), Quote (one TextEditor box with the same buttons and warning), and Source, a one-line field. The source line is written by the layout with "— " in front (AC9.4.2); the user types the source only.
 
 ### ScheduleEditor (M3j)
 
 | Field | Value |
 |---|---|
 | Date line | "Date: Sunday 29 Nov 2026 (set from the service date)", the Sunday after the service date (FR10.2, `ServiceDates`) |
-| Fields | One editable `JComboBox` per role in the template, labelled with the template's own left-column text, in template order (AC10.1.1). Each suggests from `nameSuggestions` (R27). |
+| Fields | One plain one-line text field (`JTextField`) per role in the template, labelled with the template's own left-column text, in template order (AC10.1.1). There is no drop-down and no name suggestion (R27). (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8) |
 | Note | "One field for each role in the template. An empty field prints N/A." |
 | Loading | The roles come from `TemplateReaderPort.read`, read once per session the first time a schedule row is shown, off the Swing thread; meanwhile "Getting the roles from the slide template…". A failure shows "Couldn't get the roles from the slide template." with Try again; a lost connection shows the cover. |
 
@@ -145,7 +145,7 @@ A name saved for a role that is no longer in the template is kept in the row and
 
 ### HeaderEditor (M3i)
 
-Title (R10). The Sunday Service and Worship headers have a title only, and a note: "The date is filled in from the service date."
+Title (R10). The Sunday Service and Worship headers have a title only, and a note: "The date is filled in from the service date." The Sunday Service Header's title starts as "Sunday Service" and the Worship Header's as "Worship"; the slides show them in capitals (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
 
 ### SermonEditor (M3i)
 

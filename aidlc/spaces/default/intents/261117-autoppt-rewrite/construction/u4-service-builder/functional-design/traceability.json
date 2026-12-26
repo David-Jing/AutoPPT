@@ -555,7 +555,7 @@
     {
       "id": "AC10.2.3",
       "status": "OK",
-      "target": "functional-spec.md"
+      "target": "functional-spec.md R27: removed by David's Step 20 feedback 7 (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8)"
     }
   ],
   "reverse": []

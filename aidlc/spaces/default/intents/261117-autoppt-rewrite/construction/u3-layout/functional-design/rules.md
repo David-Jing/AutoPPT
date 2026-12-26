@@ -270,7 +270,7 @@ rules:
     category: calculation
     applies_to: PlannedSlide
     trigger: A title is planned on any slide type.
-    logic: title = the text converted to upper case independent of the computer's language setting (so "i" never becomes a dotted capital I); 本月金句 stays as it is. The converted text is what the paginator and BR4.5 measure. The service row keeps the title as typed.
+    logic: title = the text converted to upper case independent of the computer's language setting (so "i" never becomes a dotted capital I); 本月金句 stays as it is. The converted text is what the paginator and BR4.5 measure. The service row keeps the title as typed. The default and preset titles in the shared configuration are written in title case ("Monthly Scripture"), and this rule turns them into capitals on the slides (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
     violation: A lower-case title on a slide, or a body changed to capitals.
     source: FR4.5 (summary correction 2)
 

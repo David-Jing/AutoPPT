@@ -352,7 +352,8 @@ class PortCallsOffUiThreadTest {
         "UserSettings.theme",
         "UserSettings.windowBounds",
         "UserSettings.deleteLastWeeks",
-        "UserSettings.addSuggestions",
+        // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: a run no
+        // longer saves name suggestions.
         "UserSettings.saveWindowBounds",
         "LibrarySyncPort.cachedHymns",
         "LibrarySyncPort.refresh",

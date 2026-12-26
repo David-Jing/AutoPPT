@@ -18,11 +18,11 @@ rows:
   - type: chinese-monthly-scripture
   - type: announcements
   - type: bible-verse-memorization # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): was bible-passage
-    title: "BIBLE VERSE MEMORIZATION"
+    title: "Bible Verse Memorization" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION"
   - type: catechism
     title: "Catechism (this week)"
   - type: bible-verse-memorization-next-week # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): was bible-passage
-    title: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
+    title: "Bible Verse Memorization (Next Week)" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
   - type: catechism
     title: "Catechism (next week)"
   - type: spiritual-wisdom

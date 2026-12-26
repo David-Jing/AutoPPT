@@ -133,6 +133,19 @@ class SimpleSlideLayoutTest {
     assertThat(slide.textBoxTopShift()).isZero();
   }
 
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8. */
+  @Test
+  void theHeadersTitleCaseDefaultTitlesAreWrittenInCapitalsAndChineseIsUnchanged()
+      throws LayoutException {
+    PlannedSlide sunday = header("Sunday Service", 2000).slides().getFirst();
+    PlannedSlide worship = header("Worship", 2000).slides().getFirst();
+    PlannedSlide chinese = header("\u672C\u6708\u91D1\u53E5", 2000).slides().getFirst();
+
+    assertThat(sunday.replacements()).containsEntry("{Title}", "SUNDAY SERVICE");
+    assertThat(worship.replacements()).containsEntry("{Title}", "WORSHIP");
+    assertThat(chinese.replacements()).containsEntry("{Title}", "\u672C\u6708\u91D1\u53E5");
+  }
+
   @Test
   void aHeaderTitleOnTwoLinesIsWrittenAtTheSmallSizeAndTextDoesNotMove() throws LayoutException {
     double box =

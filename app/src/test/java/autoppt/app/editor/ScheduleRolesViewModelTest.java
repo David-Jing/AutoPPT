@@ -8,46 +8,34 @@ import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
 import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeGoogleSlides;
-import autoppt.core.files.AppDataLocation;
-import autoppt.core.files.PlatformPermissions;
-import autoppt.core.files.PrivateFiles;
 import autoppt.core.model.ScheduleRole;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.settings.UserSettings;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The schedule editor's roles and suggestions against the fakes (frontend-components
- * ScheduleEditor, R27, D1). Added 2026-12-25, u4-service-builder code-generation, Step 15. Written
- * after the code.
+ * The schedule editor's roles against the fakes (frontend-components ScheduleEditor, D1). Added
+ * 2026-12-25, u4-service-builder code-generation, Step 15. Written after the code. Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the name suggestions are
+ * removed.
  */
 class ScheduleRolesViewModelTest {
 
   private static final List<ScheduleRole> ROLES =
       List.of(new ScheduleRole("Leader", "{Leader}"), new ScheduleRole("Pianist", "{Pianist}"));
 
-  @TempDir Path dir;
-
   private final CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
   private final FakeGoogleSlides slides =
       new FakeGoogleSlides(new TemplateInfo("t1", List.of(), ROLES, List.of()));
   private final List<ScheduleRolesViewModel.State> states = new ArrayList<>();
   private final List<String> covers = new ArrayList<>();
-  private UserSettings settings;
   private ScheduleRolesViewModel model;
 
   @BeforeEach
-  void setUp() throws Exception {
-    AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT"));
-    PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
-    files.createFolders();
-    settings = new UserSettings(location, files);
+  void setUp() {
     ConnectionMonitor monitor =
         new ConnectionMonitor(new FakeConnectivityProbe(), work, duration -> {}, System::nanoTime);
     monitor.addListener(
@@ -60,7 +48,7 @@ class ScheduleRolesViewModelTest {
           @Override
           public void restored() {}
         });
-    model = new ScheduleRolesViewModel(work, slides, settings, monitor, new UiText());
+    model = new ScheduleRolesViewModel(work, slides, monitor, new UiText());
   }
 
   private void show() {
@@ -129,16 +117,16 @@ class ScheduleRolesViewModelTest {
     assertThat(reads()).isEqualTo(1);
   }
 
+  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8. */
   @Test
-  void theSuggestionsAreReadEachTimeSoNamesFromTheLastRunAreOffered() throws Exception {
-    settings.addSuggestions(List.of("Grace"));
+  void onceReadTheRolesShowAtOnceWithNoFurtherTask() {
     show();
-    assertThat(model.state().suggestions()).containsExactly("Grace");
+    work.hold(TaskKind.SCHEDULE_ROLES);
+    states.clear();
 
-    settings.addSuggestions(List.of("Peter"));
     show();
 
-    assertThat(model.state().suggestions()).containsExactly("Peter", "Grace");
-    assertThat(reads()).isEqualTo(1);
+    assertThat(states).containsExactly(new ScheduleRolesViewModel.State(ROLES, "", false));
+    assertThat(work.started()).containsExactly(TaskKind.SCHEDULE_ROLES);
   }
 }

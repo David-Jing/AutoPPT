@@ -245,10 +245,10 @@ As an Operator, I want a name field for every role in the schedule, so that the 
 - AC10.1.2 Given a role I leave empty, When the PPT is made, Then it prints "N/A" and the cell formatting is kept.
 
 ### US10.2 Schedule date
-As an Operator, I want next week's date worked out and the names I used before suggested, so that I type less. Priority: Must Have. Requirements: FR10.2.
+As an Operator, I want next week's date worked out, so that I type less. Priority: Must Have. Requirements: FR10.2. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the names used before are no longer suggested.)
 - AC10.2.1 Given a Sunday service date, When the PPT is made, Then the schedule date is the following Sunday with the raised ending.
 - AC10.2.2 Given a service date that is not a Sunday, When the PPT is made, Then the schedule date is the next Sunday after it, in my computer's local time zone.
-- AC10.2.3 Given I have filled in names before, When I click a role field, Then it suggests the names used before.
+- AC10.2.3 Removed (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8): it said a role field suggests the names used before. David asked for a plain text field with no drop-down for each role, so nothing shows suggestions and the name suggestions are removed.
 
 ## Group 11: Chinese Monthly Scripture (FR11)
 

@@ -457,11 +457,10 @@ components:
         purpose: "Local autosave"
     entities: []
   - name: UserSettings
-    summary: "Owns the user's own settings and name suggestions."
-    behaviour: "Holds the user's name, the theme, the 'delete last week's slides' option (on by default), the main window size and position, and the names used in the schedule for suggestions (FR2.6, FR14.1, FR10.2, Q2 of Refined Mockups). A changed name is saved when Settings closes and is used in later hymn save messages; the app shows no greeting (FR14.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4). Written like the service file. Lives in the app-data folder so a new app folder keeps it (FR16.2)."
+    summary: "Owns the user's own settings (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: no name suggestions)."
+    behaviour: "Holds the user's name, the theme, the 'delete last week's slides' option (on by default), and the main window size and position (FR2.6, FR14.1, Q2 of Refined Mockups). It keeps no schedule name suggestions: each schedule role is a plain text field (FR10.1; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). A changed name is saved when Settings closes and is used in later hymn save messages; the app shows no greeting (FR14.3; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4). Written like the service file. Lives in the app-data folder so a new app folder keeps it (FR16.2)."
     responsibilities:
       - "The settings file"
-      - "Schedule name suggestions"
     depends_on: []
     dependents:
       - component: MakeSlidesRun
@@ -475,7 +474,7 @@ components:
     entities:
       - name: SettingsFile
         identifier: settingsFile
-        attributes: [userName, theme, deleteLastWeeks, windowBounds, nameSuggestions]
+        attributes: [userName, theme, deleteLastWeeks, windowBounds] # Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: nameSuggestions removed
   - name: SetupService
     summary: "Holds the first-start and Replace setup file rules."
     behaviour: "Reads the setup file, checks the ESV key and the shared-library token with one inexpensive request each and names the part that failed (FR2.3, FR2.4). Saves accepted keys through SecretStore (FR2.5). Offers to delete the setup file. A replacement file goes through the same checks and the old file stays in use when it fails (FR2.9). The name is kept in UserSettings by the screen."
@@ -931,7 +930,7 @@ graph TD
 | ServiceDates | core | Date rules for the service. | none | ServiceBuilder, SimpleSlideLayout | none |
 | ServiceBuilder | core | Owns the service being built: its date, order and rows. | Configuration, LibrarySync, ServiceDates, ServiceStore | MakeSlidesRun, ScreenViews, SlideEditors, ReloadAllHymns | Service, SlideRow, LocalHymnEdit |
 | ServiceStore | core | Saves and loads the service file on this computer. | none | ServiceBuilder | none |
-| UserSettings | core | Owns the user's own settings and name suggestions. | none | MakeSlidesRun, ScreenViews | SettingsFile |
+| UserSettings | core | Owns the user's own settings (no name suggestions; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8). | none | MakeSlidesRun, ScreenViews | SettingsFile |
 | SetupService | core | Holds the first-start and Replace setup file rules. | SecretStore, EsvClient, LibrarySync | ScreenViews | none |
 | Paginator | core | Measures text and chooses where slides break. | Configuration | PassageLayout, HymnLayout, TextBlockLayout | none |
 | PassageLayout | core | Lays out Bible passages, the Opening Passage and the Offering. | Paginator, EsvClient, Configuration | MakeSlidesRun | none |
@@ -983,7 +982,7 @@ Shape only: owner, identifier, attribute names and cross-component references. T
 | Service | ServiceBuilder | serviceId | serviceDate, rows (no presetName since 2026-12-04; table fixed 2026-12-05, A-10) | none |
 | SlideRow | ServiceBuilder | rowId | slideTypeTag, settings, summary, warning | SlideType (Configuration); Hymn (LibrarySync) |
 | LocalHymnEdit | ServiceBuilder | rowId | hymnId, editedBlocks, basedOnSha | Hymn (LibrarySync) |
-| SettingsFile | UserSettings | settingsFile | userName, theme, deleteLastWeeks, windowBounds, nameSuggestions | none |
+| SettingsFile | UserSettings | settingsFile | userName, theme, deleteLastWeeks, windowBounds (nameSuggestions removed; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8) | none |
 | SlidePlan | MakeSlidesRun | planId | rows, slides, templateId, templateTag, replacements, styledRanges, notes | SlideRow (ServiceBuilder) |
 | RunRecord | MakeSlidesRun | runId | rowResults, status, slidesId, slidesLink, summary | Service (ServiceBuilder) |
 

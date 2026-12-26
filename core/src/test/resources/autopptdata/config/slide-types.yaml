@@ -43,7 +43,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
-    defaultTitle: "MONTHLY SCRIPTURE"
+    defaultTitle: "Monthly Scripture" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "MONTHLY SCRIPTURE"
     titleMaxLength: 40
     titleSmallScale: 0.8
   # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): Bible Verse
@@ -53,7 +53,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
-    defaultTitle: "BIBLE VERSE MEMORIZATION"
+    defaultTitle: "Bible Verse Memorization" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION"
     titleMaxLength: 40
     titleSmallScale: 0.8
   - key: bible-verse-memorization-next-week
@@ -61,7 +61,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
-    defaultTitle: "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
+    defaultTitle: "Bible Verse Memorization (Next Week)" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
     titleMaxLength: 40
     titleSmallScale: 0.8
   # Changed 2026-12-24 (u4-service-builder functional-design, Q11 A): Call to Worship is its own
@@ -99,7 +99,7 @@ types:
     tag: "autoppt:title-text 1"
     layoutKind: header
     editor: header
-    defaultTitle: null
+    defaultTitle: "Sunday Service" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was null
     titleMaxLength: 40
     titleSmallScale: 0.8
   - key: worship-header
@@ -107,7 +107,7 @@ types:
     tag: "autoppt:title-text 1"
     layoutKind: header
     editor: header
-    defaultTitle: null
+    defaultTitle: "Worship" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was null
     titleMaxLength: 40
     titleSmallScale: 0.8
   # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): Sermon Header and
@@ -155,7 +155,7 @@ types:
     tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 5
     layoutKind: quote
     editor: quote
-    defaultTitle: "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
+    defaultTitle: "Spiritual Wisdom and Profound Sayings" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
     titleMaxLength: 40
     titleSmallScale: 1.0 # Changed 2026-12-19 (Q20): a 2-line title keeps the template size
   - key: chinese-monthly-scripture

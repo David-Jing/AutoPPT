@@ -20,7 +20,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 |---|---|---|
 | Main window | `JFrame` | Opens at 1100 by 700, minimum 900 by 600, saves its size and position (Q2) |
 | List and settings split | `BorderLayout`: the list on the west, as wide as its widest row (320 to 450), the editor panel taking the rest | No horizontal scroll bar on the list (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
-| Slide list | `JList` in a `JScrollPane`, with drag and drop through a `TransferHandler`, and visible Add, Remove, Move up and Move down `JButton`s under it (Q6) | A custom row renderer draws the handle, type and summary |
+| Slide list | `JList` in a `JScrollPane`, with drag and drop through a `TransferHandler`, and visible Add, Remove, Move up and Move down `JButton`s under it (Q6) | A custom row renderer draws the status icon, the type's name, always in full, and the main setting at the right, cut with "…" when the row is too narrow. The setting is a muted grey taken from the FlatLaf theme, at least 4.5:1 on the list's background in both themes; on a selected row the name and the setting both use the selection's text colour (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8; the row has no handle since Step 20 feedback 3) |
 | Row warning mark | The amber warning icon and a word in the row renderer (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2) | Q5 |
 | Top bar | `JPanel` with a date picker (left aligned) and `JButton`s, and no greeting (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4) (no order `JComboBox`: removed 2026-12-04 with the Holy Communion preset) | The frame has no default button: Make slides starts only with a click or Space (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) |
 | Date picker | A `JSpinner` with a date model, or a small date field with a drop-down calendar | proposed; decided when coding |
@@ -30,7 +30,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Hymn picker | An editable, filtering `JComboBox` | Filters by title, other titles and first line |
 | Lyrics area | `JTextArea` in a `JScrollPane` (Q4) | One text area, parts separated by blank lines, no headers (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6) |
 | Text block editor | `JPanel` of blocks, each with a toolbar of `JToggleButton`s and a text area | Underline is not offered |
-| Schedule name field | An editable `JComboBox` | One for each role in the template |
+| Schedule name field | A `JTextField`, with no drop-down (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8) | One for each role in the template |
 | Check box and radio group | `JCheckBox`, `JRadioButton` with a `ButtonGroup` | Space toggles |
 | Wizard | A full window (`JFrame`) with a `CardLayout`, not a `JDialog` | One card for each step, with Back and Next; Escape is not bound (Q7); closing the window quits the app |
 | Start-up screen | A small undecorated-title `JFrame` or `JDialog` | One `JLabel` for the status line |

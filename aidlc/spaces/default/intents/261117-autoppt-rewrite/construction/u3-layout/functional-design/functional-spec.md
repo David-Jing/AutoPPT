@@ -382,6 +382,8 @@ types:
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: today the file also has a `monthly-scripture` type, name "Monthly Scripture", default title "MONTHLY SCRIPTURE", on `autoppt:title-text 2`, with layout kind and editor `passage`, `titleMaxLength: 40` and `titleSmallScale: 0.8`. The `text-blocks` types are unchanged in the file; each of their items now starts its own slide (BR5.7).)
 
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: today every `defaultTitle` in the file is written in title case, for example `spiritual-wisdom`'s "Spiritual Wisdom and Profound Sayings", `monthly-scripture`'s "Monthly Scripture" and the Bible Verse Memorization types' "Bible Verse Memorization" and "Bible Verse Memorization (Next Week)". `sunday-service-header` has `defaultTitle: "Sunday Service"` and `worship-header` has `defaultTitle: "Worship"`. `chinese-monthly-scripture` keeps 本月金句. The slides still show every title in capitals (BR6.1).)
+
 Hymns (Q6): a hymn file has no block headers such as `[v1]` and no `arrangement`; the blocks are separated by blank lines, in the order sung. Nothing in `config/` mentions either, so no config line changes for it (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
 
 ### `config/presets/normal.yaml`
@@ -410,6 +412,8 @@ Then change five rows:
 "Monthly Scripture" (row 3) stays as it is and shows as MONTHLY SCRIPTURE (FQ18 A).
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the sentence above is row 3 as it was at U3. Today row 3 is `type: monthly-scripture`, its own slide type, laid out as a passage, whose slides are still titled MONTHLY SCRIPTURE; U4's functional-spec lists the change.)
+
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: rows 6 and 8 in the table above are as changed at U3. Today every preset `title` is written in title case: the two Bible Verse Memorization rows have "Bible Verse Memorization" and "Bible Verse Memorization (Next Week)", on their own slide types. "Catechism (this week)" stays as it is. The slides still show every title in capitals (BR6.1).)
 
 The whole file after these changes, the same as this project's `core/src/test/resources/autopptdata/config/presets/normal.yaml`, byte for byte (Changed 2026-12-19, u3-layout code-generation, Step 15 Q19):
 
@@ -462,6 +466,8 @@ rows:
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: today the `sermon-header` row and the `reference-titled-passage` row titled "Sermon Passage" above are one `type: sermon` row, and the `reference-titled-passage` row titled "Call to Worship" is `type: call-to-worship`.)
 
 (Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: today the `bible-passage` row titled "Monthly Scripture" above is `type: monthly-scripture`.)
+
+(Note added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: today the two rows titled "BIBLE VERSE MEMORIZATION" and "BIBLE VERSE MEMORIZATION (NEXT WEEK)" above are titled "Bible Verse Memorization" and "Bible Verse Memorization (Next Week)", in title case like every preset title. The slides still show them in capitals.)
 
 ### `config/layout.yaml` and `config/fonts.yaml`
 

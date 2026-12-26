@@ -4,32 +4,29 @@ import autoppt.core.config.SafeParsing;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PrivateFiles;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * settings.json (contract C9): the user's name (U2), and the theme, the delete-last-week option,
- * the window size and position and the schedule name suggestions (U4; Changed 2026-12-25,
- * u4-service-builder code-generation, Step 5). Every save keeps every other key in the file, known
- * or not, unchanged (review A-02). The file carries no version number (changed 2026-12-06, S11). A
- * missing or unreadable value reads as its default; an unreadable file is replaced at the next
- * save. Every write is a temporary file and a rename through {@link PrivateFiles} (NFR11, S3).
+ * settings.json (contract C9): the user's name (U2), and the theme, the delete-last-week option and
+ * the window size and position (U4; Changed 2026-12-25, u4-service-builder code-generation, Step
+ * 5). Every save keeps every other key in the file, known or not, unchanged (review A-02). The file
+ * carries no version number (changed 2026-12-06, S11). A missing or unreadable value reads as its
+ * default; an unreadable file is replaced at the next save. Every write is a temporary file and a
+ * rename through {@link PrivateFiles} (NFR11, S3). The schedule name suggestions an earlier build
+ * saved under {@code nameSuggestions} are no longer read, and are kept like any other unknown key
+ * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
  *
  * <p>Not final only so the app's tests can wrap it and check that it is never called on the UI
  * thread (review R8-08); nothing in the app extends it.
  */
 public class UserSettings {
-
-  /** The most name suggestions kept (functional-spec R27). */
-  public static final int MOST_SUGGESTIONS = 30;
 
   /** The app's two themes (R25). Light when none is saved. */
   public enum Theme {
@@ -135,56 +132,12 @@ public class UserSettings {
         });
   }
 
-  /** The names used before, newest first; empty when none is saved (R27). */
-  public List<String> nameSuggestions() {
-    Optional<JsonNode> saved = readRoot().map(root -> root.path("nameSuggestions"));
-    List<String> names = new ArrayList<>();
-    if (saved.isPresent() && saved.get().isArray()) {
-      for (JsonNode name : saved.get()) {
-        if (name.isTextual() && !name.asText().isBlank()) {
-          names.add(name.asText().strip());
-        }
-      }
-    }
-    return List.copyOf(names);
-  }
-
-  /**
-   * Adds the names of a finished run to the front of the suggestions, in the order given (R27). A
-   * name already there moves to the front, compared without case and surrounding spaces, with the
-   * spelling just used; empty names are not kept; only {@link #MOST_SUGGESTIONS} are kept.
-   */
-  public synchronized void addSuggestions(List<String> typed) throws IOException {
-    List<String> names = new ArrayList<>();
-    for (String name : typed) {
-      add(names, name == null ? "" : name.strip());
-    }
-    if (names.isEmpty()) {
-      return;
-    }
-    for (String earlier : nameSuggestions()) {
-      add(names, earlier);
-    }
-    List<String> kept = names.subList(0, Math.min(names.size(), MOST_SUGGESTIONS));
-    update(
-        root -> {
-          ArrayNode array = root.putArray("nameSuggestions");
-          kept.forEach(array::add);
-        });
-  }
-
-  /** Adds a name at the end unless it is empty or already in the list. */
-  private static void add(List<String> names, String name) {
-    if (!name.isEmpty() && names.stream().noneMatch(name::equalsIgnoreCase)) {
-      names.add(name);
-    }
-  }
-
   /**
    * Reads the file, changes it and writes it back, keeping every other key. One change at a time,
-   * so two saves from different threads (a run's name suggestions and the closing save of the
+   * so two saves from different threads (a setting changed in Settings and the closing save of the
    * window place) never lose each other's change (Changed 2026-12-25, u4-service-builder
-   * code-generation, after its review).
+   * code-generation, after its review; Changed 2026-12-25, u4-service-builder code-generation, Step
+   * 20 feedback 6-8: a run no longer saves name suggestions).
    */
   private synchronized void update(Consumer<ObjectNode> change) throws IOException {
     ObjectNode root = readRoot().orElseGet(SafeParsing.json()::createObjectNode);

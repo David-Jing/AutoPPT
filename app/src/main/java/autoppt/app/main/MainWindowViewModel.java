@@ -39,7 +39,6 @@ import autoppt.core.settings.UserSettings;
 import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.settings.UserSettings.WindowBounds;
 import jakarta.inject.Inject;
-import java.io.IOException;
 import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -1099,7 +1098,8 @@ public final class MainWindowViewModel implements UpdateChecks {
     }
   }
 
-  // Making slides (W6, R16, R27; D8).
+  // Making slides (W6, R16; D8). The name suggestions (R27) are removed (Changed 2026-12-25,
+  // u4-service-builder code-generation, Step 20 feedback 6-8).
 
   /**
    * Make slides (W6): the service as it is now goes to one {@code RUN} task, and the progress
@@ -1157,24 +1157,12 @@ public final class MainWindowViewModel implements UpdateChecks {
                   settings.deleteLastWeeks());
           ToUi toUi = new ToUi(context, progress);
           runs.create(config).run(request, toUi);
-          RunOutcome outcome = toUi.outcome();
-          Optional<IOException> notKept = Optional.empty();
-          if (outcome.kind() == RunOutcome.Kind.FINISHED && outcome.link().isPresent()) {
-            notKept = keepSuggestions(service);
-          }
-          return new Ran(outcome, notKept);
+          return toUi.outcome();
         },
-        new TaskListener<Ran>() {
+        new TaskListener<RunOutcome>() {
           @Override
-          public void succeeded(Ran ran) {
-            runEnded(progress, ran.outcome());
-            // A failed settings save opens the error dialog (NFR11.1); the run itself is not
-            // changed.
-            ran.suggestionsNotSaved()
-                .ifPresent(
-                    e ->
-                        listener.showError(
-                            errors.unexpected(), errors.supportText(ErrorModel.UNEXPECTED, e)));
+          public void succeeded(RunOutcome outcome) {
+            runEnded(progress, outcome);
           }
 
           @Override
@@ -1186,13 +1174,6 @@ public final class MainWindowViewModel implements UpdateChecks {
     // Make slides is off while the run goes.
     changed();
   }
-
-  /**
-   * How a run ended, and the failure of saving its names as suggestions, if any.
-   *
-   * @param suggestionsNotSaved settings.json could not be written; the old file stays (NFR11.1)
-   */
-  private record Ran(RunOutcome outcome, Optional<IOException> suggestionsNotSaved) {}
 
   /**
    * Sign in again after a sign-in stop (R20, R23): the saved sign-in is removed first, off the
@@ -1232,26 +1213,6 @@ public final class MainWindowViewModel implements UpdateChecks {
   private void signedOut() {
     signingOut = false;
     listener.openSignInAgain();
-  }
-
-  /**
-   * After a run that finished with a PPT, every name typed in a schedule row joins the suggestions
-   * (R27). Off the Swing thread; a failed save is logged with its error code only and returned, so
-   * the error dialog opens on the Swing thread (NFR11.1; Changed 2026-12-25, Step 15).
-   */
-  private Optional<IOException> keepSuggestions(ServiceSnapshot service) {
-    List<String> names = new ArrayList<>();
-    for (RowSnapshot row : service.rows()) {
-      // Only a schedule row has names (RowSnapshot.names).
-      names.addAll(row.names().values());
-    }
-    try {
-      settings.addSuggestions(names);
-      return Optional.empty();
-    } catch (IOException e) {
-      LOG.warn("name suggestions not saved {}", ErrorModel.UNEXPECTED);
-      return Optional.of(e);
-    }
   }
 
   private void runEnded(ProgressViewModel progress, RunOutcome outcome) {

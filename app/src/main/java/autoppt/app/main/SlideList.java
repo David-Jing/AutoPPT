@@ -42,8 +42,9 @@ import javax.swing.TransferHandler;
  * Added 2026-12-25, u4-service-builder code-generation, Step 16.
  *
  * <p>The list is as wide as its widest row, between {@link #LEAST_WIDTH} and {@link #MOST_WIDTH},
- * and never scrolls sideways; a row wider than that has its name cut with "…" and keeps its
- * summary. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+ * and never scrolls sideways; a row wider than that keeps its name whole and has its summary cut
+ * with "…". Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback. Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8.
  */
 final class SlideList {
 
