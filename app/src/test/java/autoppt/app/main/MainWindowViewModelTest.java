@@ -11,6 +11,7 @@ import autoppt.app.editor.ScheduleRolesViewModel;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.settings.UpdateChecks;
+import autoppt.app.ui.Contrast;
 import autoppt.app.ui.StatusDot;
 import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
@@ -63,6 +64,7 @@ import autoppt.core.settings.UserSettings.WindowBounds;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.KeyboardFocusManager;
@@ -1931,5 +1933,154 @@ class MainWindowViewModelTest {
     assertThat(label.getIcon()).isEqualTo(dot.sized(label.getFont()));
     assertThat(label.getText()).isEqualTo(line);
     assertThat(label.getAccessibleContext().getAccessibleName()).isEqualTo(accessibleName);
+  }
+
+  // The notes under fields that may be left empty (Added 2026-12-26, u4-service-builder
+  // code-generation, Step 20 feedback 13-14; written before the code).
+
+  /** One type for each editor; the bible passage is ConfigFiles' own. */
+  private static final String EVERY_EDITOR_TYPES =
+      ConfigFiles.TYPES
+          + editorType("call-to-worship", "reference-passage", "reference-passage")
+          + editorType("sermon", "sermon", "sermon")
+          + editorType("announcements", "text-blocks", "text-blocks")
+          + editorType("catechism", "text-blocks", "catechism")
+          + editorType("spiritual-wisdom", "quote", "quote")
+          + editorType("worship-header", "header", "header")
+          + editorType("next-week-schedule", "schedule", "schedule")
+          + editorType("chinese-monthly-scripture", "title-only", "title-only")
+          + editorType("hymn", "hymn", "hymn")
+          + editorType("doxology", "static", "null");
+
+  private static String editorType(String key, String layoutKind, String editor) {
+    return "  - key: "
+        + key
+        + "\n    name: \""
+        + key
+        + "\"\n    tag: \"autoppt:title-text 2\"\n    layoutKind: "
+        + layoutKind
+        + "\n    editor: "
+        + editor
+        + "\n    titleMaxLength: 50\n    titleSmallScale: 0.8\n";
+  }
+
+  private static final String NO_TITLE = "Leave empty for no title on the slides.";
+
+  private MainWindowViewModel openedWithEveryEditor() throws Exception {
+    library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-every", 1, EVERY_EDITOR_TYPES));
+    config = new Configuration(library).load();
+    return opened();
+  }
+
+  private EditorPanel everyEditorPanel(MainWindowViewModel model) {
+    return new EditorPanel(
+        model,
+        new UiText(),
+        new ScheduleRolesViewModel(work, slides, monitor, new UiText()),
+        null,
+        null);
+  }
+
+  /** Adds a row of the type, shows its editor and gives back the editor's notes, top down. */
+  private static List<JTextArea> emptyNotes(
+      MainWindowViewModel model, EditorPanel panel, String type) {
+    model.add(type);
+    panel.show(model.editor(model.state().selected().orElseThrow()), "");
+    return emptyNotes(panel.component());
+  }
+
+  private static List<JTextArea> emptyNotes(Container container) {
+    List<JTextArea> found = new ArrayList<>();
+    for (Component child : container.getComponents()) {
+      if (child instanceof JTextArea note
+          && note.getName() != null
+          && note.getName().endsWith(".emptyNote")) {
+        found.add(note);
+      } else if (child instanceof Container inner) {
+        found.addAll(emptyNotes(inner));
+      }
+    }
+    return found;
+  }
+
+  @Test
+  void eachFieldThatMayBeLeftEmptyHasANoteSayingWhatThatDoes() throws Exception {
+    MainWindowViewModel model = openedWithEveryEditor();
+    EditorPanel panel = everyEditorPanel(model);
+
+    assertThat(emptyNotes(model, panel, "bible-passage"))
+        .extracting(JTextArea::getText)
+        .containsExactly(NO_TITLE);
+    assertThat(emptyNotes(model, panel, "sermon"))
+        .extracting(JTextArea::getText)
+        .containsExactly("Leave empty to make no passage slides.");
+    assertThat(emptyNotes(model, panel, "announcements"))
+        .extracting(JTextArea::getText)
+        .containsExactly(NO_TITLE, "Leave empty to skip these slides.");
+    assertThat(emptyNotes(model, panel, "catechism"))
+        .extracting(JTextArea::getText)
+        .containsExactly(NO_TITLE);
+    assertThat(emptyNotes(model, panel, "spiritual-wisdom"))
+        .extracting(JTextArea::getText)
+        .containsExactly(NO_TITLE, "Leave empty for no source line.");
+    assertThat(emptyNotes(model, panel, "worship-header"))
+        .extracting(JTextArea::getText)
+        .containsExactly(NO_TITLE);
+    assertThat(emptyNotes(model, panel, "next-week-schedule"))
+        .extracting(JTextArea::getText)
+        .containsExactly("An empty role shows N/A on the slide.");
+    assertThat(emptyNotes(model, panel, "chinese-monthly-scripture"))
+        .extracting(JTextArea::getText)
+        .containsExactly(NO_TITLE);
+    // No Title field, and an empty passage or hymn is warned.
+    assertThat(emptyNotes(model, panel, "call-to-worship")).isEmpty();
+    assertThat(emptyNotes(model, panel, "hymn")).isEmpty();
+    assertThat(emptyNotes(model, panel, "doxology")).isEmpty();
+  }
+
+  @Test
+  void theSchedulesNoteNamesTheTextAnEmptyRoleShows() throws Exception {
+    library.withFile(
+        new LibraryFile(
+            Configuration.LAYOUT, "d-tbd", 1, ConfigFiles.LAYOUT.replace("\"N/A\"", "\"TBD\"")));
+    MainWindowViewModel model = openedWithEveryEditor();
+
+    assertThat(emptyNotes(model, everyEditorPanel(model), "next-week-schedule"))
+        .extracting(JTextArea::getText)
+        .containsExactly("An empty role shows TBD on the slide.");
+  }
+
+  /** The slide list's setting grey, read on the editor's background, in both themes. */
+  @Test
+  void theNotesAreTheMutedGreyOfTheSlideListAndFollowAThemeSwitch() throws Exception {
+    LookAndFeel before = UIManager.getLookAndFeel();
+    try {
+      MainWindowViewModel model = openedWithEveryEditor();
+      Themes.apply(Theme.LIGHT);
+      EditorPanel panel = everyEditorPanel(model);
+      List<JTextArea> notes = emptyNotes(model, panel, "spiritual-wisdom");
+      assertThat(notes).hasSize(2);
+      RowId row = model.state().selected().orElseThrow();
+
+      for (Theme theme : List.of(Theme.LIGHT, Theme.DARK, Theme.LIGHT)) {
+        // The same editor is kept, so its notes take the new theme's grey.
+        Themes.apply(theme);
+        panel.show(model.editor(row), "");
+
+        Color text = UIManager.getColor("Label.foreground");
+        Color background = UIManager.getColor("Panel.background");
+        Color grey =
+            Contrast.muted(UIManager.getColor("Label.disabledForeground"), text, background, 4.5);
+        assertThat(grey.getRGB()).as("%s grey", theme).isNotEqualTo(text.getRGB());
+        assertThat(emptyNotes(panel.component()))
+            .as("%s", theme)
+            .containsExactlyElementsOf(notes)
+            .extracting(note -> note.getForeground().getRGB())
+            .containsOnly(grey.getRGB());
+      }
+    } finally {
+      UIManager.put("Spinner.editorAlignment", null);
+      UIManager.setLookAndFeel(before);
+    }
   }
 }

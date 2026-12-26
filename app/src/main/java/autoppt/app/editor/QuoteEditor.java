@@ -50,10 +50,14 @@ final class QuoteEditor implements Editor {
     EditorParts.add(panel, warning);
     EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
     EditorParts.add(panel, title);
+    // The two empty-field notes: added 2026-12-26, u4-service-builder code-generation, Step 20
+    // feedback 13-14.
+    EditorParts.add(panel, EditorParts.emptyNote(text, "title.emptyNote"));
     EditorParts.add(panel, EditorParts.label(text.get("quote.quote"), quote.area()));
     EditorParts.add(panel, quote.component());
     EditorParts.add(panel, EditorParts.label(text.get("quote.source"), source));
     EditorParts.add(panel, source);
+    EditorParts.add(panel, EditorParts.emptyNote(text, "source.emptyNote"));
     update(view);
   }
 

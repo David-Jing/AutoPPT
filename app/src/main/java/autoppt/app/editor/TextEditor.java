@@ -80,6 +80,8 @@ final class TextEditor implements Editor {
     if (hasTitle) {
       EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
       EditorParts.add(panel, title);
+      // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
+      EditorParts.add(panel, EditorParts.emptyNote(text, "title.emptyNote"));
     }
     EditorParts.add(panel, itemsPanel);
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
@@ -88,6 +90,8 @@ final class TextEditor implements Editor {
     adding.add(Box.createHorizontalStrut(8));
     adding.add(pasteButton);
     EditorParts.add(panel, adding);
+    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
+    EditorParts.add(panel, EditorParts.emptyNote(text, "items.emptyNote"));
     buildBoxes();
     update(view);
   }

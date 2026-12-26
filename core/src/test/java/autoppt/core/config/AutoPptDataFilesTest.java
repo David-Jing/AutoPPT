@@ -79,6 +79,26 @@ class AutoPptDataFilesTest {
     return new Configuration(library).load();
   }
 
+  /**
+   * One memorization type serves both of the preset's rows, which differ by title, like the two
+   * Catechism rows. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14;
+   * written before the data change.
+   */
+  @Test
+  void thePresetsTwoMemorizationRowsShareOneTypeAndDifferByTitle() throws PortFailure {
+    ConfigurationSnapshot config = load();
+
+    assertThat(config.normalPreset().rows())
+        .filteredOn(row -> row.type().equals("bible-verse-memorization"))
+        .extracting(PresetRow::title)
+        .containsExactly(
+            Optional.of("Bible Verse Memorization"),
+            Optional.of("Bible Verse Memorization (Next Week)"));
+    assertThat(config.slideTypes())
+        .extracting(SlideType::key)
+        .doesNotContain("bible-verse-memorization-next-week");
+  }
+
   @Test
   void theSixFilesParseWithTheSpecifiedValues() throws PortFailure {
     ConfigurationSnapshot config = load();
@@ -93,7 +113,6 @@ class AutoPptDataFilesTest {
             // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
             "monthly-scripture",
             "bible-verse-memorization",
-            "bible-verse-memorization-next-week",
             "call-to-worship",
             "prayer-of-confession",
             "offering",
@@ -125,21 +144,16 @@ class AutoPptDataFilesTest {
     assertThat(monthly.titleMaxLength()).hasValue(50);
     assertThat(monthly.titleSmallScale()).hasValue(0.8);
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: Bible Verse
-    // Memorization this week and next week are passage types of their own.
-    // Each default title is the name, in title case (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 6-8: they were in capitals).
-    Map<String, String> memorization = new LinkedHashMap<>();
-    memorization.put("bible-verse-memorization", "Bible Verse Memorization");
-    memorization.put("bible-verse-memorization-next-week", "Bible Verse Memorization (Next Week)");
-    memorization.forEach(
-        (key, title) -> {
-          SlideType type = config.slideType(key).orElseThrow();
-          assertThat(type.tags()).as(key).containsExactly("autoppt:title-text 2");
-          assertThat(type.layoutKind()).as(key).isEqualTo("passage");
-          assertThat(type.editor()).as(key).contains("passage");
-          assertThat(type.name()).as(key).contains(title);
-          assertThat(type.defaultTitle()).as(key).contains(title);
-        });
+    // Memorization is a passage type of its own. One type serves this week and next week (Changed
+    // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14).
+    // The default title is the name, in title case (Changed 2026-12-25, u4-service-builder
+    // code-generation, Step 20 feedback 6-8: it was in capitals).
+    SlideType memorization = config.slideType("bible-verse-memorization").orElseThrow();
+    assertThat(memorization.tags()).containsExactly("autoppt:title-text 2");
+    assertThat(memorization.layoutKind()).isEqualTo("passage");
+    assertThat(memorization.editor()).contains("passage");
+    assertThat(memorization.name()).contains("Bible Verse Memorization");
+    assertThat(memorization.defaultTitle()).contains("Bible Verse Memorization");
     // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the two header
     // types start with a title.
     assertThat(config.slideType("sunday-service-header").orElseThrow().defaultTitle())
@@ -188,7 +202,8 @@ class AutoPptDataFilesTest {
     assertThat(config.normalPreset().rows().get(2))
         .isEqualTo(new PresetRow("monthly-scripture", Optional.of("Monthly Scripture")));
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback: the two
-    // memorization rows (6th and 8th) use their own types.
+    // memorization rows (6th and 8th) use the memorization type. Both use the one type and differ
+    // by title (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14).
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: title case.
     assertThat(config.normalPreset().rows().get(5))
         .isEqualTo(
@@ -196,8 +211,7 @@ class AutoPptDataFilesTest {
     assertThat(config.normalPreset().rows().get(7))
         .isEqualTo(
             new PresetRow(
-                "bible-verse-memorization-next-week",
-                Optional.of("Bible Verse Memorization (Next Week)")));
+                "bible-verse-memorization", Optional.of("Bible Verse Memorization (Next Week)")));
     // The header rows take their type's default title (Added 2026-12-25, u4-service-builder
     // code-generation, Step 20 feedback 6-8).
     assertThat(config.normalPreset().rows())
@@ -301,7 +315,6 @@ class AutoPptDataFilesTest {
     names.put("monthly-scripture", "Monthly Scripture");
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
     names.put("bible-verse-memorization", "Bible Verse Memorization");
-    names.put("bible-verse-memorization-next-week", "Bible Verse Memorization (Next Week)");
     names.put("call-to-worship", "Call to Worship");
     names.put("prayer-of-confession", "Prayer of Confession");
     names.put("offering", "Offering");
@@ -372,7 +385,6 @@ class AutoPptDataFilesTest {
             "monthly-scripture",
             // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
             "bible-verse-memorization",
-            "bible-verse-memorization-next-week",
             "call-to-worship",
             "prayer-of-confession",
             "offering",
@@ -407,7 +419,9 @@ class AutoPptDataFilesTest {
     List<SlideType> titled =
         config.slideTypes().stream().filter(type -> type.titleMaxLength().isPresent()).toList();
 
-    assertThat(titled).hasSize(16);
+    // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14: was 16,
+    // before bible-verse-memorization-next-week was removed.
+    assertThat(titled).hasSize(15);
     for (SlideType type : titled) {
       int most = type.key().equals("sermon") ? 120 : 50;
       assertThat(type.titleMaxLength()).as(type.key()).hasValue(most);

@@ -40,6 +40,8 @@ final class SermonEditor implements Editor {
     EditorParts.add(panel, EditorParts.label(text.get("editor.passage"), passage));
     EditorParts.add(panel, PassageEditor.withHelp(model, text, passage));
     EditorParts.add(panel, warning);
+    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
+    EditorParts.add(panel, EditorParts.emptyNote(text, "passage.emptyNote"));
     update(view);
   }
 

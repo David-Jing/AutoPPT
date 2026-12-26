@@ -232,7 +232,9 @@ class ServiceBuilderTest {
             "monthly-scripture",
             "bible-verse-memorization",
             "catechism",
-            "bible-verse-memorization-next-week",
+            // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14:
+            // next week's row uses the same type.
+            "bible-verse-memorization",
             "catechism",
             "spiritual-wisdom",
             "call-to-worship",

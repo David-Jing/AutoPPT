@@ -1,7 +1,9 @@
 package autoppt.app.editor;
 
+import autoppt.app.ui.Contrast;
 import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.UiText;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.util.OptionalInt;
@@ -15,6 +17,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.AbstractDocument;
@@ -32,6 +35,12 @@ final class EditorParts {
 
   /** Set while the view writes the model's text into a field, so the write is not a change. */
   private static final String QUIET = "autoppt.quiet";
+
+  /**
+   * The least contrast of an empty-field note on the editor (WCAG 1.4.3), as the slide list's
+   * setting has. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
+   */
+  private static final double LEAST_CONTRAST = 4.5;
 
   private EditorParts() {}
 
@@ -88,6 +97,32 @@ final class EditorParts {
     JTextArea note = Lines.line(name);
     Lines.show(note, text);
     return note;
+  }
+
+  /**
+   * The note under a field that may be left empty, saying what an empty field does on the slides:
+   * the {@code key}'s text, with the key for its name, in the slide list's muted grey. Added
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
+   */
+  static JTextArea emptyNote(UiText text, String key, Object... arguments) {
+    JTextArea note = note(key, text.get(key, arguments));
+    mute(note);
+    // A theme switch gives the note a new UI, and with it the theme's plain text colour.
+    note.addPropertyChangeListener("UI", event -> mute(note));
+    return note;
+  }
+
+  /**
+   * The slide list's setting grey, made to read on the editor's own background: the theme's
+   * disabled-text grey, moved toward the text colour as far as it needs.
+   */
+  private static void mute(JTextArea note) {
+    note.setForeground(
+        Contrast.muted(
+            UIManager.getColor("Label.disabledForeground"),
+            UIManager.getColor("Label.foreground"),
+            UIManager.getColor("Panel.background"),
+            LEAST_CONTRAST));
   }
 
   static JButton button(String name, String label, Runnable action) {

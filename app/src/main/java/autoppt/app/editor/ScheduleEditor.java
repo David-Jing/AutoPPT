@@ -23,12 +23,13 @@ import javax.swing.SwingUtilities;
 /**
  * The Next Week's Schedule editor (M3j, frontend-components ScheduleEditor): the date line, one
  * plain text field per role in the template, labelled with the template's own text, in template
- * order and two to a line, and the note. The roles come from {@link ScheduleRolesViewModel}, read
- * once per session off the Swing thread; meanwhile the waiting line shows, and a failure offers Try
- * again. Added 2026-12-25, u4-service-builder code-generation, Step 16. Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 2. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 6-8: plain text fields in place of the drop-downs, with no name
- * suggestions.
+ * order and two to a line, and the note saying what an empty role shows (Changed 2026-12-26,
+ * u4-service-builder code-generation, Step 20 feedback 13-14). The roles come from {@link
+ * ScheduleRolesViewModel}, read once per session off the Swing thread; meanwhile the waiting line
+ * shows, and a failure offers Try again. Added 2026-12-25, u4-service-builder code-generation, Step
+ * 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. Changed
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: plain text fields in place
+ * of the drop-downs, with no name suggestions.
  */
 final class ScheduleEditor implements Editor {
 
@@ -47,6 +48,14 @@ final class ScheduleEditor implements Editor {
   private final JTextArea dateLine = Lines.line("schedule.date");
   private final JPanel fields = new JPanel(new GridBagLayout());
   private final JTextArea rolesLine = Lines.line("schedule.line");
+
+  /**
+   * What an empty role shows on the slide; hidden when layout.yaml does not say. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 13-14.
+   */
+  private final JTextArea emptyNote;
+
+  private final UiText text;
   private final JButton tryAgain;
   private final List<JTextField> nameFields = new ArrayList<>();
   private List<ScheduleRole> shownRoles = List.of();
@@ -55,6 +64,7 @@ final class ScheduleEditor implements Editor {
   ScheduleEditor(
       MainWindowViewModel model, UiText text, ScheduleRolesViewModel roles, EditorView view) {
     this.model = model;
+    this.text = text;
     this.id = view.row().id();
     this.names = view.row().names();
     tryAgain =
@@ -65,7 +75,10 @@ final class ScheduleEditor implements Editor {
     EditorParts.add(panel, rolesLine);
     EditorParts.add(panel, tryAgain);
     EditorParts.add(panel, fields);
-    EditorParts.add(panel, EditorParts.note("schedule.note", text.get("schedule.note")));
+    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14: in place of the
+    // note that wrote N/A itself.
+    emptyNote = EditorParts.emptyNote(text, "schedule.emptyNote", "");
+    EditorParts.add(panel, emptyNote);
     update(view);
     // The roles are read the first time a schedule row is shown.
     roles.show(this::rolesChanged, view.templateId().orElse(""));
@@ -131,6 +144,10 @@ final class ScheduleEditor implements Editor {
     heading.setText(view.heading());
     warning.show(view.warningLine());
     Lines.show(dateLine, view.scheduleDateLine());
+    // Read on each update, so it follows Check for updates.
+    Lines.show(
+        emptyNote,
+        model.emptyRoleText().map(shown -> text.get("schedule.emptyNote", shown)).orElse(""));
     names = view.row().names();
     showNames();
   }

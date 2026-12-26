@@ -51,6 +51,8 @@ final class PassageEditor implements Editor {
     if (hasTitle) {
       EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
       EditorParts.add(panel, title);
+      // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
+      EditorParts.add(panel, EditorParts.emptyNote(text, "title.emptyNote"));
     }
     EditorParts.add(panel, EditorParts.label(text.get("editor.passage"), passage));
     EditorParts.add(panel, withHelp(model, text, passage));

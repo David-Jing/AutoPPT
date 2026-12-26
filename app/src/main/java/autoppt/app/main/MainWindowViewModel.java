@@ -718,6 +718,15 @@ public final class MainWindowViewModel implements UpdateChecks {
     return text.get("passage.help");
   }
 
+  /**
+   * What an empty schedule role shows on the slide, for the schedule editor's note; empty when
+   * layout.yaml has none. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+   * 13-14.
+   */
+  public Optional<String> emptyRoleText() {
+    return current.layout().emptyRoleText();
+  }
+
   /** What the editor panel shows for the row; empty when the row is not in the service. */
   public Optional<EditorView> editor(RowId id) {
     return row(id).map(this::editorOf);

@@ -285,6 +285,26 @@ A service saved earlier keeps its rows' titles as they were saved; New service b
 
    The row has no `title:` line, so it takes the type's `defaultTitle` "Supplications". `config/slide-types.yaml` is unchanged. The empty Announcements and Supplications rows (R9, R15), the Paste several dialog (R36), Make slides being off while a row warns (R16) and the start-up theme (R25) need no change to these files.
 
+**Step 20 feedback 13-14 additions** (Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14: David's ""Bible Verse Memorization (Next Week)" is effectively "Bible Verse Memorization" with a title change, let's remove the redundant slide type and leverage a single type for both, similar to catechism"). The orchestrator applies these to AutoPPTData; after them both files are again byte-identical to the test copies. One `bible-verse-memorization` type serves this week and next week, and the two preset rows differ only by title, like the two Catechism rows. A service saved earlier with a `bible-verse-memorization-next-week` row shows that row as "⚠ This slide type is no longer available. Remove this row."; New service brings the new row. The notes under fields that may be left empty (feedback 13) come from `messages.properties` and need no change to these files.
+
+22. In `config/slide-types.yaml`, delete the whole `bible-verse-memorization-next-week` entry (its eight lines, from `  - key: bible-verse-memorization-next-week` to its `titleSmallScale: 0.8`), and replace the two comment lines above `  - key: bible-verse-memorization` with:
+
+   ```yaml
+     # Changed 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 13-14): one Bible
+     # Verse Memorization type serves this week and next week; the preset's rows differ by title, like
+     # the Catechism rows.
+   ```
+
+   After this the file has 15 types with a `titleMaxLength`, not 16.
+
+23. In `config/presets/normal.yaml`, the row `  - type: bible-verse-memorization-next-week` becomes:
+
+   ```yaml
+     - type: bible-verse-memorization # Changed 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 13-14): was bible-verse-memorization-next-week
+   ```
+
+   It keeps its `title: "Bible Verse Memorization (Next Week)"` line.
+
 ## Data the Unit keeps
 
 Shapes only. The files are in contract C9; both are written by a temporary file and a rename (NFR11), carry no `schemaVersion`, and keep every key they do not know (contract C9 rules).

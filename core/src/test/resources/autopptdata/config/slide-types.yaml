@@ -46,22 +46,15 @@ types:
     defaultTitle: "Monthly Scripture" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "MONTHLY SCRIPTURE"
     titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
-  # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback): Bible Verse
-  # Memorization this week and next week are their own types, so "+ Add slide" lists them.
+  # Changed 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 13-14): one Bible
+  # Verse Memorization type serves this week and next week; the preset's rows differ by title, like
+  # the Catechism rows.
   - key: bible-verse-memorization
     name: "Bible Verse Memorization"
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
     defaultTitle: "Bible Verse Memorization" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION"
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
-    titleSmallScale: 0.8
-  - key: bible-verse-memorization-next-week
-    name: "Bible Verse Memorization (Next Week)"
-    tag: "autoppt:title-text 2"
-    layoutKind: passage
-    editor: passage
-    defaultTitle: "Bible Verse Memorization (Next Week)" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION (NEXT WEEK)"
     titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
     titleSmallScale: 0.8
   # Changed 2026-12-24 (u4-service-builder functional-design, Q11 A): Call to Worship is its own
