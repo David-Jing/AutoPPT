@@ -106,6 +106,9 @@ class MakeSlidesRunTest {
           Optional.of(18.0),
           Optional.of(0.0),
           Optional.of(0.65),
+          // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.
+          Optional.of(2.0),
+          Optional.of(1.0),
           Optional.of(0.4),
           Optional.of(0.8),
           Optional.of("N/A"));
@@ -1699,6 +1702,8 @@ class MakeSlidesRunTest {
             Optional.of(18.0),
             Optional.of(0.0),
             Optional.of(0.65),
+            Optional.of(2.0),
+            Optional.of(1.0),
             Optional.of(0.4),
             Optional.of(0.8),
             Optional.of("N/A"));
@@ -1866,6 +1871,8 @@ class MakeSlidesRunTest {
             Optional.of(18.0),
             Optional.of(0.0),
             Optional.of(0.65),
+            Optional.of(2.0),
+            Optional.of(1.0),
             Optional.of(0.4),
             Optional.of(0.8),
             Optional.of("N/A"));
@@ -1901,6 +1908,8 @@ class MakeSlidesRunTest {
             Optional.of(18.0),
             Optional.of(0.0),
             Optional.of(0.65),
+            Optional.of(2.0),
+            Optional.of(1.0),
             Optional.of(0.4),
             Optional.of(0.8),
             Optional.of("N/A"));

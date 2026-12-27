@@ -34,17 +34,22 @@ import java.util.OptionalInt;
  * <p>Each piece of the field starts a slide, and so does each chapter within a piece, the chapter
  * being each verse's own. Each verse is one paragraph: its number in superscript, a tab, and the
  * text with line breaks removed; the paragraph hangs at the verse start, the larger of
- * layout.yaml's {@code verseTextStart} and the widest number of the whole row plus one normal
- * space, so every first word and every wrapped line start at the same place. The part of a verse
- * split across slides has no number and every one of its lines starts there too (Q7 A). Paragraphs
- * are separated by the verse gap, written as each later paragraph's space above. A {@code passage}
- * row ends each chapter with its reference line ({@link ChapterReferences}), aligned to the end and
- * kept {@code referenceRightIndent} from the right edge, and writes the row's title, in capitals,
- * on every slide (none when there is no title: the Opening Passage); a {@code reference-passage}
- * row has no reference line and is titled per chapter with its reference. A piece whose verses the
- * ESV all omits stops the row (BR2.8). Each title is fitted once per chapter by the title rules
- * ({@link Titles}): one line at the template size, else 2 at the small size (set as the slide's
- * {@code titleSize}), else cut with "…"; {Text} never moves.
+ * layout.yaml's {@code verseTextStart} and the widest number of the whole row plus {@code
+ * verseNumberGap} normal spaces ({@code wideVerseNumberGap} of them when any number of the row has
+ * 3 digits), so every first word and every wrapped line start at the same place. The part of a
+ * verse split across slides has no number and every one of its lines starts there too (Q7 A).
+ * Paragraphs are separated by the verse gap, written as each later paragraph's space above. A
+ * {@code passage} row ends each chapter with its reference line ({@link ChapterReferences}),
+ * aligned to the end and kept {@code referenceRightIndent} from the right edge. Where the reference
+ * line's slide has room, an empty paragraph (a blank line) takes the place of the verse gap above
+ * it; this is decided after the slides are divided, so it never adds a slide or moves a verse. A
+ * {@code passage} row writes the row's title, in capitals, on every slide (none when there is no
+ * title: the Opening Passage); a {@code reference-passage} row has no reference line and is titled
+ * per chapter with its reference. (Changed 2026-12-26, u4-service-builder code-generation, passage
+ * layout feedback 32-33.) A piece whose verses the ESV all omits stops the row (BR2.8). Each title
+ * is fitted once per chapter by the title rules ({@link Titles}): one line at the template size,
+ * else 2 at the small size (set as the slide's {@code titleSize}), else cut with "…"; {Text} never
+ * moves.
  *
  * <p>The {Text} box's width, height and font size come from the template; text is measured with the
  * measurement font fonts.yaml names, at the box width less the side inset on each side (and less
@@ -62,6 +67,12 @@ public final class PassageLayout {
   public static final String TITLE = "{Title}";
 
   private static final String DASH = SlideText.REFERENCE_DASH;
+
+  /**
+   * The paginator's tolerance when it compares a height with a box. (Added 2026-12-26,
+   * u4-service-builder code-generation, passage layout feedback 32-33.)
+   */
+  private static final double TOLERANCE = 1e-6;
 
   private final TextMeasurer measurer;
   private final LayoutSettings settings;
@@ -84,7 +95,8 @@ public final class PassageLayout {
   /**
    * The box to fill, already measured: {@code verseWidth} is the width a verse's text wraps at,
    * {@code referenceWidth} the reference line's, both unscaled; {@code start} is the verse start in
-   * points.
+   * points; {@code line} is a line's height and {@code capacity} a slide's, as the paginator counts
+   * them. (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.)
    */
   private record Box(
       String family,
@@ -93,6 +105,8 @@ public final class PassageLayout {
       double referenceWidth,
       double start,
       Paginator paginator,
+      double line,
+      double capacity,
       double verseGap,
       double referenceRightIndent) {}
 
@@ -201,16 +215,26 @@ public final class PassageLayout {
     double line = single * spacing / 100;
     double capacity = size.heightPt() - safetyMargin;
     // BR1.3: the widest number of the whole row, as it is drawn raised (its width at the body size
-    // times verseNumberScale, Q20), plus one normal space, or verseTextStart.
+    // times verseNumberScale, Q20), plus some normal spaces, or verseTextStart. There are
+    // verseNumberGap spaces, or wideVerseNumberGap when any number of the row has 3 digits; only
+    // the one the row uses has to be there. (Changed 2026-12-26, u4-service-builder
+    // code-generation, passage layout feedback 32-33.)
     double widestNumber = 0;
+    boolean threeDigits = false;
     for (Passage piece : pieces) {
       for (Verse verse : piece.verses()) {
         String number = Integer.toString(verse.number());
         widestNumber = Math.max(widestNumber, measurer.width(family, number, size.fontSizePt()));
+        threeDigits |= verse.number() >= 100;
       }
     }
+    double spaces =
+        threeDigits
+            ? layoutValue(settings.wideVerseNumberGap(), "wideVerseNumberGap")
+            : layoutValue(settings.verseNumberGap(), "verseNumberGap");
     double space = measurer.width(family, " ", size.fontSizePt());
-    double start = Math.max(verseTextStart, (widestNumber * verseNumberScale + space) * widthScale);
+    double start =
+        Math.max(verseTextStart, (widestNumber * verseNumberScale + spaces * space) * widthScale);
     // Measured widths times the width scale fit the box when the unscaled ones fit these widths.
     double wrapWidth = (size.widthPt() - 2 * sideInset) / widthScale;
     double verseWidth = wrapWidth - start / widthScale;
@@ -240,6 +264,8 @@ public final class PassageLayout {
         referenceWidth,
         start,
         new Paginator(line, verseGap, capacity),
+        line,
+        capacity,
         verseGap,
         referenceRightIndent);
   }
@@ -325,6 +351,13 @@ public final class PassageLayout {
         text.append('\n');
       }
       Paragraph paragraph = (Paragraph) block.source();
+      // An empty paragraph before the reference in place of the verse gap, when the slide has room
+      // for it; never before a reference that starts its slide. (Changed 2026-12-26,
+      // u4-service-builder code-generation, passage layout feedback 32-33.)
+      boolean blankLine = paragraph.reference() && !text.isEmpty() && blankLineFits(page, box);
+      if (blankLine) {
+        text.append('\n');
+      }
       int start = text.length();
       int from = usedLines.getOrDefault(paragraph, 0);
       int to = from + block.lines().size();
@@ -337,7 +370,7 @@ public final class PassageLayout {
       // A verse's first part is the raised number, a tab, then the text.
       text.append(opensVerse ? paragraph.number() + "\t" + part : part);
       int end = text.length();
-      if (start > 0) {
+      if (start > 0 && !blankLine) {
         // The gap the paginator counted before this paragraph, written so the slide matches.
         styles.add(new StyledRange(TEXT, start, end, new Style.SpaceAbove(box.verseGap())));
       }
@@ -361,5 +394,17 @@ public final class PassageLayout {
     OptionalDouble titleSize = title.map(Titles.Title::size).orElse(OptionalDouble.empty());
     // Only a hymn moves {Text} for a 2-line title (BR6.2), so the shift here is always 0.
     return new PlannedSlide(tag, OptionalInt.empty(), replacements, styles, "", titleSize, 0);
+  }
+
+  /**
+   * True when the page still fits its box with one blank line in place of the verse gap above the
+   * reference. The page's height is counted as the paginator counts it: its lines, and a verse gap
+   * between each two of its paragraphs. (Added 2026-12-26, u4-service-builder code-generation,
+   * passage layout feedback 32-33.)
+   */
+  private static boolean blankLineFits(Page page, Box box) {
+    int lines = page.blocks().stream().mapToInt(block -> block.lines().size()).sum();
+    double height = lines * box.line() + box.verseGap() * (page.blocks().size() - 1);
+    return height - box.verseGap() + box.line() <= box.capacity() + TOLERANCE;
   }
 }

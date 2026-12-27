@@ -187,6 +187,8 @@ public final class Configuration {
           optionalNumber(root, "referenceRightIndent"),
           optionalNumber(root, "verseTextStart"),
           optionalNumber(root, "verseNumberScale"),
+          optionalNumber(root, "verseNumberGap"),
+          optionalNumber(root, "wideVerseNumberGap"),
           optionalNumber(root, "hymnSplitFrom"),
           optionalNumber(root, "hymnSplitTo"),
           optionalText(root, "emptyRoleText"));

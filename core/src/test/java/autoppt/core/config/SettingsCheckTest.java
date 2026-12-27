@@ -127,6 +127,8 @@ class SettingsCheckTest {
       referenceRightIndent: 36
       verseTextStart: 0.5
       verseNumberScale: 0.65
+      verseNumberGap: 2
+      wideVerseNumberGap: 1
       hymnSplitFrom: 0.4
       hymnSplitTo: 0.8
       emptyRoleText: "N/A"
@@ -206,9 +208,23 @@ class SettingsCheckTest {
         required(type, FONTS_FILE, "metrics.Century Gothic Bold.widthScale", "widthScale: 1.01"));
   }
 
+  /**
+   * The spaces after a verse number, which every type that lays out passages needs, both of them.
+   * (Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.)
+   */
+  private static Stream<Arguments> verseNumberGaps(String type) {
+    return Stream.of(
+        required(type, LAYOUT_FILE, "verseNumberGap", "verseNumberGap: 2"),
+        required(type, LAYOUT_FILE, "wideVerseNumberGap", "wideVerseNumberGap: 1"));
+  }
+
   /** The table of rule BR8.4: each slide type and each setting it needs. */
   static Stream<Arguments> requiredSettings() {
     return Stream.of(
+            verseNumberGaps("bible-passage"),
+            verseNumberGaps("opening-passage"),
+            verseNumberGaps("call-to-worship"),
+            verseNumberGaps("sermon"),
             Stream.of(
                 required("bible-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 31"),
                 required("bible-passage", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.81"),
@@ -308,6 +324,44 @@ class SettingsCheckTest {
     ConfigurationSnapshot config = config();
 
     assertThat(SettingsCheck.missing(config, config.slideTypes())).isEmpty();
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33. */
+  @Test
+  void bothVerseNumberGapsAreReportedForAPassageTypeAndASermon() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(LAYOUT_FILE, LAYOUT.replace("verseNumberGap: 2\nwideVerseNumberGap: 1\n", ""));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(SettingsCheck.missing(config, service(config, "bible-passage", "sermon")))
+        .containsExactly(
+            new Missing(LAYOUT_FILE, "bible-passage", "verseNumberGap"),
+            new Missing(LAYOUT_FILE, "bible-passage", "wideVerseNumberGap"),
+            new Missing(LAYOUT_FILE, "sermon", "verseNumberGap"),
+            new Missing(LAYOUT_FILE, "sermon", "wideVerseNumberGap"));
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33. */
+  @Test
+  void aTypeThatLaysOutNoPassageNeedsNoVerseNumberGap() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(LAYOUT_FILE, LAYOUT.replace("verseNumberGap: 2\nwideVerseNumberGap: 1\n", ""));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(
+            SettingsCheck.missing(
+                config,
+                service(
+                    config,
+                    "worship-header",
+                    "announcements",
+                    "catechism",
+                    "spiritual-wisdom",
+                    "chinese-monthly-scripture",
+                    "hymn",
+                    "next-week-schedule",
+                    "lords-prayer")))
+        .isEmpty();
   }
 
   @ParameterizedTest(name = "{0} needs {2} in {1}")

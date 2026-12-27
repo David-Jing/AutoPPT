@@ -27,6 +27,11 @@ import java.util.Optional;
  * values a reference-titled passage needs, and its passageTag (Changed 2026-12-25,
  * u4-service-builder code-generation, Step 20 feedback 3). Whether each tag is in the template is
  * found by the layout when the row is made.
+ *
+ * <p>Every type that lays out passages (passage, reference-passage and the sermon) needs both
+ * verseNumberGap and wideVerseNumberGap, since no passage has been fetched yet and either may be
+ * the one its verse numbers ask for (Changed 2026-12-26, u4-service-builder code-generation,
+ * passage layout feedback 32-33).
  */
 public final class SettingsCheck {
 
@@ -95,12 +100,18 @@ public final class SettingsCheck {
       case PASSAGE -> {
         need(missing, type, "verseTextStart", layout.verseTextStart());
         need(missing, type, "verseNumberScale", layout.verseNumberScale());
+        // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33:
+        // the verse number gaps, here and below.
+        need(missing, type, "verseNumberGap", layout.verseNumberGap());
+        need(missing, type, "wideVerseNumberGap", layout.wideVerseNumberGap());
         need(missing, type, "referenceRightIndent", layout.referenceRightIndent());
         need(missing, type, "verseGap", layout.verseGap());
       }
       case REFERENCE_PASSAGE, SERMON -> {
         need(missing, type, "verseTextStart", layout.verseTextStart());
         need(missing, type, "verseNumberScale", layout.verseNumberScale());
+        need(missing, type, "verseNumberGap", layout.verseNumberGap());
+        need(missing, type, "wideVerseNumberGap", layout.wideVerseNumberGap());
         need(missing, type, "verseGap", layout.verseGap());
       }
       case HYMN -> {

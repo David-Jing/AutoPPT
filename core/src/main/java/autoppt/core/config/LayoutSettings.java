@@ -8,9 +8,11 @@ import java.util.Optional;
  * otherwise. Every value is optional when read and has no fallback (BR8.1): an absent value is
  * empty here, and {@link SettingsCheck} reports it at Make slides for the slide types that need it.
  * layout.yaml's {@code sourceIndent} is no longer read. There is no small title size here: each
- * slide type has its {@code titleSmallScale} (U3 Q13).
+ * slide type has its {@code titleSmallScale} (U3 Q13). (Changed 2026-12-26, u4-service-builder
+ * code-generation, passage layout feedback 32-33.)
  *
- * @param verseGap the space above each verse after the first and above the reference line
+ * @param verseGap the space above each verse after the first and above the reference line, where
+ *     the reference has no blank line before it
  * @param blockGap the space between hymn blocks that share a slide
  * @param paragraphGap the space between text paragraphs and list items, and above a quote's source
  * @param safetyMargin taken off the box height. The Slides API does not expose a text box's insets,
@@ -21,6 +23,10 @@ import java.util.Optional;
  * @param verseTextStart the distance from the inside of the box padding to each verse's first word
  * @param verseNumberScale the width of a raised verse number as a fraction of its width at the body
  *     size, because Slides draws a superscript smaller; above 0 and at most 1 (U3 Q20)
+ * @param verseNumberGap the number of spaces between a verse number and the verse's first word,
+ *     when every verse number in the row has 1 or 2 digits
+ * @param wideVerseNumberGap the number of spaces there when any verse number in the row has 3
+ *     digits
  * @param hymnSplitFrom the start of the range, as a fraction of a lyric line's length, where a line
  *     too wide is split at punctuation; 0 to 1
  * @param hymnSplitTo the end of that range; 0 to 1, and not below {@code hymnSplitFrom}
@@ -35,6 +41,8 @@ public record LayoutSettings(
     Optional<Double> referenceRightIndent,
     Optional<Double> verseTextStart,
     Optional<Double> verseNumberScale,
+    Optional<Double> verseNumberGap,
+    Optional<Double> wideVerseNumberGap,
     Optional<Double> hymnSplitFrom,
     Optional<Double> hymnSplitTo,
     Optional<String> emptyRoleText) {
@@ -52,6 +60,8 @@ public record LayoutSettings(
         && !(verseNumberScale.get() > 0 && verseNumberScale.get() <= 1)) {
       throw new IllegalArgumentException("verseNumberScale must be above 0 and at most 1");
     }
+    atLeast(verseNumberGap, 0, "verseNumberGap");
+    atLeast(wideVerseNumberGap, 0, "wideVerseNumberGap");
     fraction(hymnSplitFrom, "hymnSplitFrom");
     fraction(hymnSplitTo, "hymnSplitTo");
     if (hymnSplitFrom.isPresent()

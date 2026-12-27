@@ -258,6 +258,9 @@ class AutoPptDataFilesTest {
     assertThat(config.layout().safetyMargin()).isPresent();
     assertThat(config.layout().referenceRightIndent()).isPresent();
     assertThat(config.layout().verseNumberScale()).hasValue(0.65);
+    // Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.
+    assertThat(config.layout().verseNumberGap()).hasValue(2.0);
+    assertThat(config.layout().wideVerseNumberGap()).hasValue(1.0);
     assertThat(config.layout().emptyRoleText()).isPresent();
     for (String font : List.of("Century Gothic", "Century Gothic Bold")) {
       assertThat(config.fonts().metrics(font).lineHeight()).as(font).isPresent();

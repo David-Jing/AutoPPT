@@ -60,7 +60,11 @@ class PassageLayoutTest {
     return settings(verseGap, safetyMargin, sideInset, referenceRightIndent, 0);
   }
 
-  /** The layout values the passage layout reads; the others are left out. */
+  /**
+   * The layout values the passage layout reads; the others are left out. The verse number gaps are
+   * David's: 2 spaces, or 1 when a number has 3 digits. (Changed 2026-12-26, u4-service-builder
+   * code-generation, passage layout feedback 32-33.)
+   */
   private static LayoutSettings settings(
       double verseGap,
       double safetyMargin,
@@ -76,6 +80,8 @@ class PassageLayoutTest {
         Optional.of(referenceRightIndent),
         Optional.of(verseTextStart),
         Optional.of(NUMBER_SCALE),
+        Optional.of(2.0),
+        Optional.of(1.0),
         Optional.empty(),
         Optional.empty(),
         Optional.empty());
@@ -172,10 +178,13 @@ class PassageLayoutTest {
 
   /**
    * The verse start for a row whose widest number is {@code number}: its raised width (its width at
-   * the body size times verseNumberScale) and a space (BR1.3, Q20).
+   * the body size times verseNumberScale) and 2 spaces, or 1 space when it has 3 digits (BR1.3,
+   * Q20). (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.)
    */
   private double start(String number) {
-    return measurer.width(FAMILY, number, SIZE) * NUMBER_SCALE + measurer.width(FAMILY, " ", SIZE);
+    int spaces = number.length() >= 3 ? 1 : 2;
+    return measurer.width(FAMILY, number, SIZE) * NUMBER_SCALE
+        + spaces * measurer.width(FAMILY, " ", SIZE);
   }
 
   /**
@@ -195,7 +204,9 @@ class PassageLayoutTest {
     PlannedRow row = layout(templateHolding(4), passage("John 8:12", "I am the light"));
 
     assertThat(row.slides()).hasSize(1);
-    assertThat(text(row.slides().getFirst())).isEqualTo("12\tI am the light\n\u2014John 8:12");
+    // A blank line before the reference, since it fits. (Changed 2026-12-26, u4-service-builder
+    // code-generation, passage layout feedback 32-33.)
+    assertThat(text(row.slides().getFirst())).isEqualTo("12\tI am the light\n\n\u2014John 8:12");
     assertThat(row.slides().getFirst().templateTag()).isEqualTo(TAG);
     assertThat(row.slides().getFirst().notes()).isEmpty();
   }
@@ -213,7 +224,9 @@ class PassageLayoutTest {
 
     assertThat(row.slides()).hasSize(2);
     assertThat(text(row.slides().get(0))).isEqualTo("1\ta\n2\tb");
-    assertThat(text(row.slides().get(1))).isEqualTo("3\tc\n\u2014Ps 1:1\u20133");
+    // Slide 2 has room for a blank line. (Changed 2026-12-26, u4-service-builder code-generation,
+    // passage layout feedback 32-33.)
+    assertThat(text(row.slides().get(1))).isEqualTo("3\tc\n\n\u2014Ps 1:1\u20133");
   }
 
   @Test
@@ -292,9 +305,12 @@ class PassageLayoutTest {
       String[] paragraphs = text(slide).split("\n");
       int lines = 0;
       for (String paragraph : paragraphs) {
-        lines += lines(paragraph, width, start("16"));
+        // An empty paragraph is the blank line before the reference. (Changed 2026-12-26,
+        // u4-service-builder code-generation, passage layout feedback 32-33.)
+        lines += paragraph.isEmpty() ? 1 : lines(paragraph, width, start("16"));
       }
-      double height = lines * line + gap * (paragraphs.length - 1);
+      // The gaps are the ones written on the slide.
+      double height = lines * line + gap * spaceAbove(slide).size();
       assertThat(height).isLessThanOrEqualTo(capacity + 1e-6);
     }
   }
@@ -426,6 +442,8 @@ class PassageLayoutTest {
             Optional.empty(),
             Optional.empty(),
             Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
             Optional.empty());
 
     LayoutException noLayout =
@@ -473,6 +491,8 @@ class PassageLayoutTest {
             Optional.of(18.0),
             Optional.empty(),
             Optional.of(NUMBER_SCALE),
+            Optional.of(2.0),
+            Optional.of(1.0),
             Optional.empty(),
             Optional.empty(),
             Optional.empty());
@@ -496,6 +516,8 @@ class PassageLayoutTest {
             Optional.of(18.0),
             Optional.of(0.0),
             Optional.empty(),
+            Optional.of(2.0),
+            Optional.of(1.0),
             Optional.empty(),
             Optional.empty(),
             Optional.empty());
@@ -504,6 +526,216 @@ class PassageLayoutTest {
 
     assertThat(e.reason()).isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
     assertThat(e.detail()).isEqualTo("missing=verseNumberScale");
+  }
+
+  // The verse number gap. (Added 2026-12-26, u4-service-builder code-generation, passage layout
+  // feedback 32-33.)
+
+  /** The settings with these verse number gaps and nothing else changed. */
+  private static LayoutSettings numberGaps(Optional<Double> gap, Optional<Double> wideGap) {
+    return new LayoutSettings(
+        Optional.of(0.0),
+        Optional.empty(),
+        Optional.empty(),
+        Optional.of(0.0),
+        Optional.of(0.0),
+        Optional.of(18.0),
+        Optional.of(0.0),
+        Optional.of(NUMBER_SCALE),
+        gap,
+        wideGap,
+        Optional.empty(),
+        Optional.empty(),
+        Optional.empty());
+  }
+
+  /** The hanging indent of the slide's first paragraph. */
+  private static StyledRange firstHangingIndent(PlannedSlide slide) {
+    return slide.styledRanges().stream()
+        .filter(r -> r.style() instanceof Style.HangingIndent)
+        .findFirst()
+        .orElseThrow();
+  }
+
+  @Test
+  void aRowOfOneAndTwoDigitNumbersStartsTwoSpacesAfterTheWidestTimesTheWidthScale()
+      throws LayoutException {
+    double number = Math.max(measurer.width(FAMILY, "9", SIZE), measurer.width(FAMILY, "10", SIZE));
+    double space = measurer.width(FAMILY, " ", SIZE);
+    double start = (number * NUMBER_SCALE + 2 * space) * 1.2;
+
+    PlannedRow row =
+        layoutWithFonts(
+            fontsWith(metrics(1.2)), templateHolding(10), passage("Ps 1:9-10", "a", "b"));
+
+    PlannedSlide slide = row.slides().getFirst();
+    assertThat(slide.styledRanges())
+        .filteredOn(r -> r.style() instanceof Style.HangingIndent)
+        .extracting(StyledRange::style)
+        .containsExactly(new Style.HangingIndent(start, 0), new Style.HangingIndent(start, 0));
+  }
+
+  @Test
+  void aRowWithAThreeDigitNumberUsesOneSpaceForEveryVerseOfTheRow() throws LayoutException {
+    // Psalm 119:100 makes the whole row use wideVerseNumberGap, the 1-digit piece too.
+    double number =
+        Math.max(measurer.width(FAMILY, "99", SIZE), measurer.width(FAMILY, "100", SIZE));
+    double start = number * NUMBER_SCALE + measurer.width(FAMILY, " ", SIZE);
+
+    PlannedRow row =
+        layout(templateHolding(10), passage("Ps 1:1", "c"), passage("Ps 119:99-100", "a", "b"));
+
+    assertThat(row.slides())
+        .hasSize(2)
+        .allSatisfy(
+            slide ->
+                assertThat(firstHangingIndent(slide).style())
+                    .isEqualTo(new Style.HangingIndent(start, 0)));
+  }
+
+  /**
+   * A long verse split over narrow slides hangs at {@code start}: its wrapped lines on the first
+   * slide, and every line of the split part on the next.
+   */
+  private void assertSplitVerseHangsAt(String reference, double start) throws LayoutException {
+    TemplateInfo narrow = withText(Optional.of(new BoxSize(250, 2 * line, SIZE)), GOTHIC);
+    String longVerse = "and the earth was without form and void and darkness was upon the deep";
+
+    PlannedRow row = layout(narrow, passage(reference, longVerse));
+
+    assertThat(firstHangingIndent(row.slides().get(0)).style())
+        .as(reference)
+        .isEqualTo(new Style.HangingIndent(start, 0));
+    assertThat(firstHangingIndent(row.slides().get(1)).style())
+        .as(reference)
+        .isEqualTo(new Style.HangingIndent(start, start));
+  }
+
+  @Test
+  void theLaterLinesAndASplitPartHangAtTheStartWithTheRowsGap() throws LayoutException {
+    double space = measurer.width(FAMILY, " ", SIZE);
+    double twoDigits = measurer.width(FAMILY, "10", SIZE) * NUMBER_SCALE;
+    double threeDigits = measurer.width(FAMILY, "100", SIZE) * NUMBER_SCALE;
+
+    assertSplitVerseHangsAt("Ps 119:10", twoDigits + 2 * space);
+    assertSplitVerseHangsAt("Ps 119:100", threeDigits + space);
+  }
+
+  @Test
+  void aMissingVerseNumberGapStopsARowOfOneAndTwoDigitNumbersOnly() throws LayoutException {
+    LayoutSettings noGap = numberGaps(Optional.empty(), Optional.of(1.0));
+    TemplateInfo template = templateHolding(4);
+
+    LayoutException e = assertLayoutFails(new PassageLayout(measurer, noGap, fonts), template);
+
+    assertThat(e.reason()).isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
+    assertThat(e.detail()).isEqualTo("missing=verseNumberGap");
+    // A row with a 3-digit number does not need it.
+    assertThat(layoutWith(noGap, template, passage("Ps 119:100", "a")).slides()).hasSize(1);
+  }
+
+  @Test
+  void aMissingWideVerseNumberGapStopsARowWithAThreeDigitNumberOnly() throws LayoutException {
+    LayoutSettings noWideGap = numberGaps(Optional.of(2.0), Optional.empty());
+    TemplateInfo template = templateHolding(4);
+
+    assertThatThrownBy(() -> layoutWith(noWideGap, template, passage("Ps 119:100", "a")))
+        .isInstanceOfSatisfying(
+            LayoutException.class,
+            e -> {
+              assertThat(e.reason()).isEqualTo(LayoutException.Reason.BOX_SIZE_MISSING);
+              assertThat(e.detail()).isEqualTo("missing=wideVerseNumberGap");
+            });
+    // A row of 1- and 2-digit numbers does not need it.
+    assertThat(layoutWith(noWideGap, template, passage("Ps 1:1", "a")).slides()).hasSize(1);
+  }
+
+  // The blank line before the chapter's reference line. (Added 2026-12-26, u4-service-builder
+  // code-generation, passage layout feedback 32-33.)
+
+  @Test
+  void aShortChapterWithRoomGetsABlankLineBeforeTheReferenceAndNoSpaceAboveThere()
+      throws LayoutException {
+    PlannedRow row =
+        layoutWith(settings(6, 0, 0, 18), templateHolding(10), passage("Ps 1:1-2", "a", "b"));
+
+    PlannedSlide slide = row.slides().getFirst();
+    assertThat(text(slide)).isEqualTo("1\ta\n2\tb\n\n\u2014Ps 1:1\u20132");
+    // Only verse 2 has the gap: the empty paragraph (at 8) and the reference (9 to 18) have none.
+    assertThat(spaceAbove(slide))
+        .containsExactly(new StyledRange("{Text}", 4, 7, new Style.SpaceAbove(6)));
+    assertThat(slide.styledRanges()).noneMatch(r -> r.start() <= 8 && r.end() > 8);
+    assertThat(slide.styledRanges())
+        .contains(new StyledRange("{Text}", 9, 18, new Style.AlignEnd(18)));
+  }
+
+  /** The one slide of two short verses and their reference, in a box {@code height} high. */
+  private PlannedSlide twoVersesInABoxOf(double height, double gap) throws LayoutException {
+    TemplateInfo template = withText(Optional.of(new BoxSize(WIDTH, height, SIZE)), GOTHIC);
+    Passage psalm = passage("Ps 1:1-2", "a", "b");
+    PlannedRow row = layoutWith(settings(gap, 0, 0, 18), template, psalm);
+    assertThat(row.slides()).hasSize(1);
+    return row.slides().getFirst();
+  }
+
+  @Test
+  void theBlankLineIsAddedOnlyWhenOneMoreLineFitsInPlaceOfTheGap() throws LayoutException {
+    double gap = 6;
+    // Two verses and the reference fill 3 lines and 2 gaps; with the blank line, 4 lines and 1 gap.
+    double exactlyFull = 3 * line + 2 * gap;
+    double blankFits = 4 * line + gap;
+
+    for (double height : List.of(exactlyFull, blankFits - 1)) {
+      PlannedSlide slide = twoVersesInABoxOf(height, gap);
+
+      assertThat(text(slide)).as("height %s", height).isEqualTo("1\ta\n2\tb\n\u2014Ps 1:1\u20132");
+      assertThat(spaceAbove(slide))
+          .as("height %s", height)
+          .containsExactly(
+              new StyledRange("{Text}", 4, 7, new Style.SpaceAbove(gap)),
+              new StyledRange("{Text}", 8, 17, new Style.SpaceAbove(gap)));
+    }
+    assertThat(text(twoVersesInABoxOf(blankFits, gap)))
+        .isEqualTo("1\ta\n2\tb\n\n\u2014Ps 1:1\u20132");
+  }
+
+  @Test
+  void theBlankLineNeverAddsASlideOrMovesAVerse() throws LayoutException {
+    TemplateInfo template = withText(Optional.of(new BoxSize(WIDTH, 5 * line, SIZE)), GOTHIC);
+    String[] verses = {"v", "v", "v", "v", "v", "v", "v", "v", "v", "v", "v", "v"};
+
+    PlannedRow row = layoutWith(settings(6, 0, 0, 18), template, passage("Ps 1:1-12", verses));
+
+    // The pages the paginator gives (4 paragraphs fit, the reference takes verses 11 and 12 with
+    // it, then the pages are balanced), as before there was a blank line.
+    assertThat(row.slides())
+        .extracting(PassageLayoutTest::text)
+        .containsExactly(
+            "1\tv\n2\tv\n3\tv\n4\tv",
+            "5\tv\n6\tv\n7\tv",
+            "8\tv\n9\tv\n10\tv",
+            "11\tv\n12\tv\n\n\u2014Ps 1:1\u201312");
+  }
+
+  @Test
+  void aReferenceThatIsTheFirstParagraphOnItsSlideGetsNoBlankLine() throws LayoutException {
+    // With a gap of 20 the verse and the reference do not share a box of 2 lines and 10, and a
+    // blank line above the reference alone would fit.
+    TemplateInfo template = withText(Optional.of(new BoxSize(WIDTH, 2 * line + 10, SIZE)), GOTHIC);
+
+    PlannedRow row = layoutWith(settings(20, 0, 0, 18), template, passage("John 8:12", "light"));
+
+    assertThat(row.slides())
+        .extracting(PassageLayoutTest::text)
+        .containsExactly("12\tlight", "\u2014John 8:12");
+  }
+
+  @Test
+  void aReferencePassageRowGetsNoBlankLine() throws LayoutException {
+    PlannedRow row =
+        layout(LayoutKind.REFERENCE_PASSAGE, Optional.empty(), passage("Ps 1:1-2", "a", "b"));
+
+    assertThat(row.slides()).extracting(PassageLayoutTest::text).containsExactly("1\ta\n2\tb");
   }
 
   private static LayoutException assertLayoutFails(PassageLayout layout, TemplateInfo template) {
@@ -700,13 +932,15 @@ class PassageLayoutTest {
   @Test
   void everyParagraphAfterTheFirstOnASlideGetsTheVerseGapAsSpaceAbove() throws LayoutException {
     LayoutSettings gap = settings(6, 0, 0, 18);
-    BoxSize box = new BoxSize(WIDTH, 3 * line + 2 * 6, SIZE);
+    // Two paragraphs a slide, so the reference's slide has no room for a blank line. (Changed
+    // 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.)
+    BoxSize box = new BoxSize(WIDTH, 2 * line + 6, SIZE);
     TemplateInfo template =
         template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
 
     PlannedRow row = layoutWith(gap, template, passage("Ps 1:1-3", "a", "b", "c"));
 
-    // Three verses fill the box; the reference does not fit, so it takes verse 3 with it.
+    // Two verses fill the box; verse 3 and the reference share the next slide.
     PlannedSlide first = row.slides().get(0);
     assertThat(text(first)).isEqualTo("1\ta\n2\tb");
     assertThat(spaceAbove(first))
@@ -719,8 +953,10 @@ class PassageLayoutTest {
 
   @Test
   void aVerseGapOfZeroIsWrittenToo() throws LayoutException {
+    // A full box, so there is no blank line in place of the gap. (Changed 2026-12-26,
+    // u4-service-builder code-generation, passage layout feedback 32-33.)
     PlannedSlide slide =
-        layout(templateHolding(4), passage("John 8:12", "light")).slides().getFirst();
+        layout(templateHolding(2), passage("John 8:12", "light")).slides().getFirst();
 
     assertThat(spaceAbove(slide))
         .containsExactly(new StyledRange("{Text}", 9, 19, new Style.SpaceAbove(0)));
@@ -749,10 +985,12 @@ class PassageLayoutTest {
 
     PlannedRow row = layout(templateHolding(10), genesis);
 
+    // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33: the
+    // blank line, here and in the references below.
     assertThat(row.slides())
         .extracting(PassageLayoutTest::text)
         .containsExactly(
-            "30\ta\n31\tb\n\u2014Genesis 1:30\u201331", "1\tc\n2\td\n\u2014Genesis 2:1\u20132");
+            "30\ta\n31\tb\n\n\u2014Genesis 1:30\u201331", "1\tc\n2\td\n\n\u2014Genesis 2:1\u20132");
   }
 
   @Test
@@ -797,7 +1035,7 @@ class PassageLayoutTest {
 
     assertThat(layout(templateHolding(10), john).slides())
         .extracting(PassageLayoutTest::text)
-        .containsExactly("21\ta\n\u20141 John 4:21", "1\tb\n\u20141 John 5:1");
+        .containsExactly("21\ta\n\n\u20141 John 4:21", "1\tb\n\n\u20141 John 5:1");
   }
 
   @Test
@@ -873,6 +1111,8 @@ class PassageLayoutTest {
               Optional.of(18.0),
               Optional.of(0.0),
               Optional.of(scale),
+              Optional.of(2.0),
+              Optional.of(1.0),
               Optional.empty(),
               Optional.empty(),
               Optional.empty());
@@ -960,7 +1200,7 @@ class PassageLayoutTest {
 
     assertThat(passage.slides())
         .extracting(PassageLayoutTest::text)
-        .containsExactly("16\ta\n18\tb\n\u2014John 3:16, 18");
+        .containsExactly("16\ta\n18\tb\n\n\u2014John 3:16, 18");
     assertThat(titled.slides())
         .extracting(PassageLayoutTest::title)
         .containsExactly("JOHN 3:16, 18");
@@ -997,8 +1237,8 @@ class PassageLayoutTest {
     assertThat(passage.slides())
         .extracting(PassageLayoutTest::text)
         .containsExactly(
-            "30\ta\n31\tb\n\u2014Genesis 1:30\u201331",
-            "1\tc\n2\td\n3\te\n5\tf\n\u2014Genesis 2:1\u20133, 5");
+            "30\ta\n31\tb\n\n\u2014Genesis 1:30\u201331",
+            "1\tc\n2\td\n3\te\n5\tf\n\n\u2014Genesis 2:1\u20133, 5");
     assertThat(titled.slides())
         .extracting(PassageLayoutTest::title)
         .containsExactly("GENESIS 1:30-31", "GENESIS 2:1-3, 5");

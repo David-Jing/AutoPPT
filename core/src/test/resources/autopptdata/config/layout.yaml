@@ -3,7 +3,7 @@
 # To try changes before committing, see docs/layout-calibration.md in the AutoPPT project.
 schemaVersion: 1
 
-# Space between two verses, and above the reference line. Passages only.
+# Space between two verses, and above the reference line, or a blank line there, when it fits. Passages only.
 verseGap: 12
 
 # Taken off the text box height before the app decides how much fits on a slide.
@@ -25,7 +25,7 @@ emptyRoleText: "N/A"
 sideInset: 7.2
 
 # Points from the inside of the box padding to the first word of each verse.
-# The app uses this or the widest raised verse number plus one space, whichever is larger.
+# The app uses this or the widest raised verse number plus the spaces of verseNumberGap or wideVerseNumberGap, whichever is larger.
 # 0 uses the measured number width alone.
 verseTextStart: 0
 
@@ -33,6 +33,15 @@ verseTextStart: 0
 # Slides draws a raised number smaller, so the verse text starts closer to it.
 # 0.65 was checked on real slides in spike S2 (2026-12-19).
 verseNumberScale: 0.65
+
+# Spaces between a verse number and the verse's first word, measured at the body size, when
+# every verse number in the row has 1 or 2 digits. Passages only.
+# Added 2026-12-26 (u4-service-builder code-generation, passage layout feedback 32-33)
+verseNumberGap: 2
+
+# The same when any verse number in the row has 3 digits (for example Psalm 119:100).
+# Added 2026-12-26 (u4-service-builder code-generation, passage layout feedback 32-33)
+wideVerseNumberGap: 1
 
 # Space between hymn blocks that share a slide.
 blockGap: 12

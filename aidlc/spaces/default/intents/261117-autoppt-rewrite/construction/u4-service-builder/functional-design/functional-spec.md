@@ -329,6 +329,24 @@ A service saved earlier keeps its rows' titles as they were saved; New service b
 
    Every `{date}` in it becomes the service date, the date at the top of the main window, as yyyy-MM-dd; a pattern with no `{date}` gives the same name every week. `config/slide-types.yaml` and `config/presets/normal.yaml` are unchanged, and so is the Chinese Monthly Scripture reminder in its slide's speaker notes. The test copy's `config/README.md` still describes `app.yaml` as the template list only.
 
+**Passage layout feedback 32-33 additions** (Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33: David's "Let's add 2 space gap across that verse instance if all the verse number there is 1-2 digits, 1 space gap across all if any verse number is 3 digits"). The orchestrator applies this to AutoPPTData; after it the file is again byte-identical to the test copy. The new app needs it: without the two keys every Make slides with a passage, Call to Worship or Sermon row stops before the copy with "A setting is missing from the shared library. Ask the developer." (FR13.3a), so it goes to AutoPPTData before or with the new app.
+
+26. In `config/layout.yaml`, the `verseGap` comment becomes "# Space between two verses, and above the reference line, or a blank line there, when it fits. Passages only."; the second line of the `verseTextStart` comment becomes "# The app uses this or the widest raised verse number plus the spaces of verseNumberGap or wideVerseNumberGap, whichever is larger."; and after `verseNumberScale: 0.65` add:
+
+   ```yaml
+
+   # Spaces between a verse number and the verse's first word, measured at the body size, when
+   # every verse number in the row has 1 or 2 digits. Passages only.
+   # Added 2026-12-26 (u4-service-builder code-generation, passage layout feedback 32-33)
+   verseNumberGap: 2
+
+   # The same when any verse number in the row has 3 digits (for example Psalm 119:100).
+   # Added 2026-12-26 (u4-service-builder code-generation, passage layout feedback 32-33)
+   wideVerseNumberGap: 1
+   ```
+
+   Both keys are required for every slide type laid out as a passage, with no fallback. No other file changes.
+
 ## Data the Unit keeps
 
 Shapes only. The files are in contract C9; both are written by a temporary file and a rename (NFR11), carry no `schemaVersion`, and keep every key they do not know (contract C9 rules).

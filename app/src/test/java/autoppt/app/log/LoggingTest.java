@@ -514,6 +514,8 @@ class LoggingTest {
       sideInset: 7.2
       verseTextStart: 0
       verseNumberScale: 0.65
+      verseNumberGap: 2
+      wideVerseNumberGap: 1
       blockGap: 12
       paragraphGap: 12
       hymnSplitFrom: 0.4

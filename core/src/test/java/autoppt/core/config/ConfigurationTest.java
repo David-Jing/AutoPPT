@@ -155,6 +155,8 @@ class ConfigurationTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
                 Optional.empty()));
   }
 
@@ -163,7 +165,10 @@ class ConfigurationTest {
     String all =
         LAYOUT
             + "blockGap: 5\nparagraphGap: 6\nsideInset: 7.2\nreferenceRightIndent: 36\n"
-            + "verseTextStart: 0\nverseNumberScale: 0.65\nhymnSplitFrom: 0.4\nhymnSplitTo: 0.8\n";
+            + "verseTextStart: 0\nverseNumberScale: 0.65\nhymnSplitFrom: 0.4\nhymnSplitTo: 0.8\n"
+            // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback
+            // 32-33.
+            + "verseNumberGap: 2\nwideVerseNumberGap: 1\n";
 
     LayoutSettings layout =
         new Configuration(library().withFile(file(Configuration.LAYOUT, all))).load().layout();
@@ -179,6 +184,8 @@ class ConfigurationTest {
                 Optional.of(36.0),
                 Optional.of(0.0),
                 Optional.of(0.65),
+                Optional.of(2.0),
+                Optional.of(1.0),
                 Optional.of(0.4),
                 Optional.of(0.8),
                 Optional.of("N/A")));
@@ -198,6 +205,8 @@ class ConfigurationTest {
             "verseNumberScale: -0.5\n",
             "verseNumberScale: 1.2\n",
             "verseNumberScale: small\n",
+            "verseNumberGap: -1\n",
+            "wideVerseNumberGap: two\n",
             "hymnSplitFrom: -0.1\n",
             "hymnSplitTo: 1.2\n",
             "hymnSplitFrom: 0.9\nhymnSplitTo: 0.5\n")) {

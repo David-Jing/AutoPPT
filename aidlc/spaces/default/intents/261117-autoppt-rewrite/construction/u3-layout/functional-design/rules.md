@@ -23,11 +23,11 @@ rules:
     source: FR17.1, FR5.8, FR9.6 (Q8, review-01 R-09, Q50)
 
   - id: BR1.3
-    statement: Every verse of a row starts its text at the same point, the larger of verseTextStart and the widest verse number in the row times verseNumberScale, plus one normal space (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20).
+    statement: Every verse of a row starts its text at the same point, the larger of verseTextStart and the widest verse number in the row times verseNumberScale, plus verseNumberGap normal spaces when every verse number in the row has 1 or 2 digits, or wideVerseNumberGap spaces when any has 3 (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20. Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33, it was one normal space).
     category: calculation
     applies_to: VerseStart
     trigger: A passage row is laid out.
-    logic: The app measures every verse number of the whole row (all pieces and chapters) at the body size, takes the widest, multiplies it by verseNumberScale (layout.yaml, the width of a raised number as a fraction of its width at the body size, because Slides draws a superscript smaller), and adds one normal space at the body size. start = max(that width, verseTextStart) (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20). Numbered list items are not raised and keep BR5.2's measurement at the body size. start is measured from the inside of the box padding and written unchanged as indentStart.
+    logic: The app measures every verse number of the whole row (all pieces and chapters) at the body size, takes the widest, multiplies it by verseNumberScale (layout.yaml, the width of a raised number as a fraction of its width at the body size, because Slides draws a superscript smaller), and adds N normal spaces at the body size, N being layout.yaml's verseNumberGap (2) when every verse number of the row has 1 or 2 digits, or its wideVerseNumberGap (1) when any has 3. Both are required for every type that lays out passages, with no fallback; the one a row needs, when missing, means it cannot be measured (BR8.1). start = max(that width times the font's widthScale, verseTextStart) (Changed 2026-12-19, u3-layout code-generation, Step 15 Q20. Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33, N was always 1). A verse's later lines and a split part hang at start. Numbered list items are not raised and keep BR5.2's measurement at the body size. start is measured from the inside of the box padding and written unchanged as indentStart.
     violation: First words do not line up between verses 9 and 10, or a number overlaps its first word.
     source: FR5.8 (Q4 A, Q5 A, Q6 B, FQ7 X)
 
@@ -41,11 +41,11 @@ rules:
     source: FR5.8, FR5.6 (Q7 A)
 
   - id: BR2.1
-    statement: Each verse is one flattened paragraph, with verseGap above each verse after the first.
+    statement: Each verse is one flattened paragraph, with verseGap above each verse after the first, and above the reference line unless a blank line fits there.
     category: constraint
     applies_to: Verse
     trigger: A passage is laid out.
-    logic: Poetry line breaks are replaced by spaces; IF a verse is not the first on its slide THEN spaceAbove = verseGap.
+    logic: Poetry line breaks are replaced by spaces; IF a verse is not the first on its slide THEN spaceAbove = verseGap. The chapter's reference line (BR2.4) is paginated with verseGap above it, as before; then, on the slide where it lands, IF that slide's height with one blank line in place of the verseGap above the reference still fits the box (lines times line height, plus the gaps, minus verseGap, plus one line, at most the capacity) THEN an empty paragraph goes before the reference and neither has space above, ELSE the reference keeps spaceAbove = verseGap. This never adds a slide or moves a verse (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33).
     violation: Psalm lines show their poetry breaks.
     source: FR5.5
 
