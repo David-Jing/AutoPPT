@@ -70,6 +70,7 @@
     { "path": "app/src/main/java/autoppt/app/ui/Dates.java" },
     { "path": "app/src/main/java/autoppt/app/ui/Desktops.java" },
     { "path": "app/src/main/java/autoppt/app/ui/FieldUndo.java" },
+    { "path": "app/src/main/java/autoppt/app/ui/SettingText.java" },
     { "path": "app/src/main/java/autoppt/app/ui/Status.java" },
     { "path": "app/src/main/java/autoppt/app/ui/StatusDot.java" },
     { "path": "app/src/main/java/autoppt/app/ui/StatusIcon.java" },

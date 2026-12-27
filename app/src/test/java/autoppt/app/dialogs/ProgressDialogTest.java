@@ -3,31 +3,42 @@ package autoppt.app.dialogs;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.app.run.ProgressViewModel;
+import autoppt.app.ui.Contrast;
+import autoppt.app.ui.SettingText;
 import autoppt.app.ui.StatusIcon;
 import autoppt.app.ui.StatusLine;
+import autoppt.app.ui.Themes;
+import autoppt.app.ui.UiText;
 import autoppt.core.model.RowId;
+import autoppt.core.settings.UserSettings.Theme;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import javax.swing.BoxLayout;
 import javax.swing.Icon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JTextArea;
+import javax.swing.LookAndFeel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import org.junit.jupiter.api.Test;
 
 /**
- * The state column and the notices of the progress dialog, with no window. Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 review fixes; written before the code. The notices'
- * tests were written after the code (Changed 2026-12-26, u4-service-builder code-generation, Step
- * 20 feedback 23 and 24).
+ * The state column, the rows and the notices of the progress dialog, with no window. Added
+ * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; written before the code.
+ * The notices' tests were written after the code (Changed 2026-12-26, u4-service-builder
+ * code-generation, Step 20 feedback 23 and 24), as were the rows' tests (Changed 2026-12-26,
+ * u4-service-builder code-generation, Step 20 feedback 25).
  */
 class ProgressDialogTest {
 
@@ -81,6 +92,130 @@ class ProgressDialogTest {
     assertThat(paints(shown(ProgressViewModel.RowState.WAITING, "Waiting").getIcon())).isFalse();
     assertThat(paints(shown(ProgressViewModel.RowState.IN_PROGRESS, "In progress").getIcon()))
         .isTrue();
+  }
+
+  // A row after its state. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+  // 25. Written after the code.
+
+  /** One row laid out at this width, as tall as it asks to be. */
+  private static JPanel rowOf(
+      ProgressViewModel.RowState state, String name, String setting, String detail, int width) {
+    JPanel row =
+        ProgressDialog.rowBody(
+            new ProgressViewModel.RowLine(
+                new RowId("r"),
+                state,
+                state.symbol,
+                state == ProgressViewModel.RowState.PROBLEM ? "Problem" : "Done",
+                name,
+                setting,
+                detail),
+            0,
+            new UiText());
+    // Laid out twice: a wrapped text knows its height only once it has its width.
+    row.setSize(width, row.getPreferredSize().height);
+    row.doLayout();
+    row.setSize(width, row.getPreferredSize().height);
+    row.doLayout();
+    return row;
+  }
+
+  /** The row's part with this component id. */
+  private static Optional<Component> part(JPanel row, String id) {
+    return Arrays.stream(row.getComponents()).filter(part -> id.equals(part.getName())).findFirst();
+  }
+
+  @Test
+  void theNameIsAtTheLeftAndTheSettingAtTheRightEdgeOfTheFirstLineInTheSlideListsGrey()
+      throws Exception {
+    LookAndFeel before = UIManager.getLookAndFeel();
+    try {
+      for (Theme theme : Theme.values()) {
+        Themes.apply(theme);
+
+        JPanel row = rowOf(ProgressViewModel.RowState.DONE, "Hymn", "Love Incarnate", "", 400);
+
+        Component name = part(row, "progress.rowName.0").orElseThrow();
+        JLabel setting = (JLabel) part(row, "progress.rowSetting.0").orElseThrow();
+        Color background = UIManager.getColor("Panel.background");
+        assertThat(((JTextArea) name).getText()).isEqualTo("Hymn");
+        assertThat(name.getX()).isZero();
+        assertThat(setting.getText()).isEqualTo("Love Incarnate");
+        assertThat(setting.getWidth()).isEqualTo(setting.getPreferredSize().width);
+        assertThat(setting.getX() + setting.getWidth()).isEqualTo(row.getWidth());
+        assertThat(setting.getY()).isEqualTo(name.getY());
+        assertThat(setting.getVerticalAlignment()).isEqualTo(SwingConstants.TOP);
+        assertThat(name.getForeground()).isEqualTo(UIManager.getColor("Label.foreground"));
+        assertThat(setting.getForeground())
+            .as("%s", theme)
+            .isEqualTo(SettingText.muted(name.getForeground(), background))
+            .isNotEqualTo(name.getForeground());
+        assertThat(Contrast.ratio(setting.getForeground(), background))
+            .as("%s", theme)
+            .isGreaterThanOrEqualTo(4.5);
+      }
+    } finally {
+      // Themes sets this one itself.
+      UIManager.put("Spinner.editorAlignment", null);
+      UIManager.setLookAndFeel(before);
+    }
+  }
+
+  @Test
+  void aLongSettingIsCutAsInTheSlideListAndReadInFull() {
+    String setting = "A sermon title long enough to need cutting short";
+
+    JPanel row = rowOf(ProgressViewModel.RowState.DONE, "Sermon", setting, "", 400);
+
+    JLabel shown = (JLabel) part(row, "progress.rowSetting.0").orElseThrow();
+    assertThat(shown.getText()).isEqualTo("A sermon title long \u2026");
+    assertThat(shown.getAccessibleContext().getAccessibleName()).isEqualTo(setting);
+    assertThat(row.getAccessibleContext().getAccessibleName()).isEqualTo("Done Sermon " + setting);
+  }
+
+  @Test
+  void aRowWithNoSettingIsTheNameAloneAcrossTheWholeRow() {
+    JPanel row = rowOf(ProgressViewModel.RowState.DONE, "Offering", "", "", 400);
+
+    assertThat(row.getComponents())
+        .extracting(Component::getName)
+        .containsExactly("progress.rowName.0");
+    assertThat(part(row, "progress.rowName.0").orElseThrow().getWidth()).isEqualTo(400);
+    assertThat(row.getAccessibleContext().getAccessibleName()).isEqualTo("Done Offering");
+  }
+
+  @Test
+  void aNarrowRowWrapsTheNameAndKeepsTheSettingOnTheFirstLine() {
+    String longName = "Chinese Monthly Scripture Chinese Monthly Scripture";
+
+    JPanel row = rowOf(ProgressViewModel.RowState.DONE, longName, "John 8:12", "", 220);
+
+    Component name = part(row, "progress.rowName.0").orElseThrow();
+    Component setting = part(row, "progress.rowSetting.0").orElseThrow();
+    assertThat(name.getHeight()).isGreaterThan(setting.getPreferredSize().height);
+    assertThat(name.getX() + name.getWidth()).isLessThan(setting.getX());
+    assertThat(setting.getX() + setting.getWidth()).isEqualTo(220);
+    assertThat(setting.getY()).isZero();
+    assertThat(((JTextArea) name).getText()).isEqualTo(longName);
+  }
+
+  @Test
+  void theReasonOrInstructionStaysUnderTheRowInTheNormalColour() {
+    String reason = "We couldn't find 'Jhon 3:16'";
+
+    JPanel row =
+        rowOf(ProgressViewModel.RowState.PROBLEM, "Bible Passage", "Jhon 3:16", reason, 400);
+
+    Component name = part(row, "progress.rowName.0").orElseThrow();
+    JTextArea detail = (JTextArea) part(row, "progress.rowDetail.0").orElseThrow();
+    assertThat(detail.getText()).isEqualTo(reason);
+    assertThat(detail.getX()).isZero();
+    assertThat(detail.getWidth()).isEqualTo(400);
+    assertThat(detail.getY()).isEqualTo(name.getY() + name.getHeight());
+    assertThat(detail.getForeground()).isEqualTo(UIManager.getColor("Label.foreground"));
+    assertThat(detail.getLineWrap()).isTrue();
+    assertThat(row.getAccessibleContext().getAccessibleName())
+        .isEqualTo("Problem Bible Passage Jhon 3:16: " + reason);
   }
 
   /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23. */

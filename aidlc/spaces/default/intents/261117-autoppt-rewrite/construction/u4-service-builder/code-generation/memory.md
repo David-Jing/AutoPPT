@@ -10,6 +10,7 @@
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
+- 2026-12-26 Step 20 feedback 25: the slide list and the progress dialog share one cut and one grey (`SettingText`), each measured against its own background, so the shade can differ a little; the progress dialog keeps the 20-character cut but, unlike the slide list, does not cut shorter when narrow, since its name wraps.
 - 2026-12-26 Step 20 feedback 24: the notices' one place is under the bar rather than at the top, so the stop and no-slides lines now sit below the rows they explain; one panel holds the first line and the summary lines so a single gap serves both.
 - 2026-12-26 Step 20 feedback 23: every progress summary line gets the amber icon, not only the Trash notice, because they share one component; the icon is decoration only for screen readers, so the words read as before.
 - 2026-12-26 Step 20 feedback 22: the preload is quiet on failure (no line, no cover from it) but logs its failure code, and a row shown during the preload adopts that read rather than starting a second one, so its failure shows as a normal one.

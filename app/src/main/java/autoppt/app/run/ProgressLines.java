@@ -3,11 +3,12 @@ package autoppt.app.run;
 import autoppt.app.ui.UiText;
 
 /**
- * How the progress dialog writes one row (mockups M4a to M4e, R17): the symbol and the word in the
- * left column, Waiting with no symbol, and the row's name in the right one, then an en space and
- * its main setting when it has one, with ": " and the reason or instruction for Problem and To do
- * in Google Slides. Added 2026-12-25, u4-service-builder code-generation, Step 17. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+ * What the progress dialog writes and says for one row (mockups M4a to M4e, R17): the symbol and
+ * the word in the left column, Waiting with no symbol, and the whole row as a screen reader hears
+ * it. Added 2026-12-25, u4-service-builder code-generation, Step 17. Changed 2026-12-25,
+ * u4-service-builder code-generation, Step 20 feedback 5. Changed 2026-12-26, u4-service-builder
+ * code-generation, Step 20 feedback 25: the dialog draws the name, the setting and the reason or
+ * instruction apart.
  */
 public final class ProgressLines {
 
@@ -19,12 +20,13 @@ public final class ProgressLines {
   }
 
   /**
-   * "Offering", "Hymn Love Incarnate" (an en space before the main setting), or "Bible Passage Jhon
-   * 3:16: We couldn't find 'Jhon 3:16'". Changed 2026-12-25, u4-service-builder code-generation,
-   * Step 20 feedback 5.
+   * The state's word, the name and the whole main setting, such as "Done Hymn Love Incarnate", then
+   * ": " and the reason or instruction for Problem and To do in Google Slides. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 25.
    */
-  public static String row(ProgressViewModel.RowLine line, UiText text) {
-    String name = line.summary().isEmpty() ? line.name() : line.name() + "\u2002" + line.summary();
-    return line.detail().isEmpty() ? name : text.get("progress.rowDetail", name, line.detail());
+  public static String spoken(ProgressViewModel.RowLine line, UiText text) {
+    String setting = line.summary().isEmpty() ? "" : " " + line.summary();
+    String row = line.word() + " " + line.name() + setting;
+    return line.detail().isEmpty() ? row : text.get("progress.rowDetail", row, line.detail());
   }
 }

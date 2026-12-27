@@ -8,6 +8,7 @@ import autoppt.app.connection.ConnectionMonitor;
 import autoppt.app.editor.EditorPanel;
 import autoppt.app.editor.EditorView;
 import autoppt.app.editor.ScheduleRolesViewModel;
+import autoppt.app.run.ProgressLines;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.settings.UpdateChecks;
@@ -1217,8 +1218,10 @@ class MainWindowViewModelTest {
   }
 
   @Test
-  void theProgressDialogKeepsTheFullSettingThatTheSlideListCuts() {
-    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
+  void aScreenReaderHearsInTheProgressDialogTheFullSettingThatIsCutOnTheScreen() {
+    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9. Changed
+    // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25: the dialog cuts the
+    // setting it draws, as the slide list does.
     MainWindowViewModel model = opened();
     String passage = "John 8:12; John 8:12; John 8:12";
     model.setPassage(firstRow(model), passage);
@@ -1226,7 +1229,9 @@ class MainWindowViewModelTest {
 
     model.makeSlides();
 
-    assertThat(progresses.getFirst().state().rows().getFirst().summary()).isEqualTo(passage);
+    ProgressViewModel.RowLine line = progresses.getFirst().state().rows().getFirst();
+    assertThat(line.summary()).isEqualTo(passage);
+    assertThat(ProgressLines.spoken(line, new UiText())).contains(passage);
   }
 
   /**

@@ -7,8 +7,10 @@ import autoppt.core.model.RowId;
 import org.junit.jupiter.api.Test;
 
 /**
- * How the progress dialog writes one row (mockups M4a to M4e). No window is opened. Added
- * 2026-12-25, u4-service-builder code-generation, Step 17. Written after the code.
+ * What the progress dialog writes in a row's state column and what a screen reader hears for the
+ * row (mockups M4a to M4e). No window is opened. Added 2026-12-25, u4-service-builder
+ * code-generation, Step 17. Written after the code. Changed 2026-12-26, u4-service-builder
+ * code-generation, Step 20 feedback 25.
  */
 class ProgressLinesTest {
 
@@ -35,31 +37,35 @@ class ProgressLinesTest {
         .isEqualTo("  Waiting");
   }
 
+  /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25. */
   @Test
-  void aRowWithAReasonOrInstructionShowsItAfterTheName() {
+  void aScreenReaderHearsTheStateTheNameAndAnyReasonOrInstruction() {
     assertThat(
-            ProgressLines.row(
+            ProgressLines.spoken(
                 line(
                     ProgressViewModel.RowState.PROBLEM,
                     "Problem",
                     "Sermon Passage",
                     "We couldn't find 'Jhon 3:16'"),
                 text))
-        .isEqualTo("Sermon Passage: We couldn't find 'Jhon 3:16'");
+        .isEqualTo("Problem Sermon Passage: We couldn't find 'Jhon 3:16'");
     assertThat(
-            ProgressLines.row(line(ProgressViewModel.RowState.DONE, "Done", "Offering", ""), text))
-        .isEqualTo("Offering");
+            ProgressLines.spoken(
+                line(ProgressViewModel.RowState.DONE, "Done", "Offering", ""), text))
+        .isEqualTo("Done Offering");
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
+  /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25. */
   @Test
-  void theRowsMainSettingFollowsItsNameAfterAnEnSpaceBeforeAnyReason() {
+  void aScreenReaderHearsTheWholeMainSettingAfterTheNameAndBeforeAnyReason() {
+    String setting = "A sermon title long enough to be cut on the screen";
+
     assertThat(
-            ProgressLines.row(
-                line(ProgressViewModel.RowState.DONE, "Done", "Hymn", "Love Incarnate", ""), text))
-        .isEqualTo("Hymn\u2002Love Incarnate");
+            ProgressLines.spoken(
+                line(ProgressViewModel.RowState.DONE, "Done", "Sermon", setting, ""), text))
+        .isEqualTo("Done Sermon " + setting);
     assertThat(
-            ProgressLines.row(
+            ProgressLines.spoken(
                 line(
                     ProgressViewModel.RowState.PROBLEM,
                     "Problem",
@@ -67,6 +73,6 @@ class ProgressLinesTest {
                     "Jhon 3:16",
                     "We couldn't find 'Jhon 3:16'"),
                 text))
-        .isEqualTo("Bible Passage\u2002Jhon 3:16: We couldn't find 'Jhon 3:16'");
+        .isEqualTo("Problem Bible Passage Jhon 3:16: We couldn't find 'Jhon 3:16'");
   }
 }

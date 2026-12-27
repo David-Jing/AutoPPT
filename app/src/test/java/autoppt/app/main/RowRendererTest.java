@@ -3,6 +3,7 @@ package autoppt.app.main;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.app.ui.Contrast;
+import autoppt.app.ui.SettingText;
 import autoppt.app.ui.StatusIcon;
 import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
@@ -111,9 +112,11 @@ class RowRendererTest {
   void aSettingOfUpTo20CharactersIsShownWholeAndALongerOneIsCutAt20() {
     String twenty = "abcdefghij".repeat(2);
 
-    assertThat(RowRenderer.shortened("")).isEmpty();
-    assertThat(RowRenderer.shortened(twenty)).isEqualTo(twenty);
-    assertThat(RowRenderer.shortened(twenty + "k")).isEqualTo(twenty + "\u2026");
+    // The cut is shared with the progress dialog (Changed 2026-12-26, u4-service-builder
+    // code-generation, Step 20 feedback 25).
+    assertThat(SettingText.shortened("")).isEmpty();
+    assertThat(SettingText.shortened(twenty)).isEqualTo(twenty);
+    assertThat(SettingText.shortened(twenty + "k")).isEqualTo(twenty + "\u2026");
   }
 
   @Test
@@ -121,10 +124,10 @@ class RowRendererTest {
     // 20 code points, though the emoji is two Java chars.
     String twenty = "\uD83D\uDE00" + "\u672C".repeat(19);
 
-    assertThat(RowRenderer.shortened(twenty)).isEqualTo(twenty);
-    assertThat(RowRenderer.shortened(twenty + "\u6708")).isEqualTo(twenty + "\u2026");
+    assertThat(SettingText.shortened(twenty)).isEqualTo(twenty);
+    assertThat(SettingText.shortened(twenty + "\u6708")).isEqualTo(twenty + "\u2026");
     String emojiLast = "a".repeat(19) + "\uD83D\uDE00";
-    assertThat(RowRenderer.shortened(emojiLast + "b")).isEqualTo(emojiLast + "\u2026");
+    assertThat(SettingText.shortened(emojiLast + "b")).isEqualTo(emojiLast + "\u2026");
   }
 
   @Test

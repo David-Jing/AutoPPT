@@ -61,7 +61,9 @@ public final class ProgressViewModel implements RunListener {
    * One line of the row list. Changed 2026-12-25, u4-service-builder code-generation, Step 20
    * feedback 5.
    *
-   * @param summary the row's main setting, shown after its name; empty for none
+   * @param summary the row's whole main setting, shown at the right of its line and cut there;
+   *     empty for none (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+   *     25)
    * @param detail the Problem's plain reason or the To do instruction; empty otherwise
    */
   public record RowLine(

@@ -216,7 +216,7 @@ Size: opens at 1100 by 700 pixels, resizes freely down to 900 by 600, and rememb
 - **Top bar:** the service date first, at the left with its text left aligned (a drop-down date picker defaulting to the coming Sunday; the top bar has no greeting, Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4), then New service, and Make slides, which starts only with a click (or Space while it has the focus): the main window has no default button and no key makes slides (FR3.1, FR3.2; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). The date picker is as wide as its widest date. Make slides is filled with the theme's accent colour, with white text, so it stands out: #2675bf in the light theme (4.80:1) and #4b6eaf in the dark theme (5.06:1). It is a little darker under the pointer and when pressed, looks like any other button while it is off, and is still not a default button. The text drawing cannot show the colour (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). While it has the focus, a 2 px ring in the theme's text colour surrounds the fill, in the light and the dark theme, so the focus shows clearly (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes). There is no order or preset drop-down: a new service and New service both start from the one default slide list (FR3.3). (Changed 2026-12-04: the order drop-down was removed with the Holy Communion preset.)
 - **Holy Communion:** its slides are not in the default list; the user adds them anywhere with "+ Add slide", as the static Holy Communion slide type (FR3.5, FR4.1).
 - **Hymn lyrics:** the lyrics show as pasted, parts separated by a blank line, with no `[Verse 1]` or `[Chorus]` headers, and the hint under them reads "Leave a blank line between parts." (Changed 2026-12-19, u3-layout code-generation, Step 8 Q6).
-- **List rows:** the green Done icon (`✔`) when the row has no warning, or the amber warning icon (`⚠`) when it has one; then the slide type's name from the shared library, never the typed title; and at the right, right aligned, the row's main setting. The green tick means the row does not keep Make slides off (M2a) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). A passage row shows its passage as typed, a hymn row the hymn's title, Announcements and Supplications their item count "(5)", which counts only the items with text (an item that shows nothing on a slide is not counted; Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes), a Catechism row the first line of its body that shows something, as plain text, and nothing when the body shows nothing (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20 follow-up: it was the typed title), a header row its typed title, the Sermon row its sermon title, a Spiritual Wisdom row its quote's source (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), and Chinese Monthly Scripture `✎`; static and schedule rows show nothing there. A hymn row with no hymn shows only its warning icon. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) The name is always shown in full. The setting at the right shows at most 20 characters, then "…", and is cut shorter, with "…", when a row is too narrow for both; a screen reader, the progress dialog and the support details get the whole setting (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). On screen the setting is a muted grey from the theme, readable in the light and the dark theme (at least 4.5:1 on the list's background), and the name keeps its look; on the selected row both use the selection's text colour. The text drawing cannot show the grey. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8)
+- **List rows:** the green Done icon (`✔`) when the row has no warning, or the amber warning icon (`⚠`) when it has one; then the slide type's name from the shared library, never the typed title; and at the right, right aligned, the row's main setting. The green tick means the row does not keep Make slides off (M2a) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11). A passage row shows its passage as typed, a hymn row the hymn's title, Announcements and Supplications their item count "(5)", which counts only the items with text (an item that shows nothing on a slide is not counted; Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes), a Catechism row the first line of its body that shows something, as plain text, and nothing when the body shows nothing (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20 follow-up: it was the typed title), a header row its typed title, the Sermon row its sermon title, a Spiritual Wisdom row its quote's source (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), and Chinese Monthly Scripture `✎`; static and schedule rows show nothing there. A hymn row with no hymn shows only its warning icon. A row that cannot be made shows `⚠` and its plain reason in the right panel (FR3.6). The selected row is marked `▶` and highlighted with the theme accent plus the symbol. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3) The name is always shown in full. The setting at the right shows at most 20 characters, then "…", and is cut shorter, with "…", when a row is too narrow for both; a screen reader and the support details get the whole setting, and the progress dialog cuts it the same way (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). On screen the setting is a muted grey from the theme, readable in the light and the dark theme (at least 4.5:1 on the list's background), and the name keeps its look; on the selected row both use the selection's text colour. The text drawing cannot show the grey. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8)
 - **Bottom bar:** Settings at the left, then one note at a time: "Couldn't check for hymn updates" when the start-up refresh failed (FR1.4), or "⚠ Changes not saved" while the service can't be saved (Changed 2026-12-24, u4-service-builder functional-design, Q8 A). The note stays on one line in the room between Settings and the sign-in status; when it does not fit, it is cut with "…", and its tooltip shows its full text (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes). A Check for updates that works clears "Couldn't check for hymn updates"; the other start-up notes stay (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). Check for updates and its results are in Settings (M6). At the right end, right aligned, the sign-in status: a small colour dot and a line. In the drawing the dot is `●`; on screen it is a small green, amber or red dot painted by the app. Green with "Signed in with Google" (the wording U2's sign-in step already uses; the app does not ask Google for the account's address), amber with "No internet connection" while the connection is lost, and red with "Sign in again needed" after a run stopped because sign-in expired, until signing in again works. Amber wins while the connection is lost; when it returns, red shows again if sign-in is still needed. A screen reader reads the dot as "Signed in", "Offline" or "Sign in needed" (functional-spec R35). There is no greeting. (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4)
 - **A date that has passed:** a saved service whose date is before today keeps the date, and a line under it says "This date has passed. Choose New service to start this week's service, or change the date." (Changed 2026-12-24, u4-service-builder functional-design, Q4 A).
 - **New service** asks first, as M7 shows (Changed 2026-12-24, u4-service-builder functional-design, Q3 A).
@@ -525,11 +525,11 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ ✔ Done          Opening Passage  John 8:12                  │
-│ ✔ Done          Offering  Ps 96:8-9                         │
-│ ⟳ In progress   Sermon  The Light of the World              │
+│ ✔ Done          Opening Passage                   John 8:12 │
+│ ✔ Done          Offering                          Ps 96:8-9 │
+│ ⟳ In progress   Sermon                The Light of the Wor… │
 │ ⟳ In progress   Chinese Monthly Scripture                   │
-│ ⟳ In progress   Hymn  Love Incarnate                        │
+│ ⟳ In progress   Hymn                         Love Incarnate │
 │   Waiting       Next Week's Schedule                        │
 │ ▓▓▓▓▓░░░░░░░░░  2 of 6 rows finished                        │
 │                                                             │
@@ -539,6 +539,7 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 - While the run goes, the buttons are off, and Escape does nothing.
 - Every row has a state column of one fixed width: the colour icon of Done or Problem, or the text symbol of the other states in a cell as large as an icon (empty for Waiting), then the word. So the words Waiting, In progress, Done, Problem, Skipped and To do in Google Slides all start at the same place, as the drawings show (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+- After the state column each row reads like the slide list (M2): the row's name at the left in the normal text colour, and its main setting at the right edge of the first line, right aligned, in the slide list's muted grey and cut at 20 characters with "…", as "The Light of the Wor…" shows; a row with no setting shows its name alone. The name is never cut and wraps when the dialog is narrow. A Problem row's reason and a To do row's instruction go on their own line under the name. A screen reader hears the state, the name and the full setting. The drawing cannot show the grey (Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25: David's "Can we use the same slide order formatting, for example, with the left-right alignment, coloring (grey for config), and showed config in the Making your slides window, so it is similarly formatted as the left slide window in the main UI?").
 
 ### M4b. A finished run
 
@@ -546,12 +547,12 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ ✔ Done          Opening Passage  John 8:12                  │
-│ ✔ Done          Offering  Ps 96:8-9                         │
-│ ✔ Done          Sermon  The Light of the World              │
-│ ✎ To do in Google Slides   Chinese Monthly Scripture:       │
+│ ✔ Done          Opening Passage                   John 8:12 │
+│ ✔ Done          Offering                          Ps 96:8-9 │
+│ ✔ Done          Sermon                The Light of the Wor… │
+│ ✎ To do in Google Slides   Chinese Monthly Scripture        │
 │                 add the Chinese verse picture to slide 5    │
-│ ✔ Done          Hymn  Love Incarnate                        │
+│ ✔ Done          Hymn                         Love Incarnate │
 │ ✔ Done          Next Week's Schedule                        │
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  6 of 6 rows finished                        │
 │                                                             │
@@ -570,10 +571,10 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ ✔ Done          Opening Passage  John 8:12                  │
-│ ✔ Done          Offering  Ps 96:8-9                         │
-│ – Skipped       Monthly Scripture  Rom 8:13-14              │
-│ – Skipped       Hymn  Love Incarnate                        │
+│ ✔ Done          Opening Passage                   John 8:12 │
+│ ✔ Done          Offering                          Ps 96:8-9 │
+│ – Skipped       Monthly Scripture               Rom 8:13-14 │
+│ – Skipped       Hymn                         Love Incarnate │
 │ – Skipped       Next Week's Schedule                        │
 │ ▓▓▓▓▓▓░░░░░░░░  2 of 5 rows finished                        │
 │                                                             │
@@ -605,10 +606,10 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
-│ – Skipped       Opening Passage  John 8:12                  │
-│ ⚠ Problem       Call to Worship  Jhon 3:16:                 │
+│ – Skipped       Opening Passage                   John 8:12 │
+│ ⚠ Problem       Call to Worship                   Jhon 3:16 │
 │                 We couldn't find 'Jhon 3:16'                │
-│ – Skipped       Hymn  Love Incarnate                        │
+│ – Skipped       Hymn                         Love Incarnate │
 │ – Skipped       Next Week's Schedule                        │
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  4 of 4 rows finished                        │
 │                                                             │

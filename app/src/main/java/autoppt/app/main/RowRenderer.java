@@ -1,10 +1,9 @@
 package autoppt.app.main;
 
-import autoppt.app.ui.Contrast;
+import autoppt.app.ui.SettingText;
 import autoppt.app.ui.StatusIcon;
 import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Insets;
@@ -28,22 +27,11 @@ import javax.swing.UIManager;
  * handle mark. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: in a
  * row too narrow for both, only the setting is cut, never the name; and the setting is a muted grey
  * from the theme except on the selected row. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 9: the setting is cut at 20 characters.
+ * code-generation, Step 20 feedback 9: the setting is cut at 20 characters. Changed 2026-12-26,
+ * u4-service-builder code-generation, Step 20 feedback 25: the cut and the grey are in {@link
+ * SettingText}, which the progress dialog uses too.
  */
 final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView> {
-
-  /**
-   * The least contrast of the setting on the list's background (WCAG 1.4.3). Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 6-8.
-   */
-  private static final double LEAST_CONTRAST = 4.5;
-
-  /**
-   * The most characters of a setting the slide list shows, in code points; a longer one is cut
-   * there with "…". The accessible name, the progress dialog and the support text keep it whole.
-   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
-   */
-  private static final int MOST_SETTING = 20;
 
   private final UiText text;
   private final JPanel panel = new JPanel(new NameFirst());
@@ -79,12 +67,15 @@ final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView>
     selectedMark.setText(selected ? text.get("main.selectedMark") : " ");
     symbol.setIcon(icon.sized(symbol.getFont()));
     name.setText(" " + row.name());
-    summary.setText(shortened(row.summary()));
+    summary.setText(SettingText.shortened(row.summary()));
     panel.setBackground(selected ? list.getSelectionBackground() : list.getBackground());
     for (JLabel label : new JLabel[] {selectedMark, symbol, name}) {
       label.setForeground(selected ? list.getSelectionForeground() : list.getForeground());
     }
-    summary.setForeground(selected ? list.getSelectionForeground() : muted(list));
+    summary.setForeground(
+        selected
+            ? list.getSelectionForeground()
+            : SettingText.muted(list.getForeground(), list.getBackground()));
     panel.setBorder(
         focused
             ? BorderFactory.createCompoundBorder(
@@ -99,31 +90,6 @@ final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView>
                 .filter(part -> !part.isEmpty())
                 .collect(Collectors.joining(" ")));
     return panel;
-  }
-
-  /**
-   * The setting as the slide list draws it: whole up to {@link #MOST_SETTING} code points, else
-   * those and "…". The row's width may cut it shorter still. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 9.
-   */
-  static String shortened(String setting) {
-    if (setting.codePointCount(0, setting.length()) <= MOST_SETTING) {
-      return setting;
-    }
-    return setting.substring(0, setting.offsetByCodePoints(0, MOST_SETTING)) + "\u2026";
-  }
-
-  /**
-   * The theme's disabled-text grey, darkened or lightened toward the list's text until it reads on
-   * the list. Read each time, so it follows a change of theme. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 6-8.
-   */
-  private static Color muted(JList<?> list) {
-    return Contrast.muted(
-        UIManager.getColor("Label.disabledForeground"),
-        list.getForeground(),
-        list.getBackground(),
-        LEAST_CONTRAST);
   }
 
   /**

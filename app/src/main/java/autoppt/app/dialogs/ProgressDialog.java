@@ -4,6 +4,7 @@ import autoppt.app.run.ProgressLines;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.ui.Desktops;
 import autoppt.app.ui.Lines;
+import autoppt.app.ui.SettingText;
 import autoppt.app.ui.StatusIcon;
 import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
@@ -34,7 +35,9 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 /**
  * The progress dialog of a Make slides run (M4a to M4e, frontend-components ProgressDialog), a thin
@@ -55,6 +58,10 @@ import javax.swing.SwingUtilities;
  * <p>Every notice has one place, under the bar and its count: the first line, then the summary
  * lines, with a gap above the block when it holds any line. Nothing is above the rows. Changed
  * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24.
+ *
+ * <p>After its state, a row reads like a line of the slide list: the name at the left and the
+ * setting at the right, with any reason or instruction under them. Changed 2026-12-26,
+ * u4-service-builder code-generation, Step 20 feedback 25.
  */
 public final class ProgressDialog implements ProgressViewModel.Listener {
 
@@ -187,6 +194,40 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   }
 
   /**
+   * A row after its state: the name at the left, wrapping in a narrow dialog, and the setting at
+   * the right edge of the first line, muted and cut as in the slide list ({@link SettingText}). The
+   * reason or instruction of a Problem or To do row goes under them. A screen reader hears the
+   * state, the name and the whole setting. Added 2026-12-26, u4-service-builder code-generation,
+   * Step 20 feedback 25.
+   */
+  static JPanel rowBody(ProgressViewModel.RowLine line, int index, UiText text) {
+    JPanel body = new JPanel(new BorderLayout(8, 0));
+    body.setName("progress.row." + index);
+    body.setOpaque(false);
+    JTextArea name = Lines.line("progress.rowName." + index);
+    name.setText(line.name());
+    body.add(name, BorderLayout.CENTER);
+    if (!line.summary().isEmpty()) {
+      JLabel setting = new JLabel(SettingText.shortened(line.summary()));
+      setting.setName("progress.rowSetting." + index);
+      setting.setVerticalAlignment(SwingConstants.TOP);
+      // Against the dialog's own background, which the slide list's white is not.
+      setting.setForeground(
+          SettingText.muted(
+              UIManager.getColor("Label.foreground"), UIManager.getColor("Panel.background")));
+      setting.getAccessibleContext().setAccessibleName(line.summary());
+      body.add(setting, BorderLayout.EAST);
+    }
+    if (!line.detail().isEmpty()) {
+      JTextArea detail = Lines.line("progress.rowDetail." + index);
+      detail.setText(line.detail());
+      body.add(detail, BorderLayout.SOUTH);
+    }
+    body.getAccessibleContext().setAccessibleName(ProgressLines.spoken(line, text));
+    return body;
+  }
+
+  /**
    * A symbol drawn in a square as large as a status icon, in the label's font and colour. Added
    * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
    */
@@ -314,9 +355,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
       right.weightx = 1;
       right.fill = GridBagConstraints.HORIZONTAL;
       right.insets = new Insets(1, 0, 1, 0);
-      JTextArea name = Lines.line("progress.rowName." + i);
-      name.setText(ProgressLines.row(line, text));
-      rows.add(name, right);
+      rows.add(rowBody(line, i, text), right);
     }
     rows.revalidate();
     rows.repaint();
