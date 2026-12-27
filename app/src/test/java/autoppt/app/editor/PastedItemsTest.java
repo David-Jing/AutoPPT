@@ -79,6 +79,36 @@ class PastedItemsTest {
         .containsExactly("Choir", "at 9", "Tea");
   }
 
+  // Done in the "Edit all…" box (Changed 2026-12-26, u4-service-builder code-generation, review-03
+  // answers; written before the code).
+
+  @Test
+  void doneWithTheBoxExactlyAsItOpenedChangesNothing() {
+    String opened = PastedItems.join(List.of("Choir\n\nat 9", "Tea"));
+
+    assertThat(PastedItems.edited(opened, opened)).isEmpty();
+  }
+
+  @Test
+  void doneWithOneCharacterEditedSplitsTheBoxAgain() {
+    String opened = PastedItems.join(List.of("Choir\n\nat 9"));
+
+    assertThat(PastedItems.edited(opened, "Choir\n\nat 8")).contains(List.of("Choir", "at 8"));
+  }
+
+  @Test
+  void doneWithAnEmptiedBoxGivesNoItems() {
+    assertThat(PastedItems.edited("Choir", "")).contains(List.of());
+  }
+
+  @Test
+  void aSpaceAddedAtAnItemsEndIsAnEditThatSplitsIntoTheSameItems() {
+    List<String> items = List.of("Choir", "Tea");
+    String opened = PastedItems.join(items);
+
+    assertThat(PastedItems.edited(opened, opened + " ")).contains(items);
+  }
+
   /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void aLineOfNoBreakOtherUnicodeOrZeroWidthSpacesCountsAsBlank() {

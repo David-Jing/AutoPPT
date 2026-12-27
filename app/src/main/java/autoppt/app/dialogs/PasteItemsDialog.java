@@ -1,5 +1,6 @@
 package autoppt.app.dialogs;
 
+import autoppt.app.editor.EditorParts;
 import autoppt.app.editor.PasteAsker;
 import autoppt.app.ui.FieldUndo;
 import autoppt.app.ui.Lines;
@@ -31,7 +32,8 @@ import javax.swing.SwingUtilities;
  * feedback 12). Tab reaches Done first (Changed 2026-12-25, u4-service-builder code-generation,
  * Step 20 review fixes). The box opens filled with the items (Changed 2026-12-26,
  * u4-service-builder code-generation, Step 20 feedback 15-20: it was "Paste several items", empty,
- * with Add).
+ * with Add). A grey note under the box says that a blank line starts a new item (Changed
+ * 2026-12-26, u4-service-builder code-generation, review-03 answers).
  */
 public final class PasteItemsDialog implements PasteAsker {
 
@@ -51,16 +53,8 @@ public final class PasteItemsDialog implements PasteAsker {
         Dialogs.modal(
             SwingUtilities.getWindowAncestor(parent), "paste", text.get("paste.title"), cancel);
     holder[0] = dialog;
-    JTextArea note = Lines.line("paste.note");
-    note.setText(text.get("paste.note"));
     JTextArea pasted = box(text, current);
-    JScrollPane scroll = new JScrollPane(pasted);
-    scroll.setName("paste.scroll");
-    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21.
-    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-    JPanel content = new JPanel(new BorderLayout(0, 8));
-    content.add(note, BorderLayout.NORTH);
-    content.add(scroll, BorderLayout.CENTER);
+    JPanel content = content(text, pasted);
     JButton add =
         Dialogs.button(
             "paste.add",
@@ -77,6 +71,28 @@ public final class PasteItemsDialog implements PasteAsker {
     dialog.setFocusTraversalPolicy(focusOrder(pasted, add, no));
     dialog.setVisible(true);
     return result[0];
+  }
+
+  /**
+   * What is above the buttons: the note on how the text is split, the box in its scroll pane, and
+   * under the box a grey note, spaced as the editors' notes under fields are. Built apart from the
+   * dialog so it can be tested with no window. Changed 2026-12-26, u4-service-builder
+   * code-generation, review-03 answers.
+   */
+  static JPanel content(UiText text, JTextArea pasted) {
+    JTextArea note = Lines.line("paste.note");
+    note.setText(text.get("paste.note"));
+    JScrollPane scroll = new JScrollPane(pasted);
+    scroll.setName("paste.scroll");
+    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21.
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    JPanel middle = new JPanel(new BorderLayout(0, 4));
+    middle.add(scroll, BorderLayout.CENTER);
+    middle.add(EditorParts.emptyNote(text, "paste.blankLineNote"), BorderLayout.SOUTH);
+    JPanel content = new JPanel(new BorderLayout(0, 8));
+    content.add(note, BorderLayout.NORTH);
+    content.add(middle, BorderLayout.CENTER);
+    return content;
   }
 
   /**

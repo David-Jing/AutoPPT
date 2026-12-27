@@ -38,8 +38,11 @@ import javax.swing.text.JTextComponent;
  * <p>Every editor has the same vertical spacing, which only {@link #line}, {@link #group} and
  * {@link #gridInsets} give: an editor adds no space of its own. Added 2026-12-26,
  * u4-service-builder code-generation, Step 20 feedback 29.
+ *
+ * <p>The class is public only for {@link #emptyNote}, which a dialog uses too. Changed 2026-12-26,
+ * u4-service-builder code-generation, review-03 answers.
  */
-final class EditorParts {
+public final class EditorParts {
 
   /**
    * The heading to the first label or line, and one field group or line to the next, in pixels.
@@ -156,9 +159,11 @@ final class EditorParts {
   /**
    * The note under a field that may be left empty, saying what an empty field does on the slides:
    * the {@code key}'s text, with the key for its name, in the slide list's muted grey. Added
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14. Public for the grey
+   * note under the box of "Edit all…" (Changed 2026-12-26, u4-service-builder code-generation,
+   * review-03 answers).
    */
-  static JTextArea emptyNote(UiText text, String key, Object... arguments) {
+  public static JTextArea emptyNote(UiText text, String key, Object... arguments) {
     JTextArea note = note(key, text.get(key, arguments));
     mute(note);
     // A theme switch gives the note a new UI, and with it the theme's plain text colour.

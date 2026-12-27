@@ -59,10 +59,41 @@ class TextWarningTest {
   // The tests for emphasis marks left as text and for parts that show nothing were added
   // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30, before the code.
 
+  // Marks left as text are read for the whole box, as the slide writes it: in a box with words they
+  // are plain text, a line of only marks included, since the slide writes that line as it is; in a
+  // box with no words they count as nothing to see, since the box makes nothing (Changed
+  // 2026-12-26, u4-service-builder code-generation, review-03 answers; written before the code).
+
   @Test
-  void twoOrMoreEmphasisMarksLeftAsTextShowThePlainTextWarning() {
-    assertThat(List.of("**", "__", "a ** b", "a *** b", "Tea ** ** today"))
+  void twoOrMoreEmphasisMarksInABoxWithWordsShowThePlainTextWarning() {
+    assertThat(
+            List.of(
+                "a ** b",
+                "a *** b",
+                "Tea ** ** today",
+                "Name: ______",
+                "Choir\na ** b",
+                "**\r\na __ b",
+                "Tea\n**",
+                "Tea\r\n\r\n__"))
         .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(WARNING));
+  }
+
+  /** Changed 2026-12-26, u4-service-builder code-generation, review-03 answers. */
+  @Test
+  void marksInABoxWithNoWordsShowTheWontShowWarning() {
+    assertThat(
+            List.of(
+                "**",
+                "__",
+                "** __",
+                "****",
+                " ** ",
+                "**\u00a0**",
+                "**\n__",
+                "** [](x)",
+                "[](x)\n\n**"))
+        .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(HIDDEN_WARNING));
   }
 
   @Test
@@ -90,12 +121,13 @@ class TextWarningTest {
 
   @Test
   void aBoxWithBothKindsShowsOnlyThePlainTextWarning() {
-    // The last one, a horizontal line, was added 2026-12-26, u4-service-builder code-generation,
-    // Step 20 feedback 31.
+    // The horizontal line was added 2026-12-26, u4-service-builder code-generation, Step 20
+    // feedback 31. The first two boxes, a line of only marks in a box with words or a heading:
+    // Changed 2026-12-26, u4-service-builder code-generation, review-03 answers.
     assertThat(
             List.of(
-                "** [](x)",
-                "[](x)\n\n**",
+                "a ** b\n\n**",
+                "# Notice\n\n**",
                 "# Notice\n\n[](x)",
                 "** **\n\n> a quote",
                 "# Notice\n\n---"))

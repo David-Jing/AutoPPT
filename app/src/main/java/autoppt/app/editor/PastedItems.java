@@ -2,6 +2,7 @@ package autoppt.app.editor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -27,6 +28,16 @@ public final class PastedItems {
     return items.stream()
         .filter(item -> !stripped(item).isEmpty())
         .collect(Collectors.joining("\n\n"));
+  }
+
+  /**
+   * What "Done" in the box asks for: empty when the box is exactly as it opened, so the items stay
+   * as they are, an item with a blank line inside among them; otherwise the box's text as {@link
+   * #split} gives it, which is no items for an emptied box. Changed 2026-12-26, u4-service-builder
+   * code-generation, review-03 answers.
+   */
+  public static Optional<List<String>> edited(String opened, String done) {
+    return done.equals(opened) ? Optional.empty() : Optional.of(split(done));
   }
 
   /** The items in the order pasted; none when the text holds only spaces. */

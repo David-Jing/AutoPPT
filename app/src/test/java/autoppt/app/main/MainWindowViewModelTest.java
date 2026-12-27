@@ -1657,12 +1657,14 @@ class MainWindowViewModelTest {
 
   /**
    * Edit all with the same items changes, saves and tells nothing (Changed 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 15-20: was pasting no items).
+   * u4-service-builder code-generation, Step 20 feedback 15-20: was pasting no items). It makes no
+   * undo step either (Changed 2026-12-26, u4-service-builder code-generation, review-03 answers).
    */
   @Test
   void settingTheSameItemsChangesAndSavesNothing() {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
+    List<String> before = model.row(row).orElseThrow().items();
     model.setItems(row, List.of("Choir"));
     int saves = store.saved().size();
     int told = states.size();
@@ -1672,6 +1674,9 @@ class MainWindowViewModelTest {
     assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
     assertThat(store.saved()).hasSize(saves);
     assertThat(states).hasSize(told);
+    // Undo takes back the change before it.
+    model.undo();
+    assertThat(model.row(row).orElseThrow().items()).isEqualTo(before);
   }
 
   @Test

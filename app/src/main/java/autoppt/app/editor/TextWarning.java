@@ -31,11 +31,18 @@ import org.commonmark.parser.Parser;
  * heading, a block quote, a code block or inline code, HTML or an image. A line that starts and
  * ends with {@code |} (a pasted table) is found by itself, since CommonMark reads it as text.
  *
- * <p>It also shows for two or more emphasis marks in a row left as text, such as {@code **} with no
- * partner. What the slides show nothing for has its own warning: a horizontal line (such as {@code
- * ---}, or two bold marks around a space on a line of their own), and a link, bold or italic part
- * with nothing to see, such as {@code [](example)}. A box with both kinds shows only the plain-text
- * one. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30 and 31.
+ * <p>It also shows for two or more emphasis marks in a row left as text in a box that has words,
+ * such as {@code a ** b}. What counts as nothing to see has its own warning: a horizontal line
+ * (such as {@code ---}, or two bold marks around a space on a line of their own), a link, bold or
+ * italic part with nothing to see, such as {@code [](example)}, and such marks in a box with no
+ * words, such as a box holding only {@code **} or {@code __}. A box with both kinds shows only the
+ * plain-text one. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30 and
+ * 31, and review-03 answers.
+ *
+ * <p>Whether marks have words around them is decided for the whole box, by the layout's rule for
+ * what shows ({@link TextBlockLayout#hasVisibleText}): a box with words is laid out, and then every
+ * mark left as text is written on the slide, a line holding only {@code **} included; a box with no
+ * words makes nothing. Changed 2026-12-26, u4-service-builder code-generation, review-03 answers.
  */
 public final class TextWarning {
 
@@ -67,15 +74,20 @@ public final class TextWarning {
       return "";
     }
     String markdown = boxText.replace("\r\n", "\n").replace('\r', '\n');
+    String[] lines = markdown.split("\n");
     Node document = PARSER.parse(markdown);
-    if (holdsPastedTable(markdown) || holds(document, TextWarning::showsAsPlainText)) {
+    // Changed 2026-12-26, u4-service-builder code-generation, review-03 answers.
+    boolean hasWords = TextBlockLayout.hasVisibleText(markdown);
+    if (holdsPastedTable(lines) || holds(document, node -> showsAsPlainText(node, hasWords))) {
       return text.get("text.plainWarning");
     }
-    return holds(document, TextWarning::showsNothing) ? text.get("text.hiddenWarning") : "";
+    return holds(document, node -> showsNothing(node, hasWords))
+        ? text.get("text.hiddenWarning")
+        : "";
   }
 
-  private static boolean holdsPastedTable(String markdown) {
-    for (String line : markdown.split("\n")) {
+  private static boolean holdsPastedTable(String[] lines) {
+    for (String line : lines) {
       String stripped = line.strip();
       if (stripped.length() >= 2 && stripped.startsWith("|") && stripped.endsWith("|")) {
         return true;
@@ -97,15 +109,26 @@ public final class TextWarning {
     return false;
   }
 
-  private static boolean showsAsPlainText(Node node) {
+  private static boolean showsAsPlainText(Node node, boolean hasWords) {
     if (node instanceof Text words) {
-      // Marks that paired are not in the text, so two in a row here did not pair.
-      return words.getLiteral().contains("**") || words.getLiteral().contains("__");
+      return holdsMarks(words) && hasWords;
     }
     return PLAIN_TEXT.contains(node.getClass());
   }
 
-  private static boolean showsNothing(Node node) {
+  /**
+   * Marks that paired are not in the text, so two in a row here did not pair. Changed 2026-12-26,
+   * u4-service-builder code-generation, review-03 answers.
+   */
+  private static boolean holdsMarks(Text words) {
+    return words.getLiteral().contains("**") || words.getLiteral().contains("__");
+  }
+
+  private static boolean showsNothing(Node node, boolean hasWords) {
+    // Changed 2026-12-26, u4-service-builder code-generation, review-03 answers.
+    if (node instanceof Text words) {
+      return holdsMarks(words) && !hasWords;
+    }
     if (node instanceof Link || node instanceof Emphasis || node instanceof StrongEmphasis) {
       return !TextBlockLayout.hasVisibleContent(node);
     }

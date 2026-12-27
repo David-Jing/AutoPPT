@@ -5,11 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import autoppt.app.ui.OrderedFocus;
 import autoppt.app.ui.UiText;
 import java.awt.AWTKeyStroke;
+import java.awt.BorderLayout;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.Set;
 import javax.swing.JButton;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import org.junit.jupiter.api.Test;
 
@@ -42,6 +45,25 @@ class PasteItemsDialogTest {
     assertThat(box.getText()).isEqualTo("Choir\n\nTea");
     assertThat(box.getCaretPosition()).isZero();
     assertThat(box.getAccessibleContext().getAccessibleName()).isEqualTo("Edit all items");
+  }
+
+  /** Changed 2026-12-26, u4-service-builder code-generation, review-03 answers. */
+  @Test
+  void aGreyNoteUnderTheBoxSaysABlankLineStartsANewItem() {
+    UiText text = new UiText();
+    JTextArea box = PasteItemsDialog.box(text, "Choir");
+
+    JPanel content = PasteItemsDialog.content(text, box);
+
+    BorderLayout outer = (BorderLayout) content.getLayout();
+    JPanel middle = (JPanel) outer.getLayoutComponent(BorderLayout.CENTER);
+    BorderLayout inner = (BorderLayout) middle.getLayout();
+    JScrollPane scroll = (JScrollPane) inner.getLayoutComponent(BorderLayout.CENTER);
+    assertThat(scroll.getViewport().getView()).isSameAs(box);
+    JTextArea note = (JTextArea) inner.getLayoutComponent(BorderLayout.SOUTH);
+    assertThat(note.getName()).isEqualTo("paste.blankLineNote");
+    assertThat(note.getText()).isEqualTo("A blank line starts a new item.");
+    assertThat(note.isVisible()).isTrue();
   }
 
   /** A button that counts as on screen, as the focus order needs. */

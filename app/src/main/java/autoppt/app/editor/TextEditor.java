@@ -161,14 +161,15 @@ final class TextEditor implements Editor {
    * focus then goes back to the button (R36; Changed 2026-12-25, u4-service-builder
    * code-generation, Step 20 feedback 12). A box left as it was filled changes nothing, so an item
    * with a blank line inside is not split by Done alone (Changed 2026-12-26, u4-service-builder
-   * code-generation, Step 20 feedback 15-20).
+   * code-generation, Step 20 feedback 15-20). That rule is {@link PastedItems#edited} (Changed
+   * 2026-12-26, u4-service-builder code-generation, review-03 answers).
    */
   private void editAll() {
-    String current = PastedItems.join(items);
+    String opened = PastedItems.join(items);
     paste
-        .ask(panel, current)
-        .filter(edited -> !edited.equals(current))
-        .ifPresent(edited -> model.setAllItems(id, PastedItems.split(edited)));
+        .ask(panel, opened)
+        .flatMap(done -> PastedItems.edited(opened, done))
+        .ifPresent(changed -> model.setAllItems(id, changed));
     pasteButton.requestFocusInWindow();
   }
 
