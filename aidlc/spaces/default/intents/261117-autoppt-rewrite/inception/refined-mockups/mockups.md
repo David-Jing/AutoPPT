@@ -352,7 +352,7 @@ Each editor fills the right panel. Every field has a visible label above it, and
 ```
 
 - The `?` help button next to a passage field opens a small pop-up: "What works: Genesis 1:1-10, John 3:16, 18, Psalm 23; Romans 8:28. What doesn't: Chinese book names, other translations. Separate passages with a semicolon." (FR5.2). This replaces the hover tooltip that the requirement first described, because a tooltip cannot be reached by keyboard (decided, Q6). Keyboard users press the `?` button with Enter or Space, and Escape closes the pop-up.
-- An error shows under the field: "⚠ We couldn't find 'Jhon 3:16'" (FR5.10).
+- An error shows on the row's warning line, directly under the heading and above the first label, as every editor's warning does: "⚠ We couldn't find 'Jhon 3:16'" (FR5.10) (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: David's "the "!" comment in each of the config are not consistently placed, some at the top, some at the bottom, let's make it consist"; it was under the field).
 - The passage text is not shown in the editor, only the error line; long passages would fill the panel (Changed 2026-12-24, u4-service-builder functional-design, Q2 B).
 
 ### M3d. Chinese Monthly Scripture
@@ -478,16 +478,16 @@ A hymn that has a local edit and a newer shared version shows a badge beside the
 
 ```
 │ Sermon                                                                │
+│ ⚠ Type the sermon title and speaker.                                  │
 │ Title    [                    ]     Speaker  [                    ]   │
 │ Passage                                                               │
 │ [ John 3:1-21                                                     ?]  │
-│ ⚠ Type the sermon title and speaker.                                  │
 ```
 
-(M3i drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the title and speaker in the drawing are empty, so the row's warning line shows under the passage field.)
+(M3i drawing changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the title and speaker in the drawing are empty, so the row's warning line shows. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: the line is under the heading, as in every editor; it was under the passage field.)
 
 - The Sermon is one slide type with a title, a speaker and a passage (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: it replaces the Sermon Header and Sermon Passage types). It makes the Sermon Header slide, with the sermon title and the speaker and no date (FR4.3; Changed 2026-12-08, u3-layout functional-design), then the passage slides, each chapter's slides titled with its reference and no reference line, as in M3c.
-- The passage field has the same `?` help and the same check as every passage field. An empty passage field is allowed: it makes no passage slides and shows no warning (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). An empty title or speaker is not: a line under the passage field says "⚠ Type the sermon title and speaker." (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
+- The passage field has the same `?` help and the same check as every passage field. An empty passage field is allowed: it makes no passage slides and shows no warning (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). An empty title or speaker is not: the warning line under the heading says "⚠ Type the sermon title and speaker." (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: it was under the passage field) (FR3.6; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9).
 - The Header has the title only, and its date fills in automatically. The Sunday Service Header's title starts as "Sunday Service" and the Worship Header's as "Worship"; the slides show them in capitals (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
 
 ### M3j. Next Week's Schedule

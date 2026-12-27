@@ -10,10 +10,11 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 /**
- * The sermon editor: the Title, the Speaker, and the Passage field with its {@code ?} help button
- * and, under it, the warning. The field is checked when it loses focus, as a passage row's is; it
- * may stay empty, and then no passage slides are made. There is no date note, since the Sermon
+ * The sermon editor: the warning under the heading, the Title, the Speaker, and the Passage field
+ * with its {@code ?} help button. The field is checked when it loses focus, as a passage row's is;
+ * it may stay empty, and then no passage slides are made. There is no date note, since the Sermon
  * Header has no date. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+ * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31.
  */
 final class SermonEditor implements Editor {
 
@@ -33,6 +34,9 @@ final class SermonEditor implements Editor {
     passage = PassageEditor.passageField(model, id);
 
     EditorParts.line(panel, heading);
+    // Directly under the heading, as in every editor (Changed 2026-12-26, u4-service-builder
+    // code-generation, Step 20 feedback 31).
+    EditorParts.line(panel, warning);
     EditorParts.group(panel, EditorParts.label(text.get("editor.title"), title), title);
     EditorParts.group(panel, EditorParts.label(text.get("header.speaker"), speaker), speaker);
     // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
@@ -41,7 +45,6 @@ final class SermonEditor implements Editor {
         panel,
         EditorParts.label(text.get("editor.passage"), passage),
         PassageEditor.withHelp(model, text, passage),
-        warning,
         EditorParts.emptyNote(text, "passage.emptyNote"));
     update(view);
   }

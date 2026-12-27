@@ -184,13 +184,13 @@ class EditorSpacingTest {
     assertGaps("doxology", "", 12);
   }
 
+  // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: every editor's
+  // warning is under the heading.
   @Test
-  void aWarningLineIsFourUnderItsFieldAndALineOfItsOwnUnderTheHeading() {
-    // Under the passage field.
-    assertGaps("bible-passage", WARNING, 12, 4, 4, 12, 4, 4);
-    assertGaps("call-to-worship", WARNING, 12, 4, 4, 4);
-    assertGaps("sermon", WARNING, 12, 4, 12, 4, 12, 4, 4, 4);
-    // Under the heading.
+  void aWarningLineIsALineOfItsOwnUnderTheHeading() {
+    assertGaps("bible-passage", WARNING, 12, 12, 4, 4, 12, 4);
+    assertGaps("call-to-worship", WARNING, 12, 12, 4, 4);
+    assertGaps("sermon", WARNING, 12, 12, 4, 12, 4, 12, 4, 4);
     assertGaps("catechism", WARNING, 12, 12, 4, 4, 12, 4);
     assertGaps("spiritual-wisdom", WARNING, 12, 12, 4, 4, 12, 4, 12, 4, 4);
     assertGaps("worship-header", WARNING, 12, 12, 4, 4, 12);
@@ -198,6 +198,30 @@ class EditorSpacingTest {
     assertGaps("chinese-monthly-scripture", WARNING, 12, 12, 4, 4, 12);
     assertGaps("hymn", WARNING, 12, 12, 4, 12, 4);
     assertGaps("doxology", WARNING, 12, 12);
+  }
+
+  // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31.
+  @Test
+  void theWarningLineIsTheFirstPartUnderTheHeadingInEveryEditor() {
+    for (String type :
+        List.of(
+            "bible-passage",
+            "call-to-worship",
+            "sermon",
+            "announcements",
+            "catechism",
+            "spiritual-wisdom",
+            "worship-header",
+            "next-week-schedule",
+            "chinese-monthly-scripture",
+            "hymn",
+            "doxology")) {
+      List<Component> parts = visibleParts(column(shown(view(added(type), false, false, WARNING))));
+
+      assertThat(parts.get(0).getName()).as(type).isEqualTo("editor.heading");
+      assertThat(parts.get(1)).as(type).isInstanceOf(StatusLine.class);
+      assertThat(find((Container) parts.get(1), "editor.warning")).as(type).isNotNull();
+    }
   }
 
   @Test
@@ -296,12 +320,16 @@ class EditorSpacingTest {
     return find(editor, "editor.heading").getParent();
   }
 
+  /** A column's visible parts, top down, without the space between them. */
+  private static List<Component> visibleParts(Container column) {
+    return Arrays.stream(column.getComponents())
+        .filter(part -> part.isVisible() && !(part instanceof Box.Filler))
+        .toList();
+  }
+
   /** The space between each visible part of a column and the one under it, top down. */
   private static List<Integer> gaps(Container column) {
-    List<Component> parts =
-        Arrays.stream(column.getComponents())
-            .filter(part -> part.isVisible() && !(part instanceof Box.Filler))
-            .toList();
+    List<Component> parts = visibleParts(column);
     List<Integer> gaps = new ArrayList<>();
     for (int i = 1; i < parts.size(); i++) {
       Component above = parts.get(i - 1);

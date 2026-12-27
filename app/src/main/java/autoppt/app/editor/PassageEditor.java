@@ -23,12 +23,13 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
 /**
- * The passage editor (M3a to M3c, frontend-components PassageEditor): a Title for a {@code passage}
- * row that has one (not the Opening Passage), the Passage field with its {@code ?} help button, the
- * note for the Opening Passage or a reference-titled passage, and the warning under the field. The
- * field is checked when it loses focus (W4). No passage text is shown (Q2 B). Added 2026-12-25,
- * u4-service-builder code-generation, Step 16. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2.
+ * The passage editor (M3a to M3c, frontend-components PassageEditor): the warning under the
+ * heading, a Title for a {@code passage} row that has one (not the Opening Passage), the Passage
+ * field with its {@code ?} help button, and the note for the Opening Passage or a reference-titled
+ * passage. The field is checked when it loses focus (W4). No passage text is shown (Q2 B). Added
+ * 2026-12-25, u4-service-builder code-generation, Step 16. Changed 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 2. Changed 2026-12-26, u4-service-builder code-generation, Step
+ * 20 feedback 31.
  */
 final class PassageEditor implements Editor {
 
@@ -48,6 +49,9 @@ final class PassageEditor implements Editor {
     passage = passageField(model, id);
 
     EditorParts.line(panel, heading);
+    // Directly under the heading, as in every editor (Changed 2026-12-26, u4-service-builder
+    // code-generation, Step 20 feedback 31).
+    EditorParts.line(panel, warning);
     if (hasTitle) {
       // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20
       // feedback 13-14.
@@ -63,7 +67,6 @@ final class PassageEditor implements Editor {
         panel,
         EditorParts.label(text.get("editor.passage"), passage),
         withHelp(model, text, passage),
-        warning,
         EditorParts.note("editor.passageNote", note(view, text).orElse("")));
     update(view);
   }

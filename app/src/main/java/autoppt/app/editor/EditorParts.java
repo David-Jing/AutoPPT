@@ -86,8 +86,10 @@ final class EditorParts {
 
   /**
    * Adds one field group: {@code head}, usually the label, which starts a line as {@link #line}
-   * does, then the field and its notes and warning line, each {@link #PART_GAP} under what is above
-   * it. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
+   * does, then the field and its notes, each {@link #PART_GAP} under what is above it. Added
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29. Changed 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 31: the row's warning line is under the
+   * heading, in no group.
    */
   static void group(JPanel column, JComponent head, JComponent... rest) {
     line(column, head);

@@ -223,6 +223,12 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
   2. Parts that show nothing: a link, italic or bold part with no visible text (by the same rule as the empty checks, so the two agree), for example "[](example)", "[ ](x)" or "** **", gets a new warning: "⚠ Some of this won't show on the slides." When a box has both kinds, only the plain-text warning shows.
   3. The ⚠ line stays a warning in the editor only: it does not block Make slides and adds no ⚠ in the slide list. The empty-content checks of the Catechism body and the quote stay as they are.
   4. Tests first: "**", "__", "a ** b", "***" in a line, "[](example)", "[ ](x)" and "** **" warn as above; "**bold**", "*it*", "[word](x)", "5 * 3", "snake_case" and plain text do not; both kinds in one box give the plain-text line.
+- **Step 20 walk-through feedback 31** (added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31). David wrote, word for word: "Another thing I noticed, the "!" comment in each of the config are not consistently placed, some at the top, some at the bottom, let's make it consist". This is the row's ⚠ warning line in the editors: under the passage field in the passage, reference-passage and sermon editors, under the heading in the others. Settled (the orchestrator's decisions under David's delegation):
+  1. Every editor shows the row's warning line in one place, directly under the heading and before the first label, by the spacing scale: 12 px from the heading to the warning and 12 px from the warning to the first label; a hidden warning takes no space, so the heading-to-first-label gap stays 12 px. The warnings that belong to one text box (the Markdown warnings) stay under their box.
+  2. From the conductor's feedback 30 point 1: a horizontal line (`---`, or `***` alone on a line) now gets "⚠ Some of this won't show on the slides." instead of the plain-text line, since the slide shows nothing for it.
+  3. From the feedback 30 Found: a direct core test of the shared "shows something" rule for one part of a line.
+  4. The conductor's feedback 30 points 2 (the B and I buttons briefly showing the warning with nothing selected) and 3 (fill-in blanks warn) are accepted as they are.
+  Tests: for each editor kind with a row warning, the warning is the part right after the heading, and the gaps are as above with the warning shown and hidden.
 
 ## Steps
 

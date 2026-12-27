@@ -21,6 +21,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
+import org.commonmark.node.Emphasis;
+import org.commonmark.node.Link;
+import org.commonmark.node.Node;
+import org.commonmark.node.StrongEmphasis;
+import org.commonmark.parser.Parser;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -474,6 +479,46 @@ class TextBlockLayoutTest {
                 "\uD83D\uDE00"))
         .allSatisfy(
             markdown -> assertThat(TextBlockLayout.hasVisibleText(markdown)).as(markdown).isTrue());
+  }
+
+  // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: a direct test of the
+  // rule for one part of a line, which the editor's text warning uses.
+  @Test
+  void aLinkBoldOrItalicPartWithWordsHasSomethingToSee() {
+    assertThat(List.of("[word](x)", "**bold**", "*it*"))
+        .allSatisfy(
+            markdown ->
+                assertThat(TextBlockLayout.hasVisibleContent(firstPart(markdown)))
+                    .as(markdown)
+                    .isTrue());
+  }
+
+  @Test
+  void aLinkBoldOrItalicPartWithoutWordsHasNothingToSee() {
+    assertThat(List.of("[](x)", "[ ](x)", "[\u00a0](x)", "**\u200b**", "**[](x)**"))
+        .allSatisfy(
+            markdown ->
+                assertThat(TextBlockLayout.hasVisibleContent(firstPart(markdown)))
+                    .as(markdown)
+                    .isFalse());
+  }
+
+  /** The first link, bold or italic part of the Markdown. */
+  private static Node firstPart(String markdown) {
+    return firstPartIn(Parser.builder().build().parse(markdown)).orElseThrow();
+  }
+
+  private static Optional<Node> firstPartIn(Node node) {
+    if (node instanceof Link || node instanceof Emphasis || node instanceof StrongEmphasis) {
+      return Optional.of(node);
+    }
+    for (Node child = node.getFirstChild(); child != null; child = child.getNext()) {
+      Optional<Node> found = firstPartIn(child);
+      if (found.isPresent()) {
+        return found;
+      }
+    }
+    return Optional.empty();
   }
 
   @Test

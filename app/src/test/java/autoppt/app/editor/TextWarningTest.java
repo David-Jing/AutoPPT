@@ -44,10 +44,16 @@ class TextWarningTest {
                 "use `this`",
                 "    indented code",
                 "<b>bold</b>",
-                "before\n\n---\n\nafter",
-                "***",
                 "![picture](https://example.org/a.png)"))
         .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(WARNING));
+  }
+
+  // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: the slides show
+  // nothing for a horizontal line.
+  @Test
+  void aHorizontalLineShowsTheWontShowWarning() {
+    assertThat(List.of("before\n\n---\n\nafter", "***", "* * *"))
+        .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(HIDDEN_WARNING));
   }
 
   // The tests for emphasis marks left as text and for parts that show nothing were added
@@ -84,7 +90,15 @@ class TextWarningTest {
 
   @Test
   void aBoxWithBothKindsShowsOnlyThePlainTextWarning() {
-    assertThat(List.of("** [](x)", "[](x)\n\n**", "# Notice\n\n[](x)", "** **\n\n> a quote"))
+    // The last one, a horizontal line, was added 2026-12-26, u4-service-builder code-generation,
+    // Step 20 feedback 31.
+    assertThat(
+            List.of(
+                "** [](x)",
+                "[](x)\n\n**",
+                "# Notice\n\n[](x)",
+                "** **\n\n> a quote",
+                "# Notice\n\n---"))
         .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(WARNING));
   }
 

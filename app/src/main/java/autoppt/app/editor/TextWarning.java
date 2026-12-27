@@ -5,7 +5,6 @@ import autoppt.core.layout.TextBlockLayout;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 import org.commonmark.node.BlockQuote;
 import org.commonmark.node.Code;
 import org.commonmark.node.Emphasis;
@@ -28,14 +27,15 @@ import org.commonmark.parser.Parser;
  * has one. Added 2026-12-25, u4-service-builder code-generation, Step 15.
  *
  * <p>The text is parsed with the same CommonMark parser as the layout (core's {@code
- * TextBlockLayout}), so the warning shows for exactly what the layout cannot show: a heading, a
- * block quote, a code block or inline code, HTML, a horizontal line or an image. A line that starts
- * and ends with {@code |} (a pasted table) is found by itself, since CommonMark reads it as text.
+ * TextBlockLayout}), so the warning shows for exactly what the layout writes as plain text: a
+ * heading, a block quote, a code block or inline code, HTML or an image. A line that starts and
+ * ends with {@code |} (a pasted table) is found by itself, since CommonMark reads it as text.
  *
  * <p>It also shows for two or more emphasis marks in a row left as text, such as {@code **} with no
- * partner. A link, bold or italic part with nothing to see has its own warning, for example {@code
- * [](example)} or two bold marks around a space. A box with both kinds shows only the plain-text
- * one. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30.
+ * partner. What the slides show nothing for has its own warning: a horizontal line (such as {@code
+ * ---}, or two bold marks around a space on a line of their own), and a link, bold or italic part
+ * with nothing to see, such as {@code [](example)}. A box with both kinds shows only the plain-text
+ * one. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30 and 31.
  */
 public final class TextWarning {
 
@@ -49,11 +49,6 @@ public final class TextWarning {
           HtmlBlock.class,
           HtmlInline.class,
           Image.class);
-
-  // A line of two bold marks around spaces only. CommonMark reads it as a horizontal line, but what
-  // was typed is an empty bold part. Added 2026-12-26, u4-service-builder code-generation, Step 20
-  // feedback 30.
-  private static final Pattern EMPTY_BOLD_LINE = Pattern.compile("\\*\\*\\s+\\*\\*|__\\s+__");
 
   private static final Parser PARSER = Parser.builder().build();
 
@@ -107,9 +102,6 @@ public final class TextWarning {
       // Marks that paired are not in the text, so two in a row here did not pair.
       return words.getLiteral().contains("**") || words.getLiteral().contains("__");
     }
-    if (node instanceof ThematicBreak line) {
-      return !isEmptyBold(line);
-    }
     return PLAIN_TEXT.contains(node.getClass());
   }
 
@@ -117,10 +109,8 @@ public final class TextWarning {
     if (node instanceof Link || node instanceof Emphasis || node instanceof StrongEmphasis) {
       return !TextBlockLayout.hasVisibleContent(node);
     }
-    return node instanceof ThematicBreak line && isEmptyBold(line);
-  }
-
-  private static boolean isEmptyBold(ThematicBreak line) {
-    return EMPTY_BOLD_LINE.matcher(line.getLiteral().strip()).matches();
+    // A horizontal line, an empty bold line such as "** **" among them (Changed 2026-12-26,
+    // u4-service-builder code-generation, Step 20 feedback 31).
+    return node instanceof ThematicBreak;
   }
 }
