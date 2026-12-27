@@ -1,0 +1,39 @@
+{
+  "stage": "functional-design",
+  "unit": "u6-template-check",
+  "upstream_ids": [
+    "AC13.3.1",
+    "AC13.3.2",
+    "AC13.3.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC13.3.1",
+      "status": "OK",
+      "target": "BR1.1, BR2.2, BR3.1, BR5.4"
+    },
+    {
+      "id": "AC13.3.2",
+      "status": "OK",
+      "target": "BR4.2, BR5.1"
+    },
+    {
+      "id": "AC13.3.3",
+      "status": "OK",
+      "target": "BR3.1"
+    }
+  ],
+  "reverse": [
+    { "id": "BR1.2", "status": "N/A", "target": "FR13.1 and FR13.4: tags are unique except the hymn-background pool" },
+    { "id": "BR1.3", "status": "N/A", "target": "FR13.4, developer's answer Q5 A: an unknown autoppt tag is a problem" },
+    { "id": "BR1.4", "status": "N/A", "target": "FR13.4: at least one hymn background" },
+    { "id": "BR2.1", "status": "N/A", "target": "FR13.2 and contract C10: the placeholders each layout kind needs" },
+    { "id": "BR2.3", "status": "N/A", "target": "FR13.3a: no fallback size or font for a measured placeholder" },
+    { "id": "BR3.2", "status": "N/A", "target": "FR13.4: the hymn Title box is top-anchored (U3 Functional Design Q46)" },
+    { "id": "BR4.1", "status": "N/A", "target": "FR13.3a and FR12.9, developer's answer Q4 A: every type's settings and pptName" },
+    { "id": "BR5.2", "status": "N/A", "target": "FR13.5, developer's answer Q3 A: which configuration is compared" },
+    { "id": "BR5.3", "status": "N/A", "target": "FR13.4, developer's answer Q1 A: a template that cannot be read" },
+    { "id": "BR5.5", "status": "N/A", "target": "NFR9 and project.md: no secret or slide text in the report or log" },
+    { "id": "BR5.6", "status": "N/A", "target": "FR13.4, developer's answer Q1 A: developer only" }
+  ]
+}

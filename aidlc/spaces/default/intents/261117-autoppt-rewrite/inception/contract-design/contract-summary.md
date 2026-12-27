@@ -214,7 +214,9 @@ public interface SlideWriterPort {
 // A-09, A-10).
 
 /** Implemented in google (TemplateReader). Used by MakeSlidesRun, HymnLayout,
- *  SimpleSlideLayout, TemplateChecker and the Schedule editor. */
+ *  SimpleSlideLayout, the Schedule editor, and the Check template program, which passes what
+ *  it reads to the pure TemplateChecker (Changed 2026-12-26, u6-template-check functional-design:
+ *  was TemplateChecker itself). */
 public interface TemplateReaderPort {
   /** Checks the template can be read and copied. AccessDenied or NotFound (and any kind that
    *  does not stop the run, except TimedOut) gives the share-the-template message (FR12.6); a
@@ -223,6 +225,10 @@ public interface TemplateReaderPort {
   void checkAccess(String templateId) throws PortFailure;
   /** Tags, placeholders, fonts in placeholder boxes, schedule roles and the hymn-background pool. */
   TemplateInfo read(String templateId) throws PortFailure;
+  /** Whether people the template is shared with as Viewer may copy it (Drive's
+   *  copyRequiresWriterPermission is false). Used by Check template only, FR13.5.
+   *  (Added 2026-12-26, u6-template-check functional-design.) */
+  boolean viewersMayCopy(String templateId) throws PortFailure;
 }
 ```
 
@@ -237,7 +243,7 @@ Timeouts, plain constants (Changed 2026-12-06, standard HTTP transports). They e
 | `LibrarySyncPort.checkToken` | 5 s, whole call | one small request that only validates the connection (Changed 2026-12-06, overrides item 18) |
 | `LibrarySyncPort.refresh` | 5 minutes for each request (commit, listing and blobs), whole call | a weak connection or a large repository can be slow; no whole-refresh time target (Changed 2026-12-06, standard HTTP transports) |
 | `LibrarySyncPort.firstDownload` | 5 minutes for each request (commit and archive), whole call | the first download shows a progress bar by bytes read (Changed 2026-12-06, standard HTTP transports) |
-| `GoogleAuthPort.accessToken` and every Google call (`copyTemplate`, `clearNotes`, `writeRow`, `finish`, `markFinished`, `checkAccess`, `read`) | read 30 s | working value. `RetryOnce` waits between the two attempts of `writeRow` and `clearNotes` (C2) |
+| `GoogleAuthPort.accessToken` and every Google call (`copyTemplate`, `clearNotes`, `writeRow`, `finish`, `markFinished`, `checkAccess`, `read`, and `viewersMayCopy`, added 2026-12-26 by u6-template-check functional-design) | read 30 s | working value. `RetryOnce` waits between the two attempts of `writeRow` and `clearNotes` (C2) |
 | `GoogleAuthPort.signIn` | 5 minutes | waits on the user in the browser; ends as `CANCELLED`. This is not a network timeout |
 | `cachedHymns`, `cachedFile`, `GoogleAuthPort.signOut`, `GoogleAuthPort.cancelSignIn`, `SlideWriterPort.link` | none | local, no network |
 
@@ -429,7 +435,7 @@ These types are defined in `core` and cross the ports (ADR-001). The owning comp
 | `SlidesFile` | `SlideWriter` | `slidesId`, `link`, `state` (`IN_PROGRESS` or `FINISHED`) |
 | `SlideRef` | `SlideWriter` | `objectId`, the id of one slide in a copy |
 | `RowId` | `ServiceBuilder` | `value`, a stable string for one row of the service |
-| `TemplateInfo` | `TemplateReader` | `presentationId`, `slides` (each with `objectId`, `tags` as written, `placeholders`, `fontsInUse`), `scheduleRoles`, `hymnBackgrounds` |
+| `TemplateInfo` | `TemplateReader` | `presentationId`, `slides` (each with `objectId`, `tags` as written, `placeholders`, `fontsInUse`, and `cellPlaceholders`, the placeholder names written in its table cells), `scheduleRoles`, `hymnBackgrounds`; each placeholder also carries its box's vertical `anchor` (top, middle or bottom, empty when the template does not say) (Changed 2026-12-26, u6-template-check functional-design: `cellPlaceholders` and `anchor` added for Check template) |
 | `HymnBackground` | `TemplateReader` | `index` (its position within the pool, from 0), `objectId` |
 | `ScheduleRole` | `TemplateReader` | `label` (the left-column text), `placeholderKey` (the key `SimpleSlideLayout` uses in `PlannedSlide.replacements`) |
 | `Style` | `core` | One of: `Bold`, `Italic`, `Superscript`, `HangingIndent(start, firstLine)`, `AlignEnd`, `Link(url)`, `BulletList`, `NumberedList` (FR5.8, FR5.9, FR9.1, FR9.6). Changed 2026-12-12, u3-layout nfr-design (U3 NFR Design Q5 A; corrected after review-01 Minor 4): new are `HangingIndent` written with a tab after the number, so Google's hanging indent lines up continuation lines; `BulletList` gaining its nesting `level` (written as leading tabs, Q9 A) and the indent U3 computes (BR5.3); and dropping `NumberedList`, because numbers are plain text (BR5.2). `AlignEnd(indentEnd)` and `SpaceAbove(points)` already exist in code and `SlideWriter` already writes them; U3 uses them for the reference and source lines' `referenceRightIndent` and for the gaps of BR2.1, BR4.1 and BR5.1 |
@@ -619,7 +625,7 @@ The template (Google Slides v3, id `1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E
 | 0 | Opening Passage | `autoppt:opening-passage` | `{Text}` (28 pt, left). No title. The reference is the last paragraph of `{Text}`. |
 | 1 to 5, 13 | Title plus text layouts: `1` the headers; `2` Bible passages, Monthly Scripture (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5), the Bible Verse Memorization passages, Chinese Monthly Scripture, announcements, supplications, catechism and Spiritual Wisdom; `3` a dynamic Apostles' Creed layout that no slide type uses, because the static creed is used; `4` the reference-titled passages: Call to Worship and the Sermon's passage slides (the sermon type's `passageTag`); `5` Prayer of Confession only; `13` the Sermon Header slide only (the sermon type's `tag`) (Changed 2026-12-19, u3-layout code-generation, Step 15 Q18 and Q19; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: catechism moved to `2`, Call to Worship and the Sermon's passage slides to `4`) | `autoppt:title-text <layout>`: the words `autoppt:title-text`, a space, and a layout name, one tag for each layout | `{Title}`, `{Text}` |
 | 6 to 12, 15, 16 | Static slides (Lord's Prayer, Holy Communion, Apostles' Creed, Doxology, Benediction) | `autoppt:static <name>`: the words `autoppt:static`, a space, and a name | none |
-| 14 | Offering: fixed "OFFERING" heading and a passage box | `autoppt:offering` | `{Text}` (one font size) |
+| 14 | Offering: a title and a passage box | `autoppt:offering` | `{Title}`, `{Text}` (Changed 2026-12-26, u6-template-check functional-design: was `{Text}` only, with a fixed "OFFERING" heading; the developer's updated template has a `{Title}` on this slide since 2026-12-08, and `slide-types.yaml` and the settings check already follow it) |
 | 17 | Next Week's Schedule table | `autoppt:schedule` | `{Date}` and the role placeholders |
 | 18 to 33 | Hymn backgrounds | `autoppt:hymn-background` | `{Title}`, `{Text}`, styled like the title plus text layouts |
 
@@ -661,6 +667,7 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 |---|---|---|---|---|
 | Copy the template | `files.copy` of the template id, setting the copy's name to app.yaml's `pptName` with the service date (FR12.9; Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27) and the app property `autoppt` to `in-progress` on the copy | The new file id and link | 403 (other than insufficient scope, storage or a rate limit) is `AccessDenied` and 404 is `NotFound`. 403 with reason `storageQuotaExceeded` is `DriveFull`. 403 with reason `rateLimitExceeded` or `userRateLimitExceeded`, and 429, are `RateLimited`; 5xx is `ServerBusy`. (Changed 2026-12-06, S8 dropped) | A failed copy STOPS the run (FR12.3). `AccessDenied` and `NotFound` give the share-the-template message (FR12.6). `DriveFull` shows "Your Google Drive is full". The copy is never retried, so a rate limit, a 5xx or a timeout also stops the run, with "Couldn't make a copy of the slide template. Try Make slides again." (R-13). (Changed 2026-12-06, S8 dropped) |
 | Mark finished | `files.update` setting the app property `autoppt` to `slides` | Confirmation | As above | Failure stops the run's finish and is reported; the copy stays `in-progress` and is not taken for last week's file |
+| Viewers may copy (U6) | `files.get` of the template id with `fields=copyRequiresWriterPermission` and `supportsAllDrives=true`, as the access check sends it | `copyRequiresWriterPermission`; missing counts as false (Drive's default) | As above | Check template only: a template viewers may not copy is a problem in the report; a failure ends the check as a template that cannot be read (Added 2026-12-26, u6-template-check functional-design) |
 | Find last week's (U4) | `files.list` for files owned by the user with the app property `autoppt` equal to `slides`, `orderBy=createdTime desc` (changed 2026-12-05, A-10: `modifiedTime` would pick a PPT someone edited later), excluding the one just made | File ids and names | As above | A failure never changes the outcome of a finished run; the summary says last week's slides were not moved |
 | Find leftovers (U4) | `files.list` for files owned by the user with the app property `autoppt` equal to `in-progress`, excluding the one just made | File ids and names | As above | Each file is moved to the Trash by id at the end of a FINISHED run. A failure is a notice and changes nothing else (R-13). |
 | Move to Trash (U4) | `files.update` setting `trashed` on one file id | Confirmation | As above. 404 means already gone and counts as success. | A failure never changes the outcome of a finished run. A leftover that cannot be trashed stays marked in progress and is found again by "Find leftovers" at the end of the next FINISHED run; no id is remembered locally (FR12.5; changed 2026-12-05, A-09). |
