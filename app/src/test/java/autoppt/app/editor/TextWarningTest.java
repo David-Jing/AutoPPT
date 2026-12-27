@@ -15,6 +15,9 @@ class TextWarningTest {
   private static final String WARNING =
       "\u26a0 Some of this can't be shown on the slides and will appear as plain text.";
 
+  // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30.
+  private static final String HIDDEN_WARNING = "\u26a0 Some of this won't show on the slides.";
+
   private final TextWarning warning = new TextWarning(new UiText());
 
   @Test
@@ -42,7 +45,46 @@ class TextWarningTest {
                 "    indented code",
                 "<b>bold</b>",
                 "before\n\n---\n\nafter",
+                "***",
                 "![picture](https://example.org/a.png)"))
+        .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(WARNING));
+  }
+
+  // The tests for emphasis marks left as text and for parts that show nothing were added
+  // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30, before the code.
+
+  @Test
+  void twoOrMoreEmphasisMarksLeftAsTextShowThePlainTextWarning() {
+    assertThat(List.of("**", "__", "a ** b", "a *** b", "Tea ** ** today"))
+        .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(WARNING));
+  }
+
+  @Test
+  void aLinkBoldOrItalicPartWithNothingToSeeShowsTheWontShowWarning() {
+    assertThat(
+            List.of(
+                "[](example)",
+                "[ ](x)",
+                "** **",
+                "__ __",
+                "**\u200b**",
+                "**[](x)**",
+                "Tea [](x) today",
+                "- [](x)"))
+        .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(HIDDEN_WARNING));
+  }
+
+  @Test
+  void partsThatShowAndSingleMarksGiveNoWarning() {
+    assertThat(
+            List.of(
+                "**bold**", "*it*", "[word](x)", "5 * 3", "snake_case", "Tea after the service"))
+        .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEmpty());
+  }
+
+  @Test
+  void aBoxWithBothKindsShowsOnlyThePlainTextWarning() {
+    assertThat(List.of("** [](x)", "[](x)\n\n**", "# Notice\n\n[](x)", "** **\n\n> a quote"))
         .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(WARNING));
   }
 

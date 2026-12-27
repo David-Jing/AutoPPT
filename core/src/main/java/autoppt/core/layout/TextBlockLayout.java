@@ -251,6 +251,18 @@ public final class TextBlockLayout {
   }
 
   /**
+   * Whether the layout writes anything to see for what is inside one part of a line, such as a link
+   * or a bold or italic part, by the same rule as {@link #hasVisibleText}. The editor's text
+   * warning uses it, so the two agree. Added 2026-12-26, u4-service-builder code-generation, Step
+   * 20 feedback 30.
+   */
+  public static boolean hasVisibleContent(Node part) {
+    Builder content = new Builder(false);
+    inlines(part, content);
+    return isVisible(content.finish());
+  }
+
+  /**
    * The first line with visible text ({@link #hasVisibleText}) in a block of Markdown, as a slide
    * writes it but without its marks: no emphasis, heading, quote, list or link marks, and no rule.
    * Empty when nothing shows. Added 2026-12-26, u4-service-builder code-generation, Step 20
