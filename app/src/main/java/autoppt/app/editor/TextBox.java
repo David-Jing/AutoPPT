@@ -25,7 +25,9 @@ import javax.swing.UIManager;
  */
 final class TextBox {
 
-  private final JPanel panel = new JPanel(new BorderLayout(0, 4));
+  // The box to its warning line, as any field's (Changed 2026-12-26, u4-service-builder
+  // code-generation, Step 20 feedback 29).
+  private final JPanel panel = new JPanel(new BorderLayout(0, EditorParts.PART_GAP));
   private final JTextArea area = new JTextArea(5, 40);
   private final StatusLine warning;
   private final TextWarning warnings;

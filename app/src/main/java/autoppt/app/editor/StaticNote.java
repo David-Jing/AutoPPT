@@ -21,9 +21,9 @@ final class StaticNote implements Editor {
 
   StaticNote(UiText text, EditorView view) {
     note = EditorParts.note("static.note", text.get("static.note"));
-    EditorParts.add(panel, heading);
-    EditorParts.add(panel, warning);
-    EditorParts.add(panel, note);
+    EditorParts.line(panel, heading);
+    EditorParts.line(panel, warning);
+    EditorParts.line(panel, note);
     update(view);
   }
 

@@ -6,11 +6,9 @@ import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RowId;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.util.List;
 import java.util.Objects;
-import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -80,10 +78,11 @@ final class HymnPicker implements Editor {
   private boolean filtering;
 
   /**
-   * "No hymns yet" and the gap under it, hidden together once there are hymns. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 review fixes.
+   * "No hymns yet", hidden once there are hymns. Added 2026-12-25, u4-service-builder
+   * code-generation, Step 20 review fixes. Changed 2026-12-26, u4-service-builder code-generation,
+   * Step 20 feedback 29: the note itself, whose gap goes with it.
    */
-  private final JPanel noHymns = new JPanel();
+  private final JTextArea noHymns;
 
   /**
    * The hymns the drop-down was last filled from. Added 2026-12-25, u4-service-builder
@@ -111,21 +110,16 @@ final class HymnPicker implements Editor {
     lyrics.setLineWrap(true);
     lyrics.setWrapStyleWord(true);
     gone = EditorParts.note("hymn.gone", "");
-
-    EditorParts.add(panel, heading);
-    EditorParts.add(panel, warning);
-    EditorParts.add(panel, EditorParts.label(text.get("hymn.choose"), combo));
-    noHymns.setLayout(new BoxLayout(noHymns, BoxLayout.Y_AXIS));
-    noHymns.setAlignmentX(Component.LEFT_ALIGNMENT);
-    EditorParts.add(noHymns, EditorParts.note("hymn.none", text.get("hymn.none")));
-    panel.add(noHymns);
-    EditorParts.add(panel, combo);
-    EditorParts.add(panel, gone);
-    EditorParts.add(panel, EditorParts.label(text.get("hymn.lyrics"), lyrics));
+    noHymns = EditorParts.note("hymn.none", text.get("hymn.none"));
     // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
     JScrollPane scroll = EditorParts.scrollBox(lyrics);
     scroll.setName("hymn.lyricsScroll");
-    EditorParts.add(panel, scroll);
+
+    EditorParts.line(panel, heading);
+    EditorParts.line(panel, warning);
+    EditorParts.group(
+        panel, EditorParts.label(text.get("hymn.choose"), combo), noHymns, combo, gone);
+    EditorParts.group(panel, EditorParts.label(text.get("hymn.lyrics"), lyrics), scroll);
     gone.setText(text.get("hymn.gone"));
     list(model.hymns(), model.hymns());
     update(view);

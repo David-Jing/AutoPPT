@@ -8,7 +8,6 @@ import autoppt.core.model.RowId;
 import autoppt.core.model.ScheduleRole;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -69,16 +68,18 @@ final class ScheduleEditor implements Editor {
     this.names = view.row().names();
     tryAgain =
         EditorParts.button("schedule.tryAgain", text.get("button.tryAgain"), roles::tryAgain);
-    EditorParts.add(panel, heading);
-    EditorParts.add(panel, warning);
-    EditorParts.add(panel, dateLine);
-    EditorParts.add(panel, rolesLine);
-    EditorParts.add(panel, tryAgain);
-    EditorParts.add(panel, fields);
     // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14: in place of the
     // note that wrote N/A itself.
     emptyNote = EditorParts.emptyNote(text, "schedule.emptyNote", "");
-    EditorParts.add(panel, emptyNote);
+    // With no roles yet the grid adds no space (Added 2026-12-26, u4-service-builder
+    // code-generation, Step 20 feedback 29).
+    fields.setVisible(false);
+    EditorParts.line(panel, heading);
+    EditorParts.line(panel, warning);
+    EditorParts.line(panel, dateLine);
+    EditorParts.line(panel, rolesLine);
+    EditorParts.line(panel, tryAgain);
+    EditorParts.group(panel, fields, emptyNote);
     update(view);
     // The roles are usually kept or on their way from the preload; else this reads them. Changed
     // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
@@ -119,17 +120,18 @@ final class ScheduleEditor implements Editor {
       at.gridx = column;
       at.gridy = line;
       at.anchor = GridBagConstraints.LINE_START;
-      at.insets = new Insets(2, 0, 2, 8);
+      at.insets = EditorParts.gridInsets(line, 8);
       fields.add(label, at);
       GridBagConstraints beside = new GridBagConstraints();
       beside.gridx = column + 1;
       beside.gridy = line;
       beside.weightx = 1;
       beside.fill = GridBagConstraints.HORIZONTAL;
-      beside.insets = new Insets(2, 0, 2, 16);
+      beside.insets = EditorParts.gridInsets(line, 16);
       fields.add(field, beside);
       nameFields.add(field);
     }
+    fields.setVisible(!nameFields.isEmpty());
     showNames();
     fields.revalidate();
     fields.repaint();

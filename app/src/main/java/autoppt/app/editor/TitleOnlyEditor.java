@@ -27,13 +27,16 @@ final class TitleOnlyEditor implements Editor {
     title =
         EditorParts.titleField(
             "editor.title", view.titleMaxLength(), typed -> model.setTitle(id, typed));
-    EditorParts.add(panel, heading);
-    EditorParts.add(panel, warning);
-    EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
-    EditorParts.add(panel, title);
-    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
-    EditorParts.add(panel, EditorParts.emptyNote(text, "title.emptyNote"));
-    EditorParts.add(panel, EditorParts.note("titleOnly.note", text.get("titleOnly.note")));
+    EditorParts.line(panel, heading);
+    EditorParts.line(panel, warning);
+    // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+    // 13-14.
+    EditorParts.group(
+        panel,
+        EditorParts.label(text.get("editor.title"), title),
+        title,
+        EditorParts.emptyNote(text, "title.emptyNote"));
+    EditorParts.line(panel, EditorParts.note("titleOnly.note", text.get("titleOnly.note")));
     update(view);
   }
 

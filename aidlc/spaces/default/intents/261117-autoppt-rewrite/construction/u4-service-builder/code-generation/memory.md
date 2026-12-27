@@ -10,6 +10,7 @@
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
+- 2026-12-26 Step 20 feedback 29: the gaps are fillers that collapse when their part is hidden, so an empty warning line adds nothing; the schedule's role lines count as groups (12 px), and the row warning keeps its two places (under the passage field in passage and sermon editors, under the heading elsewhere).
 - 2026-12-26 Step 20 feedback 26-27: `pptName` is required with no fallback, so the new app and the AutoPPTData change must go out together; the date in the name is yyyy-MM-dd so PPTs sort by date in Drive, unlike the display date; the Chinese row's reminder lives only in the speaker notes, and the to-do listener event was removed rather than left unused.
 - 2026-12-26 Step 20 feedback 25: the slide list and the progress dialog share one cut and one grey (`SettingText`), each measured against its own background, so the shade can differ a little; the progress dialog keeps the 20-character cut but, unlike the slide list, does not cut shorter when narrow, since its name wraps.
 - 2026-12-26 Step 20 feedback 24: the notices' one place is under the bar rather than at the top, so the stop and no-slides lines now sit below the rows they explain; one panel holds the first line and the summary lines so a single gap serves both.

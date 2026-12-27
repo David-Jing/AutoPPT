@@ -47,18 +47,24 @@ final class PassageEditor implements Editor {
             "editor.title", view.titleMaxLength(), typed -> model.setTitle(id, typed));
     passage = passageField(model, id);
 
-    EditorParts.add(panel, heading);
+    EditorParts.line(panel, heading);
     if (hasTitle) {
-      EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
-      EditorParts.add(panel, title);
-      // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
-      EditorParts.add(panel, EditorParts.emptyNote(text, "title.emptyNote"));
+      // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20
+      // feedback 13-14.
+      EditorParts.group(
+          panel,
+          EditorParts.label(text.get("editor.title"), title),
+          title,
+          EditorParts.emptyNote(text, "title.emptyNote"));
     }
-    EditorParts.add(panel, EditorParts.label(text.get("editor.passage"), passage));
-    EditorParts.add(panel, withHelp(model, text, passage));
-    EditorParts.add(panel, warning);
-    Optional<String> note = note(view, text);
-    note.ifPresent(line -> EditorParts.add(panel, EditorParts.note("editor.passageNote", line)));
+    // The note is hidden while it is empty (Changed 2026-12-26, u4-service-builder
+    // code-generation, Step 20 feedback 29).
+    EditorParts.group(
+        panel,
+        EditorParts.label(text.get("editor.passage"), passage),
+        withHelp(model, text, passage),
+        warning,
+        EditorParts.note("editor.passageNote", note(view, text).orElse("")));
     update(view);
   }
 

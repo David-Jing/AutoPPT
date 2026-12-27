@@ -48,6 +48,7 @@ Inputs: `wireframes.md` and `user-flow.md` (rough mockups), `mockups.md`, `inter
 | Token | Value | Use |
 |---|---|---|
 | Spacing unit | 8 pixels | Gaps between controls, padding in dialogs |
+| Editor spacing | 12 and 4 pixels | In every editor of the right panel: 12 px from the heading to the first label or line, and from one field group (label, field, notes) or line of text to the next; 4 px from a label to its field and from a field to its grey note or ⚠ warning line. A hidden part (an empty warning line, a hidden note) takes no space. No editor adds space of its own (Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29: David's "The gap between the slide name and the input is inconsistent between the slide types, can we fix that? As well, any other gaps between slide configs should be consistent.") |
 | Main window | 1100 by 700, minimum 900 by 600 | Q2 |
 | Left list width | Its widest row, 320 to 450 pixels (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback) | Slide list |
 | Dialog widths | 420 to 560 pixels, starting values finalised in code (Q6) | Start-up 420, confirmations 440, Settings 480, progress 520, wizard 560 |

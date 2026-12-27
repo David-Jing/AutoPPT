@@ -32,16 +32,17 @@ final class SermonEditor implements Editor {
     speaker = EditorParts.field("header.speaker", typed -> model.setSpeaker(id, typed));
     passage = PassageEditor.passageField(model, id);
 
-    EditorParts.add(panel, heading);
-    EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
-    EditorParts.add(panel, title);
-    EditorParts.add(panel, EditorParts.label(text.get("header.speaker"), speaker));
-    EditorParts.add(panel, speaker);
-    EditorParts.add(panel, EditorParts.label(text.get("editor.passage"), passage));
-    EditorParts.add(panel, PassageEditor.withHelp(model, text, passage));
-    EditorParts.add(panel, warning);
-    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
-    EditorParts.add(panel, EditorParts.emptyNote(text, "passage.emptyNote"));
+    EditorParts.line(panel, heading);
+    EditorParts.group(panel, EditorParts.label(text.get("editor.title"), title), title);
+    EditorParts.group(panel, EditorParts.label(text.get("header.speaker"), speaker), speaker);
+    // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+    // 13-14.
+    EditorParts.group(
+        panel,
+        EditorParts.label(text.get("editor.passage"), passage),
+        PassageEditor.withHelp(model, text, passage),
+        warning,
+        EditorParts.emptyNote(text, "passage.emptyNote"));
     update(view);
   }
 

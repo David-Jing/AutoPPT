@@ -7,6 +7,7 @@ import autoppt.app.ui.UiText;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.Insets;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
@@ -33,8 +34,24 @@ import javax.swing.text.JTextComponent;
  * The small Swing parts every editor is built from: a heading, labelled fields that tell the view
  * model each change, notes and warning lines (mockups M3, frontend-components). Only FlatLaf's own
  * fonts and colours are used. Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ *
+ * <p>Every editor has the same vertical spacing, which only {@link #line}, {@link #group} and
+ * {@link #gridInsets} give: an editor adds no space of its own. Added 2026-12-26,
+ * u4-service-builder code-generation, Step 20 feedback 29.
  */
 final class EditorParts {
+
+  /**
+   * The heading to the first label or line, and one field group or line to the next, in pixels.
+   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
+   */
+  private static final int GROUP_GAP = 12;
+
+  /**
+   * A label to its field, and a field to its grey note or ⚠ warning line, in pixels. Added
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
+   */
+  static final int PART_GAP = 4;
 
   /** Set while the view writes the model's text into a field, so the write is not a change. */
   private static final String QUIET = "autoppt.quiet";
@@ -55,11 +72,43 @@ final class EditorParts {
     return panel;
   }
 
-  /** Adds the part with a gap under it. */
-  static void add(JPanel column, JComponent part) {
+  /**
+   * Adds a part that starts a line of its own (the heading, a line of plain text, a button row, an
+   * item's box): {@link #GROUP_GAP} under what is above it, and nothing at the top of the column.
+   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
+   */
+  static void line(JPanel column, JComponent part) {
+    if (column.getComponentCount() > 0) {
+      column.add(new Gap(part, part));
+    }
+    place(column, part);
+  }
+
+  /**
+   * Adds one field group: {@code head}, usually the label, which starts a line as {@link #line}
+   * does, then the field and its notes and warning line, each {@link #PART_GAP} under what is above
+   * it. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
+   */
+  static void group(JPanel column, JComponent head, JComponent... rest) {
+    line(column, head);
+    for (JComponent part : rest) {
+      column.add(new Gap(part, head));
+      place(column, part);
+    }
+  }
+
+  private static void place(JPanel column, JComponent part) {
     part.setAlignmentX(Component.LEFT_ALIGNMENT);
     column.add(part);
-    column.add(Box.createVerticalStrut(8));
+  }
+
+  /**
+   * The space around one cell of a grid of fields: {@link #GROUP_GAP} between its lines and none
+   * above the first or under the last, with {@code right} pixels at its right. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 29.
+   */
+  static Insets gridInsets(int line, int right) {
+    return new Insets(line == 0 ? 0 : GROUP_GAP, 0, 0, right);
   }
 
   /** The panel's heading, in FlatLaf's own heading style. */
@@ -228,6 +277,47 @@ final class EditorParts {
       field.putClientProperty(QUIET, null);
     }
     FieldUndo.forget(field);
+  }
+
+  /**
+   * The space above a part. It takes no height while the part is hidden, so an empty warning line
+   * or a hidden note adds no space. A part under a hidden {@code head} starts the group itself.
+   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
+   */
+  private static final class Gap extends Box.Filler {
+    private static final long serialVersionUID = 1L;
+
+    private final transient Component part;
+    private final transient Component head;
+
+    Gap(Component part, Component head) {
+      super(new Dimension(), new Dimension(), new Dimension());
+      this.part = part;
+      this.head = head;
+      setAlignmentX(Component.LEFT_ALIGNMENT);
+    }
+
+    @Override
+    public Dimension getMinimumSize() {
+      return gap();
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+      return gap();
+    }
+
+    @Override
+    public Dimension getMaximumSize() {
+      return gap();
+    }
+
+    private Dimension gap() {
+      if (!part.isVisible()) {
+        return new Dimension();
+      }
+      return new Dimension(0, part != head && head.isVisible() ? PART_GAP : GROUP_GAP);
+    }
   }
 
   /** Refuses typing past the most characters, counted as code points (R10). */

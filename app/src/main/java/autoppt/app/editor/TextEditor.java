@@ -77,23 +77,26 @@ final class TextEditor implements Editor {
     pasteButton =
         EditorParts.button("text.pasteSeveral", text.get("text.pasteSeveral"), this::editAll);
 
-    EditorParts.add(panel, heading);
-    EditorParts.add(panel, warning);
+    EditorParts.line(panel, heading);
+    EditorParts.line(panel, warning);
     if (hasTitle) {
-      EditorParts.add(panel, EditorParts.label(text.get("editor.title"), title));
-      EditorParts.add(panel, title);
-      // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
-      EditorParts.add(panel, EditorParts.emptyNote(text, "title.emptyNote"));
+      // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20
+      // feedback 13-14.
+      EditorParts.group(
+          panel,
+          EditorParts.label(text.get("editor.title"), title),
+          title,
+          EditorParts.emptyNote(text, "title.emptyNote"));
     }
-    EditorParts.add(panel, itemsPanel);
+    EditorParts.line(panel, itemsPanel);
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
     JPanel adding = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     adding.add(addItem);
     adding.add(Box.createHorizontalStrut(8));
     adding.add(pasteButton);
-    EditorParts.add(panel, adding);
-    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
-    EditorParts.add(panel, EditorParts.emptyNote(text, "items.emptyNote"));
+    // The empty-items note: added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
+    // 13-14.
+    EditorParts.group(panel, adding, EditorParts.emptyNote(text, "items.emptyNote"));
     buildBoxes();
     update(view);
   }
@@ -135,9 +138,12 @@ final class TextEditor implements Editor {
       JPanel framed = box.component();
       framed.setBorder(BorderFactory.createTitledBorder(text.get("text.item", i + 1)));
       box.show(items.get(i));
-      EditorParts.add(itemsPanel, framed);
+      EditorParts.line(itemsPanel, framed);
       boxes.add(box);
     }
+    // With no items the panel adds no space (Added 2026-12-26, u4-service-builder code-generation,
+    // Step 20 feedback 29).
+    itemsPanel.setVisible(!boxes.isEmpty());
     itemsPanel.revalidate();
     itemsPanel.repaint();
   }

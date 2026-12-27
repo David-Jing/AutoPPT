@@ -25,11 +25,11 @@ final class GoneTypeNote implements Editor {
   GoneTypeNote(MainWindowViewModel model, UiText text, EditorView view) {
     RowId id = view.row().id();
     remove = EditorParts.button("gone.remove", text.get("gone.remove"), () -> model.remove(id));
-    EditorParts.add(panel, heading);
+    EditorParts.line(panel, heading);
     StatusLine note = new StatusLine("gone.note");
     note.show(text.get("gone.note"));
-    EditorParts.add(panel, note);
-    EditorParts.add(panel, remove);
+    EditorParts.line(panel, note);
+    EditorParts.line(panel, remove);
     update(view);
   }
 
