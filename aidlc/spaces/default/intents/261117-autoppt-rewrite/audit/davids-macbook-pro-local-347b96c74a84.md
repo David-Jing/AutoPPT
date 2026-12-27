@@ -127730,3 +127730,245 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
 
 ---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T02:50:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u2-first-slice
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u2-first-slice/functional-design/functional-spec.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u2-first-slice/functional-design/frontend-components.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u2-first-slice/functional-design/traceability.json, aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-05-logging-refs/construction/u2-first-slice/functional-design/functional-spec.md
+**Recorded**: sha256:d741bcb366e13285c9c4139eb71e7d99453d960058a1989c3d1bc1caff0518d5
+**Current**: sha256:0cb9540e9b0fb564c2f63b26903e5b2be8aea4335211a38371d2ccc16baa6c97
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u2-first-slice/functional-design/functional-spec.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u2-first-slice/functional-design/frontend-components.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u2-first-slice/functional-design/traceability.json, aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-05-logging-refs/construction/u2-first-slice/functional-design/functional-spec.md changed after the first slice Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T02:50:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u3-layout
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-spec.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/entities.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/traceability.json, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+**Recorded**: sha256:129586169e78646181b41a10db11f521bee5ba37c9a3184067742c7ec74aa1f1
+**Current**: sha256:97ef30fa026ee342ae9e878421c3cabd33efba9b5a1320a1f4018f90da9ad5f4
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-spec.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/entities.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/traceability.json, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md changed after the layout Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T02:50:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u4-service-builder
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/frontend-components.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/traceability.json
+**Recorded**: sha256:70080abbf9c9b7b68bad09fc754fd9b1ca0916ab837bb85cfa1bdbaec1844998
+**Current**: sha256:ab50f45d00b4a8e3bdc69d76447ba7c24b2acbd1dab2cb2764032e1e3e7513a7
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/frontend-components.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/traceability.json changed after the service builder Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T02:50:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-requirements
+**Unit**: u4-service-builder
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/security-requirements.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/performance-requirements.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/traceability.json
+**Recorded**: sha256:835d2409e8aaf1a608bb0f5e9ae0889e69cc1fb3a99e65f0284b3d9a9adead54
+**Current**: sha256:bc6ceb84cea43a6522a889069d6907023f5da5e1da7bd6b33dd74d4024ba4ab5
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/security-requirements.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/performance-requirements.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/traceability.json changed after the service builder Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T02:50:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u4-service-builder
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/performance-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/logical-components.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/security-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/traceability.json
+**Recorded**: sha256:424056510fac581ff10ec4c86f25e8323f103fef3d18fc5989cf9ffd3baf6b4d
+**Current**: sha256:37ebb9c5928d465fd8be35e374c4320c7714512c74770abf2e5231fd06604c95
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/performance-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/logical-components.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/security-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/traceability.json changed after the service builder Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T02:50:45Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: infrastructure-design
+**Unit**: u4-service-builder
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/monitoring-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/traceability.json
+**Recorded**: sha256:2fcabfaaba6ec8425482ca7beeb1355b4534e06cf440e9dffd41b47f0cd4af6f
+**Current**: sha256:52ca43b9fe877a2defa2a37ac4c8f5fffc6eb885a38134b2d4402c05f68f02cc
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/infrastructure-specification.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/monitoring-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/traceability.json changed after the service builder Unit was reviewed; carrying on.
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-27T02:50:54Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u4-service-builder
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: 97fcfbc5-e87e-435c-8728-12c4486f842a
+**Fingerprint**: sha256:e9e28e80ca25b86c7a3307432445d16487888de1e53c9afa8ae359984b7daa22
+**Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Exit Code**: 0
+**Verified**: true
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T02:50:59Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T02:50:59Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: a18b89ae
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:51:11Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && B=$(cat <<'EOF'\nOrchestrator here. David ran the U4 Unit checkpoint verify in his own terminal: `aidlc engine bolt checkpoi
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T02:51:14Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T02:51:14Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: e2673740
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-27T02:51:24Z
+**Event**: DECISION_RECORDED
+**Checkpoint**: Construction Unit Approval
+**Unit**: u4-service-builder
+**Kind**: unit
+**Stage**: code-generation
+**Fingerprint**: sha256:e9e28e80ca25b86c7a3307432445d16487888de1e53c9afa8ae359984b7daa22
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Options**: Approve,Request Changes
+**Asked Evidence**: {"functional-design":["sha256:70080abbf9c9b7b68bad09fc754fd9b1ca0916ab837bb85cfa1bdbaec1844998",null],"nfr-requirements":["sha256:835d2409e8aaf1a608bb0f5e9ae0889e69cc1fb3a99e65f0284b3d9a9adead54",null],"nfr-design":["sha256:424056510fac581ff10ec4c86f25e8323f103fef3d18fc5989cf9ffd3baf6b4d",null],"infrastructure-design":["sha256:2fcabfaaba6ec8425482ca7beeb1355b4534e06cf440e9dffd41b47f0cd4af6f",null],"code-generation":["sha256:887df5fc3b1fca0819228506b53c3d4f30b358c6a7084512bedf54cd91f1d44f","sha256:a0a2f739f065ac361beffa43dba7b4263d89e6719976c757aa94ace112ed8efc"]}
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","code-generation":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1"}
+**Question Id**: 28c54b95
+**Question Type**: unit-checkpoint
+**Question Chat**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Question Shows**: sha256:ffcd4cead51f5ae3f83d67dec346d865da0ee2002df8dd6dd7de89d8bf2c1dfa
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T02:52:09Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T02:52:09Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: 83619848
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:52:17Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && B=$(cat <<'EOF'\nOrchestrator here, relaying David's reply to the open U4 checkpoint question (question_id 28c54b95, "Do you
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T02:52:20Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T02:52:21Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: d4b2a38a
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959, 28c54b95
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-27T02:52:26Z
+**Event**: GATE_APPROVED
+**Unit**: u4-service-builder
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Scope**: unit-end
+**Checkpoint**: construction-unit
+**Fingerprint**: sha256:e9e28e80ca25b86c7a3307432445d16487888de1e53c9afa8ae359984b7daa22
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","code-generation":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1"}
+**Verification Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Verification Id**: 97fcfbc5-e87e-435c-8728-12c4486f842a
+**Approved Evidence**: {"functional-design":["sha256:70080abbf9c9b7b68bad09fc754fd9b1ca0916ab837bb85cfa1bdbaec1844998",null],"nfr-requirements":["sha256:835d2409e8aaf1a608bb0f5e9ae0889e69cc1fb3a99e65f0284b3d9a9adead54",null],"nfr-design":["sha256:424056510fac581ff10ec4c86f25e8323f103fef3d18fc5989cf9ffd3baf6b4d",null],"infrastructure-design":["sha256:2fcabfaaba6ec8425482ca7beeb1355b4534e06cf440e9dffd41b47f0cd4af6f",null],"code-generation":["sha256:887df5fc3b1fca0819228506b53c3d4f30b358c6a7084512bedf54cd91f1d44f","sha256:a0a2f739f065ac361beffa43dba7b4263d89e6719976c757aa94ace112ed8efc"]}
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**User Input**: Approve
+**Person Reply**: Orchestrator here. David ran the U4 Unit checkpoint verify in his own terminal: `aidlc engine bolt checkpoint --unit u4-service-builder --kind unit --action verify` returned "verified": true, "ready": true, "approved": false, exit_code 0 for ./gradlew build, fingerprint sha256:e9e28e80ca25b86c7a3307432445d16487888de1e53c9afa8ae359984b7daa22, with change notices only ("carrying on").\n\nNow run `aidlc engine bolt checkpoint --unit u4-service-builder --kind unit --action ask` and reply with the exact question and options it gives David, word for word, so I can show it to him. Do not approve: the approval is recorded only from David's own reply to this open question, in the next run. Change no files.\nApprove U4, no extra check\nOrchestrator here, relaying David's reply to the open U4 checkpoint question (question_id 28c54b95, "Do you want me to have the new approach checked before you decide?"). David's reply, word for word: "Approve U4, no extra check"\n\nRecord it: run `aidlc engine bolt checkpoint --unit u4-service-builder --kind unit --action approve --user-input 'Approve U4, no extra check'`, with David's words exactly as above (not this message). Then run `aidlc engine orchestrate next` and follow the step it prints only as far as recording state; do not start any new stage work for the next Unit (U6) in this run. Change no source files.\n\nReply with the approve command's key fields ("approved", errors), what `next` printed (the next stage and Unit, word for word in short), and whether AI-DLC wrote any files (list them). End with the headings Blocked on me, Changed, Found.
+**Message Id**: d4b2a38a
+**Message Ids**: e2673740,83619848,d4b2a38a
+**Review Finding Dispositions**: {"version":1,"dispositions":[{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-plan.md","id":"R-12","fingerprint":"sha256:fa26777a136396f93b429850090318b6589bcf93aa1794daa1159623f7fbb522","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u4-service-builder/9278a64acb49c14c/4.json","digest":"sha256:6a1dbed311216ec9deb1054b37e33f3c7ef9aa6b39143a407f69a78e175fd053"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-plan.md","id":"R-13","fingerprint":"sha256:d99a220032cf46f42b424cd903e14ee1667d4e06e17ec808cb8e26f10d10828d","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u4-service-builder/9278a64acb49c14c/4.json","digest":"sha256:6a1dbed311216ec9deb1054b37e33f3c7ef9aa6b39143a407f69a78e175fd053"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md","id":"R-13","fingerprint":"sha256:bd9687eb8d2e7b0f5f0a7a983b1c292ca14594a2dcd3b86c313d5ce2f91f5fb0","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-service-builder/9278a64acb49c14c/2.json","digest":"sha256:fdba3c4b7907fdb6645dc93d3d12ece08d3aef5057b5482d523ae3b5ab88e3e4"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md","id":"R-14","fingerprint":"sha256:55b70423f5fca38b74466fbd5b12f090fb8f911b31e5a839ba7f9bd461fa0dc1","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-service-builder/9278a64acb49c14c/2.json","digest":"sha256:fdba3c4b7907fdb6645dc93d3d12ece08d3aef5057b5482d523ae3b5ab88e3e4"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md","id":"R-15","fingerprint":"sha256:f1bde0c3bceba3304d741425be857099fc878805f957a1ecd652b7e920f2f8a8","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-service-builder/9278a64acb49c14c/2.json","digest":"sha256:fdba3c4b7907fdb6645dc93d3d12ece08d3aef5057b5482d523ae3b5ab88e3e4"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md","id":"R-16","fingerprint":"sha256:ad78e82259e76c391340e589909fe44bda6bbede4be7f6be1ea48733110ad1b5","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-service-builder/9278a64acb49c14c/2.json","digest":"sha256:fdba3c4b7907fdb6645dc93d3d12ece08d3aef5057b5482d523ae3b5ab88e3e4"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md","id":"R-17","fingerprint":"sha256:2fa88a9282c1bdff43c5a25d320de545a69a331add318a306a7cf43b7c990e42","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-service-builder/9278a64acb49c14c/2.json","digest":"sha256:fdba3c4b7907fdb6645dc93d3d12ece08d3aef5057b5482d523ae3b5ab88e3e4"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md","id":"R-18","fingerprint":"sha256:fef582376e5cff83c9122e47d3ff4489a38aff6df30a54d809e839fe3e4d2d45","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-service-builder/9278a64acb49c14c/2.json","digest":"sha256:fdba3c4b7907fdb6645dc93d3d12ece08d3aef5057b5482d523ae3b5ab88e3e4"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md","id":"R-19","fingerprint":"sha256:8e2053298512d3100946a47676db8a22807fc3a975784699e878ec25edcb928b","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u4-service-builder/9278a64acb49c14c/2.json","digest":"sha256:fdba3c4b7907fdb6645dc93d3d12ece08d3aef5057b5482d523ae3b5ab88e3e4"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md","id":"R-01","fingerprint":"sha256:7feced07860f916cb041776a00320ce2407c39945f8e39a183ecdd328c1e2f8a","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:94e5a4839a955994cab260cbc9b6fe73889880a413abc59cbbd3502a420088bd"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md","id":"R-02","fingerprint":"sha256:c75f8cf78873fbc43cb981eb09f9751b1aec7680828a5fdfb7f12b05da807f46","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:94e5a4839a955994cab260cbc9b6fe73889880a413abc59cbbd3502a420088bd"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/infrastructure-design/cicd-pipeline.md","id":"R-03","fingerprint":"sha256:6b38f7207148c4fbfbfc21c6c39412de815e0071d28b02fb085c289c11af932e","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:94e5a4839a955994cab260cbc9b6fe73889880a413abc59cbbd3502a420088bd"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/security-design.md","id":"R-01","fingerprint":"sha256:7d28a7a8188d93d2c7f5dbb9e5662cffc417eafe488bea5eba2870800f04b315","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:e581b288489b44c77c8b309176516f6bcca813a806694e285e07b3c0a600a7ac"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/security-design.md","id":"R-02","fingerprint":"sha256:9f8cb860c43b2ad022e48a67d0d914b78be5e771ea78459bbd827f19758cf757","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:e581b288489b44c77c8b309176516f6bcca813a806694e285e07b3c0a600a7ac"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/security-design.md","id":"R-03","fingerprint":"sha256:34d8b326fb5e2903a09a0657938ee276ab5e420ca4540ddcb6a2b6162f86c9af","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:e581b288489b44c77c8b309176516f6bcca813a806694e285e07b3c0a600a7ac"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/security-design.md","id":"R-04","fingerprint":"sha256:eebc46d5b8c8e9293af251b6dba86ffb5d7f7519cc8e7718e02339fe7520ce84","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:e581b288489b44c77c8b309176516f6bcca813a806694e285e07b3c0a600a7ac"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/security-design.md","id":"R-05","fingerprint":"sha256:bd9253e88cf38b7bca46c50bc5b75223f8b50ce768462d9c127141ad7b302b92","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:e581b288489b44c77c8b309176516f6bcca813a806694e285e07b3c0a600a7ac"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-design/security-design.md","id":"R-06","fingerprint":"sha256:7f9436d48dcd5ea53aa603044f953149117155281cd3779627a07393693588d3","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:e581b288489b44c77c8b309176516f6bcca813a806694e285e07b3c0a600a7ac"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/security-requirements.md","id":"R-01","fingerprint":"sha256:ad34119aaf0402687252e6f90d0b77179ba5202272f0bf3452dc595a9644a73e","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:619de512fc20eec89d4d19db7bfe29379490425849b21f2150e885d8ebaf2310"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/security-requirements.md","id":"R-02","fingerprint":"sha256:6d2155701be27f2ced361da0700d77d8dea706a149173210cf7f9499562c28de","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:619de512fc20eec89d4d19db7bfe29379490425849b21f2150e885d8ebaf2310"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/security-requirements.md","id":"R-03","fingerprint":"sha256:da114be04cbcaf303af763ca84f116fb004d1d84cc446822219f62842ec4dc09","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:619de512fc20eec89d4d19db7bfe29379490425849b21f2150e885d8ebaf2310"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/security-requirements.md","id":"R-04","fingerprint":"sha256:19f5c59018ab7c2663f54364ef215ab2f8d09eddac796755ef0173746a9e00ab","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:619de512fc20eec89d4d19db7bfe29379490425849b21f2150e885d8ebaf2310"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/security-requirements.md","id":"R-05","fingerprint":"sha256:e23987b11540c1da0d40ec723e92b95c1ad41645d18b533acdb0b87d59b1e36d","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:619de512fc20eec89d4d19db7bfe29379490425849b21f2150e885d8ebaf2310"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/nfr-requirements/security-requirements.md","id":"R-06","fingerprint":"sha256:552089461818f7b36f357b59d14c0730f31ea230cc92f2033b7f344c6b2bd189","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u4-service-builder/9278a64acb49c14c/1.json","digest":"sha256:619de512fc20eec89d4d19db7bfe29379490425849b21f2150e885d8ebaf2310"}}]}
+**Git Name**: David Jing
+
+---
