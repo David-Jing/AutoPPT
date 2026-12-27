@@ -41,11 +41,6 @@ public class RecordingRunListener implements RunListener {
   }
 
   @Override
-  public synchronized void rowToDoInGoogleSlides(RowId row, String instruction) {
-    events.add("todo " + row.value() + " " + instruction);
-  }
-
-  @Override
   public synchronized void runEnded(RunOutcome runOutcome) {
     events.add("ended " + runOutcome.kind());
     outcome = runOutcome;

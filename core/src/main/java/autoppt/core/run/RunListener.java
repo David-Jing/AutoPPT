@@ -19,9 +19,6 @@ public interface RunListener {
   /** Only after the run has stopped (FR12.3). */
   void rowSkipped(RowId row);
 
-  /** Chinese Monthly Scripture. */
-  void rowToDoInGoogleSlides(RowId row, String instruction);
-
   /** The last event of a run: how it ended. */
   void runEnded(RunOutcome outcome);
 }

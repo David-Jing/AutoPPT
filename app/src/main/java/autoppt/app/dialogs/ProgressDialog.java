@@ -196,9 +196,9 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   /**
    * A row after its state: the name at the left, wrapping in a narrow dialog, and the setting at
    * the right edge of the first line, muted and cut as in the slide list ({@link SettingText}). The
-   * reason or instruction of a Problem or To do row goes under them. A screen reader hears the
-   * state, the name and the whole setting. Added 2026-12-26, u4-service-builder code-generation,
-   * Step 20 feedback 25.
+   * reason of a Problem row goes under them. A screen reader hears the state, the name and the
+   * whole setting. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25.
+   * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: no To do rows.
    */
   static JPanel rowBody(ProgressViewModel.RowLine line, int index, UiText text) {
     JPanel body = new JPanel(new BorderLayout(8, 0));

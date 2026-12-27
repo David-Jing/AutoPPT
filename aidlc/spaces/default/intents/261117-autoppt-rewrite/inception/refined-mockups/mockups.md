@@ -26,7 +26,7 @@ Inputs: `wireframes.md` and `user-flow.md` (the rough mockups), `stories.md` (us
 ## Conventions
 
 - A box line `┌ ─ ┐` is a window or dialog. `[ Text ]` is a button, with `[ Text ]*` marking the default button. `[____]` is a text field. `▾` is a drop-down. `☑` and `☐` are check boxes, `(•)` and `( )` are radio buttons. A slide-list row has no drag handle: it is moved by dragging the row itself (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
-- State symbols always come with a word: `✔ Done`, `⚠ Problem`, `– Skipped`, `✎ To do in Google Slides`, `⟳ In progress`, and `● Only on this computer`. In these text drawings `⚠` and `✔` stand for the app's colour icons: on screen a warning is an amber triangle, done a green tick, and a Problem row, a stopped run and an error a red cross (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
+- State symbols always come with a word: `✔ Done`, `⚠ Problem`, `– Skipped`, `⟳ In progress`, and `● Only on this computer`. In these text drawings `⚠` and `✔` stand for the app's colour icons: on screen a warning is an amber triangle, done a green tick, and a Problem row, a stopped run and an error a red cross (functional-spec R33; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2).
 - Keyboard: every control is reachable by Tab, Shift+Tab goes back, Enter presses a dialog's default button (the main window has none), and Space toggles a check box or radio button (NFR8). Cmd+Z or Ctrl+Z undoes, and Cmd+Shift+Z or Ctrl+Y redoes (functional-spec R32) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback). A run of typing ends when the selected row changes or another text field gets the focus. The date's text, the link address field and the wizard's name field have their own field undo. Undoing New service brings a checked passage's warning back, and a schedule name typed and then deleted leaves no undo step (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
 
 ## M0. Start-up screen (stories US1.1, US1.2, US16.2; FR1, FR16)
@@ -538,20 +538,19 @@ A modal dialog over the main window, 520 by 420 pixels as a starting value. It b
 ```
 
 - While the run goes, the buttons are off, and Escape does nothing.
-- Every row has a state column of one fixed width: the colour icon of Done or Problem, or the text symbol of the other states in a cell as large as an icon (empty for Waiting), then the word. So the words Waiting, In progress, Done, Problem, Skipped and To do in Google Slides all start at the same place, as the drawings show (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
-- After the state column each row reads like the slide list (M2): the row's name at the left in the normal text colour, and its main setting at the right edge of the first line, right aligned, in the slide list's muted grey and cut at 20 characters with "…", as "The Light of the Wor…" shows; a row with no setting shows its name alone. The name is never cut and wraps when the dialog is narrow. A Problem row's reason and a To do row's instruction go on their own line under the name. A screen reader hears the state, the name and the full setting. The drawing cannot show the grey (Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25: David's "Can we use the same slide order formatting, for example, with the left-right alignment, coloring (grey for config), and showed config in the Making your slides window, so it is similarly formatted as the left slide window in the main UI?").
+- Every row has a state column of one fixed width: the colour icon of Done or Problem, or the text symbol of the other states in a cell as large as an icon (empty for Waiting), then the word. So the words Waiting, In progress, Done, Problem and Skipped all start at the same place (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: no To do in Google Slides state), as the drawings show (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+- After the state column each row reads like the slide list (M2): the row's name at the left in the normal text colour, and its main setting at the right edge of the first line, right aligned, in the slide list's muted grey and cut at 20 characters with "…", as "The Light of the Wor…" shows; a row with no setting shows its name alone. The name is never cut and wraps when the dialog is narrow. A Problem row's reason goes on its own line under the name. A screen reader hears the state, the name and the full setting. The drawing cannot show the grey (Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25: David's "Can we use the same slide order formatting, for example, with the left-right alignment, coloring (grey for config), and showed config in the Making your slides window, so it is similarly formatted as the left slide window in the main UI?").
 
 ### M4b. A finished run
 
-(Changed 2026-12-24, u4-service-builder functional-design: a finished run with a PPT has every row Done, the Chinese Monthly Scripture row To do in Google Slides.)
+(Changed 2026-12-24, u4-service-builder functional-design: a finished run with a PPT has every row Done. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: the Chinese Monthly Scripture row is Done too, with no line under it; it was To do in Google Slides with "add the Chinese verse picture to slide N", and the reminder is now only in its slide's speaker notes.)
 
 ```
 ┌ Making your slides ─────────────────────────────────────────┐
 │ ✔ Done          Opening Passage                   John 8:12 │
 │ ✔ Done          Offering                          Ps 96:8-9 │
 │ ✔ Done          Sermon                The Light of the Wor… │
-│ ✎ To do in Google Slides   Chinese Monthly Scripture        │
-│                 add the Chinese verse picture to slide 5    │
+│ ✔ Done          Chinese Monthly Scripture                   │
 │ ✔ Done          Hymn                         Love Incarnate │
 │ ✔ Done          Next Week's Schedule                        │
 │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓  6 of 6 rows finished                        │

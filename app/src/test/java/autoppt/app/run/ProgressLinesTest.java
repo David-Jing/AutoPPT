@@ -37,9 +37,13 @@ class ProgressLinesTest {
         .isEqualTo("  Waiting");
   }
 
-  /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25. */
+  /**
+   * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25, and 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 26-27: a Done row, Chinese Monthly
+   * Scripture's too, says nothing after its name.
+   */
   @Test
-  void aScreenReaderHearsTheStateTheNameAndAnyReasonOrInstruction() {
+  void aScreenReaderHearsTheStateTheNameAndAnyReason() {
     assertThat(
             ProgressLines.spoken(
                 line(
@@ -53,6 +57,11 @@ class ProgressLinesTest {
             ProgressLines.spoken(
                 line(ProgressViewModel.RowState.DONE, "Done", "Offering", ""), text))
         .isEqualTo("Done Offering");
+    assertThat(
+            ProgressLines.spoken(
+                line(ProgressViewModel.RowState.DONE, "Done", "Chinese Monthly Scripture", ""),
+                text))
+        .isEqualTo("Done Chinese Monthly Scripture");
   }
 
   /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25. */

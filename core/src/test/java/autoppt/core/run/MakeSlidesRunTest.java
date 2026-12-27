@@ -161,8 +161,14 @@ class MakeSlidesRunTest {
           type("creed", "autoppt:static creed 1", "static"));
 
   private static ConfigurationSnapshot config(LayoutSettings layout, List<SlideType> types) {
+    // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: pptName.
+    return config(layout, types, Optional.of("Sunday Worship {date}"));
+  }
+
+  private static ConfigurationSnapshot config(
+      LayoutSettings layout, List<SlideType> types, Optional<String> pptName) {
     return new ConfigurationSnapshot(
-        new AppConfig(List.of()), types, new Preset(List.of(), List.of()), layout, FONTS);
+        new AppConfig(List.of(), pptName), types, new Preset(List.of(), List.of()), layout, FONTS);
   }
 
   private static final ConfigurationSnapshot CONFIG = config(LAYOUT_VALUES, TYPES);
@@ -273,6 +279,29 @@ class MakeSlidesRunTest {
     assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
     assertThat(listener.events()).containsExactly("started r1", "done r1", "ended FINISHED");
     assertThat(listener.outcome().link()).isPresent();
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27. */
+  @Test
+  void theCopyIsNamedFromThePptNamePatternAndTheServiceDate() {
+    run("John 8:12");
+
+    assertThat(slides.copiedName()).contains("Sunday Worship 2026-09-20");
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27. */
+  @Test
+  void aMissingPptNameStopsTheRunBeforeAnyCopyAndLogsAppYamlAndTheKey() {
+    newRun(slides, bible, slides, config(LAYOUT_VALUES, TYPES, Optional.empty()), this::keep)
+        .run(request("John 8:12"), listener);
+
+    assertThat(bible.queries()).isEmpty();
+    assertThat(slides.calls()).containsExactly("checkAccess", "read");
+    assertThat(slides.copiedName()).isEmpty();
+    assertThat(listener.events()).containsExactly("skipped r1", "ended STOPPED");
+    assertThat(listener.outcome().notices()).containsExactly(SETTING_MISSING);
+    assertThat(lines)
+        .contains("WARN run setting missing file=config/app.yaml type=\"\" key=\"pptName\"");
   }
 
   @Test
@@ -1322,8 +1351,12 @@ class MakeSlidesRunTest {
     assertThat(listener.outcome().link()).isPresent();
   }
 
+  /**
+   * The Chinese Monthly Scripture row is Done like any other; its reminder is only in its speaker
+   * notes. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27.
+   */
   @Test
-  void everyRowIsStartedAndEndedInOrderAndTheChineseRowIsToDoWithItsSlideNumber() {
+  void everyRowIsStartedAndEndedInOrderAndTheChineseRowIsDoneWithItsReminderInTheNotes() {
     FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
 
     newRun(google, bible, google, CONFIG, (level, line) -> {}).run(wholeService(), listener);
@@ -1345,10 +1378,14 @@ class MakeSlidesRunTest {
             "done a",
             "done q",
             "done w",
-            "todo c add the Chinese verse picture to slide 7",
+            "done c",
             "done s",
             "done cr",
             "ended FINISHED");
+    assertThat(google.writtenRows().get(6).row().value()).isEqualTo("c");
+    assertThat(google.writtenRows().get(6).slides())
+        .extracting(slide -> slide.notes())
+        .containsExactly(SimpleSlideLayout.CHINESE_REMINDER);
   }
 
   // The sermon (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3): one

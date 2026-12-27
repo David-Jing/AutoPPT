@@ -126,7 +126,9 @@ class ProgressViewModelTest {
     assertThat(progress.state().finishedRows()).isZero();
 
     progress.rowDone(READING);
-    progress.rowToDoInGoogleSlides(VERSE, "add the Chinese verse picture to slide 4");
+    // Chinese Monthly Scripture is Done like any made row (Changed 2026-12-26, u4-service-builder
+    // code-generation, Step 20 feedback 26-27).
+    progress.rowDone(VERSE);
 
     ProgressViewModel.State running = progress.state();
     assertThat(running.rows())
@@ -135,9 +137,7 @@ class ProgressViewModelTest {
             ProgressViewModel.RowLine::word,
             ProgressViewModel.RowLine::detail)
         .containsExactly(
-            tuple("\u2714", "Done", ""),
-            tuple("\u270e", "To do in Google Slides", "add the Chinese verse picture to slide 4"),
-            tuple("", "Waiting", ""));
+            tuple("\u2714", "Done", ""), tuple("\u2714", "Done", ""), tuple("", "Waiting", ""));
     assertThat(running.count()).isEqualTo("2 of 3 rows finished");
     assertThat(running.firstLine()).isEmpty();
     assertThat(running.close()).isFalse();
@@ -154,7 +154,7 @@ class ProgressViewModelTest {
   @Test
   void aFinishedRunWithAPptOffersTheLinkAndShowsEveryNoticeAsASummaryLine() {
     progress.rowDone(READING);
-    progress.rowToDoInGoogleSlides(VERSE, "add the Chinese verse picture to slide 4");
+    progress.rowDone(VERSE);
     progress.rowDone(CLOSING);
     String lastWeek =
         "Last week's slides ('Sunday Service 2026-09-20') were moved to the Trash. You can restore"
@@ -168,6 +168,11 @@ class ProgressViewModelTest {
     assertThat(state.running()).isFalse();
     assertThat(state.count()).isEqualTo("3 of 3 rows finished");
     assertThat(state.firstLine()).isEmpty();
+    // No to do line, neither under a row nor as a summary line (Changed 2026-12-26,
+    // u4-service-builder code-generation, Step 20 feedback 26-27).
+    assertThat(state.rows())
+        .extracting(ProgressViewModel.RowLine::word, ProgressViewModel.RowLine::detail)
+        .containsOnly(tuple("Done", ""));
     assertThat(state.summaryLines()).containsExactly(lastWeek);
     assertThat(state.openInBrowser()).isTrue();
     assertThat(state.copyLink()).isTrue();

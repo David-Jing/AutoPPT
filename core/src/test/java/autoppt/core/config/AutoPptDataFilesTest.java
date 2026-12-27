@@ -105,6 +105,8 @@ class AutoPptDataFilesTest {
 
     assertThat(config.app().templates())
         .containsExactly(new TemplateRef(TEMPLATE_ID, "en", TEMPLATE_ID));
+    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27.
+    assertThat(config.app().pptName()).contains("Sunday Worship {date}");
     assertThat(config.slideTypes())
         .extracting(SlideType::key)
         .containsExactly(

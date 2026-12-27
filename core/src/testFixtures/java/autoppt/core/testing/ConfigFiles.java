@@ -7,8 +7,10 @@ import autoppt.core.model.LibraryFile;
 /** A small valid configuration (contract C7) for tests that need one in the library cache. */
 public final class ConfigFiles {
 
+  // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: pptName.
   public static final String APP =
-      "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n    presentationId: \"t1\"\n";
+      "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n    presentationId: \"t1\"\n"
+          + "pptName: \"Sunday Worship {date}\"\n";
   public static final String TYPES =
       "schemaVersion: 1\ntypes:\n  - key: bible-passage\n    name: \"Bible Passage\"\n"
           + "    tag: \"autoppt:title-text 2\"\n"

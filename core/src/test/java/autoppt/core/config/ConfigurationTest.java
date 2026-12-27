@@ -8,6 +8,7 @@ import autoppt.core.model.LibraryFile;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.testing.U2;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,39 @@ class ConfigurationTest {
     assertThat(config.app().templates()).hasSize(1);
     assertThat(config.app().templates().getFirst().presentationId()).isEqualTo("p1");
     assertThat(config.app().templates().getFirst().language()).isEqualTo("en");
+  }
+
+  // The name of each PPT made. Added 2026-12-26, u4-service-builder code-generation, Step 20
+  // feedback 26-27.
+
+  @Test
+  void pptNameIsReadAsWritten() throws PortFailure {
+    FakeLibrarySync library =
+        library().withFile(file(Configuration.APP, APP + "pptName: \"Sunday Worship {date}\"\n"));
+
+    AppConfig app = new Configuration(library).load().app();
+
+    assertThat(app.pptName()).contains("Sunday Worship {date}");
+  }
+
+  @Test
+  void aMissingOrBlankPptNameStillLoadsAndIsReadAsMissing() throws PortFailure {
+    assertThat(new Configuration(library()).load().app().pptName()).isEmpty();
+
+    FakeLibrarySync blank = library().withFile(file(Configuration.APP, APP + "pptName: \"  \"\n"));
+
+    assertThat(new Configuration(blank).load().app().pptName()).isEmpty();
+  }
+
+  @Test
+  void everyDateInThePptNameIsTheServiceDateAsYearMonthDay() {
+    LocalDate date = LocalDate.of(2026, 12, 27);
+
+    assertThat(AppConfig.pptName("Sunday Worship {date}", date))
+        .isEqualTo("Sunday Worship 2026-12-27");
+    assertThat(AppConfig.pptName("Sunday Worship", date)).isEqualTo("Sunday Worship");
+    assertThat(AppConfig.pptName("{date} Worship {date}", date))
+        .isEqualTo("2026-12-27 Worship 2026-12-27");
   }
 
   @Test

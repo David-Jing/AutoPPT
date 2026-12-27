@@ -66,11 +66,6 @@ public final class ToUi implements RunListener {
   }
 
   @Override
-  public void rowToDoInGoogleSlides(RowId row, String instruction) {
-    context.toUi(() -> target.rowToDoInGoogleSlides(row, instruction));
-  }
-
-  @Override
   public void runEnded(RunOutcome outcome) {
     this.outcome = outcome;
   }

@@ -1,6 +1,7 @@
 package autoppt.core.run;
 
 import autoppt.core.Messages;
+import autoppt.core.config.AppConfig;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.config.LayoutKind;
@@ -64,17 +65,19 @@ import org.slf4j.event.Level;
  *       fixes). A text-blocks row with no item that has text is not: it makes no slides, needs no
  *       template slide, layout or write, and ends Done (Changed 2026-12-25, u4-service-builder
  *       code-generation, Step 20 feedback 10-11);
- *   <li>the settings check of the other rows, once, before any passage is fetched: a missing
- *       setting or a layout kind that is not known ends the run with "A setting is missing from the
- *       shared library. Ask the developer.";
+ *   <li>the settings check of the other rows and of app.yaml's pptName, once, before any passage is
+ *       fetched: a missing setting or a layout kind that is not known ends the run with "A setting
+ *       is missing from the shared library. Ask the developer." (pptName added 2026-12-26,
+ *       u4-service-builder code-generation, Step 20 feedback 26-27);
  *   <li>check every row in list order: fetch its passage if it has one and lay it out with the
  *       layout of its kind. A row that cannot be made is a Problem; when any row is, the rows that
  *       checked out fine are Skipped and no PPT is made (all or nothing, U3 Q11). When every row
  *       checks out and none has anything to make, the run ends here: no PPT, no Trash, every row
  *       Done (R37; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12);
- *   <li>copy, clear the copy's speaker notes, write each row (it is In progress while written),
- *       finish and mark finished; then every row is Done, except Chinese Monthly Scripture, which
- *       is To do in Google Slides with its slide number (U3 Q12).
+ *   <li>copy the template, named by app.yaml's pptName with the service date, clear the copy's
+ *       speaker notes, write each row (it is In progress while written), finish and mark finished;
+ *       then every row is Done. (Changed 2026-12-26, u4-service-builder code-generation, Step 20
+ *       feedback 26-27.)
  * </ol>
  *
  * <p>Nothing is written in Drive before every row has a plan. The copy is never retried; clearing
@@ -233,10 +236,11 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * A row that checked out fine: its layout kind, its plan, and the reference ESV returned for its
-   * passage, if it has one (a sermon row with an empty passage has none).
+   * A row that checked out fine: its plan, and the reference ESV returned for its passage, if it
+   * has one (a sermon row with an empty passage has none). (Changed 2026-12-26, u4-service-builder
+   * code-generation, Step 20 feedback 26-27.)
    */
-  private record Prepared(Row row, LayoutKind kind, PlannedRow plan, Optional<String> reference) {}
+  private record Prepared(Row row, PlannedRow plan, Optional<String> reference) {}
 
   /** What one run has done so far. */
   private static final class Attempt {
@@ -454,9 +458,10 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * The settings check of BR8.4, once for the rows not already a Problem (S4, R22): every setting
-   * their slide types need and every layout kind. One WARN line per item; anything missing stops
-   * the run before any passage is fetched.
+   * The settings check of BR8.4, once for the rows not already a Problem (S4, R22): app.yaml's
+   * pptName, every setting their slide types need and every layout kind. One WARN line per item;
+   * anything missing stops the run before any passage is fetched. (pptName added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 26-27.)
    */
   private void checkSettings(List<Row> rows) throws Stop {
     // markRowsThatCannotBeMade has left only rows whose type is in the shared library.
@@ -497,7 +502,7 @@ public final class MakeSlidesRun {
     if (row.makesNoSlides(type)) {
       PlannedRow none = new PlannedRow(row.id(), List.of());
       log.accept(Level.INFO, layoutLog(row, type.key(), none));
-      return Optional.of(new Prepared(row, kind, none, Optional.empty()));
+      return Optional.of(new Prepared(row, none, Optional.empty()));
     }
     String tag = type.tags().getFirst();
     OptionalDouble scale = type.titleSmallScale();
@@ -543,7 +548,7 @@ public final class MakeSlidesRun {
             case SERMON -> sermon(row, type, pieces, date, template);
           };
       log.accept(Level.INFO, layoutLog(row, type.key(), plan));
-      return Optional.of(new Prepared(row, kind, plan, reference));
+      return Optional.of(new Prepared(row, plan, reference));
     } catch (LayoutException e) {
       log.accept(Level.WARN, layoutFailedLog(row, e));
       problem(listener, row, "Layout", e.reason().name(), e.getMessage(), attempt);
@@ -653,7 +658,12 @@ public final class MakeSlidesRun {
       throws Stop {
     SlidesFile copy;
     try {
-      copy = copier.copyTemplate(request.templateId());
+      // The settings check has already found the pptName (Changed 2026-12-26, u4-service-builder
+      // code-generation, Step 20 feedback 26-27).
+      String name =
+          AppConfig.pptName(
+              config.app().pptName().orElseThrow(), request.serviceDate().serviceDate());
+      copy = copier.copyTemplate(request.templateId(), name);
       attempt.copy = copy;
     } catch (PortFailure failure) {
       log.accept(Level.WARN, "run copy" + codeKind(failure));
@@ -744,33 +754,20 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * Every row of the finished PPT is Done, except Chinese Monthly Scripture, which is To do in
-   * Google Slides with its slide's number in the PPT (FR11.2, U3 Q12). Every row of a run with
-   * nothing to make is Done too (Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback 12).
+   * Every row of the finished PPT is Done. Chinese Monthly Scripture too: its reminder is in its
+   * slide's speaker notes (FR11.2; Changed 2026-12-26, u4-service-builder code-generation, Step 20
+   * feedback 26-27). Every row of a run with nothing to make is Done too (Changed 2026-12-25,
+   * u4-service-builder code-generation, Step 20 feedback 12).
    */
   private void endFinishedRows(RunListener listener, Attempt attempt) {
-    int nextSlide = 1;
     for (Prepared prepared : attempt.prepared) {
       RowId id = prepared.row().id();
-      String number = Integer.toString(nextSlide);
-      nextSlide += prepared.plan().slides().size();
-      if (prepared.kind() == LayoutKind.TITLE_ONLY) {
-        String instruction = Messages.get("run.toDoChinese", number);
-        rowEnd(
-            attempt,
-            id,
-            Level.INFO,
-            "run row to-do " + rowRef(prepared.row()) + " slide=" + number,
-            () -> listener.rowToDoInGoogleSlides(id, instruction));
-      } else {
-        rowEnd(
-            attempt,
-            id,
-            Level.INFO,
-            "run row done " + rowRef(prepared.row()),
-            () -> listener.rowDone(id));
-      }
+      rowEnd(
+          attempt,
+          id,
+          Level.INFO,
+          "run row done " + rowRef(prepared.row()),
+          () -> listener.rowDone(id));
     }
   }
 
@@ -846,9 +843,9 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * Sends the row's final event once, done, to-do, problem or skipped, and logs its line just
-   * before. An error inside the listener is logged, never thrown, so it cannot turn a finished run
-   * into a stopped one.
+   * Sends the row's final event once, done, problem or skipped, and logs its line just before. An
+   * error inside the listener is logged, never thrown, so it cannot turn a finished run into a
+   * stopped one.
    */
   private void rowEnd(Attempt attempt, RowId row, Level level, String line, Runnable event) {
     if (!attempt.rowsEnded.add(row)) {

@@ -83,7 +83,9 @@ public final class Configuration {
     if (templates.isEmpty()) {
       throw new PortFailure(Kind.Malformed, "CONFIG_NO_TEMPLATE");
     }
-    return new AppConfig(templates);
+    // A missing pptName never fails the load; the settings check reports it at Make slides (Added
+    // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27).
+    return new AppConfig(templates, optionalText(root, "pptName"));
   }
 
   private static List<SlideType> slideTypes(JsonNode root) throws PortFailure {

@@ -199,8 +199,22 @@ class ProgressDialogTest {
     assertThat(((JTextArea) name).getText()).isEqualTo(longName);
   }
 
+  /**
+   * A made Chinese Monthly Scripture row is Done with no line under it. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 26-27.
+   */
   @Test
-  void theReasonOrInstructionStaysUnderTheRowInTheNormalColour() {
+  void aDoneChineseRowHasNoLineUnderIt() {
+    JPanel row = rowOf(ProgressViewModel.RowState.DONE, "Chinese Monthly Scripture", "", "", 400);
+
+    assertThat(part(row, "progress.rowDetail.0")).isEmpty();
+    assertThat(row.getAccessibleContext().getAccessibleName())
+        .isEqualTo("Done Chinese Monthly Scripture");
+  }
+
+  /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27. */
+  @Test
+  void theReasonStaysUnderTheRowInTheNormalColour() {
     String reason = "We couldn't find 'Jhon 3:16'";
 
     JPanel row =

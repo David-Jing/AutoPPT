@@ -46,8 +46,7 @@ public final class ProgressViewModel implements RunListener {
     IN_PROGRESS("\u27f3"),
     DONE("\u2714"),
     PROBLEM("\u26a0"),
-    SKIPPED("\u2013"),
-    TO_DO("\u270e");
+    SKIPPED("\u2013");
 
     /** The symbol shown before the word; none for Waiting. */
     public final String symbol;
@@ -64,7 +63,8 @@ public final class ProgressViewModel implements RunListener {
    * @param summary the row's whole main setting, shown at the right of its line and cut there;
    *     empty for none (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback
    *     25)
-   * @param detail the Problem's plain reason or the To do instruction; empty otherwise
+   * @param detail the Problem's plain reason; empty otherwise (Changed 2026-12-26,
+   *     u4-service-builder code-generation, Step 20 feedback 26-27)
    */
   public record RowLine(
       RowId id,
@@ -258,11 +258,6 @@ public final class ProgressViewModel implements RunListener {
   }
 
   @Override
-  public void rowToDoInGoogleSlides(RowId row, String instruction) {
-    set(row, RowState.TO_DO, instruction);
-  }
-
-  @Override
   public void runEnded(RunOutcome ended) {
     outcome = Objects.requireNonNull(ended, "outcome");
     changed();
@@ -356,7 +351,6 @@ public final class ProgressViewModel implements RunListener {
       case DONE -> text.get("progress.done");
       case PROBLEM -> text.get("progress.problem");
       case SKIPPED -> text.get("progress.skipped");
-      case TO_DO -> text.get("progress.toDo");
     };
   }
 

@@ -615,9 +615,10 @@ public final class ServiceBuilder {
 
   /**
    * The setting beside the row's name in the progress dialog and the support text: {@link
-   * #rowSummary}, but nothing for a title-only row, whose "✎" is a slide-list mark that the
-   * progress dialog already shows as the row's state. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 5.
+   * #rowSummary}, but nothing for a title-only row, whose "✎" is the slide list's mark of work to
+   * do before a run. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+   * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: a run has no to
+   * do state.
    */
   public String progressSummary(RowSnapshot row) {
     boolean titleOnly =

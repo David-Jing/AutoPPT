@@ -47,6 +47,8 @@ class SlideWriterTest {
   private static final String BATCH = "/v1/presentations/copy1:batchUpdate";
   private static final RowId ROW = new RowId("r1");
   private static final String TEXT = "12 I am the light\n\u2014John 8:12";
+  // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27.
+  private static final String NAME = "Sunday Worship 2026-12-27";
 
   private final FakeGoogleServer google = new FakeGoogleServer();
   private final FakeGoogleAuth auth = new FakeGoogleAuth();
@@ -95,15 +97,19 @@ class SlideWriterTest {
     return google.jsonBodies(postRequestedFor(urlPathEqualTo(BATCH)));
   }
 
+  /**
+   * The name too. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27.
+   */
   @Test
-  void theCopyIsMarkedInProgressAndItsLinkIsBuiltFromTheCheckedId() throws Exception {
+  void theCopyIsNamedAndMarkedInProgressAndItsLinkIsBuiltFromTheCheckedId() throws Exception {
     google.wire.stubFor(post(urlPathEqualTo(COPY)).willReturn(okJson("{\"id\": \"copy1\"}")));
 
-    SlidesFile made = writer.copyTemplate("t1");
+    SlidesFile made = writer.copyTemplate("t1", NAME);
 
     assertThat(made).isEqualTo(copy);
     assertThat(writer.link(made)).isEqualTo(copy.link());
     JsonNode body = google.jsonBodies(postRequestedFor(urlPathEqualTo(COPY))).getFirst();
+    assertThat(body.at("/name").asText()).isEqualTo(NAME);
     assertThat(body.at("/appProperties/autoppt").asText()).isEqualTo("in-progress");
     google.wire.verify(
         postRequestedFor(urlPathEqualTo(COPY)).withQueryParam("fields", equalTo("id")));
@@ -111,14 +117,14 @@ class SlideWriterTest {
     assertThatThrownBy(() -> writer.link(bad)).isInstanceOf(IllegalArgumentException.class);
 
     google.wire.stubFor(post(urlPathEqualTo(COPY)).willReturn(okJson("{\"id\": \"a b\"}")));
-    assertKind(() -> writer.copyTemplate("t1"), Kind.Malformed, "DRIVE_COPY_BAD_ID");
+    assertKind(() -> writer.copyTemplate("t1", NAME), Kind.Malformed, "DRIVE_COPY_BAD_ID");
   }
 
   @Test
   void aFailedCopyIsSentOnceAndNeverRetried() {
     google.wire.stubFor(post(urlPathEqualTo(COPY)).willReturn(aResponse().withStatus(503)));
 
-    assertKind(() -> writer.copyTemplate("t1"), Kind.ServerBusy, "DRIVE_COPY_503");
+    assertKind(() -> writer.copyTemplate("t1", NAME), Kind.ServerBusy, "DRIVE_COPY_503");
 
     google.wire.verify(1, postRequestedFor(urlPathEqualTo(COPY)));
   }
@@ -126,17 +132,17 @@ class SlideWriterTest {
   @Test
   void eachCopyErrorReplyHasItsKind() {
     stubCopy(404, "notFound");
-    assertKind(() -> writer.copyTemplate("t1"), Kind.NotFound, "DRIVE_COPY_404");
+    assertKind(() -> writer.copyTemplate("t1", NAME), Kind.NotFound, "DRIVE_COPY_404");
     stubCopy(403, "cannotCopyFile");
-    assertKind(() -> writer.copyTemplate("t1"), Kind.AccessDenied, "DRIVE_COPY_403");
+    assertKind(() -> writer.copyTemplate("t1", NAME), Kind.AccessDenied, "DRIVE_COPY_403");
     stubCopy(403, "storageQuotaExceeded");
-    assertKind(() -> writer.copyTemplate("t1"), Kind.DriveFull, "DRIVE_COPY_403_STORAGE");
+    assertKind(() -> writer.copyTemplate("t1", NAME), Kind.DriveFull, "DRIVE_COPY_403_STORAGE");
     stubCopy(403, "userRateLimitExceeded");
-    assertKind(() -> writer.copyTemplate("t1"), Kind.RateLimited, "DRIVE_COPY_403_RATE");
+    assertKind(() -> writer.copyTemplate("t1", NAME), Kind.RateLimited, "DRIVE_COPY_403_RATE");
     stubCopy(429, "rateLimitExceeded");
-    assertKind(() -> writer.copyTemplate("t1"), Kind.RateLimited, "DRIVE_COPY_429");
+    assertKind(() -> writer.copyTemplate("t1", NAME), Kind.RateLimited, "DRIVE_COPY_429");
     stubCopy(401, "authError");
-    assertKind(() -> writer.copyTemplate("t1"), Kind.SignInExpired, "DRIVE_COPY_401");
+    assertKind(() -> writer.copyTemplate("t1", NAME), Kind.SignInExpired, "DRIVE_COPY_401");
   }
 
   @Test

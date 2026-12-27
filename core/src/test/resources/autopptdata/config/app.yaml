@@ -6,3 +6,7 @@ templates:
   - id: "1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E"
     language: en
     presentationId: "1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E"
+# The name of each PPT made. {date} is the service date written as 2026-12-27 (yyyy-MM-dd, so the
+# PPTs sort by date in Drive).
+# Added 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 26-27)
+pptName: "Sunday Worship {date}"

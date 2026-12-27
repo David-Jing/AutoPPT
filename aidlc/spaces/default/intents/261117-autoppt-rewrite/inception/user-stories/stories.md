@@ -255,7 +255,7 @@ As an Operator, I want next week's date worked out, so that I type less. Priorit
 ### US11.1 Chinese Monthly Scripture reminder
 As an Operator, I want the slide made with its title and a reminder to add the picture, so that I remember the one manual step. Priority: Must Have. Requirements: FR11.1, FR11.2.
 - AC11.1.1 Given the row, When I select it, Then I can set only a title (default 本月金句) and I read that the body is empty and I add the picture in Google Slides.
-- AC11.1.2 Given the PPT is made, When the run ends, Then the summary says "To do in Google Slides: add the Chinese verse picture to slide N" and a reminder is in that slide's speaker notes.
+- AC11.1.2 Given the PPT is made, When the run ends, Then a reminder to add the Chinese verse picture is in that slide's speaker notes, and the progress view lists the row as Done with no to-do line (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27).
 
 ## Group 12: Make slides (FR12)
 
@@ -266,7 +266,7 @@ As an Operator, I want one button to build the PPT from the church template, so 
 
 ### US12.2 See progress and results
 As an Operator, I want to see how each row went, so that I know what to fix. Priority: Must Have. Requirements: FR12.3.
-- AC12.2.1 Given a run, When it is going, Then each row shows Done, Problem with a plain reason, Skipped, To do in Google Slides, or In progress, and the count equals the finished rows over all rows.
+- AC12.2.1 Given a run, When it is going, Then each row shows Done, Problem with a plain reason, Skipped, or In progress (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: no To do in Google Slides), and the count equals the finished rows over all rows.
 - AC12.2.2 Given one or more rows cannot be made (a passage not found or too long, a slide that cannot be measured), When I make slides, Then every row is checked first, each such row shows Problem with its plain reason, the rows that checked out fine show Skipped, and the run stops with no PPT made in my Drive. (Changed 2026-12-06, all or nothing; Changed 2026-12-19, u3-layout code-generation, Step 11 Q11.)
 - AC12.2.3 Given the connection is lost, sign-in fails, the template cannot be read or the template copy fails (a full Drive included), When the run cannot go on before the copy, Then it stops with its message, no PPT is made, and the rows not yet done show Skipped. (Changed 2026-12-06, all or nothing.)
 - AC12.2.4 Given the copy was made, When any later step fails (a row write or the notes clear after its retry, a retried write whose slide ids already exist, or any other call), Then the run stops at once, the rows not yet done show Skipped, no link is shown, and I see "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again; a lost connection instead shows "The internet connection was lost" with the cover, and an expired sign-in shows "Please sign in with Google again." with Sign in again. (Added 2026-12-06, all or nothing.)

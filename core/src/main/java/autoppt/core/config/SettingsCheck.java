@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The settings check of rule BR8.4: for each slide type a row of the service uses, every setting
- * that type needs, and nothing else, must be present. It neither logs nor stops the run; {@code
- * MakeSlidesRun} calls it once, before any slide is made, and stops on anything it returns.
+ * The settings check of rule BR8.4: app.yaml's pptName, and for each slide type a row of the
+ * service uses, every setting that type needs, and nothing else, must be present. It neither logs
+ * nor stops the run; {@code MakeSlidesRun} calls it once, before any slide is made, and stops on
+ * anything it returns. (pptName added 2026-12-26, u4-service-builder code-generation, Step 20
+ * feedback 26-27.)
  *
  * <p>One fact comes from the template, which this check does not read, so it reads it from the
  * slide type's tag (contract C10), the configuration's only sign of the template slide it uses: the
@@ -35,18 +37,24 @@ public final class SettingsCheck {
    * One setting the service needs that is not there: the file (as {@link Configuration} names it),
    * the slide type key and the setting's key. A font's value is keyed {@code
    * metrics.<font>.lineHeight} or {@code metrics.<font>.widthScale}. For a layout kind that is not
-   * known, the file is slide-types.yaml and the key is the kind as written.
+   * known, the file is slide-types.yaml and the key is the kind as written. For app.yaml's pptName,
+   * which belongs to no slide type, the slide type key is empty (Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 26-27).
    */
   public record Missing(String file, String slideTypeKey, String key) {}
 
   private SettingsCheck() {}
 
   /**
-   * Each missing setting and each unknown layout kind of the service's slide types, in row order,
-   * each type once; empty when everything is there.
+   * A missing pptName first, then each missing setting and each unknown layout kind of the
+   * service's slide types, in row order, each type once; empty when everything is there. (Changed
+   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27.)
    */
   public static List<Missing> missing(ConfigurationSnapshot config, List<SlideType> serviceTypes) {
     List<Missing> missing = new ArrayList<>();
+    if (config.app().pptName().isEmpty()) {
+      missing.add(new Missing(Configuration.APP, "", "pptName"));
+    }
     for (SlideType type : serviceTypes.stream().distinct().toList()) {
       // Every type needs its name, and a type whose editor is text-blocks its numberedItems,
       // whatever its layout kind (Q9 A, Q10 A; Changed 2026-12-25, u4-service-builder

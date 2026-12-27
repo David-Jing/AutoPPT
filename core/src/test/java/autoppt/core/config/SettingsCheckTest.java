@@ -25,8 +25,10 @@ class SettingsCheckTest {
   private static final String LAYOUT_FILE = Configuration.LAYOUT;
   private static final String FONTS_FILE = Configuration.FONTS;
 
+  // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: pptName.
   private static final String APP =
-      "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n";
+      "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n"
+          + "pptName: \"Sunday Worship {date}\"\n";
   private static final String NORMAL = "schemaVersion: 1\nrows: []\n";
 
   /**
@@ -316,6 +318,23 @@ class SettingsCheckTest {
 
     assertThat(SettingsCheck.missing(config, service(config, type)))
         .containsExactly(new Missing(file, type, key));
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27. */
+  @Test
+  void aMissingOrBlankPptNameIsReportedWithAppYamlAndNoType() throws PortFailure {
+    ConfigurationSnapshot missing =
+        configWithout(Configuration.APP, "pptName: \"Sunday Worship {date}\"");
+
+    assertThat(SettingsCheck.missing(missing, service(missing, "lords-prayer")))
+        .containsExactly(new Missing(Configuration.APP, "", "pptName"));
+
+    Map<String, String> files = files();
+    files.put(Configuration.APP, APP.replace("\"Sunday Worship {date}\"", "\" \""));
+    ConfigurationSnapshot blank = load(files);
+
+    assertThat(SettingsCheck.missing(blank, service(blank, "lords-prayer", "hymn")))
+        .containsExactly(new Missing(Configuration.APP, "", "pptName"));
   }
 
   @Test

@@ -118,7 +118,9 @@ class ServiceBuilderTest {
   private static ConfigurationSnapshot config(
       List<SlideType> types, List<PresetRow> rows, List<String> skipped) {
     return new ConfigurationSnapshot(
-        new AppConfig(List.of()),
+        // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: pptName,
+        // which only Make slides reads.
+        new AppConfig(List.of(), Optional.empty()),
         types,
         new Preset(rows, skipped),
         new LayoutSettings(

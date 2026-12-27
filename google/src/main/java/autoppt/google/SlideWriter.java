@@ -54,8 +54,9 @@ import java.util.regex.Pattern;
  * Copies the template and writes rows into the copy (contracts C1, C10, C11; functional-spec W6).
  *
  * <ul>
- *   <li>{@link #copyTemplate}: Drive {@code files.copy} with the app property {@code autoppt =
- *       in-progress}; never retried, here or by the client library.
+ *   <li>{@link #copyTemplate}: Drive {@code files.copy} with the given name (Changed 2026-12-26,
+ *       u4-service-builder code-generation, Step 20 feedback 26-27) and the app property {@code
+ *       autoppt = in-progress}; never retried, here or by the client library.
  *   <li>{@link #clearNotes}: reads the copy once, keeps where each tagged slide is, then one {@code
  *       batchUpdate} of {@code deleteText} on every slide's notes shape that holds text.
  *   <li>{@link #writeRow}: one atomic {@code batchUpdate}: for each planned slide a {@code
@@ -108,15 +109,19 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
   }
 
   @Override
-  public SlidesFile copyTemplate(String templateId) throws PortFailure {
+  public SlidesFile copyTemplate(String templateId, String name) throws PortFailure {
     return clients.run(
         "DRIVE_COPY",
         () -> {
+          // Named at copy time (Changed 2026-12-26, u4-service-builder code-generation, Step 20
+          // feedback 26-27).
           File copy =
               clients
                   .drive()
                   .files()
-                  .copy(templateId, new File().setAppProperties(Map.of(MARKER, IN_PROGRESS)))
+                  .copy(
+                      templateId,
+                      new File().setName(name).setAppProperties(Map.of(MARKER, IN_PROGRESS)))
                   .setFields("id")
                   .setSupportsAllDrives(true)
                   .execute();

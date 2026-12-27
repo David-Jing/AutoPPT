@@ -11,6 +11,7 @@ import autoppt.core.ports.TemplateReaderPort;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Google Slides and Drive as the run sees them: the template reader, the copy and the writer. Every
@@ -36,6 +37,7 @@ public final class FakeGoogleSlides
   private SlidesFile.State state;
   private int copies;
   private String notesCleared;
+  private String copiedName;
 
   public FakeGoogleSlides(TemplateInfo template) {
     this.template = template;
@@ -55,6 +57,14 @@ public final class FakeGoogleSlides
 
   public FailureScript notesFailures() {
     return notes;
+  }
+
+  /**
+   * The name of the last copy made, or empty when no copy was made. Added 2026-12-26,
+   * u4-service-builder code-generation, Step 20 feedback 26-27.
+   */
+  public synchronized Optional<String> copiedName() {
+    return Optional.ofNullable(copiedName);
   }
 
   /** The id of the copy whose notes were last cleared, or null when none was. */
@@ -114,9 +124,10 @@ public final class FakeGoogleSlides
   }
 
   @Override
-  public synchronized SlidesFile copyTemplate(String templateId) throws PortFailure {
+  public synchronized SlidesFile copyTemplate(String templateId, String name) throws PortFailure {
     calls.add("copyTemplate");
     copy.throwIfScripted();
+    copiedName = name;
     copies++;
     state = SlidesFile.State.IN_PROGRESS;
     String id = "copy" + copies;
