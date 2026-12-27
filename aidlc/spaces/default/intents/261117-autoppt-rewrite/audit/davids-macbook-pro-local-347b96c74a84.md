@@ -124400,3 +124400,579 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Details**: cd <project-dir> && W=$KIROCREW_SCRATCH/wt-f31 && git worktree add --detach $W HEAD >/dev/null 2>&1 && git diff HEAD --binary -- core esv googl
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-27T01:47:57Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T01:47:57Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: 4c067b17
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:48:19Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && B=$(cat <<'EOF'\nOrchestrator here. Feedback 31 is committed (06c14f0); every Step 20 feedback round is committed and AutoPP
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T01:48:22Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T01:48:22Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 05dab2ce
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:50:15Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-review-02/construction/u4-service-builder/code-generation
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:50:16Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-review-02/construction/u4-service-builder/code-generation/code-generation-plan.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:50:21Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-plan.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T01:50:25Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-plan.md
+**Context**: construction > u4-service-builder > code-generation > code-generation-plan.md
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T01:50:26Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u3-layout
+**Checkpoint**: review-receipt
+**Changed**: core/src/main/java/autoppt/core/layout/ChapterReferences.java, core/src/main/java/autoppt/core/layout/LayoutException.java, core/src/main/java/autoppt/core/layout/PassageLayout.java, core/src/test/java/autoppt/core/layout/PassageLayoutTest.java, esv/src/main/java/autoppt/esv/EsvClient.java, esv/src/test/java/autoppt/esv/EsvClientTest.java
+**Recorded**: sha256:04b00e383d25ae9f6a9ede46d0bb179e5dd4ade318b75ada4d45872f4f66097d
+**Current**: sha256:50378638c105756aa78ddb5e0a42756af0df542b71ec9bd7cd4a605ec75a6d23
+**Details**: core/src/main/java/autoppt/core/layout/ChapterReferences.java, core/src/main/java/autoppt/core/layout/LayoutException.java, core/src/main/java/autoppt/core/layout/PassageLayout.java, core/src/test/java/autoppt/core/layout/PassageLayoutTest.java, esv/src/main/java/autoppt/esv/EsvClient.java, esv/src/test/java/autoppt/esv/EsvClientTest.java changed after the layout Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T01:50:26Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u2-first-slice
+**Checkpoint**: review-receipt
+**Changed**: core/src/test/resources/autopptdata/config/README.md, docs/google-setup.md, docs/layout-calibration.md, gradle.properties
+**Recorded**: sha256:bc01df6c1cff94dbf687126803d021921295628776975f78310af2e5b9c9a90a
+**Current**: sha256:1c72391f3d14a470c36cb1e24c55bc54ef136077c38831c4958d2962f592b319
+**Details**: core/src/test/resources/autopptdata/config/README.md, docs/google-setup.md, docs/layout-calibration.md, gradle.properties changed after the first slice Unit was reviewed; carrying on.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-27T01:50:26Z
+**Event**: REVIEW_REQUESTED
+**Stage**: code-generation
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-service-builder
+**Iteration**: 2
+**Recovery**: stale-receipt
+**Recovery Cause**: artifact
+**Artifact Fingerprint**: sha256:8b25f56f435dc08241e69a9c23cf86724b4565338c97478affc0aeaea5972330
+**Request Id**: review:4494754387052445be809a466e9c358d
+**Source Fingerprint**: 98af1dbd018d68498859e19908bcd304ccb46d7a551396ae995babf625d5eb1d
+**Unit Source Fingerprint**: sha256:41c15eacf677c6c0e537a54f11aec783897cdc1f4bd865d5f453b7a6d23701dc
+**Review File**: .aidlc-engine/reviews/code-generation/units/u4-service-builder/9278a64acb49c14c/2.4494754387052445be809a466e9c358d.review.md
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-27T01:51:15Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:51:26Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: ./gradlew build --no-daemon > /dev/null 2>&1; echo "EXIT=$?"
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:51:43Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: for m in core app google library esv; do printf '%s ' "$m"; cat $m/build/test-results/test/TEST-*.xml | grep -c '<testcase '; done
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:54:19Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: python3 -c "\nimport xml.etree.ElementTree as E\nr=E.parse('core/build/reports/jacoco/test/jacocoTestReport.xml').getroot()\nfor p in r.findall('package'):\n  for s
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-27T01:56:38Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Message**: **Reviewer:** aidlc-architecture-reviewer-agent\n\n**Verdict: READY.** I found no Critical or Major problem, and 4 Minor ones.\n\n**Build: passed.** In the scratch copy, `./gradlew build --no-daemon` repo
+**Review File Digest**: .aidlc-engine/reviews/code-generation/units/u4-service-builder/9278a64acb49c14c/2.4494754387052445be809a466e9c358d.review.md=7d2b3c75681d96b5afb72390ad1ab5d166e5deb75c9d66d7d094f0364cd2fb24
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-27T01:56:41Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc-engine/reviews/code-generation/units/u4-service-builder/9278a64acb49c14c/2.4494754387052445be809a466e9c358d.review.md
+**Context**: .aidlc-engine > reviews > code-generation > units > u4-service-builder > 9278a64acb49c14c > 2.4494754387052445be809a466e9c358d.review.md
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-27T01:56:41Z
+**Event**: REVIEW_COMPLETED
+**Stage**: code-generation
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-service-builder
+**Iteration**: 2
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:8b25f56f435dc08241e69a9c23cf86724b4565338c97478affc0aeaea5972330
+**Artifact Fingerprint**: sha256:8b25f56f435dc08241e69a9c23cf86724b4565338c97478affc0aeaea5972330
+**Request Id**: review:4494754387052445be809a466e9c358d
+**Request Source Fingerprint**: 98af1dbd018d68498859e19908bcd304ccb46d7a551396ae995babf625d5eb1d
+**Source Fingerprint**: 98af1dbd018d68498859e19908bcd304ccb46d7a551396ae995babf625d5eb1d
+**Source Listing**: sha256:740eb1bd6eb277b7d092da4137ba56d6d6b1c5c348ccf8f401b1a0eb0e450ee8
+**Unit Source Fingerprint**: sha256:41c15eacf677c6c0e537a54f11aec783897cdc1f4bd865d5f453b7a6d23701dc
+**Review Record**: .aidlc-engine/reviews/code-generation/units/u4-service-builder/9278a64acb49c14c/2.json
+**Review Record Digest**: sha256:ed3679a65777e11af503db5d8ef69e5953a7edab70039e06f5c48eea7f1dfe81
+**Testing Contract**: sha256:743ada8f045164912af94d18137bf9edf047d04eb96b9f980cbbe33694817c73
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:57:15Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: testing-posture brief
+**Details**: brief for unit:u4-service-builder using current content; the earlier approval is unchanged
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:57:48Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: code-generation
+**Tool**: Task
+**Details**: dispatch of aidlc-developer-agent
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-27T01:57:48Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-developer-agent
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:59:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/run/MakeSlidesRunTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:59:43Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/run/MakeSlidesRunTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T01:59:52Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/service/ServiceStoreTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:00Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:01Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:04Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:05Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:06Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:08Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:08Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:09Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:11Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:12Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:00:36Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/service/ServiceStore.java
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-27T02:01:03Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-developer-agent
+**Message**: Both fixes are written. As instructed, I compiled and ran nothing, so none of the new tests has been run, and I did not see the Fix 2 tests fail before the code (I did write them first). No line in `c
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:01:27Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: for m in core app google library esv; do printf '%s ' "$m"; cat $m/build/test-results/test/TEST-*.xml | grep -c '<testcase '; done
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:01:30Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:01:38Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: git status --porcelain --untracked-files=all -- app core google library esv | cut -c4- | while read -r p; do grep -q "\"$p\"" aidlc/spaces/default/intents/26111
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T02:01:47Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T02:01:47Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: 588a2431
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:01:56Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T02:01:57Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+**Context**: construction > u4-service-builder > code-generation > code-summary.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:02:07Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T02:02:09Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+**Context**: construction > u4-service-builder > code-generation > code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T02:02:34Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/memory.md
+**Context**: construction > u4-service-builder > code-generation > memory.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T02:02:48Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && W=$KIROCREW_SCRATCH/wt-r02 && git worktree add --detach $W HEAD >/dev/null 2>&1 && git diff HEAD --binary -- core esv googl
+
+---

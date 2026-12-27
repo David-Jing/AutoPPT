@@ -64,6 +64,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import org.junit.jupiter.api.AfterEach;
@@ -863,6 +864,50 @@ class MakeSlidesRunTest {
     assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
     assertThat(throwingOnDone.events()).containsExactly("started r1", "done r1", "ended FINISHED");
     assertThat(throwingOnDone.outcome().link()).isPresent();
+  }
+
+  /**
+   * The test above stops at the run's guard around each listener call. Here the log line of that
+   * guard throws too, once, so a runtime error reaches the run's own catch after markFinished, with
+   * the second row not yet ended. Whether the clean-up should run in this ending is not decided, so
+   * nothing here asserts it. (Changed 2026-12-26, u4-service-builder code-generation, review-02.)
+   */
+  @Test
+  void anErrorThatReachesTheRunAfterTheCopyIsFinishedEndsFinishedWithOneEventForEachRow() {
+    RecordingRunListener throwingOnDone =
+        new RecordingRunListener() {
+          @Override
+          public synchronized void rowDone(RowId row) {
+            super.rowDone(row);
+            throw new IllegalStateException("screen bug");
+          }
+        };
+    AtomicBoolean logFailed = new AtomicBoolean();
+    BiConsumer<Level, String> failingOnce =
+        (level, line) -> {
+          keep(level, line);
+          if (line.startsWith("run listener failed") && logFailed.compareAndSet(false, true)) {
+            throw new IllegalStateException("UNIQUE-ERROR-MESSAGE-r5d1");
+          }
+        };
+    RunRequest twoRows =
+        request(
+            Row.passage(new RowId("r1"), PASSAGE_TYPE, "", "John 8:12"),
+            Row.passage(new RowId("r2"), PASSAGE_TYPE, "", "Ps 23:1"));
+
+    newRun(slides, uniqueVerses(), slides, CONFIG, failingOnce).run(twoRows, throwingOnDone);
+
+    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
+    assertThat(throwingOnDone.events())
+        .containsExactly("started r1", "started r2", "done r1", "done r2", "ended FINISHED");
+    assertThat(throwingOnDone.outcome().link()).isPresent();
+    assertThat(lines)
+        .filteredOn(line -> line.startsWith("ERROR run unexpected\n"))
+        .singleElement()
+        .asString()
+        .contains(IllegalStateException.class.getName())
+        .doesNotContain("UNIQUE-ERROR-MESSAGE-r5d1");
+    assertNoPassageTextOrSecret();
   }
 
   private static final String NEW_SETUP_FILE = "Ask the developer for a new setup file.";

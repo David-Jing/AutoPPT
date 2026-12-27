@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -83,7 +84,9 @@ public class ServiceStore {
    * The saved service (W1 step 1): none when there is no file; the service as left when it reads. A
    * file that cannot be read or does not hold a service is deleted when possible, and the result
    * says that a new service starts (R5); one that cannot be deleted is overwritten by the next
-   * save. A row with no id or type is dropped and logged by its place in the list.
+   * save. A row with no id or type is dropped and logged by its place in the list. A value dropped
+   * from a row that loads is logged by the row's place and its key, never the value. (Changed
+   * 2026-12-26, u4-service-builder code-generation, review-02.)
    */
   public ServiceLoad load() {
     if (!Files.isRegularFile(file)) {
@@ -137,26 +140,39 @@ public class ServiceStore {
     List<RowSnapshot> rows = new ArrayList<>();
     int index = 0;
     for (JsonNode node : root.get("rows")) {
-      Optional<RowSnapshot> row = row(node);
+      Set<String> dropped = new LinkedHashSet<>();
+      Optional<RowSnapshot> row = row(node, dropped);
       if (row.isPresent()) {
         rows.add(row.get());
       } else {
         log.accept(Level.WARN, "service row dropped file=service.json index=" + index);
       }
+      // One line for each key, never the value (Changed 2026-12-26, u4-service-builder
+      // code-generation, review-02).
+      String line = "service value dropped file=service.json index=" + index + " key=";
+      dropped.forEach(key -> log.accept(Level.WARN, line + key));
       index++;
     }
     ServiceDate serviceDate = new ServiceDate(date, date.plusWeeks(1), ServiceDates.text(date));
     return new ServiceSnapshot(serviceDate, rows, unknown(root, TOP_KEYS));
   }
 
-  /** One row, or empty when it is not an object or has no id or no type. */
-  private static Optional<RowSnapshot> row(JsonNode node) {
+  /**
+   * One row, or empty when it is not an object or has no id or no type. For a row that loads, each
+   * key under which a value was dropped is added to {@code dropped}: a settings value that is not
+   * an object, an items or names entry that is not text, a hymnCopy block line that is not text.
+   * (Changed 2026-12-26, u4-service-builder code-generation, review-02.)
+   */
+  private static Optional<RowSnapshot> row(JsonNode node, Set<String> dropped) {
     String id = text(node, "id");
     String type = text(node, "type");
     if (!node.isObject() || id.isBlank() || type.isBlank()) {
       return Optional.empty();
     }
     JsonNode settings = node.path(SETTINGS);
+    if (node.has(SETTINGS) && !settings.isObject()) {
+      dropped.add(SETTINGS);
+    }
     Map<String, Object> unknownKeys = unknown(node, ROW_KEYS);
     Map<String, Object> unknownSettings = unknown(settings, SETTINGS_KEYS);
     if (!unknownSettings.isEmpty()) {
@@ -170,37 +186,39 @@ public class ServiceStore {
             text(settings, "title"),
             text(settings, "passage"),
             hymnId.isBlank() ? Optional.empty() : Optional.of(hymnId),
-            hymnCopy(settings.path("hymnCopy")),
-            strings(settings.path("items")),
+            hymnCopy(settings.path("hymnCopy"), dropped),
+            strings(settings.path("items"), "items", dropped),
             text(settings, "text"),
             text(settings, "source"),
-            names(settings.path("names")),
+            names(settings.path("names"), dropped),
             text(settings, "speaker"),
             unknownKeys));
   }
 
-  private static Optional<HymnCopy> hymnCopy(JsonNode node) {
+  private static Optional<HymnCopy> hymnCopy(JsonNode node, Set<String> dropped) {
     if (!node.isObject()) {
       return Optional.empty();
     }
     List<HymnBlock> blocks = new ArrayList<>();
     for (JsonNode block : node.path("blocks")) {
-      blocks.add(new HymnBlock(strings(block)));
+      blocks.add(new HymnBlock(strings(block, "hymnCopy", dropped)));
     }
     return Optional.of(new HymnCopy(text(node, "title"), blocks));
   }
 
-  private static List<String> strings(JsonNode node) {
+  private static List<String> strings(JsonNode node, String key, Set<String> dropped) {
     List<String> strings = new ArrayList<>();
     for (JsonNode each : node) {
       if (each.isTextual()) {
         strings.add(each.asText());
+      } else {
+        dropped.add(key);
       }
     }
     return strings;
   }
 
-  private static Map<String, String> names(JsonNode node) {
+  private static Map<String, String> names(JsonNode node, Set<String> dropped) {
     Map<String, String> names = new LinkedHashMap<>();
     if (node.isObject()) {
       node.properties()
@@ -208,6 +226,8 @@ public class ServiceStore {
               entry -> {
                 if (entry.getValue().isTextual()) {
                   names.put(entry.getKey(), entry.getValue().asText());
+                } else {
+                  dropped.add("names");
                 }
               });
     }

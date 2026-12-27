@@ -246,6 +246,97 @@ class ServiceStoreTest {
     assertThat(row.hymnCopy()).isEmpty();
   }
 
+  // Dropped values are logged by the row's place and the key, never the value. (Changed
+  // 2026-12-26, u4-service-builder code-generation, review-02: these tests were written before the
+  // code.)
+
+  @Test
+  void aNonTextItemIsDroppedAndLoggedByTheRowsPlaceAndKey() throws IOException {
+    write(
+        """
+        {"serviceDate": "2026-09-27", "rows": [
+          {"id": "r1", "type": "announcements"},
+          {"id": "r2", "type": "announcements", "settings": {"items": ["a", 5]}}
+        ]}
+        """);
+
+    ServiceSnapshot read = store.load().service().orElseThrow();
+
+    assertThat(read.rows().get(1).items()).containsExactly("a");
+    assertThat(lines)
+        .containsExactly("WARN service value dropped file=service.json index=1 key=items");
+  }
+
+  @Test
+  void droppedNamesAndHymnLinesAreLoggedOnceForEachKeyOfARow() throws IOException {
+    write(
+        """
+        {"serviceDate": "2026-09-27", "rows": [{"id": "r1", "type": "hymn", "settings": {
+          "names": {"{A}": 3, "{B}": "Ben", "{C}": true},
+          "hymnCopy": {"title": "Hymn", "blocks": [["line", 7], [8]]}}}]}
+        """);
+
+    RowSnapshot row = store.load().service().orElseThrow().rows().getFirst();
+
+    assertThat(row.names()).containsExactly(Map.entry("{B}", "Ben"));
+    assertThat(row.hymnCopy())
+        .contains(
+            new HymnCopy(
+                "Hymn", List.of(new HymnBlock(List.of("line")), new HymnBlock(List.of()))));
+    assertThat(lines)
+        .containsExactlyInAnyOrder(
+            "WARN service value dropped file=service.json index=0 key=names",
+            "WARN service value dropped file=service.json index=0 key=hymnCopy");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"\"UNIQUE-TEXT\"", "[\"UNIQUE-TEXT\"]", "7", "null"})
+  void aSettingsValueThatIsNotAnObjectIsDroppedAndLogged(String settings) throws IOException {
+    write(
+        "{\"serviceDate\": \"2026-09-27\", \"rows\": [{\"id\": \"r1\", \"type\": \"hymn\","
+            + " \"settings\": "
+            + settings
+            + "}]}");
+
+    RowSnapshot row = store.load().service().orElseThrow().rows().getFirst();
+
+    assertThat(row).isEqualTo(RowSnapshot.empty(new RowId("r1"), "hymn", ""));
+    assertThat(lines)
+        .containsExactly("WARN service value dropped file=service.json index=0 key=settings");
+  }
+
+  @Test
+  void rowsWithOnlyExpectedValuesLogNothing() throws IOException {
+    write(
+        """
+        {"serviceDate": "2026-09-27", "rows": [
+          {"id": "r1", "type": "hymn"},
+          {"id": "r2", "type": "hymn", "settings": {"title": "T", "items": ["a"],
+            "names": {"{A}": "Ann"}, "hymnCopy": {"title": "H", "blocks": [["line"]]}}}
+        ]}
+        """);
+
+    assertThat(store.load().service().orElseThrow().rows()).hasSize(2);
+    assertThat(lines).isEmpty();
+  }
+
+  @Test
+  void aDroppedRowLogsOnlyTheRowLineWhateverItsValues() throws IOException {
+    write(
+        """
+        {"serviceDate": "2026-09-27", "rows": [
+          {"id": "r1", "settings": "not an object"},
+          {"type": "hymn", "settings": {"items": [5], "names": {"{A}": 3}}}
+        ]}
+        """);
+
+    assertThat(store.load().service().orElseThrow().rows()).isEmpty();
+    assertThat(lines)
+        .containsExactly(
+            "WARN service row dropped file=service.json index=0",
+            "WARN service row dropped file=service.json index=1");
+  }
+
   @Test
   void aFailedWriteIsReportedAndLeavesNoTemporaryFile() throws IOException {
     // A folder with a file in it where service.json goes: the rename over it fails.

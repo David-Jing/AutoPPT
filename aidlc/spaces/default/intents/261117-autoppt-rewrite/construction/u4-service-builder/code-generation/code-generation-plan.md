@@ -229,6 +229,7 @@ Applied here (U4 NFR Requirements Q2 A): test-first (a failing test, then the co
   3. From the feedback 30 Found: a direct core test of the shared "shows something" rule for one part of a line.
   4. The conductor's feedback 30 points 2 (the B and I buttons briefly showing the warning with nothing selected) and 3 (fill-in blanks warn) are accepted as they are.
   Tests: for each editor kind with a row warning, the warning is the part right after the heading, and the gaps are as above with the warning shown and hidden.
+- **Step 20 walk-through passed** (added 2026-12-26, u4-service-builder code-generation, Step 20). David wrote, word for word: "Thank you. Everything is good, let's move on. On the review step, let's run some extra iterations as the U4 changes are pretty big". The walk-through and demo are passed. The code review then runs round by round, up to 3 more rounds after the first one, over the whole U4 code against the U4 design documents and the requirements, with fixes between rounds and the full build passing before the next round.
 
 ## Steps
 
