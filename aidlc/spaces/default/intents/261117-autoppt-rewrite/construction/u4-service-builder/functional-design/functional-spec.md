@@ -347,6 +347,8 @@ A service saved earlier keeps its rows' titles as they were saved; New service b
 
    Both keys are required for every slide type laid out as a passage, with no fallback. No other file changes.
 
+27. In `config/layout.yaml`, the second line of the `paragraphGap` comment becomes "# and quotes, and above the Spiritual Wisdom source line, or a blank line before a quote's source, when it fits." No setting changes; the app does not need this change to run (Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 34: David's "Apply spacing logic for the reference line for the SPIRITUAL WISDOM AND PROFOUND SAYINGS slides as well").
+
 ## Data the Unit keeps
 
 Shapes only. The files are in contract C9; both are written by a temporary file and a rename (NFR11), carry no `schemaVersion`, and keep every key they do not know (contract C9 rules).

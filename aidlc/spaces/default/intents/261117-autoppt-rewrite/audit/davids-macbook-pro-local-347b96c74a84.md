@@ -131419,3 +131419,877 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Details**: cd <project-dir> && W=$KIROCREW_SCRATCH/wt-f3233 && git worktree add --detach $W HEAD >/dev/null 2>&1 && git diff HEAD --binary -- core esv goo
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-27T18:59:52Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T18:59:52Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: 9a39b83b
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:00:16Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && B=$(cat <<'EOF'\nOrchestrator here. Feedback 32-33 is committed (d7c5e5d) and AutoPPTData's layout.yaml is pushed (68a4de8).
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T19:00:19Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T19:00:20Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 8ec36855
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959, 26aa0eb9, 1c78e3ed
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-questions.md","entries":{"Plan Approval":"60f696723f94adca"}}
+
+---
+
+## Gate Rejected
+**Timestamp**: 2026-12-27T19:00:48Z
+**Event**: GATE_REJECTED
+**Stage**: code-generation
+**Gate Stages**: code-generation
+**Gate Scope**: unit-end
+**Unit**: u4-service-builder
+**Reopen**: change
+**User Input**: Request Changes
+**Feedback**: Orchestrator here. Feedback 32-33 is committed (d7c5e5d) and AutoPPTData's layout.yaml is pushed (68a4de8). David has not run the U4 verify yet. He now asks, verbatim: "Apply spacing logic for the reference line for the SPIRITUAL WISDOM AND PROFOUND SAYINGS slides as well"\n\nRecord this as "passage layout feedback 34" in U4's Code Generation. U4's Code Generation is complete and at its checkpoint, so reopen it again through AI-DLC's own route, as you did for 32-33 (report --result resumed --choice jump --target code-generation --unit u4-service-builder with --user-input being David's words above, then the `next --change` and `jump reopen` commands it names). Do not bypass any check.\n\nSettled: in TextBlockLayout, a quote's source line ("— " and the source, aligned to the end, kept with the paragraph before it) gets the same rule as the passage reference line: pagination stays exactly as today; on the slide where the source line lands, if the slide's height with one blank line in place of the paragraphGap space above the source still fits the box (use the paginator's own height sum and the same tolerance; share the rule with PassageLayout's blankLineFits rather than copying it, which also answers review-05's Minor point 4 about the duplicated tolerance), write an empty paragraph before the source line with no space above either; otherwise keep the paragraphGap as today. It never adds a slide or moves text. Only the quote kind (Spiritual Wisdom) has a source line; Announcements, Supplications and Catechism are unchanged.\n\naidlc-developer-agent writes it test-first (TextBlockLayoutTest: blank line when it fits, gap kept when it does not, page breaks unchanged, a quote with no source unchanged). Archive any design document first and mark "(Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34)": U3/U4 rules or spec where the quote's source spacing is stated, and the paragraphGap comment in the test copy of layout.yaml ("or a blank line before a quote's source, when it fits"). Record David's words in U4's plan Decisions and add a code-summary.md entry. One build at a time (--no-daemon --rerun-tasks), --stop on its own, no parallel sub-agents.\n\nThen one short review of just this change by one reviewer (Opus 5.5, high), recorded through AI-DLC; fix clear findings first only if AI-DLC allows a fix after the review, otherwise list them. Mark U4's Code Generation unit complete again when AI-DLC asks, and stop at the checkpoint (David runs the verify). Do not commit; I build, commit and copy layout.yaml to AutoPPTData.\n\nReply with the reopen commands used, the files changed, the review verdict and findings, the test counts and core coverage. End with the headings Blocked on me, Changed, Found.
+**Message Id**: 8ec36855
+**Git Name**: David Jing
+
+---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-27T19:01:11Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Bash
+**Target**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u4-service-builder/code-generation
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Stage**: code-generation
+**Unit**: u4-service-builder
+
+---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-27T19:01:13Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Bash
+**Target**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u3-layout/functional-design
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Stage**: code-generation
+**Unit**: u4-service-builder
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:01:13Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u3-layout/functional-design/rules.md
+
+---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-27T19:01:14Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Bash
+**Target**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u4-service-builder/functional-design
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Stage**: code-generation
+**Unit**: u4-service-builder
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:01:14Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u4-service-builder/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:01:38Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/unit-test-instructions.md
+**Context**: construction > u4-service-builder > code-generation > unit-test-instructions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:01:45Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/unit-test-instructions.md
+**Context**: construction > u4-service-builder > code-generation > unit-test-instructions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:01:55Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-generation-plan.md
+**Context**: construction > u4-service-builder > code-generation > code-generation-plan.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:02:09Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u3-layout/functional-design
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:02:11Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u4-service-builder/functional-design
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:02:13Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u4-service-builder/code-generation
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:02:13Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u4-service-builder/functional-design/functional-spec.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:02:13Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-34/construction/u3-layout/functional-design/rules.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:02:30Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:02:32Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+**Context**: construction > u3-layout > functional-design > rules.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:02:32Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:02:33Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/rules.md
+**Context**: construction > u3-layout > functional-design > rules.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:02:33Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:03:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u3-layout/functional-design/functional-spec.md
+**Context**: construction > u3-layout > functional-design > functional-spec.md
+**Summary Authorization Id**: 2bf7c8054cf33ca6af4f8472ead1bbcbbec139dc8446b01ee05711713fd8ae5b
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:03:04Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: code-generation
+**Tool**: Task
+**Details**: dispatch of aidlc-developer-agent
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-27T19:03:05Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-developer-agent
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:04:46Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/PaginatorTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:04:48Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/TextBlockLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:04:57Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/TextBlockLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:18Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/java/autoppt/core/layout/TextBlockLayoutTest.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:20Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/Paginator.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:22Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/Paginator.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:32Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:34Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:36Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:38Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:40Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/PassageLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:44Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/TextBlockLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:46Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/TextBlockLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:48Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/TextBlockLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:50Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/TextBlockLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:52Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/TextBlockLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:54Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/TextBlockLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:56Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/TextBlockLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:05:58Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/TextBlockLayout.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:06:00Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/core/src/test/resources/autopptdata/config/layout.yaml
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-27T19:06:57Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-developer-agent
+**Message**: The quote's source line now follows the passage reference rule: a blank line replaces the paragraphGap above it when the slide has room, otherwise it keeps SpaceAbove. I did not compile, run tests or 
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:07:29Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:07:38Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/core/src/main/java/autoppt/core/layout/Paginator.java
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:08:22Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: for m in core app google library esv; do printf '%s ' "$m"; cat $m/build/test-results/test/TEST-*.xml | grep -c '<testcase '; done
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:08:24Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: git status --porcelain --untracked-files=all -- app core google library esv | cut -c4- | while read -r p; do grep -q "\"$p\"" aidlc/spaces/default/intents/26111
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:08:32Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/source-manifest.json
+**Context**: construction > u4-service-builder > code-generation > source-manifest.json
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:08:34Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/source-manifest.json
+**Context**: construction > u4-service-builder > code-generation > source-manifest.json
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:08:40Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+**Context**: construction > u4-service-builder > code-generation > code-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:08:43Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/code-summary.md
+**Context**: construction > u4-service-builder > code-generation > code-summary.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:08:44Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:08:45Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/functional-design/functional-spec.md
+**Context**: construction > u4-service-builder > functional-design > functional-spec.md
+**Summary Authorization Id**: d6bf93440377b818e56c545de7a0c0d1b3b94218d232bc3e4aab7e7694d4683c
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T19:08:51Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u4-service-builder/code-generation/memory.md
+**Context**: construction > u4-service-builder > code-generation > memory.md
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T19:08:52Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u3-layout
+**Checkpoint**: review-receipt
+**Changed**: app/build.gradle.kts, app/gradle.lockfile, app/src/main/java/autoppt/app/AppModule.java, app/src/main/java/autoppt/app/slice/S2Rows.java, app/src/main/java/autoppt/app/slice/SliceViewModel.java, app/src/test/java/autoppt/app/AppModuleTest.java, app/src/test/java/autoppt/app/slice/SliceViewModelTest.java, app/src/test/java/autoppt/app/work/PortCallsOffUiThreadTest.java, core/src/main/java/autoppt/core/config/Configuration.java, core/src/main/java/autoppt/core/config/LayoutKind.java (and 33 more)
+**Recorded**: sha256:04b00e383d25ae9f6a9ede46d0bb179e5dd4ade318b75ada4d45872f4f66097d
+**Current**: sha256:24fda6a24786c72a42cc56eaaade6356ef62a877eabec845364402fced167925
+**Details**: app/build.gradle.kts, app/gradle.lockfile, app/src/main/java/autoppt/app/AppModule.java, app/src/main/java/autoppt/app/slice/S2Rows.java, app/src/main/java/autoppt/app/slice/SliceViewModel.java, app/src/test/java/autoppt/app/AppModuleTest.java, app/src/test/java/autoppt/app/slice/SliceViewModelTest.java, app/src/test/java/autoppt/app/work/PortCallsOffUiThreadTest.java, core/src/main/java/autoppt/core/config/Configuration.java, core/src/main/java/autoppt/core/config/LayoutKind.java (and 33 more) changed after the layout Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-27T19:08:52Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u2-first-slice
+**Checkpoint**: review-receipt
+**Changed**: app/src/main/java/autoppt/app/Main.java, app/src/main/java/autoppt/app/ScreenFlow.java, app/src/main/java/autoppt/app/StartupOrder.java, app/src/main/java/autoppt/app/cover/ConnectionCover.java, app/src/main/java/autoppt/app/slice/RunFactory.java, app/src/main/java/autoppt/app/slice/SliceWindow.java, app/src/main/java/autoppt/app/startup/StartupScreen.java, app/src/main/java/autoppt/app/startup/StartupViewModel.java, app/src/main/java/autoppt/app/wizard/WizardViewModel.java, app/src/main/java/autoppt/app/wizard/WizardWindow.java (and 27 more)
+**Recorded**: sha256:bc01df6c1cff94dbf687126803d021921295628776975f78310af2e5b9c9a90a
+**Current**: sha256:803ac0fc1df89a25be610b2d5f064f1ccb893685424cf25386d209b940d7f0a7
+**Details**: app/src/main/java/autoppt/app/Main.java, app/src/main/java/autoppt/app/ScreenFlow.java, app/src/main/java/autoppt/app/StartupOrder.java, app/src/main/java/autoppt/app/cover/ConnectionCover.java, app/src/main/java/autoppt/app/slice/RunFactory.java, app/src/main/java/autoppt/app/slice/SliceWindow.java, app/src/main/java/autoppt/app/startup/StartupScreen.java, app/src/main/java/autoppt/app/startup/StartupViewModel.java, app/src/main/java/autoppt/app/wizard/WizardViewModel.java, app/src/main/java/autoppt/app/wizard/WizardWindow.java (and 27 more) changed after the first slice Unit was reviewed; carrying on.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-27T19:08:52Z
+**Event**: REVIEW_REQUESTED
+**Stage**: code-generation
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-service-builder
+**Iteration**: 1
+**Recovery**: stale-receipt
+**Recovery Cause**: artifact
+**Artifact Fingerprint**: sha256:1cfb718c3de55dfb2a22db0d3af5e2299b4310d4151e3a3ad5ec956204432337
+**Request Id**: review:ae838f34e337ec296b9458570a0a512b
+**Source Fingerprint**: 436fc1ab5e714115b8e7d4d021d238bd6611bd1f06ba07011ce48a0c4725a114
+**Unit Source Fingerprint**: sha256:ffc6743f2393901ed7c515e9e3747741bfa3719d977b5a87ccbaf3b7fdf39127
+**Review File**: .aidlc-engine/reviews/code-generation/units/u4-service-builder/d5cfe47cc26bbd5f/1.ae838f34e337ec296b9458570a0a512b.review.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:08:55Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: git status --porcelain --untracked-files=all -- app core google library esv | cut -c4- | while read -r p; do grep -q "\"$p\"" aidlc/spaces/default/intents/26111
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:08:57Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-27T19:09:21Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:10:11Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: for m in core app google library esv; do printf '%s ' "$m"; cat $m/build/test-results/test/TEST-*.xml | grep -c '<testcase '; done
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-27T19:14:13Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Message**: **Reviewer:** aidlc-architecture-reviewer-agent\n\n**Verdict: READY.** I found no Critical or Major problems, and 2 Minor ones. Both are on the test side; neither changes the slides.\n\n**What I tried to 
+**Review File Digest**: .aidlc-engine/reviews/code-generation/units/u4-service-builder/d5cfe47cc26bbd5f/1.ae838f34e337ec296b9458570a0a512b.review.md=286201c2fec42da16baf2dd72490a5bb467b400ef2994a63e31bb2d14a1418a7
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-27T19:14:17Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc-engine/reviews/code-generation/units/u4-service-builder/d5cfe47cc26bbd5f/1.ae838f34e337ec296b9458570a0a512b.review.md
+**Context**: .aidlc-engine > reviews > code-generation > units > u4-service-builder > d5cfe47cc26bbd5f > 1.ae838f34e337ec296b9458570a0a512b.review.md
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-27T19:14:18Z
+**Event**: REVIEW_COMPLETED
+**Stage**: code-generation
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u4-service-builder
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:1cfb718c3de55dfb2a22db0d3af5e2299b4310d4151e3a3ad5ec956204432337
+**Artifact Fingerprint**: sha256:1cfb718c3de55dfb2a22db0d3af5e2299b4310d4151e3a3ad5ec956204432337
+**Request Id**: review:ae838f34e337ec296b9458570a0a512b
+**Request Source Fingerprint**: 436fc1ab5e714115b8e7d4d021d238bd6611bd1f06ba07011ce48a0c4725a114
+**Source Fingerprint**: 436fc1ab5e714115b8e7d4d021d238bd6611bd1f06ba07011ce48a0c4725a114
+**Source Listing**: sha256:f3363099f46aaaacfba94de3f9e6e246a00fc04dcb3f62baf830b7b50ca684a3
+**Unit Source Fingerprint**: sha256:ffc6743f2393901ed7c515e9e3747741bfa3719d977b5a87ccbaf3b7fdf39127
+**Review Record**: .aidlc-engine/reviews/code-generation/units/u4-service-builder/d5cfe47cc26bbd5f/1.json
+**Review Record Digest**: sha256:996c7e31b8d64b609f0d6caa7989e6aab75abe6ecca043c60546ce2015097725
+**Testing Contract**: sha256:743ada8f045164912af94d18137bf9edf047d04eb96b9f980cbbe33694817c73
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-27T19:14:33Z
+**Event**: UNIT_STARTED
+**Stage**: code-generation
+**Unit**: u4-service-builder
+**Run floor**: GATE_REJECTED:2026-12-27T19:00:48Z#2
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-27T19:14:39Z
+**Event**: UNIT_COMPLETED
+**Stage**: code-generation
+**Unit**: u4-service-builder
+**Run floor**: GATE_REJECTED:2026-12-27T19:00:48Z#2
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T19:15:25Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && git diff -U1 -- core/src/main/java/autoppt/core/layout/Paginator.java core/src/main/java/autoppt/core/layout/TextBlockLayou
+
+---

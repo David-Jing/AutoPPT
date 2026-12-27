@@ -349,4 +349,32 @@ class PaginatorTest {
     }
     assertThat(pages.getLast().blocks().getLast().lines()).containsExactly("ref");
   }
+
+  // A blank line in place of a gap, above a reference or source line (Changed 2026-12-26,
+  // u4-service-builder code-generation, passage layout feedback 34; written before the code).
+
+  @Test
+  void aBlankLineFitsWhenOneMoreLineAndOneGapFewerStillFit() {
+    Page page = new Page(List.of(block("a"), block("b"), block("c")));
+
+    // With the blank line: 4 lines and 1 gap of 5, which is 45.
+    assertThat(new Paginator(LINE, 5, 45).blankLineFits(page)).isTrue();
+    assertThat(new Paginator(LINE, 5, 44).blankLineFits(page)).isFalse();
+  }
+
+  @Test
+  void aBlankLineCountsEveryLineOfEveryBlock() {
+    Page page = new Page(List.of(block("a", "b", "c"), block("d")));
+
+    // With the blank line: 5 lines and no gap.
+    assertThat(new Paginator(LINE, 5, 50).blankLineFits(page)).isTrue();
+    assertThat(new Paginator(LINE, 5, 49).blankLineFits(page)).isFalse();
+  }
+
+  @Test
+  void aPageWithNoGapHasNoPlaceForABlankLine() {
+    Page page = new Page(List.of(block("a")));
+
+    assertThat(new Paginator(LINE, 5, 100).blankLineFits(page)).isFalse();
+  }
 }

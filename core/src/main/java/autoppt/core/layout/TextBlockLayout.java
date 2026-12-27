@@ -67,6 +67,10 @@ import org.commonmark.parser.Parser;
  *   <li>The units are paginated with paragraphGap between them, and every slide carries the row's
  *       title ({@link Titles}). A quote ends with its source line, "— " and the source, aligned to
  *       the end and kept referenceRightIndent from the right edge, never on a slide of its own.
+ *       Where the source line's slide has room, an empty paragraph (a blank line) takes the place
+ *       of the paragraphGap above it; this is decided after the slides are divided, so it never
+ *       adds a slide or moves text. (Changed 2026-12-26, u4-service-builder code-generation,
+ *       passage layout feedback 34.)
  * </ol>
  *
  * <p>A paragraph with bold text is measured with the bold measurement font, so a bold run never
@@ -139,6 +143,14 @@ public final class TextBlockLayout {
 
     boolean bold() {
       return styles.stream().anyMatch(r -> r.style() instanceof Style.Bold);
+    }
+
+    /**
+     * Whether this is a quote's source line, the only paragraph aligned to the end. (Changed
+     * 2026-12-26, u4-service-builder code-generation, passage layout feedback 34.)
+     */
+    boolean sourceLine() {
+      return first.filter(style -> style instanceof Style.AlignEnd).isPresent();
     }
 
     /** This paragraph with a numbered item's number before its first part. */
@@ -388,6 +400,7 @@ public final class TextBlockLayout {
     }
     int perSlide = (int) Math.floor((capacity + EPSILON) / line);
     Box box = new Box(regular, bold, size.fontSizePt(), width, perSlide);
+    Paginator paginator = new Paginator(line, gap, capacity);
 
     List<Page> pages = new ArrayList<>();
     for (List<Para> paras : parsed) {
@@ -399,7 +412,7 @@ public final class TextBlockLayout {
         }
       }
       if (!units.isEmpty()) {
-        pages.addAll(new Paginator(line, gap, capacity).paginate(units));
+        pages.addAll(paginator.paginate(units));
       }
     }
     if (pages.isEmpty()) {
@@ -409,7 +422,7 @@ public final class TextBlockLayout {
     Map<Part, Integer> used = new IdentityHashMap<>();
     List<PlannedSlide> slides = new ArrayList<>();
     for (Page page : pages) {
-      slides.add(slide(tag, fitted, page, used, gap));
+      slides.add(slide(tag, fitted, page, used, paginator, gap));
     }
     return new PlannedRow(row, slides);
   }
@@ -749,7 +762,12 @@ public final class TextBlockLayout {
   // Writing the slides.
 
   private static PlannedSlide slide(
-      String tag, Titles.Title title, Page page, Map<Part, Integer> used, double gap) {
+      String tag,
+      Titles.Title title,
+      Page page,
+      Map<Part, Integer> used,
+      Paginator paginator,
+      double gap) {
     StringBuilder text = new StringBuilder();
     List<StyledRange> styles = new ArrayList<>();
     for (Paginator.Block block : page.blocks()) {
@@ -764,6 +782,14 @@ public final class TextBlockLayout {
       int from = part.starts().get(firstLine);
       int to = part.end(lastLine);
       boolean opens = from == 0;
+      // An empty paragraph before the source line in place of the paragraph gap, when the slide has
+      // room for it; never before a source line that starts its slide. (Changed 2026-12-26,
+      // u4-service-builder code-generation, passage layout feedback 34.)
+      boolean blankLine =
+          para.sourceLine() && opens && !text.isEmpty() && paginator.blankLineFits(page);
+      if (blankLine) {
+        text.append('\n');
+      }
       int start = text.length();
       String prefix = opens ? para.prefix() : "";
       text.append(prefix).append(para.text(), from, to);
@@ -776,7 +802,7 @@ public final class TextBlockLayout {
           styles.add(new StyledRange(TEXT, a + shift, b + shift, range.style()));
         }
       }
-      if (start > 0) {
+      if (start > 0 && !blankLine) {
         // The gap the paginator counted before this paragraph, written so the slide matches.
         styles.add(new StyledRange(TEXT, start, end, new Style.SpaceAbove(gap)));
       }

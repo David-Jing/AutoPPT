@@ -296,10 +296,12 @@ class TextBlockLayoutTest {
     assertThat(texts(announcement(text, WIDE, 10))).containsExactly(text);
   }
 
+  // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34: the box now
+  // holds 4 lines, less than a line more than the text, so there is no room for a blank line.
   @Test
   void theQuotesSourceLineComesLastAlignedToTheEndWithTheGapAbove() throws LayoutException {
     PlannedSlide slide =
-        quote("Be humble.\n\nBe kind.", "Thomas Kempis", 6, WIDE, 10).slides().getFirst();
+        quote("Be humble.\n\nBe kind.", "Thomas Kempis", 6, WIDE, 4).slides().getFirst();
 
     String text = "Be humble.\nBe kind.\n\u2014 Thomas Kempis";
     assertThat(slide.replacements().get("{Text}")).isEqualTo(text);
@@ -315,6 +317,93 @@ class TextBlockLayoutTest {
     PlannedRow row = quote("Aaaa bbbb. Cccc dddd.", "S", 0, twoWords(), 2);
 
     assertThat(texts(row)).containsExactly("Aaaa bbbb.", "Cccc dddd.\n\u2014 S");
+  }
+
+  // A blank line before the source line when it fits (Changed 2026-12-26, u4-service-builder
+  // code-generation, passage layout feedback 34; written before the code).
+
+  @Test
+  void aShortQuoteWithRoomGetsABlankLineBeforeTheSourceAndNoSpaceAboveThere()
+      throws LayoutException {
+    PlannedSlide slide =
+        quote("Be humble.\n\nBe kind.", "Thomas Kempis", 6, WIDE, 10).slides().getFirst();
+
+    String text = "Be humble.\nBe kind.\n\n\u2014 Thomas Kempis";
+    assertThat(slide.replacements().get("{Text}")).isEqualTo(text);
+    // The other paragraphs keep their gap; the empty paragraph and the source have none.
+    assertThat(slide.styledRanges())
+        .containsExactlyInAnyOrder(
+            new StyledRange("{Text}", 11, 19, new Style.SpaceAbove(6)),
+            new StyledRange("{Text}", 21, text.length(), new Style.AlignEnd(18)));
+  }
+
+  @Test
+  void aQuoteThatFillsItsSlideExactlyKeepsTheGapAboveTheSource() throws LayoutException {
+    // 3 lines and 2 gaps of half a line fill the 4 lines of the box.
+    PlannedSlide slide =
+        quote("Be humble.\n\nBe kind.", "S", LINE / 2, WIDE, 4).slides().getFirst();
+
+    String text = "Be humble.\nBe kind.\n\u2014 S";
+    assertThat(slide.replacements().get("{Text}")).isEqualTo(text);
+    assertThat(slide.styledRanges())
+        .contains(new StyledRange("{Text}", 20, text.length(), new Style.SpaceAbove(LINE / 2)));
+  }
+
+  @Test
+  void theBlankLineBeforeTheSourceNeverAddsASlideOrMovesText() throws LayoutException {
+    PlannedRow row =
+        quote("Aaaa bbbb.\n\nCccc dddd.\n\nEeee ffff.\n\nGggg hhhh.", "S", 6, twoWords(), 4);
+
+    assertThat(texts(row))
+        .containsExactly("Aaaa bbbb.\nCccc dddd.\nEeee ffff.", "Gggg hhhh.\n\n\u2014 S");
+    assertThat(row.slides().get(0).styledRanges())
+        .containsExactlyInAnyOrder(
+            new StyledRange("{Text}", 11, 21, new Style.SpaceAbove(6)),
+            new StyledRange("{Text}", 22, 32, new Style.SpaceAbove(6)));
+    assertThat(row.slides().get(1).styledRanges())
+        .containsExactly(new StyledRange("{Text}", 12, 15, new Style.AlignEnd(18)));
+  }
+
+  @Test
+  void aSourceThatIsTheFirstParagraphOnItsSlideGetsNoBlankLine() throws LayoutException {
+    // With a gap of 40 the text and the source do not share a box of 2 lines.
+    PlannedRow row = quote("Aaaa", "S", 40, WIDE, 2);
+
+    assertThat(texts(row)).containsExactly("Aaaa", "\u2014 S");
+    assertThat(row.slides().get(1).styledRanges())
+        .containsExactly(new StyledRange("{Text}", 0, 3, new Style.AlignEnd(18)));
+  }
+
+  @Test
+  void aQuoteWithNoSourceGetsNoBlankLine() throws LayoutException {
+    for (String source : List.of("", "  ")) {
+      PlannedSlide slide = quote("Be humble.\n\nBe kind.", source, 6, WIDE, 10).slides().getFirst();
+
+      assertThat(slide.replacements().get("{Text}")).isEqualTo("Be humble.\nBe kind.");
+      assertThat(slide.styledRanges())
+          .containsExactly(new StyledRange("{Text}", 11, 19, new Style.SpaceAbove(6)));
+    }
+  }
+
+  @Test
+  void aTextBlocksRowGetsNoBlankLine() throws LayoutException {
+    PlannedSlide slide =
+        new TextBlockLayout(measurer, settings(Optional.of(6.0)), FONTS)
+            .layout(
+                ROW,
+                LayoutKind.TEXT_BLOCKS,
+                TAG,
+                "Announcements",
+                SCALE,
+                "Be humble.\n\nBe kind.",
+                Optional.of("Thomas Kempis"),
+                template(WIDE, 10))
+            .slides()
+            .getFirst();
+
+    assertThat(slide.replacements().get("{Text}")).isEqualTo("Be humble.\nBe kind.");
+    assertThat(slide.styledRanges())
+        .containsExactly(new StyledRange("{Text}", 11, 19, new Style.SpaceAbove(6)));
   }
 
   // Each item starts its own slide (Added 2026-12-25, u4-service-builder code-generation, Step 20

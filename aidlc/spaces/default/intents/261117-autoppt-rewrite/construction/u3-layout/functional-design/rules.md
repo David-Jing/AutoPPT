@@ -243,7 +243,7 @@ rules:
     category: constraint
     applies_to: TextItem
     trigger: A quote with a source is laid out.
-    logic: The last paragraph of the last slide is "— " plus the source, spaceAbove = paragraphGap (Q41 A), alignment end, indentEnd = referenceRightIndent; it counts in the space the paginator checks.
+    logic: The last paragraph of the last slide is "— " plus the source, spaceAbove = paragraphGap (Q41 A), alignment end, indentEnd = referenceRightIndent; it counts in the space the paginator checks. After pagination, IF that slide's height with one blank line in place of the paragraphGap above the source still fits the box (the paginator's own height sum and tolerance, the rule BR2.1 uses for the passage reference line) THEN an empty paragraph goes before the source and neither has space above, ELSE the source keeps spaceAbove = paragraphGap. This never adds a slide or moves text (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34).
     violation: The source is on an earlier slide or not right-aligned.
     source: FR9.5 (Q1.4, Q14 A)
 
@@ -413,7 +413,7 @@ rules:
 | BR5.2 | Numbered lists are plain-text numbers that keep written numbers, carry on across slides, and hang at the widest number plus one normal space, where the tab stops; nested lists start at the parent's text. A numbered item keeps its number whatever it starts with: on the same line as its first text, or on a line of its own, on the same slide, before a list (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes). |
 | BR5.3 | Bullets are Google's bullets; U3 writes their indents: glyph width plus one normal space per level. |
 | BR5.4 | Unsupported Markdown shows as plain text; no warning at Make slides, the editor warns (Changed 2026-12-19, u3-layout code-generation, Step 9 Q8). |
-| BR5.5 | Source line last, "— ", right-aligned with `referenceRightIndent`. |
+| BR5.5 | Source line last, "— ", right-aligned with `referenceRightIndent`; a blank line above it in place of `paragraphGap` when it fits (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34). |
 | BR5.6 | Odd text never overflows. |
 | BR5.7 | Each Announcements or Supplications item starts its own slide and never shares one; a tall item continues with the row's title (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5). An item with no text makes no slide and gets no number, so Supplications' numbers start at 1 with no gaps (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12). An item has no text when its Markdown shows nothing on a slide, such as only spaces, `---` or `**` (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes). |
 | BR6.1 | Every title in capitals; 本月金句 unchanged; body text, dates and speakers unchanged. |

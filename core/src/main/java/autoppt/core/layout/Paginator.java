@@ -177,8 +177,28 @@ public final class Paginator {
     for (Block unit : units.subList(from, to)) {
       lines += unit.lines().size();
     }
-    double height = lines * lineHeight + gap * (to - from - 1);
-    return height <= capacity + EPSILON;
+    return fits(lines, to - from - 1);
+  }
+
+  /**
+   * True when a page of {@code lines} lines and {@code gaps} gaps fits. (Changed 2026-12-26,
+   * u4-service-builder code-generation, passage layout feedback 34.)
+   */
+  private boolean fits(int lines, int gaps) {
+    return lines * lineHeight + gap * gaps <= capacity + EPSILON;
+  }
+
+  /**
+   * Whether the page still fits with one blank line in place of the gap above one of its blocks:
+   * one more line and one gap fewer, by the same height sum and tolerance as {@link #paginate}.
+   * False for a page with no gap. The passage's reference line and the quote's source line use it
+   * on the pages already cut, so a blank line never adds a page or moves a line. (Changed
+   * 2026-12-26, u4-service-builder code-generation, passage layout feedback 34.)
+   */
+  boolean blankLineFits(Page page) {
+    int gaps = page.blocks().size() - 1;
+    int lines = page.blocks().stream().mapToInt(block -> block.lines().size()).sum();
+    return gaps > 0 && fits(lines + 1, gaps - 1);
   }
 
   /** The squared line count of units {@code from} to {@code to} (exclusive). */

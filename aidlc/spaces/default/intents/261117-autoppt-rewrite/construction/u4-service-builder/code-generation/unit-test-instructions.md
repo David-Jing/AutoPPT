@@ -32,7 +32,7 @@ U4's test classes, by module (each exists from the step that writes it; a `--tes
 
 | Module | Test classes |
 |---|---|
-| `core` | `autoppt.core.config.PreU4ConfigurationTest`, `autoppt.core.config.ConfigurationTest`, `autoppt.core.config.SettingsCheckTest`, `autoppt.core.config.AutoPptDataFilesTest` (Step 1); `autoppt.core.config.EditorKindTest`, `autoppt.core.layout.TitlesTest`, `autoppt.core.layout.SimpleSlideLayoutTest` (Step 2); `autoppt.core.run.MakeSlidesRunTest` (Steps 2 to 4 and 7); `autoppt.core.settings.UserSettingsTest` (Step 5); `autoppt.core.errors.ErrorModelTest` (Step 8); `autoppt.core.service.ServiceBuilderTest` (Steps 9 to 11); `autoppt.core.service.ServiceStoreTest` (Step 12) |
+| `core` | `autoppt.core.config.PreU4ConfigurationTest`, `autoppt.core.config.ConfigurationTest`, `autoppt.core.config.SettingsCheckTest`, `autoppt.core.config.AutoPptDataFilesTest` (Step 1); `autoppt.core.config.EditorKindTest`, `autoppt.core.layout.TitlesTest`, `autoppt.core.layout.SimpleSlideLayoutTest` (Step 2); `autoppt.core.run.MakeSlidesRunTest` (Steps 2 to 4 and 7); `autoppt.core.settings.UserSettingsTest` (Step 5); `autoppt.core.errors.ErrorModelTest` (Step 8); `autoppt.core.service.ServiceBuilderTest` (Steps 9 to 11); `autoppt.core.service.ServiceStoreTest` (Step 12); `autoppt.core.layout.PassageLayoutTest`, `autoppt.core.layout.HymnLayoutTest`, `autoppt.core.layout.TextBlockLayoutTest` (passage layout feedback 32 to 34; Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34: they were not listed) |
 | `google` | `autoppt.google.SlidesCleanerTest` (Step 6) |
 | `app` | `autoppt.app.AppModuleTest` (Steps 4, 6, 18); `autoppt.app.main.MainWindowViewModelTest` (Steps 13, 14); `autoppt.app.run.ProgressViewModelTest` (Step 14); `autoppt.app.settings.SettingsViewModelTest`, `autoppt.app.error.ErrorViewModelTest`, `autoppt.app.editor.LinkAddressTest`, `autoppt.app.editor.TextMarkersTest`, `autoppt.app.editor.TextWarningTest`, `autoppt.app.editor.ScheduleRolesViewModelTest` (Step 15); `autoppt.app.main.CloseOrderTest`, `autoppt.app.work.PortCallsOffUiThreadTest`, `autoppt.app.startup.StartupViewModelTest`, `autoppt.app.log.LoggingTest` (Step 18); `autoppt.app.ui.WordingTest` (covers the new keys from Step 3 on) |
 
@@ -47,6 +47,8 @@ U4's test classes, by module (each exists from the step that writes it; a `--tes
    ```
    ./gradlew :core:test --no-daemon --tests 'autoppt.core.config.PreU4ConfigurationTest' --tests 'autoppt.core.config.ConfigurationTest' --tests 'autoppt.core.config.SettingsCheckTest' --tests 'autoppt.core.config.AutoPptDataFilesTest' --tests 'autoppt.core.config.EditorKindTest' --tests 'autoppt.core.layout.TitlesTest' --tests 'autoppt.core.layout.SimpleSlideLayoutTest' --tests 'autoppt.core.run.MakeSlidesRunTest' --tests 'autoppt.core.settings.UserSettingsTest' --tests 'autoppt.core.errors.ErrorModelTest' --tests 'autoppt.core.service.ServiceBuilderTest' --tests 'autoppt.core.service.ServiceStoreTest'
    ```
+
+   From passage layout feedback 32 on, add `--tests 'autoppt.core.layout.PassageLayoutTest' --tests 'autoppt.core.layout.HymnLayoutTest' --tests 'autoppt.core.layout.TextBlockLayoutTest'` to this command and to command 3 (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34).
 
 3. U4's tests in every module, once all of them exist (from Step 18 on):
 

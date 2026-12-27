@@ -47,7 +47,7 @@ wideVerseNumberGap: 1
 blockGap: 12
 
 # Space between paragraphs and list items in announcements, supplications, catechism
-# and quotes, and above the Spiritual Wisdom source line.
+# and quotes, and above the Spiritual Wisdom source line, or a blank line before a quote's source, when it fits.
 paragraphGap: 12
 
 # A lyric line too wide for the box is split at punctuation between these fractions

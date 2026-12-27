@@ -68,12 +68,6 @@ public final class PassageLayout {
 
   private static final String DASH = SlideText.REFERENCE_DASH;
 
-  /**
-   * The paginator's tolerance when it compares a height with a box. (Added 2026-12-26,
-   * u4-service-builder code-generation, passage layout feedback 32-33.)
-   */
-  private static final double TOLERANCE = 1e-6;
-
   private final TextMeasurer measurer;
   private final LayoutSettings settings;
   private final FontMap fonts;
@@ -95,8 +89,7 @@ public final class PassageLayout {
   /**
    * The box to fill, already measured: {@code verseWidth} is the width a verse's text wraps at,
    * {@code referenceWidth} the reference line's, both unscaled; {@code start} is the verse start in
-   * points; {@code line} is a line's height and {@code capacity} a slide's, as the paginator counts
-   * them. (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.)
+   * points. (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34.)
    */
   private record Box(
       String family,
@@ -105,8 +98,6 @@ public final class PassageLayout {
       double referenceWidth,
       double start,
       Paginator paginator,
-      double line,
-      double capacity,
       double verseGap,
       double referenceRightIndent) {}
 
@@ -264,8 +255,6 @@ public final class PassageLayout {
         referenceWidth,
         start,
         new Paginator(line, verseGap, capacity),
-        line,
-        capacity,
         verseGap,
         referenceRightIndent);
   }
@@ -353,8 +342,9 @@ public final class PassageLayout {
       Paragraph paragraph = (Paragraph) block.source();
       // An empty paragraph before the reference in place of the verse gap, when the slide has room
       // for it; never before a reference that starts its slide. (Changed 2026-12-26,
-      // u4-service-builder code-generation, passage layout feedback 32-33.)
-      boolean blankLine = paragraph.reference() && !text.isEmpty() && blankLineFits(page, box);
+      // u4-service-builder code-generation, passage layout feedback 34.)
+      boolean blankLine =
+          paragraph.reference() && !text.isEmpty() && box.paginator().blankLineFits(page);
       if (blankLine) {
         text.append('\n');
       }
@@ -394,17 +384,5 @@ public final class PassageLayout {
     OptionalDouble titleSize = title.map(Titles.Title::size).orElse(OptionalDouble.empty());
     // Only a hymn moves {Text} for a 2-line title (BR6.2), so the shift here is always 0.
     return new PlannedSlide(tag, OptionalInt.empty(), replacements, styles, "", titleSize, 0);
-  }
-
-  /**
-   * True when the page still fits its box with one blank line in place of the verse gap above the
-   * reference. The page's height is counted as the paginator counts it: its lines, and a verse gap
-   * between each two of its paragraphs. (Added 2026-12-26, u4-service-builder code-generation,
-   * passage layout feedback 32-33.)
-   */
-  private static boolean blankLineFits(Page page, Box box) {
-    int lines = page.blocks().stream().mapToInt(block -> block.lines().size()).sum();
-    double height = lines * box.line() + box.verseGap() * (page.blocks().size() - 1);
-    return height - box.verseGap() + box.line() <= box.capacity() + TOLERANCE;
   }
 }
