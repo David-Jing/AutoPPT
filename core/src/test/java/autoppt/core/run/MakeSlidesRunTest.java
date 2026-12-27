@@ -866,48 +866,175 @@ class MakeSlidesRunTest {
     assertThat(throwingOnDone.outcome().link()).isPresent();
   }
 
+  // An error that reaches the run's own catch after markFinished. The clean-up still runs, once.
+  // (Changed 2026-12-26, u4-service-builder code-generation, review-02 answers.)
+
+  private static final String LATE_ERROR = "UNIQUE-ERROR-MESSAGE-r5d1";
+
+  /** A screen whose rowDone always throws. */
+  private static RecordingRunListener throwingOnDone() {
+    return new RecordingRunListener() {
+      @Override
+      public synchronized void rowDone(RowId row) {
+        super.rowDone(row);
+        throw new IllegalStateException("screen bug");
+      }
+    };
+  }
+
+  /** A log sink that keeps each line and throws once, on the first line starting {@code start}. */
+  private BiConsumer<Level, String> throwingOnceOn(String start) {
+    AtomicBoolean thrown = new AtomicBoolean();
+    return (level, line) -> {
+      keep(level, line);
+      if (line.startsWith(start) && thrown.compareAndSet(false, true)) {
+        throw new IllegalStateException(LATE_ERROR);
+      }
+    };
+  }
+
   /**
-   * The test above stops at the run's guard around each listener call. Here the log line of that
-   * guard throws too, once, so a runtime error reaches the run's own catch after markFinished, with
-   * the second row not yet ended. Whether the clean-up should run in this ending is not decided, so
-   * nothing here asserts it. (Changed 2026-12-26, u4-service-builder code-generation, review-02.)
+   * A cleaner that notes each call before it passes it on, so a test can see that none is made
+   * twice. Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
    */
-  @Test
-  void anErrorThatReachesTheRunAfterTheCopyIsFinishedEndsFinishedWithOneEventForEachRow() {
-    RecordingRunListener throwingOnDone =
-        new RecordingRunListener() {
-          @Override
-          public synchronized void rowDone(RowId row) {
-            super.rowDone(row);
-            throw new IllegalStateException("screen bug");
-          }
-        };
-    AtomicBoolean logFailed = new AtomicBoolean();
-    BiConsumer<Level, String> failingOnce =
-        (level, line) -> {
-          keep(level, line);
-          if (line.startsWith("run listener failed") && logFailed.compareAndSet(false, true)) {
-            throw new IllegalStateException("UNIQUE-ERROR-MESSAGE-r5d1");
-          }
-        };
+  private static class CountingCleaner implements SlidesCleanerPort {
+    final List<String> calls = new ArrayList<>();
+    private final SlidesCleanerPort real;
+
+    CountingCleaner(SlidesCleanerPort real) {
+      this.real = real;
+    }
+
+    @Override
+    public Optional<DriveFile> mostRecentEarlier(SlidesFile justMade) throws PortFailure {
+      calls.add("mostRecentEarlier");
+      return real.mostRecentEarlier(justMade);
+    }
+
+    @Override
+    public void moveToTrash(String fileId) throws PortFailure {
+      calls.add("moveToTrash " + fileId);
+      real.moveToTrash(fileId);
+    }
+
+    @Override
+    public List<DriveFile> leftoversInProgress(SlidesFile justMade) throws PortFailure {
+      calls.add("leftoversInProgress");
+      return real.leftoversInProgress(justMade);
+    }
+  }
+
+  private static final String[] EVERY_CLEAN_UP_CALL = {
+    "mostRecentEarlier", "moveToTrash old1", "leftoversInProgress", "moveToTrash half1"
+  };
+
+  /**
+   * Two rows, a screen that throws on each rowDone and a log sink that throws once on the line of
+   * that failure, so the error reaches the run's own catch with the second row not yet ended and
+   * the clean-up not yet started.
+   */
+  private RecordingRunListener runWithAnErrorBeforeTheCleanUp(SlidesCleanerPort port) {
+    RecordingRunListener screen = throwingOnDone();
     RunRequest twoRows =
         request(
             Row.passage(new RowId("r1"), PASSAGE_TYPE, "", "John 8:12"),
             Row.passage(new RowId("r2"), PASSAGE_TYPE, "", "Ps 23:1"));
+    newRun(
+            slides,
+            uniqueVerses(),
+            slides,
+            CONFIG,
+            throwingOnceOn("run listener failed"),
+            () -> 0L,
+            port)
+        .run(twoRows, screen);
+    return screen;
+  }
 
-    newRun(slides, uniqueVerses(), slides, CONFIG, failingOnce).run(twoRows, throwingOnDone);
-
-    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
-    assertThat(throwingOnDone.events())
-        .containsExactly("started r1", "started r2", "done r1", "done r2", "ended FINISHED");
-    assertThat(throwingOnDone.outcome().link()).isPresent();
+  private void assertOneUnexpectedLineWithoutTheErrorMessage() {
     assertThat(lines)
         .filteredOn(line -> line.startsWith("ERROR run unexpected\n"))
         .singleElement()
         .asString()
         .contains(IllegalStateException.class.getName())
-        .doesNotContain("UNIQUE-ERROR-MESSAGE-r5d1");
+        .doesNotContain(LATE_ERROR);
+    for (String line : lines) {
+      assertThat(line).doesNotContain("Service 20 Sep", "Copy of template");
+    }
     assertNoPassageTextOrSecret();
+  }
+
+  @Test
+  void anErrorThatReachesTheRunAfterTheCopyIsFinishedEndsFinishedWithOneEventForEachRow() {
+    CountingCleaner counting = new CountingCleaner(cleaner);
+
+    RecordingRunListener screen = runWithAnErrorBeforeTheCleanUp(counting);
+
+    assertThat(slides.copyState()).isEqualTo(SlidesFile.State.FINISHED);
+    assertThat(screen.events())
+        .containsExactly("started r1", "started r2", "done r1", "done r2", "ended FINISHED");
+    assertThat(screen.outcome().link()).isPresent();
+    assertThat(screen.outcome().notices()).containsExactly(LAST_WEEK_TRASHED);
+    assertThat(counting.calls).containsExactly(EVERY_CLEAN_UP_CALL);
+    assertThat(cleaner.trashed()).containsExactly("old1", "half1");
+    assertOneUnexpectedLineWithoutTheErrorMessage();
+  }
+
+  @Test
+  void aCleanUpThatFailsAfterSuchAnErrorIsStillSaidInTheOutcome() {
+    cleaner.failures().failNext(Kind.ServerBusy);
+
+    RecordingRunListener screen = runWithAnErrorBeforeTheCleanUp(cleaner);
+
+    assertThat(screen.outcome().kind()).isEqualTo(RunOutcome.Kind.FINISHED);
+    assertThat(screen.outcome().link()).isPresent();
+    assertThat(screen.outcome().notices()).containsExactly(LAST_WEEK_FAILED);
+    assertThat(cleaner.trashed()).containsExactly("half1");
+    assertOneUnexpectedLineWithoutTheErrorMessage();
+  }
+
+  @Test
+  void anErrorThatEscapesTheCleanUpDoesNotStartItAgainAndKeepsItsNotices() {
+    CountingCleaner counting =
+        new CountingCleaner(cleaner) {
+          @Override
+          public List<DriveFile> leftoversInProgress(SlidesFile justMade) throws PortFailure {
+            calls.add("leftoversInProgress");
+            throw PortFailure.of(Kind.ServerBusy);
+          }
+        };
+
+    // The log line of the failed leftover search throws, from inside the clean-up's own catch.
+    newRun(
+            slides,
+            uniqueVerses(),
+            slides,
+            CONFIG,
+            throwingOnceOn("run clean leftovers failed"),
+            () -> 0L,
+            counting)
+        .run(request("John 8:12"), listener);
+
+    assertThat(counting.calls)
+        .containsExactly("mostRecentEarlier", "moveToTrash old1", "leftoversInProgress");
+    assertThat(listener.events()).containsExactly("started r1", "done r1", "ended FINISHED");
+    assertThat(listener.outcome().link()).isPresent();
+    assertThat(listener.outcome().notices()).containsExactly(LAST_WEEK_TRASHED);
+    assertOneUnexpectedLineWithoutTheErrorMessage();
+  }
+
+  @Test
+  void anErrorOnTheRunEndLineStillSendsRunEndedOnceWithTheCleanUpNotices() {
+    CountingCleaner counting = new CountingCleaner(cleaner);
+
+    newRun(slides, uniqueVerses(), slides, CONFIG, throwingOnceOn("run end "), () -> 0L, counting)
+        .run(request("John 8:12"), listener);
+
+    assertThat(counting.calls).containsExactly(EVERY_CLEAN_UP_CALL);
+    assertThat(listener.events()).containsExactly("started r1", "done r1", "ended FINISHED");
+    assertThat(listener.outcome().link()).isPresent();
+    assertThat(listener.outcome().notices()).containsExactly(LAST_WEEK_TRASHED);
+    assertOneUnexpectedLineWithoutTheErrorMessage();
   }
 
   private static final String NEW_SETUP_FILE = "Ask the developer for a new setup file.";

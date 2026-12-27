@@ -138,6 +138,10 @@ class MainWindowViewModelTest {
   private final List<String> events = new ArrayList<>();
   private final List<String> copies = new ArrayList<>();
   private final List<String> places = new ArrayList<>();
+  // The recovered-service lines, and whether the window had opened when each came (Added
+  // 2026-12-26, u4-service-builder code-generation, review-02 answers).
+  private final List<String> recoveredLines = new ArrayList<>();
+  private final List<Boolean> openedWhenRecovered = new ArrayList<>();
   private final RecordingAuth auth = new RecordingAuth(new FakeGoogleAuth());
   private UserSettings settings;
   private FailingPrivateFiles disk;
@@ -260,6 +264,12 @@ class MainWindowViewModelTest {
     }
 
     @Override
+    public void showServiceRecovered(String line) {
+      recoveredLines.add(line);
+      openedWhenRecovered.add(!states.isEmpty() && states.getLast().opened());
+    }
+
+    @Override
     public void place(Theme theme, Optional<WindowBounds> bounds) {
       places.add(theme + " " + bounds.map(Object::toString).orElse("centred"));
     }
@@ -339,17 +349,48 @@ class MainWindowViewModelTest {
     assertThat(store.saved()).hasSize(1);
   }
 
+  private static final String RECOVERED =
+      "Your saved service couldn't be opened, so a new one was started.";
+
+  /**
+   * Changed 2026-12-26, u4-service-builder code-generation, review-02 answers: the line has its own
+   * dialog, and the start-up note stays in the bottom bar. Written before the code.
+   */
   @Test
-  void anUnreadableServiceFileStartsANewServiceAndSaysSoOnce() {
+  void anUnreadableServiceFileStartsANewServiceAndSaysSoOnceInItsOwnDialog() {
     store.loading(ServiceLoad.startedFresh());
 
     MainWindowViewModel model = opened(Optional.of("start note"));
 
     assertThat(model.state().rows()).hasSize(1);
-    assertThat(model.state().bottomNote())
-        .isEqualTo("Your saved service couldn't be opened, so a new one was started.");
+    assertThat(model.state().bottomNote()).isEqualTo("start note");
+    // Said after the window showed the new service.
+    assertThat(recoveredLines).containsExactly(RECOVERED);
+    assertThat(openedWhenRecovered).containsExactly(true);
     assertThat(errors).isEmpty();
     assertThat(store.saved()).hasSize(1);
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, review-02 answers. */
+  @Test
+  void openingWithNoFileOrWithTheSavedServiceNeverSaysItWasRecovered() {
+    opened();
+    store.loading(ServiceLoad.loaded(goodService()));
+    opened();
+
+    assertThat(recoveredLines).isEmpty();
+  }
+
+  /** Added 2026-12-26, u4-service-builder code-generation, review-02 answers. */
+  @Test
+  void aSecondOpeningNeverSaysTheServiceWasRecoveredAgain() {
+    store.loading(ServiceLoad.startedFresh());
+    MainWindowViewModel model = opened();
+
+    model.open(new Recording(), config, Optional.of("second note"));
+
+    assertThat(recoveredLines).containsExactly(RECOVERED);
+    assertThat(model.state().bottomNote()).isEqualTo("second note");
   }
 
   @Test

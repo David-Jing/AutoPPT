@@ -564,6 +564,9 @@ class LoggingTest {
 
     @Override
     public void place(UserSettings.Theme theme, Optional<UserSettings.WindowBounds> bounds) {}
+
+    @Override
+    public void showServiceRecovered(String line) {}
   }
 
   /** Runs the action with the console captured and the safe handler as the default one. */

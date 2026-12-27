@@ -13,6 +13,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
+import javax.swing.JRootPane;
 import javax.swing.WindowConstants;
 
 /**
@@ -74,19 +75,41 @@ final class Dialogs {
       Runnable escape,
       JComponent focus,
       Dimension size) {
+    fill(dialog.getRootPane(), content, buttons, defaultButton, escape);
+    place(dialog, focus, size);
+  }
+
+  /**
+   * The part of {@link #finish} that needs only the root pane, so it can be built and checked with
+   * no window: the content and the buttons, the default button and Escape. Added 2026-12-26,
+   * u4-service-builder code-generation, review-02 answers.
+   */
+  static void fill(
+      JRootPane root,
+      JComponent content,
+      JComponent buttons,
+      JButton defaultButton,
+      Runnable escape) {
     JPanel body = new JPanel(new BorderLayout(0, 12));
     body.setBorder(BorderFactory.createEmptyBorder(16, 16, 12, 16));
     body.add(content, BorderLayout.CENTER);
     if (buttons != null) {
       body.add(buttons, BorderLayout.SOUTH);
     }
-    dialog.setContentPane(body);
+    root.setContentPane(body);
     if (defaultButton != null) {
-      dialog.getRootPane().setDefaultButton(defaultButton);
+      root.setDefaultButton(defaultButton);
     }
     if (escape != null) {
-      OrderedFocus.onEscape(dialog.getRootPane(), escape);
+      OrderedFocus.onEscape(root, escape);
     }
+  }
+
+  /**
+   * The rest of {@link #finish}: the focus when the dialog opens, its size and its place over its
+   * owner. Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
+   */
+  static void place(JDialog dialog, JComponent focus, Dimension size) {
     if (focus != null) {
       dialog.addWindowListener(
           new WindowAdapter() {

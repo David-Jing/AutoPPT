@@ -124,6 +124,9 @@ class EditorPanelWidthTest {
 
           @Override
           public void place(Theme theme, Optional<WindowBounds> bounds) {}
+
+          @Override
+          public void showServiceRecovered(String line) {}
         },
         new Configuration(library).load(),
         Optional.empty());

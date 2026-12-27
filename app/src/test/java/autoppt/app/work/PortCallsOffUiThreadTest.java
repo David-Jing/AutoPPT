@@ -261,6 +261,9 @@ class PortCallsOffUiThreadTest {
           public void place(Theme theme, Optional<WindowBounds> bounds) {
             events.add("placed");
           }
+
+          @Override
+          public void showServiceRecovered(String line) {}
         };
     RunFactory runs =
         snapshot ->

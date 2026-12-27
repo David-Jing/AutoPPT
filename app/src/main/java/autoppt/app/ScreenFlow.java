@@ -10,6 +10,7 @@ import autoppt.app.dialogs.LinkAddressDialog;
 import autoppt.app.dialogs.PasteItemsDialog;
 import autoppt.app.dialogs.ProgressDialog;
 import autoppt.app.dialogs.QuitDuringRunDialog;
+import autoppt.app.dialogs.ServiceRecoveredDialog;
 import autoppt.app.dialogs.SettingsDialog;
 import autoppt.app.editor.EditorPanel;
 import autoppt.app.editor.ScheduleRolesViewModel;
@@ -287,6 +288,12 @@ public final class ScreenFlow {
         mainWindow.place(bounds);
         current = mainWindow.frame();
         mainWindow.show();
+      }
+
+      // Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
+      @Override
+      public void showServiceRecovered(String line) {
+        ServiceRecoveredDialog.show(mainWindow.frame(), line, text);
       }
     };
   }

@@ -156,6 +156,13 @@ public final class MainWindowViewModel implements UpdateChecks {
      * position, if any, then show it (W1 steps 4 and 5). Added 2026-12-25, Step 18.
      */
     void place(Theme theme, Optional<WindowBounds> bounds);
+
+    /**
+     * The saved service could not be opened, so a new one was started: say {@code line} once, in a
+     * small dialog over the main window. Called at most once, after the window shows the new
+     * service. Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
+     */
+    void showServiceRecovered(String line);
   }
 
   /**
@@ -203,6 +210,10 @@ public final class MainWindowViewModel implements UpdateChecks {
   private Optional<RowId> selected = Optional.empty();
   private String note = "";
   private List<Hymn> hymns = List.of();
+
+  // Set once the recovered-service line has been said; it is never said again in this session
+  // (Added 2026-12-26, u4-service-builder code-generation, review-02 answers).
+  private boolean serviceRecoveredShown;
 
   // Undo and redo, for as long as the window is open; never saved.
   private final UndoHistory history = new UndoHistory();
@@ -413,9 +424,6 @@ public final class MainWindowViewModel implements UpdateChecks {
     } else {
       // No file, or one that could not be read: a new service from the default slide list.
       builder.newService();
-      if (load.recovered()) {
-        note = text.get("main.serviceRecovered");
-      }
     }
     builder.matchHymns(hymns);
     opened = true;
@@ -423,6 +431,13 @@ public final class MainWindowViewModel implements UpdateChecks {
     changed();
     if (saved.isEmpty()) {
       save();
+    }
+    // The saved service could not be opened: said once, in its own dialog over the window now
+    // shown, and the bottom bar keeps start-up's note (Changed 2026-12-26, u4-service-builder
+    // code-generation, review-02 answers).
+    if (load.recovered() && !serviceRecoveredShown) {
+      serviceRecoveredShown = true;
+      listener.showServiceRecovered(text.get("main.serviceRecovered"));
     }
   }
 

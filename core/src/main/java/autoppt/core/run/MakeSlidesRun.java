@@ -252,6 +252,14 @@ public final class MakeSlidesRun {
     SlidesFile copy;
     URI link;
     boolean finished;
+
+    /**
+     * Whether the clean-up has started, so it never runs twice, and the notices it has made so far.
+     * (Changed 2026-12-26, u4-service-builder code-generation, review-02 answers.)
+     */
+    boolean cleanUpStarted;
+
+    final List<String> cleanUpNotices = new ArrayList<>();
     boolean ended;
     boolean tryAgain;
 
@@ -270,8 +278,9 @@ public final class MakeSlidesRun {
    * Runs the service and reports every event to the listener. It never throws: an unexpected error
    * from an adapter or a layout ends the run STOPPED with {@code Unexpected} (after the copy, as
    * any failure after the copy does), unless the copy was already marked finished, in which case
-   * the run ends FINISHED with its link. Each row gets exactly one final event and {@code runEnded}
-   * is sent exactly once.
+   * the run ends FINISHED with its link and the clean-up's notices: the clean-up still runs, unless
+   * it had already started (Changed 2026-12-26, u4-service-builder code-generation, review-02
+   * answers). Each row gets exactly one final event and {@code runEnded} is sent exactly once.
    */
   public void run(RunRequest request, RunListener listener) {
     if (!RUNNING.compareAndSet(false, true)) {
@@ -343,8 +352,8 @@ public final class MakeSlidesRun {
       log.accept(Level.ERROR, "run unexpected\n" + SAFE_TEXT.format(e));
       if (attempt.finished) {
         // The copy is already marked finished: the PPT is complete, so the run is not a stop.
-        endFinishedRows(listener, attempt);
-        end(listener, attempt, finished(Optional.of(attempt.link), List.of()), "finished");
+        // (Changed 2026-12-26, u4-service-builder code-generation, review-02 answers.)
+        endFinished(request, listener, attempt);
         return;
       }
       Stop stop =
@@ -694,8 +703,22 @@ public final class MakeSlidesRun {
     } catch (PortFailure failure) {
       throw afterCopy(failure.kind(), attempt).because(failure);
     }
+    endFinished(request, listener, attempt);
+  }
+
+  /**
+   * The ending of a run whose copy is marked finished: every row not yet ended is Done, the
+   * clean-up runs unless it has already started, and the run ends FINISHED with its link and the
+   * clean-up's notices. The run's own catch comes here too after an unexpected error. (Changed
+   * 2026-12-26, u4-service-builder code-generation, review-02 answers.)
+   */
+  private void endFinished(RunRequest request, RunListener listener, Attempt attempt) {
     endFinishedRows(listener, attempt);
-    List<String> notices = cleanUp(copy, request.deleteLastWeeks());
+    if (!attempt.cleanUpStarted) {
+      attempt.cleanUpStarted = true;
+      cleanUp(attempt.copy, request.deleteLastWeeks(), attempt.cleanUpNotices);
+    }
+    List<String> notices = List.copyOf(attempt.cleanUpNotices);
     end(listener, attempt, finished(Optional.of(attempt.link), notices), "finished");
   }
 
@@ -704,10 +727,11 @@ public final class MakeSlidesRun {
    * before {@code runEnded}, so its lines are in the outcome's notices (R24, D7; Changed
    * 2026-12-25, u4-service-builder code-generation, Step 7). Last week's slides go to the Trash
    * when the option is on, then every leftover marked in progress. A failure is a line, never a
-   * change to the outcome, and nothing is retried. No file name is logged.
+   * change to the outcome, and nothing is retried. No file name is logged. Each line is added to
+   * {@code notices} as it happens, so an error that escapes leaves the ones already made (Changed
+   * 2026-12-26, u4-service-builder code-generation, review-02 answers).
    */
-  private List<String> cleanUp(SlidesFile justMade, boolean deleteLastWeeks) {
-    List<String> notices = new ArrayList<>();
+  private void cleanUp(SlidesFile justMade, boolean deleteLastWeeks, List<String> notices) {
     if (deleteLastWeeks) {
       try {
         Optional<DriveFile> lastWeek = cleaner.mostRecentEarlier(justMade);
@@ -750,7 +774,6 @@ public final class MakeSlidesRun {
     if (leftoverFailed) {
       notices.add(Messages.get("run.leftoverFailed"));
     }
-    return notices;
   }
 
   /**
@@ -1010,7 +1033,11 @@ public final class MakeSlidesRun {
         RunOutcome.Kind.FINISHED, Optional.empty(), Optional.empty(), List.of(), attempt.tryAgain);
   }
 
-  /** Sends runEnded once; an error inside the listener is logged, never thrown. */
+  /**
+   * Sends runEnded once; an error inside the listener is logged, never thrown. It is sent even when
+   * the run end line throws (Changed 2026-12-26, u4-service-builder code-generation, review-02
+   * answers).
+   */
   private void end(RunListener listener, Attempt attempt, RunOutcome outcome, String how) {
     if (attempt.ended) {
       return;
@@ -1018,18 +1045,21 @@ public final class MakeSlidesRun {
     attempt.ended = true;
     // D6: the rows, the slides made and the run's time in whole seconds; nothing is shown.
     long seconds = (clock.nanoTime() - attempt.startNanos) / 1_000_000_000L;
-    log.accept(
-        Level.INFO,
-        "run end outcome="
-            + outcome.kind()
-            + " how="
-            + how
-            + " rows="
-            + attempt.rows
-            + " slides="
-            + attempt.slidesMade
-            + " seconds="
-            + seconds);
-    safely(() -> listener.runEnded(outcome));
+    try {
+      log.accept(
+          Level.INFO,
+          "run end outcome="
+              + outcome.kind()
+              + " how="
+              + how
+              + " rows="
+              + attempt.rows
+              + " slides="
+              + attempt.slidesMade
+              + " seconds="
+              + seconds);
+    } finally {
+      safely(() -> listener.runEnded(outcome));
+    }
   }
 }
