@@ -603,6 +603,7 @@ rules:
   - A nameSuggestions key written by an earlier build is a key this app does not know, so it is kept unchanged by the rule below and not used (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
   - Neither file carries a schemaVersion, and there is no too-new rule. An older file that still holds the field reads normally, because unknown fields are ignored (Changed 2026-12-06, simplification).
   - A rewrite keeps every key it does not know, unchanged (versioning policy; added 2026-12-05, review A-02). It is written with no schemaVersion (Changed 2026-12-06, simplification).
+  - In the service file, a value of the wrong type under a key the app knows (a non-text entry in items or names, a non-text hymnCopy line, settings that are not an object) is dropped on load and logged with the row's place and the key, never the value, so the next save writes the row without it. The app is the file's only writer (Changed 2026-12-26, u4-service-builder code-generation, review-02).
   - macOS: folder 0700, files 0600. Windows: made normally under %APPDATA%\AutoPPT with the profile's inherited permissions (Added 2026-12-06, simplification).
   - A hymn row's local edit carries basedOnSha, the SHA of the shared version it was edited from; Save for everyone sends it (C6, FR7.4; added 2026-12-05, review A-01).
   - The service file does not remember half-built copies: a half-built copy is found again in Drive by leftoversInProgress (changed 2026-12-05, review A-09).

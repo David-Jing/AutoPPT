@@ -10,6 +10,7 @@ import autoppt.core.model.RowId;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeType;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -54,6 +55,10 @@ public class ServiceStore {
       Set.of(
           "title", "passage", "hymnId", "hymnCopy", "items", "text", "source", "names", "speaker");
   private static final String SETTINGS = "settings";
+  // The settings keys that hold text. (Changed 2026-12-26, u4-service-builder code-generation,
+  // review-03.)
+  private static final List<String> TEXT_KEYS =
+      List.of("title", "passage", "hymnId", "text", "source", "speaker");
 
   /** A file that does not hold a service. */
   private static final class Unreadable extends Exception {
@@ -160,8 +165,10 @@ public class ServiceStore {
   /**
    * One row, or empty when it is not an object or has no id or no type. For a row that loads, each
    * key under which a value was dropped is added to {@code dropped}: a settings value that is not
-   * an object, an items or names entry that is not text, a hymnCopy block line that is not text.
-   * (Changed 2026-12-26, u4-service-builder code-generation, review-02.)
+   * an object, an items or names entry that is not text, a hymnCopy block line that is not text,
+   * and any value of the wrong type under a settings or hymnCopy key the app knows (everything
+   * inside hymnCopy counts as hymnCopy). A missing key or a null value under those keys is not
+   * added. (Changed 2026-12-26, u4-service-builder code-generation, review-03.)
    */
   private static Optional<RowSnapshot> row(JsonNode node, Set<String> dropped) {
     String id = text(node, "id");
@@ -173,6 +180,14 @@ public class ServiceStore {
     if (node.has(SETTINGS) && !settings.isObject()) {
       dropped.add(SETTINGS);
     }
+    // Log lines only; what loads is decided below. (Changed 2026-12-26, u4-service-builder
+    // code-generation, review-03.)
+    for (String key : TEXT_KEYS) {
+      noteWrongType(settings.path(key), JsonNodeType.STRING, key, dropped);
+    }
+    noteWrongType(settings.path("hymnCopy"), JsonNodeType.OBJECT, "hymnCopy", dropped);
+    noteWrongType(settings.path("items"), JsonNodeType.ARRAY, "items", dropped);
+    noteWrongType(settings.path("names"), JsonNodeType.OBJECT, "names", dropped);
     Map<String, Object> unknownKeys = unknown(node, ROW_KEYS);
     Map<String, Object> unknownSettings = unknown(settings, SETTINGS_KEYS);
     if (!unknownSettings.isEmpty()) {
@@ -199,15 +214,30 @@ public class ServiceStore {
     if (!node.isObject()) {
       return Optional.empty();
     }
+    // (Changed 2026-12-26, u4-service-builder code-generation, review-03.)
+    noteWrongType(node.path("title"), JsonNodeType.STRING, "hymnCopy", dropped);
+    noteWrongType(node.path("blocks"), JsonNodeType.ARRAY, "hymnCopy", dropped);
     List<HymnBlock> blocks = new ArrayList<>();
-    for (JsonNode block : node.path("blocks")) {
+    JsonNode list = node.path("blocks");
+    // Only a list is read; an object's values are not taken as blocks (Changed 2026-12-26,
+    // u4-service-builder code-generation, review-03).
+    for (JsonNode block : list.isArray() ? list : JSON.createArrayNode()) {
+      noteWrongType(block, JsonNodeType.ARRAY, "hymnCopy", dropped);
       blocks.add(new HymnBlock(strings(block, "hymnCopy", dropped)));
     }
     return Optional.of(new HymnCopy(text(node, "title"), blocks));
   }
 
+  /**
+   * The text entries of a list. Anything but a list, an object included, gives no entries (Changed
+   * 2026-12-26, u4-service-builder code-generation, review-03: an object's text values were taken
+   * as entries).
+   */
   private static List<String> strings(JsonNode node, String key, Set<String> dropped) {
     List<String> strings = new ArrayList<>();
+    if (!node.isArray()) {
+      return strings;
+    }
     for (JsonNode each : node) {
       if (each.isTextual()) {
         strings.add(each.asText());
@@ -232,6 +262,17 @@ public class ServiceStore {
               });
     }
     return names;
+  }
+
+  /**
+   * Adds {@code key} to {@code dropped} when there is a value, it is not null and it is not of the
+   * {@code expected} type. (Changed 2026-12-26, u4-service-builder code-generation, review-03.)
+   */
+  private static void noteWrongType(
+      JsonNode value, JsonNodeType expected, String key, Set<String> dropped) {
+    if (!value.isMissingNode() && !value.isNull() && value.getNodeType() != expected) {
+      dropped.add(key);
+    }
   }
 
   private static String text(JsonNode node, String key) {

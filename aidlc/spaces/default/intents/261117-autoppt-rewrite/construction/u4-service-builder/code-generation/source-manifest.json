@@ -176,6 +176,7 @@
     { "path": "core/src/test/java/autoppt/core/service/ServiceStoreTest.java" },
     { "path": "core/src/test/java/autoppt/core/settings/UserSettingsTest.java" },
     { "path": "core/src/test/resources/autopptdata-pre-u4/config/slide-types.yaml" },
+    { "path": "core/src/test/resources/autopptdata/config/README.md" },
     { "path": "core/src/test/resources/autopptdata/config/app.yaml" },
     { "path": "core/src/test/resources/autopptdata/config/presets/normal.yaml" },
     { "path": "core/src/test/resources/autopptdata/config/slide-types.yaml" },

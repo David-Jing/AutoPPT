@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -317,6 +318,133 @@ class ServiceStoreTest {
         """);
 
     assertThat(store.load().service().orElseThrow().rows()).hasSize(2);
+    assertThat(lines).isEmpty();
+  }
+
+  private void writeRowWithSettings(String settings) throws IOException {
+    write(
+        "{\"serviceDate\": \"2026-09-27\", \"rows\": [{\"id\": \"r1\", \"type\": \"hymn\","
+            + " \"settings\": "
+            + settings
+            + "}]}");
+  }
+
+  // A value of the wrong type under any key the app knows is logged. (Changed 2026-12-26,
+  // u4-service-builder code-generation, review-03: these tests were written before the code.)
+
+  @ParameterizedTest
+  @CsvSource({
+    "title, 5",
+    "passage, 3",
+    "hymnId, {}",
+    "text, []",
+    "source, false",
+    "speaker, true",
+    "items, \"a\"",
+    "names, \"x\"",
+    "names, []",
+    "hymnCopy, 5"
+  })
+  void aValueOfTheWrongTypeIsDroppedAndLoggedByItsKeyNeverTheValue(String key, String value)
+      throws IOException {
+    writeRowWithSettings("{\"" + key + "\": " + value + "}");
+
+    RowSnapshot row = store.load().service().orElseThrow().rows().getFirst();
+
+    assertThat(row).isEqualTo(RowSnapshot.empty(new RowId("r1"), "hymn", ""));
+    assertThat(lines)
+        .containsExactly("WARN service value dropped file=service.json index=0 key=" + key)
+        .noneMatch(line -> line.contains(value));
+  }
+
+  // An object where a list belongs loads nothing from it, as R4 says. (Changed 2026-12-26,
+  // u4-service-builder code-generation, review-03: its text values were loaded as items or
+  // lines.)
+  @Test
+  void anObjectWhereAListBelongsLoadsNothingAndIsLogged() throws IOException {
+    writeRowWithSettings("{\"items\": {\"a\": \"UNIQUE-TEXT\"}}");
+
+    assertThat(store.load().service().orElseThrow().rows().getFirst().items()).isEmpty();
+    assertThat(lines)
+        .containsExactly("WARN service value dropped file=service.json index=0 key=items");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"blocks\": {\"a\": [\"UNIQUE-TEXT\"]}}",
+        "{\"blocks\": [{\"a\": \"UNIQUE-TEXT\"}]}"
+      })
+  void anObjectWhereAHymnListBelongsLoadsNoLines(String hymnCopy) throws IOException {
+    writeRowWithSettings("{\"hymnCopy\": " + hymnCopy + "}");
+
+    HymnCopy copy = store.load().service().orElseThrow().rows().getFirst().hymnCopy().orElseThrow();
+    assertThat(copy.blocks()).allSatisfy(block -> assertThat(block.lines()).isEmpty());
+    assertThat(lines)
+        .containsExactly("WARN service value dropped file=service.json index=0 key=hymnCopy");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"title\": 5, \"blocks\": []}",
+        "{\"title\": \"H\", \"blocks\": \"UNIQUE-TEXT\"}",
+        "{\"title\": \"H\", \"blocks\": [\"UNIQUE-TEXT\"]}",
+        "{\"title\": \"H\", \"blocks\": [[\"line\"], 5]}"
+      })
+  void aWrongTypeInsideAHymnCopyIsLoggedOnceUnderHymnCopy(String hymnCopy) throws IOException {
+    writeRowWithSettings("{\"hymnCopy\": " + hymnCopy + "}");
+
+    assertThat(store.load().service().orElseThrow().rows()).hasSize(1);
+    assertThat(lines)
+        .containsExactly("WARN service value dropped file=service.json index=0 key=hymnCopy");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"title\": null, \"passage\": null, \"hymnId\": null, \"hymnCopy\": null,"
+            + " \"items\": null, \"text\": null, \"source\": null, \"names\": null,"
+            + " \"speaker\": null}",
+        "{\"hymnCopy\": {\"title\": null, \"blocks\": null}}",
+        "{\"hymnCopy\": {\"blocks\": [null]}}",
+        "{\"hymnCopy\": {}}",
+        "{}"
+      })
+  void aNullOrMissingValueUnderAKnownKeyLogsNothing(String settings) throws IOException {
+    writeRowWithSettings(settings);
+
+    assertThat(store.load().service().orElseThrow().rows()).hasSize(1);
+    assertThat(lines).isEmpty();
+  }
+
+  @Test
+  void aFileTheAppSavedLogsNothingWhenReadBack() throws IOException {
+    HymnCopy copy =
+        new HymnCopy(
+            "Amazing Grace",
+            List.of(new HymnBlock(List.of("Amazing grace")), new HymnBlock(List.of())));
+    ServiceSnapshot saved =
+        service(
+            Map.of("future", "kept"),
+            RowSnapshot.empty(new RowId("r1"), "bible-passage", ""),
+            RowSnapshot.empty(new RowId("r2"), "bible-passage", "Reading").withPassage("John 3:16"),
+            RowSnapshot.empty(new RowId("r3"), "hymn", "Hymn").withHymn("amazing", copy),
+            RowSnapshot.empty(new RowId("r4"), "hymn", "")
+                .withHymn("other", new HymnCopy("", List.of())),
+            RowSnapshot.empty(new RowId("r5"), "announcements", "News")
+                .withItems(List.of("", "Item two\nline two")),
+            RowSnapshot.empty(new RowId("r6"), "quote", "Sayings")
+                .withText("Body")
+                .withSource("Thomas"),
+            RowSnapshot.empty(new RowId("r7"), "schedule", "")
+                .withNames(Map.of("{Presider}", "Grace")),
+            RowSnapshot.empty(new RowId("r8"), "sermon", "Sermon").withSpeaker("Pastor Lee"));
+
+    store.save(saved);
+    ServiceSnapshot read = store.load().service().orElseThrow();
+
+    assertThat(read.rows()).containsExactlyElementsOf(saved.rows());
     assertThat(lines).isEmpty();
   }
 
