@@ -5,6 +5,7 @@ import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.UiText;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.KeyboardFocusManager;
 import java.util.List;
 import java.util.function.Consumer;
@@ -12,6 +13,7 @@ import java.util.function.UnaryOperator;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
+import javax.swing.UIManager;
 
 /**
  * One text box of the TextEditor table (frontend-components TextEditor, M3f to M3h): the Bold,
@@ -59,15 +61,24 @@ final class TextBox {
         });
 
     JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+    // "B" is drawn bold and "I" italic (Changed 2026-12-26, u4-service-builder code-generation,
+    // Step 20 feedback 28).
     tools.add(
-        marker(
-            name + ".bold", text.get("text.bold"), text.get("text.boldName"), TextMarkers::bold));
+        styled(
+            marker(
+                name + ".bold",
+                text.get("text.bold"),
+                text.get("text.boldName"),
+                TextMarkers::bold),
+            Font.BOLD));
     tools.add(
-        marker(
-            name + ".italic",
-            text.get("text.italic"),
-            text.get("text.italicName"),
-            TextMarkers::italic));
+        styled(
+            marker(
+                name + ".italic",
+                text.get("text.italic"),
+                text.get("text.italicName"),
+                TextMarkers::italic),
+            Font.ITALIC));
     tools.add(
         marker(
             name + ".bullet",
@@ -102,6 +113,21 @@ final class TextBox {
 
   private JButton marker(String name, String symbol, String plainName, UnaryOperator<Edit> change) {
     return EditorParts.symbolButton(name, symbol, plainName, () -> apply(change));
+  }
+
+  /**
+   * The button, with its label in the look and feel's button font in the given style, also after a
+   * theme switch. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 28.
+   */
+  private static JButton styled(JButton button, int style) {
+    restyle(button, style);
+    button.addPropertyChangeListener("UI", event -> restyle(button, style));
+    return button;
+  }
+
+  /** Always from the look and feel's font, so a style is never added to a styled one. */
+  private static void restyle(JButton button, int style) {
+    button.setFont(UIManager.getFont("Button.font").deriveFont(style));
   }
 
   /**

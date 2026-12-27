@@ -102,6 +102,7 @@
     { "path": "app/src/test/java/autoppt/app/editor/LinkAddressTest.java" },
     { "path": "app/src/test/java/autoppt/app/editor/PastedItemsTest.java" },
     { "path": "app/src/test/java/autoppt/app/editor/ScheduleRolesViewModelTest.java" },
+    { "path": "app/src/test/java/autoppt/app/editor/TextBoxTest.java" },
     { "path": "app/src/test/java/autoppt/app/editor/TextMarkersTest.java" },
     { "path": "app/src/test/java/autoppt/app/editor/TextWarningTest.java" },
     { "path": "app/src/test/java/autoppt/app/error/ErrorViewModelTest.java" },

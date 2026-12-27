@@ -114,7 +114,7 @@ The drop-down follows the library: after a Check for updates that brings hymns, 
 |---|---|
 | Used by | `text-blocks`: Announcements and Supplications (several items). The Catechism has its own editor (CatechismEditor, Q13). |
 | Fields | Title (R10; up to 50 characters; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9); one box per item, each with Bold, Italic, Bullet list, Numbered list, Link, and for several items Up, Down and Remove; "+ Add item" under the last item, and "Edit all…" beside it (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20: was "Paste several…"), which opens the PasteSeveralDialog (R36) (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) |
-| Box | A plain text area that shows the Markdown markers as typed (Q1 A). Pasted text goes in exactly as it is. |
+| Box | A plain text area that shows the Markdown markers as typed (Q1 A). Pasted text goes in exactly as it is. In its toolbar, the Bold button's "B" is drawn bold and the Italic button's "I" italic, in the button's own font and size, also after a theme switch; the other buttons are plain (Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 28: David's "For all the textbox, if easy to do, can we make the "I" for italic actually be italicized? Likewise B for bold."). The Catechism body and the quote use the same box. |
 
 The buttons write markers into the box (Q1 A):
 
