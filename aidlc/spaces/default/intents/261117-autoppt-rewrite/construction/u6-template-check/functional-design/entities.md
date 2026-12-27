@@ -116,19 +116,27 @@ entities:
         type: text
         required: true
         allowed: [passed, failed, could-not-run]
-        constraints: passed when there are no problems; failed when there is at least one; could-not-run when the request, the configuration or the template could not be read (BR5.3).
+        constraints: passed when there are no problems, whatever the notices; failed when there is at least one problem; could-not-run when the request, the configuration or the template could not be read (BR5.3).
+      - name: notices
+        type: list of Notice
+        required: true
+        constraints: The heads-ups, listed after the problems under their own heading (BR5.4); they never change the outcome (Added 2026-12-26, u6-template-check functional-design, Q7 B).
     relationships:
       - to: Problem
         cardinality: one-to-many
         direction: a report lists its problems
+      - to: Notice
+        cardinality: one-to-many
+        direction: a report lists its heads-ups
 
   - name: Problem
-    description: One thing the template or the configuration gets wrong.
+    description: One thing the template or the configuration gets wrong; any one makes the check fail.
     attributes:
       - name: kind
         type: text
         required: true
-        allowed: [tag-missing, tag-not-unique, tag-unknown, no-hymn-background, placeholder-missing, placeholder-unmeasurable, hymn-title-not-top, font-unmapped, setting-missing, viewers-cannot-copy]
+        allowed: [tag-missing, tag-not-unique, tag-repeated, no-hymn-background, placeholder-missing, placeholder-unmeasurable, hymn-title-not-top, font-unmapped, measurement-font-not-bundled, setting-missing, viewers-cannot-copy]
+        constraints: (Changed 2026-12-26, u6-template-check functional-design - tag-unknown is now a Notice, Q7 B; tag-repeated added after the second review; measurement-font-not-bundled added, Q8 A.)
       - name: slideNumbers
         type: list of whole number
         required: false
@@ -136,7 +144,24 @@ entities:
       - name: subject
         type: text
         required: true
-        constraints: The tag, placeholder, font or setting it names, as written; with the slide type key and file for setting-missing. Never a secret, a sign-in or slide text.
+        constraints: The tag, placeholder, font or setting it names, as written; with the slide type key and file for setting-missing, and the font key, the measurement font and fonts.yaml for measurement-font-not-bundled. Never a secret, a sign-in or slide text.
+
+  - name: Notice
+    description: A heads-up about the template that never makes the check fail (Added 2026-12-26, u6-template-check functional-design, Q7 B).
+    attributes:
+      - name: kind
+        type: text
+        required: true
+        allowed: [tag-unused]
+        constraints: An autoppt tag no slide type names (BR1.3).
+      - name: slideNumber
+        type: whole number
+        required: true
+        min: 1
+      - name: tag
+        type: text
+        required: true
+        constraints: As written in the slide's speaker notes.
 ```
 
 ## Summary
@@ -144,4 +169,5 @@ entities:
 - **CheckRequest** is what the developer types: the template id, which is always given (Q2 A), and an optional config folder (Q3 A).
 - **TemplateView**, **TemplateSlideView** and **PlaceholderView** are U2's `TemplateInfo`, `TemplateSlide` and `Placeholder` with two small additions the check needs, a placeholder box's vertical anchor and the placeholders written in table cells, plus whether viewers may copy the file, which the check program reads with its own port call and passes to `TemplateChecker` beside `TemplateInfo`. The layouts ignore all of them. (Changed 2026-12-26, u6-template-check functional-design, review-01.)
 - **KindNeeds** is one fixed table of which placeholders each layout kind needs and which of them the layout measures (BR2.1).
-- **CheckReport** and **Problem** are the result: every problem found in one run, and passed, failed or could not run.
+- **CheckReport**, **Problem** and **Notice** are the result: every problem found in one run, the heads-ups that never fail it, and passed, failed or could not run (Changed 2026-12-26, u6-template-check functional-design, Q7 B: Notice added).
+- `TemplateSlide` and `Placeholder` keep their current constructors, which give the new fields empty (`cellPlaceholders` an empty set, `anchor` empty), so every existing caller in U2 to U4, the layouts, `MakeSlidesRun` and their tests, compiles and behaves unchanged; only the reader (`PresentationReading`, which moves to the full constructors) and the check's fakes and tests set them (Added 2026-12-26, u6-template-check functional-design, after the second review).

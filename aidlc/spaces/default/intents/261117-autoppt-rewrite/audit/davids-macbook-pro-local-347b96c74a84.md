@@ -128771,3 +128771,1180 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md","entries":{"Carried forward (not asked)":"e1c6700db12bf4a7","Settled in the design (low-level, not asked)":"6d9c2944ee720556","Q1":"0930b977063f3725","Q2":"27c2bad8a5a04318","Q3":"6b829a3cfffc94e3","Q4":"3d1c73f7d05c4087","Q5":"247d08cc0962ea99","Q6":"3d36d57618834442","Consolidated Summary Confirmation":"98280f1e987ada4d"}}
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-27T18:06:38Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T18:06:38Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 31c657b7
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959, 26aa0eb9
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md","entries":{"Carried forward (not asked)":"e1c6700db12bf4a7","Settled in the design (low-level, not asked)":"6d9c2944ee720556","Q1":"0930b977063f3725","Q2":"27c2bad8a5a04318","Q3":"6b829a3cfffc94e3","Q4":"3d1c73f7d05c4087","Q5":"247d08cc0962ea99","Q6":"3d36d57618834442","Consolidated Summary Confirmation":"98280f1e987ada4d"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:07:31Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-32-33/construction/u3-layout/functional-design/functional-spec.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:07:32Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-32-33/construction/u4-service-builder/functional-design/functional-spec.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:07:34Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-26-u4-service-builder-code-generation-passage-layout-feedback-32-33/construction/u4-service-builder/code-generation/code-generation-plan.md
+
+---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-27T18:08:16Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Task
+**Target**: aidlc-developer-agent
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Stage**: code-generation
+**Unit**: (missing marker)
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T18:09:42Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T18:09:42Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: 81c21897
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md","entries":{"Carried forward (not asked)":"e1c6700db12bf4a7","Settled in the design (low-level, not asked)":"6d9c2944ee720556","Q1":"0930b977063f3725","Q2":"27c2bad8a5a04318","Q3":"6b829a3cfffc94e3","Q4":"3d1c73f7d05c4087","Q5":"247d08cc0962ea99","Q6":"3d36d57618834442","Consolidated Summary Confirmation":"98280f1e987ada4d"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T18:11:21Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: 90a860a4
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md","entries":{"Carried forward (not asked)":"e1c6700db12bf4a7","Settled in the design (low-level, not asked)":"6d9c2944ee720556","Q1":"0930b977063f3725","Q2":"27c2bad8a5a04318","Q3":"6b829a3cfffc94e3","Q4":"3d1c73f7d05c4087","Q5":"247d08cc0962ea99","Q6":"3d36d57618834442","Consolidated Summary Confirmation":"98280f1e987ada4d"}}
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T18:11:44Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T18:11:44Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 44cbe84e
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959, 26aa0eb9
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md","entries":{"Carried forward (not asked)":"e1c6700db12bf4a7","Settled in the design (low-level, not asked)":"6d9c2944ee720556","Q1":"0930b977063f3725","Q2":"27c2bad8a5a04318","Q3":"6b829a3cfffc94e3","Q4":"3d1c73f7d05c4087","Q5":"247d08cc0962ea99","Q6":"3d36d57618834442","Consolidated Summary Confirmation":"98280f1e987ada4d"}}
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:12:34Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md
+**Context**: construction > u6-template-check > functional-design > functional-design-questions.md
+**Summary Authorization Id**: d272a9b9cd222a9a5d5f4c947ba24999775d23f7903840acd92e560c5b5d421d
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:12:35Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md
+**Context**: construction > u6-template-check > functional-design > functional-design-questions.md
+**Summary Authorization Id**: d272a9b9cd222a9a5d5f4c947ba24999775d23f7903840acd92e560c5b5d421d
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-27T18:12:35Z
+**Event**: DECISION_RECORDED
+**Stage**: functional-design
+**Decision**: Follow-up Q7 unused tags and Q8 unbundled measurement font, and the change to Q5
+**Options**: A,B,X
+**Unit**: u6-template-check
+**Question Id**: 1c78e3ed
+**Question Type**: stage-question
+**Question Chat**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Question Shows**: sha256:8d03993fa4356941a18d09001d260fc5c6c136d0af412d3d38e39c5939160da1
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-27T18:12:40Z
+**Event**: QUESTION_ANSWERED
+**Stage**: functional-design
+**Details**: Q5: replaced, unknown tags are a heads-up; Q7: B; Q8: A
+**Unit**: u6-template-check
+**Person Reply**: Orchestrator here. U6 Functional Design is committed (70769e9). Hold `aidlc engine orchestrate next`: David is answering your two U6 questions, and I send his answers with the three post-READY Minor fixes and FR13.2 in the next run.\n\nThis run is a separate change to the passage layout (U3's code, after the U4 checkpoint), recorded as "passage layout feedback 32-33" in U4's code-generation plan Decisions (the walk-through owner), done the same way as before: aidlc-developer-agent writes the code test-first (core, pure logic), archive each design document before changing it and mark "(Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33)", add a short code-summary.md entry. Gradle only in the scratch copy; one build at a time with --no-daemon --rerun-tasks, --stop on its own; no parallel sub-agents. Do not commit; I review, build and commit, and copy layout.yaml to AutoPPTData.\n\nDavid's words, verbatim:\n32. "Can we increase the default gap between the verse number and first word? Currently a gap of 1 is too small (adjust the other hanging lines as necessary). Let's add 2 space gap across that verse instance if all the verse number there is 1-2 digits, 1 space gap across all if any verse number is 3 digits"\n33. "For verses with appended source, currently we put a paragraph space between the actual verse and the source line. Can we add a logic to put an actual new line space ("\n") between them if height space allows? This way, we can visually take up more space on the slide"\n\nSettled:\n32. In PassageLayout the verse start becomes max(verseTextStart, (widestNumber * verseNumberScale + N spaces) * widthScale), N from two new required settings in layout.yaml (no fallback, David's rule; the settings check reports them missing for passage types): `verseNumberGap: 2` (spaces after the number when every verse number in the row has 1 or 2 digits) and `wideVerseNumberGap: 1` (when any verse number in the row has 3 digits), each with a comment. The hanging indent of a verse's later lines and of a split part follows the new start, as now. This applies to every passage-laid-out type (Bible Passage, Monthly Scripture, Bible Verse Memorization, Call to Worship, Prayer of Confession, Offering, the Sermon's passage slides).\n33. The chapter reference line (the source line at the end of a chapter): pagination stays exactly as today. Then, on the slide where the reference lands, if the slide's height with one blank line in place of the verseGap space above the reference still fits the box (lines * line + gaps - verseGap + line <= capacity), the text gets an empty paragraph before the reference and neither the empty paragraph nor the reference has space above; otherwise the reference keeps its verseGap space above as today. It never adds a slide or moves a verse. Call to Worship has no reference line, so it is unchanged.\nTests in PassageLayoutTest first: N=2 for 1-2 digit rows and N=1 for a row with a 3-digit verse (Psalm 119:100), the hanging indent following; the blank line written when it fits, the gap kept when it does not, page breaks unchanged. Update the test copy of layout.yaml, AutoPptDataFilesTest, SettingsCheck (and its test) for the two new keys, U3's functional-spec/rules where they state the one-space rule and the reference gap, and the functional-spec AutoPPTData section (change 26, the two new keys).\n\nWhen done, reply with the files changed, the test counts and core coverage from the --rerun-tasks build, and anything that needs David's decision. End with the headings Blocked on me, Changed, Found.\nOrchestrator here. David answered your two U6 Functional Design questions, and changed his earlier Q5 answer. His words, verbatim:\n- "For unused/unknown tags in template, let's not fail on it but simply give a headsup is sufficient"\n- "Font typo fails; reopen U4"\nConversation language: English.\n\nThis run: revise U6's Functional Design only (still in this stage; do not run `next`). Record David's words through AI-DLC's answer logging and in the questions file (add a note under Q5 that his later answer replaces A: unknown or unused `autoppt:` tags are a heads-up). Then update entities.md, rules.md, functional-spec.md and traceability.json:\n1. An `autoppt:` tag in the template that no slide type uses is a heads-up line in the report, listed under its own heading after the problems; it never fails the check. The unused layout 3 slide keeps its `autoppt:title-text 3` tag, and C10's row stays as is.\n2. A measurement font in fonts.yaml that the app does not bundle is a problem: the check fails and names the font and the file.\n3. The three Minor points review round 2 found after its READY verdict: add "unsupported" to contract C5's anchor values; say that the widened TemplateSlide and Placeholder keep their current constructors so existing callers compile unchanged; fix the "tag on more than one slide" line for a tag written twice on the same slide.\n4. Correct FR13.2 in requirements.md: the Offering slide has {Title} and {Text}. Archive requirements.md and contract-summary.md first and mark each change "(Changed 2026-12-26, u6-template-check functional-design)".\nThen one re-check by aidlc-architecture-reviewer-agent on the revised files, recorded through AI-DLC's review recording. Fix anything clear and small; a functional or user-visible finding comes to David as a question instead.\n\nDo not reopen U4 in this run; I send that as the next run. Do not commit. Keep memory low: one reviewer, no parallel sub-agents, no builds. Reply with the re-check verdict and findings, what changed, and any question for David. End with the headings Blocked on me, Changed, Found.
+**Message Id**: 44cbe84e
+**Message Ids**: 31c657b7,44cbe84e
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:12:52Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/requirements-analysis/requirements.md
+**Context**: inception > requirements-analysis > requirements.md
+**Summary Authorization Id**: bcf3a4e77308eecb84e2a423f3b9b64084b6388b9ecac31ad10a184f206b0f41
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:12:57Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: cebdab165e6b226aacf8bf641da135b281bd59b2a122d12fdc239bfad0859aef
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-27T18:12:57Z
+**Event**: DECISION_RECORDED
+**Stage**: functional-design
+**Decision**: Does this all look correct before I generate the artifact?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md
+**Unit**: u6-template-check
+**Question Id**: 6bf84b8d
+**Question Type**: summary-confirmation
+**Question Chat**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Question Shows**: sha256:68eaeca5152985b4a851c71996bd484fc11f7858f4e90516bd7c646b9a93d73d
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:13:18Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/memory.md
+**Context**: construction > u6-template-check > functional-design > memory.md
+**Summary Authorization Id**: d272a9b9cd222a9a5d5f4c947ba24999775d23f7903840acd92e560c5b5d421d
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T18:13:58Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T18:13:58Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: bc465ee5
+**Open Questions**: 6bf84b8d
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md","entries":{"Carried forward (not asked)":"e1c6700db12bf4a7","Settled in the design (low-level, not asked)":"6d9c2944ee720556","Q1":"0930b977063f3725","Q2":"27c2bad8a5a04318","Q3":"6b829a3cfffc94e3","Q4":"3d1c73f7d05c4087","Q5":"9213d7f9443c6d1f","Q6":"3d36d57618834442","Consolidated Summary Confirmation":"55d420793ff64112","Q7":"e22959940a3df80a","Q8":"99b3eade7da80cbb"}}
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-27T18:14:09Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-27T18:14:09Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 5337f0ce
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959, 26aa0eb9, 1c78e3ed, 6bf84b8d
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md","entries":{"Carried forward (not asked)":"e1c6700db12bf4a7","Settled in the design (low-level, not asked)":"6d9c2944ee720556","Q1":"0930b977063f3725","Q2":"27c2bad8a5a04318","Q3":"6b829a3cfffc94e3","Q4":"3d1c73f7d05c4087","Q5":"9213d7f9443c6d1f","Q6":"3d36d57618834442","Consolidated Summary Confirmation":"55d420793ff64112","Q7":"e22959940a3df80a","Q8":"99b3eade7da80cbb"}}
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:14:16Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md
+**Context**: construction > u6-template-check > functional-design > functional-design-questions.md
+**Summary Authorization Id**: d272a9b9cd222a9a5d5f4c947ba24999775d23f7903840acd92e560c5b5d421d
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-27T18:14:17Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: functional-design
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-design-questions.md
+**Questions SHA-256**: 2f558baf3693c188b7d853ccd0d27c2d045c2abc20968ee24bb1d75a49f3f437
+**Hash Scope**: confirmed-content-v2
+**Unit**: u6-template-check
+**Message Id**: 5337f0ce
+**Person Reply**: Orchestrator here, relaying David's reply to the reopened U6 Functional Design summary confirmation, word for word: "Looks correct"\n\nRecord it in the file's last [Answer]: tag and through AI-DLC, then do what your last reply said: revise entities.md, rules.md, functional-spec.md and traceability.json for the heads-up heading (unknown or unused tags never fail the check), the unbundled-font problem, the constructor note and the line for a tag written twice on one slide; then run the one re-check by aidlc-architecture-reviewer-agent and record it. Fix anything clear and small; a functional or user-visible finding comes to David as a question instead.\n\nDo not run `next` and do not reopen U4 in this run. Do not commit. One reviewer, no parallel sub-agents, no builds. Reply with the re-check verdict and findings, what changed, and any question for David. End with the headings Blocked on me, Changed, Found.
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+**Git Name**: David Jing
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:14:29Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:14:41Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+**Context**: construction > u6-template-check > functional-design > rules.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:14:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:14:52Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+**Context**: construction > u6-template-check > functional-design > rules.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:14:52Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:14:59Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+**Context**: construction > u6-template-check > functional-design > rules.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:14:59Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+**Context**: construction > u6-template-check > functional-design > rules.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:01Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:03Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+**Context**: construction > u6-template-check > functional-design > rules.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:03Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:05Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+**Context**: construction > u6-template-check > functional-design > rules.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:05Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:06Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+**Context**: construction > u6-template-check > functional-design > rules.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:07Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:11Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md
+**Context**: construction > u6-template-check > functional-design > rules.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:20Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/entities.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:23Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/entities.md
+**Context**: construction > u6-template-check > functional-design > entities.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:24Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/entities.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:26Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/entities.md
+**Context**: construction > u6-template-check > functional-design > entities.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:26Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/entities.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:33Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/entities.md
+**Context**: construction > u6-template-check > functional-design > entities.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:34Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/entities.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:42Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/entities.md
+**Context**: construction > u6-template-check > functional-design > entities.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:42Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:43Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:48Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:49Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:50Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:51Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:52Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:53Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:54Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:55Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:15:58Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:15:59Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:01Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:04Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:04Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:06Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:06Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:20Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:20Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:22Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:22Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:24Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:26Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:26Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:28Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:28Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:34Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:34Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:35Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:35Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:36Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:42Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:43Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Context**: construction > u6-template-check > functional-design > functional-spec.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:49Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/traceability.json
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:50Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/traceability.json
+**Context**: construction > u6-template-check > functional-design > traceability.json
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-27T18:16:50Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Edit
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/traceability.json
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:16:51Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/traceability.json
+**Context**: construction > u6-template-check > functional-design > traceability.json
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-27T18:16:52Z
+**Event**: SENSOR_FIRED
+**Fire id**: 9490b1c7
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-27T18:16:52Z
+**Event**: SENSOR_PASSED
+**Fire id**: 9490b1c7
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/traceability.json
+**Duration ms**: 58
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-27T18:16:52Z
+**Event**: SENSOR_FIRED
+**Fire id**: c87deee2
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-27T18:16:52Z
+**Event**: SENSOR_PASSED
+**Fire id**: c87deee2
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Duration ms**: 53
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-27T18:16:57Z
+**Event**: REVIEW_REQUESTED
+**Stage**: functional-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u6-template-check
+**Iteration**: 3
+**Recovery**: stale-receipt
+**Recovery Cause**: artifact
+**Artifact Fingerprint**: sha256:8fddd967a89c5625e0800b0606b6b1f502e04d03ca69217b2bbc8ac44b96a091
+**Request Id**: review:169593a993abe337344b1e94e2feceb3
+**Review File**: .aidlc-engine/reviews/functional-design/units/u6-template-check/9278a64acb49c14c/3.169593a993abe337344b1e94e2feceb3.review.md
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-27T18:17:34Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Error Logged
+**Timestamp**: 2026-12-27T18:17:35Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-log
+**Command**: aidlc-log engine log review --stage functional-design --reviewer aidlc-architecture-reviewer-agent --unit u6-template-check --iteration 3 --verdict READY --project-dir <project-dir>
+**Error**: Cannot record review for "functional-design": no review was written for iteration 3. The reviewer writes its review to aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc-engine/reviews/functional-design/units/u6-template-check/9278a64acb49c14c/3.169593a993abe337344b1e94e2feceb3.review.md; a retried incomplete attempt records --verdict NOT-READY without a review.
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-27T18:17:59Z
+**Event**: SENSOR_FIRED
+**Fire id**: 0370e0f1
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-27T18:17:59Z
+**Event**: SENSOR_PASSED
+**Fire id**: 0370e0f1
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/traceability.json
+**Duration ms**: 57
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-27T18:18:00Z
+**Event**: SENSOR_FIRED
+**Fire id**: fbf6bc17
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-27T18:18:00Z
+**Event**: SENSOR_PASSED
+**Fire id**: fbf6bc17
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Duration ms**: 53
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-27T18:21:53Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Message**: **Reviewer:** aidlc-architecture-reviewer-agent\n\n**Verdict: READY.** There are no Critical or Major findings and 3 Minor ones. All five prior findings are fixed.\n\n**Prior findings**\n- **R-02, fixed:**
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u6-template-check/9278a64acb49c14c/3.169593a993abe337344b1e94e2feceb3.review.md=aff3cf460478e215e63ef23e1aadf44473e594d174a55644becfffc0fcba572b
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-27T18:22:01Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc-engine/reviews/functional-design/units/u6-template-check/9278a64acb49c14c/3.169593a993abe337344b1e94e2feceb3.review.md
+**Context**: .aidlc-engine > reviews > functional-design > units > u6-template-check > 9278a64acb49c14c > 3.169593a993abe337344b1e94e2feceb3.review.md
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-27T18:22:06Z
+**Event**: REVIEW_COMPLETED
+**Stage**: functional-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u6-template-check
+**Iteration**: 3
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:8fddd967a89c5625e0800b0606b6b1f502e04d03ca69217b2bbc8ac44b96a091
+**Artifact Fingerprint**: sha256:8fddd967a89c5625e0800b0606b6b1f502e04d03ca69217b2bbc8ac44b96a091
+**Request Id**: review:169593a993abe337344b1e94e2feceb3
+**Review Record**: .aidlc-engine/reviews/functional-design/units/u6-template-check/9278a64acb49c14c/3.json
+**Review Record Digest**: sha256:b41f5bdaa4ab3077184e22c48eff7004573b333394eb892ae48da1743cdd0658
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-27T18:22:31Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/memory.md
+**Context**: construction > u6-template-check > functional-design > memory.md
+**Summary Authorization Id**: c32285985a27c1e9182faa26891cf43e9a016a575ec9a3f62d0715d63f3476f5
+
+---

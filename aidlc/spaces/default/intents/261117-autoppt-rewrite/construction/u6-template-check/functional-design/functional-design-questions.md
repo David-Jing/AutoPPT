@@ -78,6 +78,8 @@ X. Other (please specify)
 
 [Answer]: A
 
+Note (added 2026-12-27, after the first design review): David's later answer replaces A. His words: "For unused/unknown tags in template, let's not fail on it but simply give a headsup is sufficient". An `autoppt:` tag that no slide type uses is a heads-up line in the report and never fails the check (Q7).
+
 ## Q6. [Developer] Should it check that operators can copy the template?
 
 Every run makes a copy of the template, so a template that operators may view but not copy stops every run with the share-the-template message (FR12.6, FR13.5). Drive keeps this as the file's "Viewers and commenters can see the option to download, print, and copy" setting, which the check can read. Whether the copy sits in the shared template folder is on the release checklist, and the app does not know that folder.
@@ -97,8 +99,10 @@ David's answer, word for word: "Go with all six recommendations for the question
 - Q2: It checks only the template whose id you give each time. With no id it does not run and says the id is needed. There is no fallback to the template in `app.yaml`.
 - Q3: It compares the template with the shared library as this computer last synced it, or with the folder named by `-PdevConfigDir=<folder>`, the option `./gradlew :app:run` already takes.
 - Q4: It also reports every setting any slide type needs that is missing, and `app.yaml`'s `pptName`, by the same rule Make slides uses, naming the file, the slide type and the setting.
-- Q5: An `autoppt:` tag in the template that no slide type uses is a problem: the check fails and names the slide and the tag.
+- Q5 (changed by Q7): An `autoppt:` tag in the template that no slide type uses is a heads-up, listed under its own heading after the problems, naming the slide and the tag. It never fails the check.
 - Q6: The check fails when viewers may not copy the template. Whether the copy sits in the shared template folder stays on the release checklist.
+- Q7: The unused layout 3 slide keeps its `autoppt:title-text 3` tag, as contract C10 describes; the check lists it as a heads-up and still passes.
+- Q8: A measurement font in `fonts.yaml` that the app does not bundle is a problem: the check fails and names the font and the file.
 
 Does this all look correct before I generate the artifact?
 
@@ -106,3 +110,23 @@ Does this all look correct before I generate the artifact?
 - Request changes
 
 [Answer]: Looks correct
+
+## Q7. [Developer] What happens to the unused layout 3 slide's tag?
+
+Asked after the first design review. Contract C10 tags the template's unused Apostles' Creed layout slide `autoppt:title-text 3`, and no slide type uses that tag. Under Q5 A the check would report it as a problem on every run, so a template built as C10 describes could never pass.
+
+A. That slide carries no tag, and C10's row says so. (Recommended at the time: the smallest change, with Q5 A kept.)
+B. The slide keeps its tag, and every `autoppt:` tag no slide type uses becomes a heads-up that does not fail the check (this changes Q5).
+X. Other (please specify)
+
+[Answer]: B. David's words: "For unused/unknown tags in template, let's not fail on it but simply give a headsup is sufficient"
+
+## Q8. [Developer] What about a measurement font the app does not bundle?
+
+Asked after the first design review. If `fonts.yaml` maps a template font to a measurement font the app does not ship (a typo in a value), the check passes, but an operator's run stops on that row.
+
+A. A problem: the check fails and names the font and the file. (Recommended: one more line finds a typo that would stop a run.)
+B. Not checked: the run's own failure covers it.
+X. Other (please specify)
+
+[Answer]: A. David's words: "Font typo fails"

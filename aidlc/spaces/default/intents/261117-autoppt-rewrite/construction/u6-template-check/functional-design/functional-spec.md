@@ -1,6 +1,6 @@
 # Functional Spec: u6-template-check
 
-Unit U6 builds the developer-only Check template command (unit-of-work.md U6), story US13.3 in `inception/user-stories/stories.md` (acceptance criteria AC13.3.1 to AC13.3.3). Check template compares the slide template in Google Slides with the shared library's configuration and reports every mistake, so the developer finds it before an operator does (FR13.4, FR13.5). This file is the source of truth for the check's workflow and its states; `entities.md` holds the data and `rules.md` the rules. Every decision below comes from `functional-design-questions.md` (Q1 A to Q6 A, "Go with all six recommendations").
+Unit U6 builds the developer-only Check template command (unit-of-work.md U6), story US13.3 in `inception/user-stories/stories.md` (acceptance criteria AC13.3.1 to AC13.3.3). Check template compares the slide template in Google Slides with the shared library's configuration and reports every mistake, so the developer finds it before an operator does (FR13.4, FR13.5). This file is the source of truth for the check's workflow and its states; `entities.md` holds the data and `rules.md` the rules. Every decision below comes from `functional-design-questions.md` (Q1 A to Q6 A, "Go with all six recommendations", with Q5 changed by Q7 B, and Q8 A; Changed 2026-12-26, u6-template-check functional-design).
 
 ## Scope of U6
 
@@ -13,6 +13,8 @@ In `core`, U6 builds `TemplateChecker`: one pure part that takes the configurati
 - `viewersMayCopy` is not stored in `TemplateInfo`: the check program calls it and passes the answer to `TemplateChecker` beside `TemplateInfo` (Changed 2026-12-26, u6-template-check functional-design, review-01).
 - `TemplateSlide` gains `cellPlaceholders`, the placeholder names written in the slide's table cells, so the schedule's `{Date}` is seen (BR2.1). Fonts in table cells are not added to `fontsInUse`: the schedule is never measured.
 - The fakes in `testFixtures` gain the same three facts. The layouts and `MakeSlidesRun` read none of them, so no run changes.
+- `TemplateSlide` and `Placeholder` keep their current constructors, which give `cellPlaceholders` an empty set and `anchor` empty, so every existing caller (the layouts, `MakeSlidesRun` and their tests in U2 to U4) compiles and behaves unchanged; only `PresentationReading` moves to the full constructors, and only the reader, the fakes and the check's tests set the new fields (Added 2026-12-26, u6-template-check functional-design, after the second review).
+- `TemplateChecker` also takes the text measurer the layouts use, only to ask which measurement fonts the app bundles (BR3.3, `TextMeasurer.supports`; Added 2026-12-26, u6-template-check functional-design, Q8 A).
 
 ## Settled in the design (low-level)
 
@@ -38,14 +40,14 @@ stateDiagram-v2
   ReadingConfiguration --> ReadingTemplate: configuration read
   ReadingTemplate --> CouldNotRun: no sign-in, or the template or its copy setting cannot be read (BR5.3)
   ReadingTemplate --> Comparing: template read
-  Comparing --> Passed: no problem
+  Comparing --> Passed: no problem, with or without heads-ups
   Comparing --> Failed: one or more problems
   Passed --> [*]
   Failed --> [*]
   CouldNotRun --> [*]
 ```
 
-Text fallback: a run starts; without a template id it could not run. With one it reads the configuration, then the template; if either cannot be read, it could not run. Otherwise it compares them and ends passed when nothing is wrong, failed when something is. Only passed lets the Gradle task succeed.
+Text fallback: a run starts; without a template id it could not run. With one it reads the configuration, then the template; if either cannot be read, it could not run. Otherwise it compares them and ends passed when nothing is wrong, failed when something is; a heads-up never makes it fail. Only passed lets the Gradle task succeed.
 
 ## Workflows
 
@@ -57,36 +59,44 @@ Text fallback: a run starts; without a template id it could not run. With one it
 4. The check uses the setup file and the Google sign-in AutoPPT saved on this computer. With none, it prints "Open AutoPPT and sign in first." and the task fails (BR5.3).
 5. The template is read once (`TemplateReaderPort.read`), and its copy setting once (`viewersMayCopy`). A failure prints the plain line BR5.3 gives for its kind, and the task fails.
 6. `TemplateChecker` compares them (W2) and returns the report.
-7. The report prints one line per problem, in BR5.4's order, then "Check template passed." or "Check template found N problems." The task succeeds only when the check passed.
+7. The report prints one line per problem, in BR5.4's order; then, when there is any, the heading "Heads-up (these do not fail the check):" and one line per heads-up; then "Check template passed." or "Check template found N problems." The task succeeds only when the check passed; heads-ups never change that (Changed 2026-12-26, u6-template-check functional-design, Q7 B).
 8. Once it passes, the developer puts the copy's id in `app.yaml` and follows the release checklist, which confirms the copy sits in the shared template folder (FR13.5, AC13.3.2).
 
 ### W2. Comparing the template with the configuration (TemplateChecker)
 
-1. Tags: every tag each slide type names is on a slide (BR1.1); each tag but the hymn backgrounds' is on one slide only (BR1.2); every autoppt tag on a slide is named by a type (BR1.3); there is a hymn background (BR1.4).
+1. Tags: every tag each slide type names is on a slide (BR1.1); each tag but the hymn backgrounds' is on one slide only, and written there once (BR1.2); an autoppt tag on a slide that no type names is a heads-up, not a problem (BR1.3; Changed 2026-12-26, u6-template-check functional-design, Q7 B); there is a hymn background (BR1.4).
 2. Placeholders: for each tag found, the slide has what its kind needs (BR2.1, BR2.2), and each measured placeholder has its box size and font (BR2.3); each hymn background's `{Title}` is anchored at the top (BR3.2).
-3. Fonts: every font key the layouts look up has a measurement font in `fonts.yaml`, on a slide a type uses: each font in a placeholder box, and the family plus " Bold" for a bold measured placeholder and for a text-blocks or quote `{Text}` (BR3.1; Changed 2026-12-26, u6-template-check functional-design, review-01).
+3. Fonts: every font key the layouts look up has a measurement font in `fonts.yaml`, on a slide a type uses: each font in a placeholder box, and the family plus " Bold" for a bold measured placeholder and for a text-blocks or quote `{Text}` (BR3.1; Changed 2026-12-26, u6-template-check functional-design, review-01); and each measurement font it maps them to is one the app bundles (BR3.3; Added 2026-12-26, u6-template-check functional-design, Q8 A).
 4. Settings: Make slides' settings check over every slide type, and `pptName` (BR4.1).
 5. Sharing: viewers may copy the template (BR4.2).
-6. Every problem is kept; nothing stops the comparison early (BR5.4).
+6. Every problem and every heads-up is kept; nothing stops the comparison early (BR5.4).
 
 ## The report's lines
 
-Each line is one problem. Slide numbers count from 1 in template order. `<...>` is filled from the problem.
+Each line is one problem or heads-up. Slide numbers count from 1 in template order. `<...>` is filled from the problem.
 
 | Problem | Line |
 |---|---|
 | tag-missing (BR1.1) | `No slide has the tag "<tag>" (used by <slide type keys>).` |
 | tag-not-unique (BR1.2) | `The tag "<tag>" is on more than one slide: <slide numbers>.` |
-| tag-unknown (BR1.3) | `Slide <n> has the tag "<tag>", which no slide type uses.` |
+| tag-repeated (BR1.2) | `Slide <n> has the tag "<tag>" more than once in its speaker notes.` (Added 2026-12-26, u6-template-check functional-design, after the second review) |
 | no-hymn-background (BR1.4) | `No slide is a hymn background (tag "autoppt:hymn-background").` |
 | placeholder-missing (BR2.2) | `Slide <n> ("<tag>") has no <placeholder>.` |
 | placeholder-unmeasurable (BR2.3) | `Slide <n> ("<tag>"): the template does not give the <font or box size> of <placeholder>.` |
 | hymn-title-not-top (BR3.2) | `Slide <n> (hymn background): the {Title} box is not anchored at the top.` |
 | font-unmapped (BR3.1) | `The font "<font key, for example Century Gothic Bold>" on slides <slide numbers> has no measurement font in fonts.yaml.` |
+| measurement-font-not-bundled (BR3.3) | `fonts.yaml: the measurement font "<measurement font>" (for <font keys>) is not one the app has.` (Added 2026-12-26, u6-template-check functional-design, Q8 A) |
 | setting-missing (BR4.1), a slide type's setting | `<file>: <slide type key> is missing "<setting>".` |
 | setting-missing (BR4.1), app.yaml's pptName | `app.yaml is missing "pptName".` (Changed 2026-12-26, u6-template-check functional-design, review-01) |
 | setting-missing (BR4.1), a layout kind the app does not know | `slide-types.yaml: <slide type key> has the layout kind "<kind>", which the app does not know.` (Changed 2026-12-26, u6-template-check functional-design, review-01) |
 | viewers-cannot-copy (BR4.2) | `People the template is shared with can't copy it. In Drive's Share settings, let viewers download, print and copy.` |
+
+After the problems, when there is any heads-up (Added 2026-12-26, u6-template-check functional-design, Q7 B):
+
+| Heads-up | Line |
+|---|---|
+| heading | `Heads-up (these do not fail the check):` |
+| tag-unused (BR1.3) | `Slide <n> has the tag "<tag>", which no slide type uses.` (for example the unused layout 3 slide's `autoppt:title-text 3`) |
 
 ## Error handling at the Unit's boundaries
 
@@ -102,6 +112,9 @@ Each line is one problem. Slide numbers count from 1 in template order. `<...>` 
 - **A tag several types share** (`autoppt:title-text 2`): checked once, for everything those types need (BR2.1).
 - **Two slides with the same tag:** reported, and the first one's placeholders are checked, as the run uses the first (BR1.2, BR2.2).
 - **A font in fixed static text:** never read, never reported (AC13.3.3).
+- **The template as contract C10 describes it:** the unused layout 3 slide's `autoppt:title-text 3` is listed as a heads-up, and the check still passes (BR1.3, Q7 B).
+- **A tag written twice in one slide's notes:** its own line naming the slide (BR1.2).
+- **A typo in a fonts.yaml measurement font:** a problem naming the font and fonts.yaml (BR3.3, Q8 A).
 - **A type with a layoutKind the check does not know:** reported as a setting, by Make slides' own check (BR4.1).
 - **Running it twice:** each run reads afresh; nothing is cached or saved.
 
@@ -111,30 +124,32 @@ Each line is one problem. Slide numbers count from 1 in template order. `<...>` 
 erDiagram
   CheckRequest ||--|| CheckReport : makes
   CheckReport ||--o{ Problem : lists
+  CheckReport ||--o{ Notice : "lists as heads-ups"
   TemplateView ||--o{ TemplateSlideView : holds
   TemplateSlideView ||--o{ PlaceholderView : holds
   KindNeeds }o--o{ TemplateSlideView : "is checked against"
 ```
 
-Text fallback: a request makes one report, which lists any number of problems; the template holds its slides and each slide its placeholders; the table of what each layout kind needs is checked against the tagged slides.
+Text fallback: a request makes one report, which lists any number of problems and of heads-ups; the template holds its slides and each slide its placeholders; the table of what each layout kind needs is checked against the tagged slides.
 
 ## Rules summary (derived from rules.md)
 
-- **Tags (BR1.1 to BR1.4):** every tag a type names is on a slide, only once except the hymn backgrounds; an unknown autoppt tag is a problem; there is a hymn background.
+- **Tags (BR1.1 to BR1.4):** every tag a type names is on a slide, on one slide only and once there, except the hymn backgrounds; an autoppt tag no type names is a heads-up that never fails the check; there is a hymn background.
 - **Placeholders (BR2.1 to BR2.3):** one fixed table of what each layout kind needs and measures (the Offering needs `{Title}` and `{Text}`); each tagged slide has its placeholders; each measured one has a box size and a font.
-- **Fonts and the hymn title (BR3.1, BR3.2):** every placeholder font has a measurement font; the hymn `{Title}` box is anchored at the top.
+- **Fonts and the hymn title (BR3.1 to BR3.3):** every font key the layouts look up has a measurement font, and each is one the app bundles; the hymn `{Title}` box is anchored at the top.
 - **Settings and sharing (BR4.1, BR4.2):** every type's settings and `pptName` are present; viewers may copy the template.
-- **Running and the report (BR5.1 to BR5.6):** only the id given; the developer's folder or the synced library; one plain line when the template cannot be read; every problem in one run, then passed or failed; no secret or slide text; developer only.
+- **Running and the report (BR5.1 to BR5.6):** only the id given; the developer's folder or the synced library; one plain line when the template cannot be read; every problem in one run, then the heads-ups, then passed or failed; no secret or slide text; developer only.
 
 ## Sources
 
-- [Q1] to [Q6] The developer's answers in `functional-design-questions.md`: all six recommended options.
+- [Q1] to [Q6] The developer's answers in `functional-design-questions.md`: all six recommended options, with Q5 changed by his later answer to [Q7] (B); [Q8] A.
 - [scope] Requirement, story and contract ids come from `requirements.md`, `stories.md`, `unit-of-work.md`, `components.md` and `contract-summary.md`. What each layout kind writes into and measures was read from U3's and U4's layouts (`PassageLayout`, `HymnLayout`, `TextBlockLayout`, `SimpleSlideLayout`, `Titles`) and `SettingsCheck`, and what the reader reads from U2's `TemplateReader` and `PresentationReading`. The hymn title's anchoring is U3 Functional Design Q46.
 
 ## Assumptions & Open Questions
 
 - [assumption] A text box whose vertical anchoring neither it nor its layout or master placeholder gives is drawn at the top by Google Slides, so BR3.2 counts it as top. Code Generation confirms this against the Slides documentation for `contentAlignment` before relying on it.
-- [assumption] FR13.2 still says the Offering slide has a `{Text}` box only. The developer's template, `slide-types.yaml` and the settings check give it `{Title}` and `{Text}`, and this design follows them (orchestrator's note); contract C10's Offering row is updated, and FR13.2's sentence is left for the requirements' owner to correct.
+- [decided] The Offering slide has `{Title}` and `{Text}`: FR13.2 and contract C10's Offering row now say so (Changed 2026-12-26, u6-template-check functional-design).
 - [assumption] A schedule slide needs at least one role in its table (BR2.1), since FR13.2 says the template carries the schedule roles.
-- Open, for David (from the first review, Changed 2026-12-26, u6-template-check functional-design, review-01): contract C10 tags the template's unused layout 3 slide (`autoppt:title-text 3`, the dynamic Apostles' Creed layout no slide type uses), so BR1.3 reports it as a tag no slide type uses on every run, and a template built as C10 describes never passes. Recommended: that slide carries no tag, and C10's row says so; the design changes nothing else.
-- Open, for David (review-01): the run also stops when `fonts.yaml` maps a font to a measurement font the app does not bundle (a typo in a value); BR3.1 checks only that a mapping exists. Recommended: BR3.1 also reports a mapped measurement font the app does not bundle, as one more font-unmapped line.
+- [decided] An `autoppt:` tag no slide type uses, the unused layout 3 slide's `autoppt:title-text 3` among them, is a heads-up that never fails the check; the slide keeps its tag and C10 is unchanged (BR1.3; Q5 changed by Q7 B, David's "For unused/unknown tags in template, let's not fail on it but simply give a headsup is sufficient").
+- [decided] A measurement font in `fonts.yaml` that the app does not bundle is a problem naming the font and the file (BR3.3; Q8 A, David's "Font typo fails").
+- None of the design's decisions are open.

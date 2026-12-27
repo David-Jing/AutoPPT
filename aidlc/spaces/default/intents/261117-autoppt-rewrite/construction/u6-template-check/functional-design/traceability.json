@@ -25,10 +25,11 @@
   ],
   "reverse": [
     { "id": "BR1.2", "status": "N/A", "target": "FR13.1 and FR13.4: tags are unique except the hymn-background pool" },
-    { "id": "BR1.3", "status": "N/A", "target": "FR13.4, developer's answer Q5 A: an unknown autoppt tag is a problem" },
+    { "id": "BR1.3", "status": "N/A", "target": "FR13.4, developer's answers Q5 and Q7 B: an unknown autoppt tag is a heads-up that never fails the check" },
     { "id": "BR1.4", "status": "N/A", "target": "FR13.4: at least one hymn background" },
     { "id": "BR2.1", "status": "N/A", "target": "FR13.2 and contract C10: the placeholders each layout kind needs" },
     { "id": "BR2.3", "status": "N/A", "target": "FR13.3a: no fallback size or font for a measured placeholder" },
+    { "id": "BR3.3", "status": "N/A", "target": "FR13.4 and NFR15, developer's answer Q8 A: a measurement font the app does not bundle is a problem" },
     { "id": "BR3.2", "status": "N/A", "target": "FR13.4: the hymn Title box is top-anchored (U3 Functional Design Q46)" },
     { "id": "BR4.1", "status": "N/A", "target": "FR13.3a and FR12.9, developer's answer Q4 A: every type's settings and pptName" },
     { "id": "BR5.2", "status": "N/A", "target": "FR13.5, developer's answer Q3 A: which configuration is compared" },

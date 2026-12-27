@@ -18,18 +18,18 @@ rules:
     category: validation
     applies_to: TemplateView
     trigger: The check runs.
-    logic: IF a tag other than autoppt:hymn-background is written on more than one slide, or twice on one slide, THEN it is a tag-not-unique problem naming the tag and every slide it is on.
+    logic: IF a tag other than autoppt:hymn-background is written on more than one slide THEN it is a tag-not-unique problem naming the tag and every slide it is on. IF it is written more than once in one slide's speaker notes THEN it is a tag-repeated problem naming that slide and the tag; a tag both repeated on one slide and on other slides gives both problems. (Changed 2026-12-26, u6-template-check functional-design, the second review, a tag written twice on one slide had only the more-than-one-slide line.)
     violation: The run uses the first slide with the tag, which may not be the one the developer edited.
     source: FR13.1, FR13.4
 
   - id: BR1.3
-    statement: An autoppt tag that no slide type names is a problem.
-    category: validation
-    applies_to: TemplateView, Configuration
+    statement: An autoppt tag that no slide type names is a heads-up, never a problem.
+    category: policy
+    applies_to: TemplateView, Configuration, Notice
     trigger: The check runs.
-    logic: IF a template slide's speaker notes hold an autoppt tag that no slide type names (BR1.1's list, the hymn-background tag included) THEN it is a tag-unknown problem naming the slide and the tag, for example a typo such as autoppt:titel-text 2.
-    violation: The slide is never used, and the tag it should have carried is reported missing without saying where the typo is.
-    source: FR13.4 (Q5 A)
+    logic: IF a template slide's speaker notes hold an autoppt tag that no slide type names (BR1.1's list, the hymn-background tag included) THEN it is a tag-unused heads-up naming the slide and the tag, for example a typo such as autoppt:titel-text 2, or the unused layout 3 slide's autoppt:title-text 3 (contract C10). A heads-up is listed under its own heading after the problems (BR5.4) and never makes the check fail. Each tag is listed once for each slide it is on. (Changed 2026-12-26, u6-template-check functional-design, David's later answer to Q5, Q7 B, it was a problem that failed the check.)
+    violation: A typo goes unseen where it is, and only the tag it should have been is reported missing.
+    source: FR13.4 (Q5, Q7 B)
 
   - id: BR1.4
     statement: The template has at least one hymn background.
@@ -75,6 +75,15 @@ rules:
     logic: "The font keys the layouts look up in fonts.yaml are checked, on every slide whose tag a slide type names: each family in the slide's fontsInUse; for each placeholder BR2.1 marks as measured whose text is bold, its family plus \" Bold\"; and for the {Text} of a text-blocks or quote slide, its family plus \" Bold\" too, since bold Markdown there is measured in the bold face. IF such a key has no entry in fonts.yaml's font map THEN it is a font-unmapped problem naming the key and every slide it is on. Fonts in fixed static text are never read, so they are never reported. That fonts.yaml has the values each mapped font needs is BR4.1's. (Changed 2026-12-26, u6-template-check functional-design, review-01: only plain family names were checked.)"
     violation: The layout cannot measure text in that font, and the run stops.
     source: FR13.4, NFR15, AC13.3.1, AC13.3.3
+
+  - id: BR3.3
+    statement: Every measurement font fonts.yaml names for a checked font key is one the app bundles.
+    category: validation
+    applies_to: Configuration
+    trigger: The check runs, for each font key BR3.1 checks that fonts.yaml maps.
+    logic: IF the measurement font fonts.yaml gives for the key is one the app's text measurer does not support (the same test the layouts make, TextMeasurer.supports) THEN it is a measurement-font-not-bundled problem naming the font key, the measurement font as written and the file fonts.yaml; each measurement font is reported once, with every font key that names it. (Added 2026-12-26, u6-template-check functional-design, Q8 A.)
+    violation: The run stops on that row with the measurement font missing, for example after a typo in a fonts.yaml value.
+    source: FR13.4, NFR15 (Q8 A)
 
   - id: BR3.2
     statement: The hymn slide's {Title} box is anchored at the top.
@@ -131,11 +140,11 @@ rules:
     source: FR13.4 (Q1 A), contract C2, C11
 
   - id: BR5.4
-    statement: One run reports every problem, then the outcome.
+    statement: One run reports every problem, then its heads-ups, then the outcome.
     category: policy
-    applies_to: CheckReport, Problem
+    applies_to: CheckReport, Problem, Notice
     trigger: The comparison ends.
-    logic: The report prints one line for each problem, grouped in this order - tags (BR1.1 to BR1.4), placeholders and the hymn title (BR2.2, BR2.3, BR3.2), fonts (BR3.1), settings (BR4.1), sharing (BR4.2). Within a group, problems with no slide number come first, in the order of what they name (a tag, a file then a slide type then a setting); then the others by their lowest slide number, then by what they name. (Changed 2026-12-26, u6-template-check functional-design, review-01, problems with no or several slide numbers are placed.) The last line is "Check template passed." when there is none, else "Check template found N problems." (or "1 problem"). The task succeeds only when the check passed; it fails when the check found a problem or could not run.
+    logic: The report prints one line for each problem, grouped in this order - tags (BR1.1, BR1.2, BR1.4), placeholders and the hymn title (BR2.2, BR2.3, BR3.2), fonts (BR3.1, BR3.3), settings (BR4.1), sharing (BR4.2). Then, when there is any, the heading "Heads-up (these do not fail the check):" and one line for each heads-up (BR1.3), by slide number, then by tag. (Changed 2026-12-26, u6-template-check functional-design, Q7 B, the heads-ups and their heading; BR3.3 added.) Within a group, problems with no slide number come first, in the order of what they name (a tag, a file then a slide type then a setting); then the others by their lowest slide number, then by what they name. (Changed 2026-12-26, u6-template-check functional-design, review-01, problems with no or several slide numbers are placed.) The last line is "Check template passed." when there is no problem, whatever the heads-ups, else "Check template found N problems." (or "1 problem"). The task succeeds only when the check passed; it fails when the check found a problem or could not run. A heads-up never changes the outcome.
     violation: The developer fixes one mistake per run.
     source: FR13.4, AC13.3.1 (Q1 A)
 
@@ -163,19 +172,20 @@ rules:
 | Id | Rule | Source |
 |---|---|---|
 | BR1.1 | Every tag a slide type names is on a slide | FR13.1, FR13.4 |
-| BR1.2 | A tag is on one slide only, except the hymn backgrounds | FR13.1, FR13.4 |
-| BR1.3 | An autoppt tag no type names is a problem | Q5 A |
+| BR1.2 | A tag is on one slide only and written there once, except the hymn backgrounds | FR13.1, FR13.4 |
+| BR1.3 | An autoppt tag no type names is a heads-up and never fails the check | Q5, Q7 B |
 | BR1.4 | At least one hymn background | FR13.4 |
 | BR2.1 | The fixed table of placeholders each layout kind needs and measures | FR13.2, contract C10 |
 | BR2.2 | Each tagged slide has its placeholders | FR13.2, FR13.4 |
 | BR2.3 | A measured placeholder has a box size and a font | FR13.3a |
 | BR3.1 | Every font in a placeholder box has a measurement font | FR13.4, NFR15 |
 | BR3.2 | The hymn {Title} box is anchored at the top | FR13.4, U3 Q46 |
+| BR3.3 | Every measurement font fonts.yaml names is bundled | Q8 A |
 | BR4.1 | Every type's settings and pptName are present | Q4 A |
 | BR4.2 | Viewers may copy the template | Q6 A |
 | BR5.1 | Only the template whose id is given | Q2 A |
 | BR5.2 | The developer's folder or the synced library | Q3 A |
 | BR5.3 | An unreadable template gives one plain line | Q1 A |
-| BR5.4 | Every problem in one run, then passed or failed | AC13.3.1 |
+| BR5.4 | Every problem in one run, then the heads-ups, then passed or failed | AC13.3.1, Q7 B |
 | BR5.5 | No secret and no slide text | NFR9 |
 | BR5.6 | Developer only | Q1 A |
