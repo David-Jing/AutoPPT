@@ -137684,3 +137684,79 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Details**: cd <project-dir> && W=$KIROCREW_SCRATCH/wt-u6fix && git worktree add --detach $W HEAD >/dev/null 2>&1 && git diff HEAD --binary -- core esv goo
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-28T06:02:34Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-28T06:02:34Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: 423a3a41
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/code-generation/code-generation-questions.md","entries":{"Plan Approval":"74421228b7abd77e"}}
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-28T06:02:56Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: cd <project-dir> && sed -n 1,40p docs/layout-calibration.md | cut -c1-200; head -15 docs/google-setup.md | cut -c1-200; head -8 docs/manual-tes
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-28T06:03:08Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/README.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-28T06:03:18Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/README.md
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-28T06:03:28Z
+**Event**: UNIT_STARTED
+**Stage**: code-generation
+**Unit**: u6-template-check
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-28T06:03:29Z
+**Event**: UNIT_COMPLETED
+**Stage**: code-generation
+**Unit**: u6-template-check
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
