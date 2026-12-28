@@ -4,6 +4,7 @@ import autoppt.app.ui.UiText;
 import autoppt.core.check.CheckReport;
 import autoppt.core.check.Notice;
 import autoppt.core.check.Problem;
+import autoppt.core.model.Anchor;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,8 +68,9 @@ final class CheckReportPrinter {
               problem.tag().orElseThrow(),
               lack(problem.lack().orElseThrow()),
               subject);
-      case HYMN_TITLE_NOT_TOP -> text.get("check.hymnTitleNotTop", slides(problem), subject);
-      case FONT_UNMAPPED -> text.get("check.fontUnmapped", subject, slides(problem));
+      case HYMN_TITLE_NOT_TOP ->
+          text.get(anchoringLine(problem.anchor().orElseThrow()), slides(problem), subject);
+      case FONT_UNMAPPED -> text.get("check.fontUnmapped", subject, namedSlides(problem));
       case MEASUREMENT_FONT_NOT_BUNDLED ->
           text.get(
               "check.fontNotBundled",
@@ -96,6 +98,26 @@ final class CheckReportPrinter {
       case TAG_UNUSED ->
           text.get("check.tagUnused", String.valueOf(notice.slideNumber()), notice.tag());
     };
+  }
+
+  /** The message key of the line for a hymn title box that is not anchored at the top. */
+  private static String anchoringLine(Anchor anchor) {
+    return switch (anchor) {
+      case MIDDLE -> "check.hymnTitleMiddle";
+      case BOTTOM -> "check.hymnTitleBottom";
+      case UNSUPPORTED -> "check.hymnTitleUnsupported";
+      case TOP -> throw new IllegalArgumentException("a title at the top is not a problem");
+    };
+  }
+
+  /** "slide 5", "slides 5 and 7" or "slides 5, 7 and 9". */
+  private String namedSlides(Problem problem) {
+    List<String> numbers = problem.slideNumbers().stream().map(String::valueOf).toList();
+    if (numbers.size() == 1) {
+      return text.get("check.oneSlide", numbers.getFirst());
+    }
+    int last = numbers.size() - 1;
+    return text.get("check.manySlides", joined(numbers.subList(0, last)), numbers.get(last));
   }
 
   private String lack(Problem.Lack lack) {

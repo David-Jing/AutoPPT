@@ -9,6 +9,7 @@ import autoppt.core.check.Notice;
 import autoppt.core.check.Problem;
 import autoppt.core.check.Problem.Kind;
 import autoppt.core.check.Problem.Lack;
+import autoppt.core.model.Anchor;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -33,7 +34,7 @@ class CheckReportPrinterTest {
             placeholder(Kind.PLACEHOLDER_MISSING, 3, "{Text}", Optional.empty()),
             placeholder(Kind.PLACEHOLDER_UNMEASURABLE, 3, "{Title}", Optional.of(Lack.BOX_SIZE)),
             placeholder(Kind.PLACEHOLDER_UNMEASURABLE, 3, "{Text}", Optional.of(Lack.FONT)),
-            problem(Kind.HYMN_TITLE_NOT_TOP, List.of(7), "{Title}", List.of()));
+            hymnTitle(7, Anchor.MIDDLE));
 
     assertThat(printer.lines(failed(problems, List.of())))
         .containsExactly(
@@ -46,7 +47,8 @@ class CheckReportPrinterTest {
             "Slide 3 (\"autoppt:title-text 2\"): the template does not give the box size of"
                 + " {Title}.",
             "Slide 3 (\"autoppt:title-text 2\"): the template does not give the font of {Text}.",
-            "Slide 7 (hymn background): the {Title} box is not anchored at the top.",
+            "Slide 7 (hymn background): the {Title} box is anchored in the middle, not at the"
+                + " top.",
             "Check template found 8 problems.");
   }
 
@@ -79,7 +81,7 @@ class CheckReportPrinterTest {
 
     assertThat(printer.lines(failed(problems, List.of())))
         .containsExactly(
-            "The font \"Century Gothic Bold\" on slides 2, 4 has no measurement font in"
+            "The font \"Century Gothic Bold\" on slides 2 and 4 has no measurement font in"
                 + " fonts.yaml.",
             "fonts.yaml: the measurement font \"TeX Gyre Adventr\" (for Century Gothic, Century"
                 + " Gothic Bold) is not one the app has.",
@@ -90,6 +92,41 @@ class CheckReportPrinterTest {
             "People the template is shared with can't copy it. In Drive's Share settings, let"
                 + " viewers download, print and copy.",
             "Check template found 6 problems.");
+  }
+
+  @Test
+  void theHymnTitleLineNamesHowTheBoxIsAnchored() {
+    List<Problem> problems =
+        List.of(
+            hymnTitle(8, Anchor.MIDDLE),
+            hymnTitle(9, Anchor.BOTTOM),
+            hymnTitle(20, Anchor.UNSUPPORTED));
+
+    assertThat(printer.lines(failed(problems, List.of())))
+        .containsExactly(
+            "Slide 8 (hymn background): the {Title} box is anchored in the middle, not at the"
+                + " top.",
+            "Slide 9 (hymn background): the {Title} box is anchored at the bottom, not at the"
+                + " top.",
+            "Slide 20 (hymn background): the {Title} box has an alignment Slides calls"
+                + " unsupported.",
+            "Check template found 3 problems.");
+  }
+
+  @Test
+  void theFontLineNamesOneSlideTwoSlidesOrMore() {
+    List<Problem> problems =
+        List.of(
+            problem(Kind.FONT_UNMAPPED, List.of(5), "Arial", List.of()),
+            problem(Kind.FONT_UNMAPPED, List.of(5, 7), "Courier", List.of()),
+            problem(Kind.FONT_UNMAPPED, List.of(5, 7, 9), "Zapfino", List.of()));
+
+    assertThat(printer.lines(failed(problems, List.of())))
+        .containsExactly(
+            "The font \"Arial\" on slide 5 has no measurement font in fonts.yaml.",
+            "The font \"Courier\" on slides 5 and 7 has no measurement font in fonts.yaml.",
+            "The font \"Zapfino\" on slides 5, 7 and 9 has no measurement font in fonts.yaml.",
+            "Check template found 3 problems.");
   }
 
   @Test
@@ -144,6 +181,19 @@ class CheckReportPrinterTest {
   private static Problem problem(
       Kind kind, List<Integer> slides, String subject, List<String> keys) {
     return new Problem(kind, slides, subject, Optional.empty(), Optional.empty(), keys);
+  }
+
+  private static Problem hymnTitle(int slide, Anchor anchor) {
+    return new Problem(
+        Kind.HYMN_TITLE_NOT_TOP,
+        List.of(slide),
+        "{Title}",
+        Optional.empty(),
+        Optional.empty(),
+        List.of(),
+        Optional.empty(),
+        false,
+        Optional.of(anchor));
   }
 
   private static Problem placeholder(Kind kind, int slide, String name, Optional<Lack> lack) {

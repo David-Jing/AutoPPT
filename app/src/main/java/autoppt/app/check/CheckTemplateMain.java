@@ -167,7 +167,7 @@ public final class CheckTemplateMain {
           log,
           out,
           "configuration code=" + failure.code(),
-          text.get("check.configUnreadable", file, failure.code()));
+          text.get("check.configUnreadable", file));
     }
 
     TemplateReaderPort reader = injector.getInstance(TemplateReaderPort.class);

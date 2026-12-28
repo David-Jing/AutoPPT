@@ -297,32 +297,6 @@ class TemplateCheckerTest {
   }
 
   @Test
-  void aTitleBoxOnTheOpeningPassageSlideNeedsABoxSizeAndAFont() {
-    // BR2.1: the slide needs {Text} only, but a {Title} box it has is checked as measured.
-    List<TemplateSlide> noSize = matchingSlides();
-    noSize.set(0, slide(OPENING, new Placeholder("{Title}", Optional.empty(), FONT), text()));
-    List<TemplateSlide> noFont = matchingSlides();
-    noFont.set(0, slide(OPENING, new Placeholder("{Title}", BOX, Optional.empty()), text()));
-
-    assertThat(check(noSize).problems())
-        .containsExactly(unmeasurable(1, OPENING, "{Title}", Lack.BOX_SIZE));
-    assertThat(check(noFont).problems())
-        .containsExactly(unmeasurable(1, OPENING, "{Title}", Lack.FONT));
-  }
-
-  @Test
-  void aFullTitleBoxOnTheOpeningPassageSlidePasses() {
-    // With none it passes too: the matching template has no {Title} there.
-    List<TemplateSlide> slides = matchingSlides();
-    slides.set(0, slide(OPENING, title(), text()));
-
-    CheckReport report = check(slides);
-
-    assertThat(report.problems()).isEmpty();
-    assertThat(report.outcome()).isEqualTo(Outcome.PASSED);
-  }
-
-  @Test
   void aHymnTitleAnchoredInTheMiddleAtTheBottomOrUnsupportedIsAProblem() {
     List<TemplateSlide> slides = matchingSlides();
     slides.set(7, hymnSlide(Optional.of(Anchor.MIDDLE)));
@@ -333,7 +307,9 @@ class TemplateCheckerTest {
     slides.add(hymnSlide(Optional.empty()));
     put(slides, 3, anchored("{Title}", Optional.of(Anchor.MIDDLE)));
 
-    assertThat(check(slides).problems()).containsExactly(notTop(8), notTop(9), notTop(20));
+    assertThat(check(slides).problems())
+        .containsExactly(
+            notTop(8, Anchor.MIDDLE), notTop(9, Anchor.BOTTOM), notTop(20, Anchor.UNSUPPORTED));
   }
 
   @Test
@@ -544,7 +520,7 @@ class TemplateCheckerTest {
             tagProblem(Kind.TAG_NOT_UNIQUE, CONFESSION, 5, 20),
             tagProblem(Kind.TAG_REPEATED, CONFESSION, 5),
             unmeasurable(8, HYMN, "{Title}", Lack.FONT),
-            notTop(8));
+            notTop(8, Anchor.MIDDLE));
   }
 
   @Test
@@ -802,14 +778,17 @@ class TemplateCheckerTest {
         List.of());
   }
 
-  private static Problem notTop(int number) {
+  private static Problem notTop(int number, Anchor anchor) {
     return new Problem(
         Kind.HYMN_TITLE_NOT_TOP,
         List.of(number),
         "{Title}",
         Optional.empty(),
         Optional.empty(),
-        List.of());
+        List.of(),
+        Optional.empty(),
+        false,
+        Optional.of(anchor));
   }
 
   private static Problem fontUnmapped(String fontKey, Integer... slideNumbers) {

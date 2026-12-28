@@ -1,5 +1,6 @@
 package autoppt.core.check;
 
+import autoppt.core.model.Anchor;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -22,6 +23,7 @@ import java.util.Optional;
  *     Kind#SETTING_MISSING} and {@link Kind#MEASUREMENT_FONT_NOT_BUNDLED}
  * @param unknownLayoutKind for {@link Kind#SETTING_MISSING}, true when the subject is a layout kind
  *     the app does not know rather than a missing setting
+ * @param anchor for {@link Kind#HYMN_TITLE_NOT_TOP}, how the box is anchored instead of at the top
  */
 public record Problem(
     Kind kind,
@@ -31,7 +33,8 @@ public record Problem(
     Optional<Lack> lack,
     List<String> keys,
     Optional<String> file,
-    boolean unknownLayoutKind) {
+    boolean unknownLayoutKind,
+    Optional<Anchor> anchor) {
   public Problem {
     Objects.requireNonNull(kind, "kind");
     slideNumbers = List.copyOf(slideNumbers);
@@ -40,6 +43,20 @@ public record Problem(
     Objects.requireNonNull(lack, "lack");
     keys = List.copyOf(keys);
     Objects.requireNonNull(file, "file");
+    Objects.requireNonNull(anchor, "anchor");
+  }
+
+  /** A problem that is not about a box's anchoring. */
+  public Problem(
+      Kind kind,
+      List<Integer> slideNumbers,
+      String subject,
+      Optional<String> tag,
+      Optional<Lack> lack,
+      List<String> keys,
+      Optional<String> file,
+      boolean unknownLayoutKind) {
+    this(kind, slideNumbers, subject, tag, lack, keys, file, unknownLayoutKind, Optional.empty());
   }
 
   /** A problem that names no configuration file. */

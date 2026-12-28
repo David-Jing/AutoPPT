@@ -149,10 +149,8 @@ class CheckTemplateMainTest {
     Files.writeString(folder.resolve("slide-types.yaml"), "schemaVersion: 1\ntypes: [\n");
     Run badFile = run(properties("t1", folder), reader(google));
 
-    assertThat(noLibrary.lines())
-        .containsExactly("Check template can't read app.yaml (CONFIG_MISSING).");
-    assertThat(noFonts.lines())
-        .containsExactly("Check template can't read fonts.yaml (CONFIG_MISSING).");
+    assertThat(noLibrary.lines()).containsExactly("Check template can't read app.yaml.");
+    assertThat(noFonts.lines()).containsExactly("Check template can't read fonts.yaml.");
     assertThat(badFile.lines())
         .singleElement()
         .asString()

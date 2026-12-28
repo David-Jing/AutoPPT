@@ -148,8 +148,7 @@ public final class TemplateChecker {
               .limit(tag.equals(HYMN_BACKGROUND) ? Long.MAX_VALUE : 1)
               .forEach(
                   number -> {
-                    TemplateSlide slide = template.slides().get(number - 1);
-                    checkSlide(number, tag, slide, withTitleBox(needs, types, slide), problems);
+                    checkSlide(number, tag, template.slides().get(number - 1), needs, problems);
                     if (needs.scheduleRole() && template.scheduleRoles().isEmpty()) {
                       problems.add(missing(number, tag, SCHEDULE_ROLE));
                     }
@@ -160,28 +159,6 @@ public final class TemplateChecker {
   /** Everything any of the types that name the tag needs on its slide. */
   private static KindNeeds needsOf(String tag, List<SlideType> types) {
     return types.stream().map(type -> KindNeeds.of(type, tag)).reduce(KindNeeds::and).orElseThrow();
-  }
-
-  /**
-   * A {Title} box the table does not list, on a slide of a kind that writes a title (the Opening
-   * Passage's), is checked as a measured one too (BR2.1). Only a box that is there is added, so a
-   * missing one is never reported.
-   */
-  private static KindNeeds withTitleBox(
-      KindNeeds needs, List<SlideType> types, TemplateSlide slide) {
-    boolean listed = needs.placeholders().stream().anyMatch(n -> n.placeholder().equals(TITLE));
-    if (listed
-        || slide.placeholder(TITLE).isEmpty()
-        || types.stream().noneMatch(TemplateChecker::writesTitle)) {
-      return needs;
-    }
-    return needs.and(new KindNeeds(List.of(new KindNeeds.Need(TITLE, true, false)), false));
-  }
-
-  private static boolean writesTitle(SlideType type) {
-    return LayoutKind.of(type.layoutKind())
-        .filter(kind -> kind != LayoutKind.STATIC && kind != LayoutKind.SCHEDULE)
-        .isPresent();
   }
 
   private static void checkSlide(
@@ -212,8 +189,7 @@ public final class TemplateChecker {
           .placeholder(TITLE)
           .flatMap(Placeholder::anchor)
           .filter(anchor -> anchor != Anchor.TOP)
-          .ifPresent(
-              anchor -> problems.add(problem(Kind.HYMN_TITLE_NOT_TOP, List.of(number), TITLE)));
+          .ifPresent(anchor -> problems.add(notAtTop(number, anchor)));
     }
   }
 
@@ -346,6 +322,19 @@ public final class TemplateChecker {
 
   private static Problem problem(Kind kind, List<Integer> slideNumbers, String subject) {
     return new Problem(kind, slideNumbers, subject, Optional.empty(), Optional.empty(), List.of());
+  }
+
+  private static Problem notAtTop(int number, Anchor anchor) {
+    return new Problem(
+        Kind.HYMN_TITLE_NOT_TOP,
+        List.of(number),
+        TITLE,
+        Optional.empty(),
+        Optional.empty(),
+        List.of(),
+        Optional.empty(),
+        false,
+        Optional.of(anchor));
   }
 
   private static Problem missing(int number, String tag, String placeholder) {

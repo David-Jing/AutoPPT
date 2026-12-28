@@ -84,8 +84,9 @@ Each line is one problem or heads-up. Slide numbers count from 1 in template ord
 | no-hymn-background (BR1.4) | `No slide is a hymn background (tag "autoppt:hymn-background").` |
 | placeholder-missing (BR2.2) | `Slide <n> ("<tag>") has no <placeholder>.` |
 | placeholder-unmeasurable (BR2.3) | `Slide <n> ("<tag>"): the template does not give the <font or box size> of <placeholder>.` |
-| hymn-title-not-top (BR3.2) | `Slide <n> (hymn background): the {Title} box is not anchored at the top.` |
-| font-unmapped (BR3.1) | `The font "<font key, for example Century Gothic Bold>" on slides <slide numbers> has no measurement font in fonts.yaml.` |
+| hymn-title-not-top (BR3.2) | `Slide <n> (hymn background): the {Title} box is anchored in the middle, not at the top.`, or `at the bottom, not at the top.`, or `Slide <n> (hymn background): the {Title} box has an alignment Slides calls unsupported.` (Changed 2026-12-28, u6-template-check code-generation, check run fixes: it named no anchoring) |
+| font-unmapped (BR3.1) | `The font "<font key, for example Century Gothic Bold>" on slide <n> has no measurement font in fonts.yaml.`, or `on slides <n> and <m>`, or `on slides <n>, <m> and <k>` (Changed 2026-12-28, u6-template-check code-generation, check run fixes: it said "slides" for one slide) |
+| configuration unreadable (BR5.2) | `Check template can't read <file>.`, the file without its `config/` folder, with no internal code (Added 2026-12-28, u6-template-check code-generation, check run fixes: David, "Go with both recommendations") |
 | measurement-font-not-bundled (BR3.3) | `fonts.yaml: the measurement font "<measurement font>" (for <font keys>) is not one the app has.` (Added 2026-12-26, u6-template-check functional-design, Q8 A) |
 | setting-missing (BR4.1), a slide type's setting | `<file>: <slide type key> is missing "<setting>".` |
 | setting-missing (BR4.1), app.yaml's pptName | `app.yaml is missing "pptName".` (Changed 2026-12-26, u6-template-check functional-design, review-01) |
