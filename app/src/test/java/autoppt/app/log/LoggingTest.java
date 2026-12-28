@@ -159,6 +159,58 @@ class LoggingTest {
   }
 
   @Test
+  void theCheckTemplateFileNameNamesTheActiveAndTheRolledFiles() {
+    // Added 2026-12-28, u6-template-check code-generation, Step 7 (security-design S5, NFR9.5).
+    assertLogFileNames("check-template", "check-template");
+  }
+
+  @Test
+  void withoutTheFileNamePropertyTheFilesAreNamedAutoppt() {
+    // Added 2026-12-28, u6-template-check code-generation, Step 7.
+    assertLogFileNames(null, "autoppt");
+  }
+
+  @Test
+  void aFileNameThatIsNotAPlainNameIsIgnored() {
+    // Added 2026-12-28, u6-template-check code-generation, Step 7: it can never name a path.
+    assertLogFileNames("../x", "autoppt");
+  }
+
+  /** Configures a context as Logback does, with the property at {@code value}, or unset. */
+  private void assertLogFileNames(String value, String base) {
+    String folder = System.getProperty(AutoPptLogConfigurator.LOG_FOLDER_PROPERTY);
+    String name = System.getProperty(AutoPptLogConfigurator.LOG_FILE_NAME_PROPERTY);
+    Path logs = dir.resolve("logs");
+    try {
+      setProperty(AutoPptLogConfigurator.LOG_FOLDER_PROPERTY, logs.toString());
+      setProperty(AutoPptLogConfigurator.LOG_FILE_NAME_PROPERTY, value);
+      context = newContext();
+      new AutoPptLogConfigurator().configure(context);
+
+      RollingFileAppender<ILoggingEvent> file =
+          (RollingFileAppender<ILoggingEvent>)
+              context
+                  .getLogger(Logger.ROOT_LOGGER_NAME)
+                  .getAppender(AutoPptLogConfigurator.APPENDER);
+      assertThat(Path.of(file.getFile())).isEqualTo(logs.resolve(base + ".log").toAbsolutePath());
+      FixedWindowRollingPolicy rolling = (FixedWindowRollingPolicy) file.getRollingPolicy();
+      assertThat(Path.of(rolling.getFileNamePattern()))
+          .isEqualTo(logs.resolve(base + ".%i.log").toAbsolutePath());
+    } finally {
+      setProperty(AutoPptLogConfigurator.LOG_FOLDER_PROPERTY, folder);
+      setProperty(AutoPptLogConfigurator.LOG_FILE_NAME_PROPERTY, name);
+    }
+  }
+
+  private static void setProperty(String name, String value) {
+    if (value == null) {
+      System.clearProperty(name);
+    } else {
+      System.setProperty(name, value);
+    }
+  }
+
+  @Test
   void aTokenKeptOnlyInSecretsJsonIsRemovedFromAMessageOfNoFixedShape() throws Exception {
     AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT"));
     PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());

@@ -18,6 +18,7 @@ import ch.qos.logback.core.util.FileSize;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 
 /**
@@ -29,7 +30,8 @@ import org.slf4j.Logger;
  * without redaction.
  *
  * <p>One {@link RollingFileAppender}: {@code logs/autoppt.log} and up to 4 older files, each up to
- * 1 MB, each name starting with {@code autoppt}. Every message goes through {@link
+ * 1 MB, each name starting with {@code autoppt}, or with the base name the system property {@code
+ * autoppt.log.fileName} gives (Check template's own log). Every message goes through {@link
  * RedactingMessageConverter} and every exception through {@link SafeThrowableConverter}. There is
  * no console appender, and Logback's own status output is silenced by a no-op status listener. The
  * app's own loggers ({@code autoppt.*}) are at INFO, or DEBUG when the system property {@code
@@ -46,8 +48,20 @@ public final class AutoPptLogConfigurator extends ContextAwareBase implements Co
   public static final String LEVEL_PROPERTY = "autoppt.log.level";
   public static final String LEVEL_VARIABLE = "AUTOPPT_LOG_LEVEL";
 
-  /** The active file's name. */
-  public static final String FILE_NAME = "autoppt.log";
+  /**
+   * The log files' base name instead of {@code autoppt}: the active file is {@code <base>.log}, the
+   * older ones {@code <base>.%i.log}. Only letters, digits and hyphens count, so it never names a
+   * path; anything else is ignored. Set by the {@code checkTemplate} task alone (u6-template-check
+   * security-design S5).
+   */
+  public static final String LOG_FILE_NAME_PROPERTY = "autoppt.log.fileName";
+
+  private static final String DEFAULT_BASE_NAME = "autoppt";
+
+  private static final Pattern BASE_NAME = Pattern.compile("[A-Za-z0-9-]+");
+
+  /** The active file's name when no other base name is given. */
+  public static final String FILE_NAME = DEFAULT_BASE_NAME + ".log";
 
   /** The number of files kept: the active one and the older ones. */
   public static final int FILES = 5;
@@ -90,6 +104,11 @@ public final class AutoPptLogConfigurator extends ContextAwareBase implements Co
         : Level.INFO;
   }
 
+  /** The property's value when it is a plain name, otherwise {@code autoppt}. */
+  private static String baseName(String property) {
+    return property != null && BASE_NAME.matcher(property).matches() ? property : DEFAULT_BASE_NAME;
+  }
+
   /**
    * Configures the context: the status listener first, then the level propagator, the one file
    * appender, and the levels. Public so a test configures its own context the same way.
@@ -120,13 +139,14 @@ public final class AutoPptLogConfigurator extends ContextAwareBase implements Co
     RollingFileAppender<ILoggingEvent> appender = new RollingFileAppender<>();
     appender.setContext(context);
     appender.setName(APPENDER);
-    appender.setFile(slashes(logsFolder.resolve(FILE_NAME)));
+    String base = baseName(System.getProperty(LOG_FILE_NAME_PROPERTY));
+    appender.setFile(slashes(logsFolder.resolve(base + ".log")));
     appender.setEncoder(encoder);
 
     FixedWindowRollingPolicy rolling = new FixedWindowRollingPolicy();
     rolling.setContext(context);
     rolling.setParent(appender);
-    rolling.setFileNamePattern(slashes(logsFolder.resolve("autoppt.%i.log")));
+    rolling.setFileNamePattern(slashes(logsFolder.resolve(base + ".%i.log")));
     rolling.setMinIndex(1);
     rolling.setMaxIndex(FILES - 1);
     rolling.start();

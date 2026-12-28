@@ -297,6 +297,32 @@ class TemplateCheckerTest {
   }
 
   @Test
+  void aTitleBoxOnTheOpeningPassageSlideNeedsABoxSizeAndAFont() {
+    // BR2.1: the slide needs {Text} only, but a {Title} box it has is checked as measured.
+    List<TemplateSlide> noSize = matchingSlides();
+    noSize.set(0, slide(OPENING, new Placeholder("{Title}", Optional.empty(), FONT), text()));
+    List<TemplateSlide> noFont = matchingSlides();
+    noFont.set(0, slide(OPENING, new Placeholder("{Title}", BOX, Optional.empty()), text()));
+
+    assertThat(check(noSize).problems())
+        .containsExactly(unmeasurable(1, OPENING, "{Title}", Lack.BOX_SIZE));
+    assertThat(check(noFont).problems())
+        .containsExactly(unmeasurable(1, OPENING, "{Title}", Lack.FONT));
+  }
+
+  @Test
+  void aFullTitleBoxOnTheOpeningPassageSlidePasses() {
+    // With none it passes too: the matching template has no {Title} there.
+    List<TemplateSlide> slides = matchingSlides();
+    slides.set(0, slide(OPENING, title(), text()));
+
+    CheckReport report = check(slides);
+
+    assertThat(report.problems()).isEmpty();
+    assertThat(report.outcome()).isEqualTo(Outcome.PASSED);
+  }
+
+  @Test
   void aHymnTitleAnchoredInTheMiddleAtTheBottomOrUnsupportedIsAProblem() {
     List<TemplateSlide> slides = matchingSlides();
     slides.set(7, hymnSlide(Optional.of(Anchor.MIDDLE)));

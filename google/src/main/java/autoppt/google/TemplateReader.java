@@ -54,9 +54,22 @@ public final class TemplateReader implements TemplateReaderPort {
         });
   }
 
+  /** Drive leaves {@code copyRequiresWriterPermission} out when it is false, its default. */
   @Override
   public boolean viewersMayCopy(String templateId) throws PortFailure {
-    throw new UnsupportedOperationException("viewersMayCopy is built in U6 plan Step 6");
+    return clients.run(
+        "DRIVE_TEMPLATE_COPY_SETTING",
+        () -> {
+          File file =
+              clients
+                  .drive()
+                  .files()
+                  .get(templateId)
+                  .setFields("copyRequiresWriterPermission")
+                  .setSupportsAllDrives(true)
+                  .execute();
+          return !Boolean.TRUE.equals(file.getCopyRequiresWriterPermission());
+        });
   }
 
   @Override

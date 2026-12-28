@@ -136,7 +136,7 @@ public final class TemplateChecker {
   }
 
   /**
-   * BR2.2 and BR2.3, for each named tag found: on its first slide, as the run uses that one, and on
+   * BR2.1 to BR2.3, for each named tag found: on its first slide, as the run uses that one, and on
    * every hymn background. A tag several types share is checked once, for all they need.
    */
   private static void checkPlaceholders(
@@ -149,7 +149,7 @@ public final class TemplateChecker {
               .forEach(
                   number -> {
                     TemplateSlide slide = template.slides().get(number - 1);
-                    checkSlide(number, tag, slide, needs, problems);
+                    checkSlide(number, tag, slide, withTitleBox(needs, types, slide), problems);
                     if (needs.scheduleRole() && template.scheduleRoles().isEmpty()) {
                       problems.add(missing(number, tag, SCHEDULE_ROLE));
                     }
@@ -160,6 +160,28 @@ public final class TemplateChecker {
   /** Everything any of the types that name the tag needs on its slide. */
   private static KindNeeds needsOf(String tag, List<SlideType> types) {
     return types.stream().map(type -> KindNeeds.of(type, tag)).reduce(KindNeeds::and).orElseThrow();
+  }
+
+  /**
+   * A {Title} box the table does not list, on a slide of a kind that writes a title (the Opening
+   * Passage's), is checked as a measured one too (BR2.1). Only a box that is there is added, so a
+   * missing one is never reported.
+   */
+  private static KindNeeds withTitleBox(
+      KindNeeds needs, List<SlideType> types, TemplateSlide slide) {
+    boolean listed = needs.placeholders().stream().anyMatch(n -> n.placeholder().equals(TITLE));
+    if (listed
+        || slide.placeholder(TITLE).isEmpty()
+        || types.stream().noneMatch(TemplateChecker::writesTitle)) {
+      return needs;
+    }
+    return needs.and(new KindNeeds(List.of(new KindNeeds.Need(TITLE, true, false)), false));
+  }
+
+  private static boolean writesTitle(SlideType type) {
+    return LayoutKind.of(type.layoutKind())
+        .filter(kind -> kind != LayoutKind.STATIC && kind != LayoutKind.SCHEDULE)
+        .isPresent();
   }
 
   private static void checkSlide(

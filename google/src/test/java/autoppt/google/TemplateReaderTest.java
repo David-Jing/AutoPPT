@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import autoppt.core.fakes.FakeGoogleAuth;
+import autoppt.core.model.Anchor;
 import autoppt.core.model.BoxSize;
 import autoppt.core.model.HymnBackground;
 import autoppt.core.model.Placeholder;
@@ -373,6 +374,113 @@ class TemplateReaderTest {
 
     stubRead(200, "{not json", null);
     assertKind(() -> reader.read("t1"), Kind.Malformed, "SLIDES_TEMPLATE_READ_MALFORMED");
+  }
+
+  // Check template's three facts (u6-template-check BR2.1, BR3.2, BR4.2).
+
+  private void stubCopySetting(String body) {
+    google.wire.stubFor(get(urlPathEqualTo(FILE)).willReturn(okJson(body)));
+  }
+
+  @Test
+  void viewersMayCopyWhenCopyingNeedsNoWriterAndOnlyDriveIsAsked() throws Exception {
+    stubCopySetting("{\"copyRequiresWriterPermission\": false}");
+
+    assertThat(reader.viewersMayCopy("t1")).isTrue();
+
+    assertThat(google.wire.getAllServeEvents()).hasSize(1);
+    google.wire.verify(
+        getRequestedFor(urlPathEqualTo(FILE))
+            .withQueryParam("fields", equalTo("copyRequiresWriterPermission"))
+            .withQueryParam("supportsAllDrives", equalTo("true")));
+    // Drive leaves the field out when it is false, its default.
+    stubCopySetting("{}");
+    assertThat(reader.viewersMayCopy("t1")).isTrue();
+  }
+
+  @Test
+  void viewersMayNotCopyWhenCopyingNeedsAWriter() throws Exception {
+    stubCopySetting("{\"copyRequiresWriterPermission\": true}");
+
+    assertThat(reader.viewersMayCopy("t1")).isFalse();
+  }
+
+  @Test
+  void aCopySettingThatCannotBeReadHasTheDriveKind() {
+    stubFile(404, "notFound");
+
+    assertKind(() -> reader.viewersMayCopy("t1"), Kind.NotFound, "DRIVE_TEMPLATE_COPY_SETTING_404");
+    assertThat(google.wire.getAllServeEvents()).hasSize(1);
+  }
+
+  private static String anchored(String shape, String alignment) {
+    return shape.replace(
+        "\"shape\": {",
+        "\"shape\": {\"shapeProperties\": {\"contentAlignment\": \"" + alignment + "\"}, ");
+  }
+
+  private static final String CHILD =
+      SlidesFixtures.childPlaceholder("t", BOX, "lay", SlidesFixtures.style(30.0, null, null));
+  private static final String LAYOUT = SlidesFixtures.parentPlaceholder("lay", "mas", "{}");
+  private static final String MASTER = SlidesFixtures.parentPlaceholder("mas", null, "{}");
+
+  private Optional<Anchor> anchorOf(String shape, String layout, String master) throws PortFailure {
+    return readText(SlidesFixtures.inheriting(shape, layout, master)).anchor();
+  }
+
+  @Test
+  void aBoxesOwnAnchoringIsReadAndWinsOverItsLayouts() throws Exception {
+    String layout = anchored(LAYOUT, "BOTTOM");
+
+    assertThat(anchorOf(anchored(CHILD, "TOP"), layout, MASTER)).contains(Anchor.TOP);
+    assertThat(anchorOf(anchored(CHILD, "MIDDLE"), layout, MASTER)).contains(Anchor.MIDDLE);
+    assertThat(anchorOf(anchored(CHILD, "BOTTOM"), LAYOUT, MASTER)).contains(Anchor.BOTTOM);
+    assertThat(anchorOf(anchored(CHILD, "CONTENT_ALIGNMENT_UNSUPPORTED"), layout, MASTER))
+        .contains(Anchor.UNSUPPORTED);
+  }
+
+  @Test
+  void anUnsetOrUnspecifiedAnchoringIsTakenFromTheLayoutThenTheMaster() throws Exception {
+    String master = anchored(MASTER, "BOTTOM");
+
+    assertThat(anchorOf(CHILD, anchored(LAYOUT, "MIDDLE"), master)).contains(Anchor.MIDDLE);
+    assertThat(
+            anchorOf(
+                anchored(CHILD, "CONTENT_ALIGNMENT_UNSPECIFIED"),
+                anchored(LAYOUT, "MIDDLE"),
+                master))
+        .contains(Anchor.MIDDLE);
+    assertThat(anchorOf(CHILD, LAYOUT, master)).contains(Anchor.BOTTOM);
+    // A layout shape with no text still leads on to the master.
+    String textless =
+        """
+        {"objectId": "lay", "shape": {"shapeType": "RECTANGLE",
+          "placeholder": {"type": "BODY", "parentObjectId": "mas"}}}""";
+    assertThat(anchorOf(CHILD, textless, master)).contains(Anchor.BOTTOM);
+  }
+
+  @Test
+  void anAnchoringThatNeitherTheBoxNorItsParentsSayIsEmpty() throws Exception {
+    assertThat(anchorOf(CHILD, LAYOUT, MASTER)).isEmpty();
+  }
+
+  @Test
+  void aPlaceholderInATableCellIsListedForItsSlideAndAddsNoFont() throws Exception {
+    String slide =
+        """
+        {"presentationId": "t1", "slides": [{"objectId": "s1", "pageElements": [
+          {"objectId": "tbl", "table": {"tableRows": [{"tableCells": [
+            {"text": {"textElements": [
+              {"textRun": {"content": "Next week {Date}\\n",
+                           "style": {"fontFamily": "Arial"}}}]}}]}]}}]}]}
+        """;
+    google.wire.stubFor(get(urlPathEqualTo(PRESENTATION)).willReturn(okJson(slide)));
+
+    TemplateSlide read = reader.read("t1").slides().getFirst();
+
+    assertThat(read.cellPlaceholders()).containsExactly("{Date}");
+    assertThat(read.placeholders()).isEmpty();
+    assertThat(read.fontsInUse()).isEmpty();
   }
 
   private void stubFile(int status, String reason) {

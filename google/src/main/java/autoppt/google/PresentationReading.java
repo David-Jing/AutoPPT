@@ -1,5 +1,6 @@
 package autoppt.google;
 
+import autoppt.core.model.Anchor;
 import autoppt.core.model.BoxSize;
 import autoppt.core.model.HymnBackground;
 import autoppt.core.model.Placeholder;
@@ -22,6 +23,7 @@ import com.google.api.services.slides.v1.model.TextElement;
 import com.google.api.services.slides.v1.model.TextStyle;
 import com.google.api.services.slides.v1.model.WeightedFontFamily;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,8 +35,12 @@ import java.util.regex.Pattern;
 
 /**
  * Reads what the app needs from a Slides presentation (contract C10): the tags in each slide's
- * speaker notes, the placeholders with their box size and font, the schedule roles, the
- * hymn-background pool, and, for the writer, every element id and the notes shape of each slide.
+ * speaker notes, the placeholders with their box size, font and vertical anchoring, the
+ * placeholders written in table cells, the schedule roles, the hymn-background pool, and, for the
+ * writer, every element id and the notes shape of each slide.
+ *
+ * <p>A box's anchoring is its {@code shapeProperties.contentAlignment}, read up the same parent
+ * chain when unset or {@code CONTENT_ALIGNMENT_UNSPECIFIED}; it stays empty when none says.
  *
  * <p>A placeholder's font size, family, bold and paragraph line spacing are the effective ones,
  * resolved the way Slides renders them. The Slides API returns inherited text style fields unset; a
@@ -80,6 +86,7 @@ final class PresentationReading {
    * @param parentObjectId the shape's parent placeholder on a layout or master, when it has one
    * @param size the shape's size as read, before its transform's scale
    * @param transform the shape's transform as read (scale, shear, translate and unit)
+   * @param anchor the shape's own vertical anchoring; empty when it leaves it to its parent
    */
   record Shape(
       String objectId,
@@ -89,7 +96,8 @@ final class PresentationReading {
       OptionalDouble height,
       Optional<String> parentObjectId,
       Optional<Size> size,
-      Optional<AffineTransform> transform) {}
+      Optional<AffineTransform> transform,
+      Optional<Anchor> anchor) {}
 
   /**
    * One text run: where it starts in the shape's text, its length, its own style, and the list
@@ -229,7 +237,9 @@ final class PresentationReading {
               .forEach(r -> effective(shape, r, parents).fontFamily().ifPresent(fonts::add));
         }
       }
-      slides.add(new TemplateSlide(view.objectId(), view.tags(), placeholders, fonts));
+      slides.add(
+          new TemplateSlide(
+              view.objectId(), view.tags(), placeholders, fonts, cellPlaceholders(view)));
       if (view.tags().contains(HYMN_BACKGROUND)) {
         backgrounds.add(new HymnBackground(backgrounds.size(), view.objectId()));
       }
@@ -278,7 +288,59 @@ final class PresentationReading {
         box,
         look.fontFamily(),
         look.bold().orElse(false),
-        look.lineSpacingPercent().orElse(Placeholder.SINGLE_SPACING));
+        look.lineSpacingPercent().orElse(Placeholder.SINGLE_SPACING),
+        anchor(shape, parents));
+  }
+
+  /** The placeholders written in the slide's table cells. Their fonts are not read. */
+  private static Set<String> cellPlaceholders(SlideView view) {
+    Set<String> found = new LinkedHashSet<>();
+    view.tables().stream()
+        .flatMap(List::stream)
+        .flatMap(List::stream)
+        .forEach(
+            cell -> PLACEHOLDER.matcher(cell.text()).results().forEach(r -> found.add(r.group())));
+    return found;
+  }
+
+  /**
+   * The shape's own anchoring, else the first one said up the parent chain (the layout's, then the
+   * master's); empty when none says. The chain ends as it does for {@link #effective}.
+   */
+  private static Optional<Anchor> anchor(Shape shape, Map<String, PageElement> parents) {
+    Optional<Anchor> anchor = shape.anchor();
+    Set<String> visited = new HashSet<>();
+    Optional<String> next = shape.parentObjectId();
+    while (anchor.isEmpty() && next.isPresent() && visited.add(next.get())) {
+      PageElement parent = parents.get(next.get());
+      if (parent == null) {
+        break;
+      }
+      anchor = ownAnchor(parent);
+      next = parentObjectId(parent);
+    }
+    return anchor;
+  }
+
+  /**
+   * The element's {@code contentAlignment}; empty when it is unset or {@code
+   * CONTENT_ALIGNMENT_UNSPECIFIED}.
+   */
+  private static Optional<Anchor> ownAnchor(PageElement element) {
+    if (element.getShape() == null || element.getShape().getShapeProperties() == null) {
+      return Optional.empty();
+    }
+    String alignment = element.getShape().getShapeProperties().getContentAlignment();
+    if (alignment == null) {
+      return Optional.empty();
+    }
+    return switch (alignment) {
+      case "TOP" -> Optional.of(Anchor.TOP);
+      case "MIDDLE" -> Optional.of(Anchor.MIDDLE);
+      case "BOTTOM" -> Optional.of(Anchor.BOTTOM);
+      case "CONTENT_ALIGNMENT_UNSUPPORTED" -> Optional.of(Anchor.UNSUPPORTED);
+      default -> Optional.empty();
+    };
   }
 
   /**
@@ -292,7 +354,8 @@ final class PresentationReading {
     Optional<String> next = shape.parentObjectId();
     while (!look.complete() && next.isPresent() && visited.add(next.get())) {
       PageElement parent = parents.get(next.get());
-      if (parent == null) {
+      // A parent with no text gives no text style, and the style chain ends there.
+      if (parent == null || parent.getShape().getText() == null) {
         break;
       }
       look = look.over(levelLook(parent, run.level()));
@@ -328,26 +391,27 @@ final class PresentationReading {
     return first == null ? Look.NONE : first;
   }
 
-  /** The text shapes of every layout and master, by object id, the children of groups included. */
+  /**
+   * The shapes of every layout and master, by object id, the children of groups included. A shape
+   * with no text is kept, since it can still give the anchoring.
+   */
   private static Map<String, PageElement> parentPlaceholders(Presentation presentation) {
     Map<String, PageElement> parents = new java.util.HashMap<>();
     List<Page> pages = new ArrayList<>(orEmpty(presentation.getLayouts()));
     pages.addAll(orEmpty(presentation.getMasters()));
     for (Page page : pages) {
-      addTextShapes(orEmpty(page.getPageElements()), parents);
+      addShapes(orEmpty(page.getPageElements()), parents);
     }
     return parents;
   }
 
-  private static void addTextShapes(List<PageElement> elements, Map<String, PageElement> into) {
+  private static void addShapes(List<PageElement> elements, Map<String, PageElement> into) {
     for (PageElement element : elements) {
-      if (element.getObjectId() != null
-          && element.getShape() != null
-          && element.getShape().getText() != null) {
+      if (element.getObjectId() != null && element.getShape() != null) {
         into.put(element.getObjectId(), element);
       }
       if (element.getElementGroup() != null) {
-        addTextShapes(orEmpty(element.getElementGroup().getChildren()), into);
+        addShapes(orEmpty(element.getElementGroup().getChildren()), into);
       }
     }
   }
@@ -430,7 +494,8 @@ final class PresentationReading {
         points(element, false),
         parentObjectId(element),
         Optional.ofNullable(element.getSize()),
-        Optional.ofNullable(element.getTransform()));
+        Optional.ofNullable(element.getTransform()),
+        ownAnchor(element));
   }
 
   /**

@@ -34,6 +34,25 @@ tasks.named<JavaExec>("run") {
     }
 }
 
+// Developer only: ./gradlew :app:checkTemplate -PtemplateId=<id> [-PdevConfigDir=<folder>]. Nothing
+// depends on it, and the packaged app's launch options never name it.
+tasks.register<JavaExec>("checkTemplate") {
+    group = "verification"
+    description = "Compares the slide template (-PtemplateId=<id>) with the configuration."
+    mainClass.set("autoppt.app.check.CheckTemplateMain")
+    classpath = sourceSets["main"].runtimeClasspath
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+    jvmArgs("-XX:-HeapDumpOnOutOfMemoryError", "-XX:-CreateCoredumpOnCrash")
+    // Its own log file, so it never writes into the app's while the app is open.
+    systemProperty("autoppt.log.fileName", "check-template")
+    providers.gradleProperty("templateId").orNull?.let { id ->
+        systemProperty("autoppt.check.templateId", id)
+    }
+    providers.gradleProperty("devConfigDir").orNull?.let { folder ->
+        systemProperty("autoppt.dev.configDir", rootProject.file(folder).absolutePath)
+    }
+}
+
 tasks.named<Test>("test") {
     // Tests log into the build folder, never into the user's app-data folder, and build no window.
     systemProperty("autoppt.log.dir", layout.buildDirectory.dir("test-logs").get().asFile.absolutePath)
