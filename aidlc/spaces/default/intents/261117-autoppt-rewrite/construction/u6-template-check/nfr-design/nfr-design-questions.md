@@ -25,7 +25,7 @@ A. Make the missing folders the same way AutoPPT does (readable by your user onl
 B. Make nothing: when the app-data folder is missing, print "Open AutoPPT and sign in first." and fail, with no log file written.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. David's words: "Go with both recommendations"
 
 ## Q2. [Developer] What if AutoPPT updates its copy of the shared library while a check runs?
 
@@ -35,4 +35,16 @@ A. Accept it: a check that reads a mix may report a problem that is not really t
 B. Prevent it: while a check runs, an open AutoPPT waits to sync until the check ends. This adds a shared lock between the check and the library sync.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. David's words: "Go with both recommendations"
+
+## Consolidated Summary Confirmation
+
+- Q1: On a computer where AutoPPT was never set up, the check makes the missing app-data and logs folders the same way AutoPPT does (readable by your user only), then prints "Open AutoPPT and sign in first." and fails.
+- Q2: If an open AutoPPT syncs the shared library while a check runs, a check that reads a mix of old and new files is accepted; it may report a problem that is not really there, and you run the check again after the sync. No shared lock is added.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct

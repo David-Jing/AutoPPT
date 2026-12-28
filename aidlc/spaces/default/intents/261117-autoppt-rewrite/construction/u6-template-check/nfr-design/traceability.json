@@ -32,7 +32,7 @@
     {
       "id": "NFR9.4",
       "status": "OK",
-      "target": "security-design.md S1 (start-up steps run and skipped) and S4 (read-only on the app's files); temporary app-data folder test in D3"
+      "target": "security-design.md S1 (start-up steps run and skipped; missing folders made owner-only, Q1 A) and S4 (read-only on the app's files; a mixed read during a sync accepted, Q2 A); temporary app-data folder test in D3"
     },
     {
       "id": "NFR9.5",

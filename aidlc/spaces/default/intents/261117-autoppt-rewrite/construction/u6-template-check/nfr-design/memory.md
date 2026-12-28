@@ -10,6 +10,7 @@
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
+- 2026-12-28: Review-01 Major 2 (never-set-up computer saw the missing-file line, not David's Q1 A sign-in line) fixed in the design rather than asked: S1a moves the sign-in check before the configuration read, which is what David confirmed. It reorders functional-spec W1 steps 3 and 4 and SM1; carry that edit into U6 Code Generation's design-correction step with the other FD corrections (archive first, mark Changed). Major 1 (JUL bridge) and Minor (devConfigDir path, lock file under the S7 fall-back) fixed as low-level.
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
 
 ## Open questions
