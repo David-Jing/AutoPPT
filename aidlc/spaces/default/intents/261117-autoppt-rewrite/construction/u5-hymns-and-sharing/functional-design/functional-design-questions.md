@@ -33,7 +33,7 @@ A. Discard my changes is on for it and removes the new hymn from the row. The co
 B. Discard my changes is off for a new hymn. To drop it, the operator chooses another hymn from the drop-down.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Designer] What does the editor show while a hymn action runs, and after it works?
 
@@ -44,7 +44,7 @@ B. The same wait line with the buttons off, but no success line. The "● Only o
 C. A small blocking progress dialog for save and delete, like Reload's, and no success line.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q3. [Designer] What happens when the operator chooses another hymn in a row that has unsaved lyrics changes?
 
@@ -54,7 +54,7 @@ A. The other hymn replaces it without asking, and undo brings back the old hymn 
 B. The app first asks "Your changes to 'Love Incarnate' are only on this computer and will be lost. Choose another hymn anyway?", with Cancel as the default button and Escape cancelling.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: B
 
 ## Q4. [Developer] How does the migration tool write each hymn's title?
 
@@ -65,7 +65,7 @@ B. Title case for every hymn, without using the database's titles.
 C. Keep the capitals as they are on the slides.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: B (but small words such as "a", "an", etc. should stay as lower case)
 
 ## Q5. [Developer] Do other slides in the past PPTs have titles ending in "(n/N)"?
 
@@ -74,5 +74,20 @@ The tool treats every slide whose title ends in a counter such as "(2/5)" as a h
 A. No, only hymn slides have the counter. The tool follows FR8.3 as written, and any stray one shows in the report for you to delete in review. (Recommended, if it matches the PPTs: the simplest rule.)
 B. Yes. The tool also skips slides whose title, without the counter, reads as a Bible reference (such as "JOHN 8:12-20") or is one of the other slide titles (Announcements, Supplications, Catechism, Spiritual Wisdom and Profound Sayings), and the report lists the titles it skipped.
 X. Other (please specify)
+
+[Answer]: A; however, a rare few hymns do exists where they exists as 1 slide only (no "n/N" marker, just the title in full caps), if they are hard to detect, we can ignore them in the migration given how little they are
+
+## Consolidated Summary Confirmation
+
+- Q1 (A): Discard my changes is on for a new hymn that was never saved for everyone. Its confirmation reads "Discard 'Love Incarnate'? It was never saved for everyone, so it will be removed from this slide. This can't be undone.", and confirming removes the hymn from the row, which then shows "⚠ Choose a hymn".
+- Q2 (A): a line under the three hymn buttons says "Saving for everyone…" or "Deleting for everyone…" while the action runs, with the buttons and the lyrics box off, then "✔ Saved for everyone." or "✔ Deleted for everyone."; the line goes when the operator types, chooses another hymn or selects another row. After Reload all hymns works, the line next to its button in Settings says "✔ Every hymn was reloaded."
+- Q3 (B): choosing another hymn in a row with unsaved lyrics changes (a local edit, or a new hymn not yet saved for everyone) first asks "Your changes to 'Love Incarnate' are only on this computer and will be lost. Choose another hymn anyway?", with Cancel as the default button and Escape cancelling. Cancel keeps the row as it was. A confirmed pick is still an undo step, as R32 says.
+- Q4 (B, with David's note): the migration tool writes every hymn title in title case and does not use the database's titles. Each word starts with a capital; small words (a, an, and, in, of, on, the, to and similar) stay lower case unless they come first.
+- Q5 (A, with David's note): only hymn slides carry the "(n/N)" counter, so the tool follows FR8.3 as written, and any stray result shows in the report for the developer to delete. A one-slide hymn whose bare title is never seen with a counter anywhere in the archive is not detected; operators add any such hymn later with New hymn…. FR8.3's existing rule stays: a bare title is still recognised when the same title appears with a counter elsewhere.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
 
 [Answer]:
