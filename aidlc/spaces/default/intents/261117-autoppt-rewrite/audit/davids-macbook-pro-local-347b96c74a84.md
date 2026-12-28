@@ -138126,3 +138126,293 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Context**: construction > u5-hymns-and-sharing > functional-design > memory.md
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-12-28T06:41:28Z
+**Event**: HUMAN_TURN
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Origin**: person
+**Source**: typed
+**Message Id**: 2d39b6a9
+**Open Questions**: eaa7a111
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-design-questions.md","entries":{"Carried forward (not asked)":"cfa940b58cc4eed0","Decided without asking (say if any should change)":"cba00560dc813f00","Q1":"650a9f3340732f26","Q2":"278aa1f9fdc5f882","Q3":"7f1c651fdf30ad48","Q4":"a70c3ceb221efe3b","Q5":"68f7a75e141c30fb","Consolidated Summary Confirmation":"aa33dea98f799eb4"}}
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-28T06:41:38Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-design-questions.md
+**Context**: construction > u5-hymns-and-sharing > functional-design > functional-design-questions.md
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-28T06:41:38Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: functional-design
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-design-questions.md
+**Questions SHA-256**: 36833076c20d7ef46a5f2580b13fcf90e52e2b4e831496e232933ccea88704d9
+**Hash Scope**: confirmed-content-v2
+**Unit**: u5-hymns-and-sharing
+**Message Id**: 2d39b6a9
+**Message Ids**: b35741f6,fe6f39f6,d6512792,2d39b6a9
+**Person Reply**: Conversation language: English.\n\nYou are the new AI-DLC CLI session for the AutoPPT rewrite (intent aidlc/spaces/default/intents/261117-autoppt-rewrite/). First read docs/handover.md and docs/working-agreements.md and follow them.\n\nState: U6 is approved (commit 7649605). aidlc engine orchestrate next points at U7 u7-packaging NFR Requirements. David chose to do U5 u5-hymns-and-sharing before U7, following the bolt plan. His exact words: "U5 first".\n\nTask:\n1. Report David's choice through AI-DLC's jump route so the workflow moves to U5's first stage (Functional Design), relaying his words verbatim as --user-input 'U5 first'. Use the form AI-DLC accepts (the handover's reopen example is: aidlc engine orchestrate report --result resumed --choice jump --target <stage> --unit <unit> --user-input '<words>'; adapt the flags if AI-DLC's error message says otherwise). Then follow what it prints.\n2. Before writing U5 Functional Design questions, read U5 in inception/units-generation/unit-of-work.md and the U4 code it extends (HymnPicker, LibrarySync, ServiceBuilder).\n3. Run U5 Functional Design up to its questions file. Ask only questions with a functional, behavioural or user-visible impact; decide low-level design yourself (delegation rule in the handover). Give a recommendation for each question.\n4. STOP once the questions are written. Do not answer them, do not confirm summaries, approve plans or pass any gate. Do not commit; the orchestrator commits.\n\nReport at the end: the jump command you ran and its result, the questions file path, and each question word for word with its options and your recommendation. If anything (a reviewer, a command) waits more than 10 minutes, stop and report it. No Gradle builds are needed for this stage.\nConversation language: English.\n\nOrchestrator decision: route U5 first the way this project already set Unit order. inception/units-generation/unit-of-work-dependency.md has ordering edges added for build order only (u1-spikes -> u2-first-slice; u6/u7 -> u3-layout). Add one more ordering edge, following David's choice "U5 first": u7-packaging depends on [u2-first-slice, u3-layout, u5-hymns-and-sharing].\n\nSteps:\n1. Archive unit-of-work-dependency.md in the intent's archive/ folder first (same naming as earlier archives there).\n2. Edit the yaml block and the explanation: add the edge, add a sentence to the ordering-edges paragraph and update the u7-packaging row in 'Why each edge exists', marked (Changed 2026-12-28, u5-before-u7 reorder). Say it is an ordering edge only: U7 uses no U5 code. Also fix the known mismatch in the same file: u6-template-check's depends_on should match unit-of-work.md (U2, U3 and U4); U6 is already approved so this reorders nothing. Remove outdated text, don't strike it.\n3. Do whatever AI-DLC needs to pick up the changed graph (check whether runtime-graph.json / graph compile / recompose is needed; use the engine's own commands, don't hand-edit generated files). Run aidlc engine graph validate-scope or cycles if useful.\n4. Run aidlc engine orchestrate next and confirm it now points at U5 u5-hymns-and-sharing Functional Design. If it does not, stop and report exactly what it says.\n5. If it does, carry on with my first brief: read U5 in unit-of-work.md and HymnPicker, LibrarySync, ServiceBuilder, run U5 Functional Design up to the questions file, with a recommendation for each question (only functional/behavioural/user-visible questions; decide low-level design yourself). STOP once the questions are written; answer nothing, pass no gate, don't commit.\n\nReport: files changed (full paths), the engine commands and results, the questions file path, and each question word for word with options and your recommendation. If anything waits more than 10 minutes, stop and report it.\nConversation language: English.\n\nDavid's reply: "done". His answers are in functional-design-questions.md (Q1 A, Q2 A, Q3 B, Q4 B with his note, Q5 A with his note). Record them as AI-DLC requires and continue to the summary confirmation.\n\nOrchestrator notes for interpreting them (low-level, decided by the orchestrator under David's delegation):\n- Q4: B means title case for every hymn, no database titles. David's note: small words (a, an, and, in, of, on, the, to, and similar) stay lower case unless first.\n- Q5: one-slide hymns with no (n/N) counter are rare and hard to tell apart from other single slides, so the migration ignores them. Do not add detection for them. Operators add any missing ones later with New hymn….\n\nSTOP at the summary confirmation. Do not confirm it; that is David's. Report the summary confirmation question word for word, the files changed (full paths), and anything you had to interpret. If anything waits more than 10 minutes, stop and report it.\nConversation language: English.\n\nDavid's reply to the summary confirmation, verbatim: "Looks correct"\n\nRecord it as AI-DLC requires, then generate the U5 Functional Design documents (functional-spec.md, frontend-components.md and whatever else the stage names). Then run the stage review AI-DLC asks for: give the reviewer a short brief and a narrow file list (the new documents plus the questions file, requirements FR7/FR8/FR14.5 and the Refined Mockups M3e/M6/M7 only as needed). Reviews block only on real correctness problems on the normal path. Fix READY-blocking findings and re-review as AI-DLC requires. If a reviewer or command waits more than 10 minutes, stop and report.\n\nSTOP at the next point that needs David (the stage completion / approval question, or a new question). Do not answer it. Do not commit; the orchestrator commits.\n\nReport: the question waiting for David word for word with its options, each review round's verdict and findings (one line each) with how they were fixed, the files changed (full paths), and anything you decided yourself that a user would see.
+**Summary Authorization Id**: 4bf4fc3bd3c75647a28d1f77318ba035bd55f5c0236398b0b3ce3ec2e655764a
+**Git Name**: David Jing
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-28T06:47:29Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md
+**Context**: construction > u5-hymns-and-sharing > functional-design > functional-spec.md
+**Summary Authorization Id**: 4bf4fc3bd3c75647a28d1f77318ba035bd55f5c0236398b0b3ce3ec2e655764a
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-28T06:48:04Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md
+**Context**: construction > u5-hymns-and-sharing > functional-design > functional-spec.md
+**Summary Authorization Id**: 4bf4fc3bd3c75647a28d1f77318ba035bd55f5c0236398b0b3ce3ec2e655764a
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-28T06:48:25Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/frontend-components.md
+**Context**: construction > u5-hymns-and-sharing > functional-design > frontend-components.md
+**Summary Authorization Id**: 4bf4fc3bd3c75647a28d1f77318ba035bd55f5c0236398b0b3ce3ec2e655764a
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-28T06:48:32Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/traceability.json
+**Context**: construction > u5-hymns-and-sharing > functional-design > traceability.json
+**Summary Authorization Id**: 4bf4fc3bd3c75647a28d1f77318ba035bd55f5c0236398b0b3ce3ec2e655764a
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-28T06:48:33Z
+**Event**: SENSOR_FIRED
+**Fire id**: a2889d77
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-28T06:48:33Z
+**Event**: SENSOR_PASSED
+**Fire id**: a2889d77
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md
+**Duration ms**: 55
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: 0793178c
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: 0793178c
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/traceability.json
+**Duration ms**: 54
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: e83d53d1
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/frontend-components.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: e83d53d1
+**Sensor ID**: required-sections
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/frontend-components.md
+**Duration ms**: 57
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: 5f950d63
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: 5f950d63
+**Sensor ID**: upstream-coverage
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md
+**Duration ms**: 55
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: 1214970c
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: 1214970c
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/traceability.json
+**Duration ms**: 63
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-28T06:48:34Z
+**Event**: REVIEW_REQUESTED
+**Stage**: functional-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u5-hymns-and-sharing
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:445d3ab373dcc7e582fd4f9414a5a53d5acd92fbddb727558188270ba077accb
+**Request Id**: review:80d61db40f9b3eb82233ab71bfcaf76e
+**Review File**: .aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.80d61db40f9b3eb82233ab71bfcaf76e.review.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-28T06:48:51Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/memory.md
+**Context**: construction > u5-hymns-and-sharing > functional-design > memory.md
+**Summary Authorization Id**: 4bf4fc3bd3c75647a28d1f77318ba035bd55f5c0236398b0b3ce3ec2e655764a
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-28T06:48:52Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-28T06:51:31Z
+**Event**: SENSOR_FIRED
+**Fire id**: b6d264f2
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-28T06:51:31Z
+**Event**: SENSOR_PASSED
+**Fire id**: b6d264f2
+**Sensor ID**: traceability
+**Stage slug**: functional-design
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/traceability.json
+**Duration ms**: 62
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-28T06:54:07Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Message**: **Reviewer:** aidlc-architecture-reviewer-agent\n\n**Verdict: READY.** I found no Critical findings, 2 Major and 4 Minor. I wrote the review to aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc
+**Review File Digest**: .aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.80d61db40f9b3eb82233ab71bfcaf76e.review.md=667bc45c547930f253c2dfd9f041dd67367c3002b143ba350e106f4bec7b5788
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-28T06:54:24Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.80d61db40f9b3eb82233ab71bfcaf76e.review.md
+**Context**: .aidlc-engine > reviews > functional-design > units > u5-hymns-and-sharing > 9278a64acb49c14c > 1.80d61db40f9b3eb82233ab71bfcaf76e.review.md
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-28T06:54:25Z
+**Event**: REVIEW_COMPLETED
+**Stage**: functional-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u5-hymns-and-sharing
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:445d3ab373dcc7e582fd4f9414a5a53d5acd92fbddb727558188270ba077accb
+**Artifact Fingerprint**: sha256:445d3ab373dcc7e582fd4f9414a5a53d5acd92fbddb727558188270ba077accb
+**Request Id**: review:80d61db40f9b3eb82233ab71bfcaf76e
+**Review Record**: .aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json
+**Review Record Digest**: sha256:0e70207e4fec0817a366f930574ae75cd95b57711eb3bc12adc9937b6804be86
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-28T06:55:16Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/memory.md
+**Context**: construction > u5-hymns-and-sharing > functional-design > memory.md
+**Summary Authorization Id**: 4bf4fc3bd3c75647a28d1f77318ba035bd55f5c0236398b0b3ce3ec2e655764a
+
+---

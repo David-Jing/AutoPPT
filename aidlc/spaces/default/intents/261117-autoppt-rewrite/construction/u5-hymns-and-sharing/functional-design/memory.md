@@ -10,7 +10,9 @@
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
+- 2026-12-28: Save, Delete, Discard and Reload clear the service's undo history rather than being undo steps, so undo can never bring back an edit that was saved, discarded or reloaded; the cost is losing unrelated undo steps after these four actions. Also added "⚠ Type the lyrics." for an emptied lyrics box and the W6 question before "New hymn…", both following existing patterns.
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
 
 ## Open questions
+- 2026-12-28: Review 1 (READY) found that Delete for everyone on an edited row whose hymn has a newer shared version is refused every time, because the delete sends the edit's basedOnSha. Proposed fix: Delete for everyone off while the newer-version badge shows. Held for David before the Unit's Functional Design completion is recorded. Its finding about update fields in migrated files does not apply: U2's HymnFile reads updated and updatedBy as optional, and the 5 test hymns have neither.
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
