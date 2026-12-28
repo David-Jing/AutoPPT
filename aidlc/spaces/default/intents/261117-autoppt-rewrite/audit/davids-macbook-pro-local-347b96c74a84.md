@@ -137760,3 +137760,208 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
 
 ---
+
+## Change Accepted
+**Timestamp**: 2026-12-28T06:04:55Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u6-template-check
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md
+**Recorded**: sha256:8fddd967a89c5625e0800b0606b6b1f502e04d03ca69217b2bbc8ac44b96a091
+**Current**: sha256:28e9c1c2de813a2415f0f364e59591afb1c6d1cd124b4f9abd3839847b44010d
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/rules.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md changed after the template check Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-28T06:04:55Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: infrastructure-design
+**Unit**: u6-template-check
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:e1ec8bfc8213c5a368ae083f7df7d2e8c5598908e562d1a8e5188cbe3bb3308b
+**Current**: sha256:d9895cf07e3bafd358b0b8b6cec906281a7e34ad5feef7b6a2e803c904b4829b
+**Details**: The template check Unit's Infrastructure Design documents changed after they were reviewed; carrying on.
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-28T06:04:55Z
+**Event**: SENSOR_FIRED
+**Fire id**: 566b5b91
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Unit**: u6-template-check
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/infrastructure-design/cicd-pipeline.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-28T06:04:55Z
+**Event**: SENSOR_PASSED
+**Fire id**: 566b5b91
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Unit**: u6-template-check
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/infrastructure-design/cicd-pipeline.md
+**Duration ms**: 53
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-28T06:05:02Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u6-template-check
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: 14b7f0ce-51f2-4f29-ba36-522bb59c8f62
+**Fingerprint**: sha256:d32aac65684f40d77138e3a3a1ab7e93a01ac95efeb45e1e90f3ea1c60cee9e1
+**Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Exit Code**: 0
+**Verified**: true
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-28T06:06:55Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: bfcda435
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/code-generation/code-generation-questions.md","entries":{"Plan Approval":"74421228b7abd77e"}}
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-28T06:07:09Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-28T06:07:10Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: f37ace9e
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959, 26aa0eb9, 1c78e3ed, 18b267f1, 8870f640, 83c52ca6, 3eb65f36, 7b902718, 1f850eb6, 1653e1b9
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/code-generation/code-generation-questions.md","entries":{"Plan Approval":"74421228b7abd77e"}}
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-28T06:07:22Z
+**Event**: DECISION_RECORDED
+**Checkpoint**: Construction Unit Approval
+**Unit**: u6-template-check
+**Kind**: unit
+**Stage**: code-generation
+**Fingerprint**: sha256:d32aac65684f40d77138e3a3a1ab7e93a01ac95efeb45e1e90f3ea1c60cee9e1
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Options**: Approve,Request Changes
+**Asked Evidence**: {"functional-design":["sha256:8fddd967a89c5625e0800b0606b6b1f502e04d03ca69217b2bbc8ac44b96a091",null],"nfr-requirements":["sha256:6ebeac83105be16f24187425ecd12355ce3aa34cace16aca2d1f82fd4750a4dd",null],"nfr-design":["sha256:5faea4d611c374d8327d8caa29625a33afa81d8c3430219e96d9750a89d14c65",null],"infrastructure-design":["sha256:e1ec8bfc8213c5a368ae083f7df7d2e8c5598908e562d1a8e5188cbe3bb3308b",null],"code-generation":["sha256:d5516db386a3e022935a4d8b0f7af9e08061336ddfb1439e1bb17d9b7c4aedcf","sha256:af53347099a2728b8325578c5031acbe872d02eb9140424c47045450c9f066cb",{"\u0000app/build.gradle.kts":"100644 7d8b949fb2e43780d7fda668edfc82dffa48496085b17c8e83838360a7bcf2ba","\u0000app/src/main/java/autoppt/app/check/CheckReportPrinter.java":"100644 2f1ddcf56089ba939d299ef46c3ea9200399cbac2d3f85f48176aeaced580942","\u0000app/src/main/java/autoppt/app/check/CheckTemplateMain.java":"100644 f622db47937101cb1d0c0d4c21db76b52eeaf30c658a59d63536ebe5415508f3","\u0000app/src/main/java/autoppt/app/log/AutoPptLogConfigurator.java":"100644 8d043a2dffc55777a04bc9ef750889f971a70d21b7bea117dc519a55af9d871c","\u0000app/src/main/resources/autoppt/app/messages.properties":"100644 4d1d0953a4f9cecc6ffb2f2fa521c5e5ee773ba0ea888ec9a8ce444f91e70be2","\u0000app/src/test/java/autoppt/app/check/CheckReportPrinterTest.java":"100644 a0fb335ae079e8772d76b13dc79f3c826b89c6901dbbb12ad051789a0e208fe9","\u0000app/src/test/java/autoppt/app/check/CheckTemplateFilesTest.java":"100644 156beb0924fe50ec593d60abb5fcb2cbd033a5898b7a90eb05b21e7f24e3d5f1","\u0000app/src/test/java/autoppt/app/check/CheckTemplateMainTest.java":"100644 e6c4e53bc99eba78bbdd5e8f2c384b52764676d7661e01a5588070f038c90ac9","\u0000app/src/test/java/autoppt/app/log/LoggingTest.java":"100644 802ce0e9fb90f6f541fa8f1e7de35172845a958b222ee00dc4bff70bd5c83f3d","\u0000core/src/main/java/autoppt/core/cache/TemplateInfoCache.java":"100644 6bf0be3d1e1b588b562c6175a30da0841a03a229e7296596cb1590a71f0a59cb","\u0000core/src/main/java/autoppt/core/check/CheckReport.java":"100644 6e84ed2e328943a61e3fb189a29fbfa514aa662d844deebc3204ef4e21a06da3","\u0000core/src/main/java/autoppt/core/check/Notice.java":"100644 1ed8c0cc9e61085481dee78fd3ef5cc81f264faee0478df1b96e24dac20c73d6","\u0000core/src/main/java/autoppt/core/check/Problem.java":"100644 56a574a696e867b18e24600675a1e3f1cff9d289cacf030e449ceed8e4189f10","\u0000core/src/main/java/autoppt/core/check/TemplateChecker.java":"100644 3d67f07b23643f30d2707f3d301797acf83d452a212f64d81c1d1ae8d3da6cd7","\u0000core/src/main/java/autoppt/core/layout/KindNeeds.java":"100644 73c68c50fdfa4774dd9947366c821738ddc0e8d3a9e8411370878a952bcfa02c","\u0000core/src/main/java/autoppt/core/model/Anchor.java":"100644 9ab803d177a7e0975e84acf8bc6707b9485ee72129d2b51687c0bb08b43f692d","\u0000core/src/main/java/autoppt/core/model/Placeholder.java":"100644 4f81a6c49d3a5e99460ec4c21f0bd4cbeb612e5e8849d8a25b74c64df0e6ae4c","\u0000core/src/main/java/autoppt/core/model/TemplateSlide.java":"100644 07ba305b8432f61cb14d2bbc76d1a25c8772fd224ba7044b66294cfa9577ef35","\u0000core/src/main/java/autoppt/core/ports/TemplateReaderPort.java":"100644 cd91023ec623a232efcb715e3fd2fbb14add067b4b6ece5abb6389839a5461c0","\u0000core/src/test/java/autoppt/core/cache/CachesTest.java":"100644 dd91959e5fd8cf31ade2042e3b5bec715573204ac7fd57be440b3676dbc6afd5","\u0000core/src/test/java/autoppt/core/cache/TemplateInfoCacheTest.java":"100644 89ce4f64738455d6645ed14d2e568ba094bf945476042ffcc6c015066fe0ca71","\u0000core/src/test/java/autoppt/core/check/TemplateCheckerTest.java":"100644 16e5114f7b6879fb349c3370eff7aeb40942f9ee7db6a6fba44bdafac5fae328","\u0000core/src/test/java/autoppt/core/layout/KindNeedsTest.java":"100644 1595814305b47242abe68219db6702a10b9e8c38301af28812dca3f09fb1117b","\u0000core/src/test/java/autoppt/core/model/TemplateSlideTest.java":"100644 6dec085dc623f9c297b5d47f450ff0ca5fc1b7a3f40b49a7ce57030ecaecf902","\u0000core/src/testFixtures/java/autoppt/core/fakes/FakeGoogleSlides.java":"100644 0e6149127f53c4593cfe8aa21406a1aa5762f2ba15e489bce98c0529de397b9d","\u0000google/src/main/java/autoppt/google/PresentationReading.java":"100644 c3e546f0eab177232ff089eb184d3cd6f24050dfd1a24be4688edd899cd6029b","\u0000google/src/main/java/autoppt/google/TemplateReader.java":"100644 3ca0ddce9c0167d84325b05618a0acdd72921f9c91b358d9e8951634e7f88456","\u0000google/src/test/java/autoppt/google/TemplateReaderTest.java":"100644 c3bdaf168bfb9cdcb392e5a6ce7d136b7e221f00de2b24f3afafdee840f76caa"}]}
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","code-generation":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1"}
+**Question Id**: 90fea1de
+**Question Type**: unit-checkpoint
+**Question Chat**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Question Shows**: sha256:faeefadbff88a4c3361c45236e1e3defd1ee64d4e0d3cb654d2cea7d0604155d
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-28T06:08:20Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/docs/handover.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-28T06:08:35Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Write
+**Details**: <project-dir>/docs/handover.md
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-28T06:10:20Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-28T06:10:20Z
+**Event**: HUMAN_TURN
+**Session**: sess_cf554a85-6b68-4c0e-ad4f-21071d125d30
+**Origin**: person
+**Source**: typed
+**Message Id**: acdb551b
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/code-generation/code-generation-questions.md","entries":{"Plan Approval":"74421228b7abd77e"}}
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-28T06:10:30Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-28T06:10:30Z
+**Event**: HUMAN_TURN
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**Origin**: person
+**Source**: typed
+**Message Id**: 4a3ba728
+**Open Questions**: 7d404499, 155c04a8, 8c5b4432, e1561959, 26aa0eb9, 1c78e3ed, 18b267f1, 8870f640, 83c52ca6, 3eb65f36, 7b902718, 1f850eb6, 1653e1b9, 90fea1de
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/code-generation/code-generation-questions.md","entries":{"Plan Approval":"74421228b7abd77e"}}
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-28T06:10:42Z
+**Event**: GATE_APPROVED
+**Unit**: u6-template-check
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Scope**: unit-end
+**Checkpoint**: construction-unit
+**Fingerprint**: sha256:d32aac65684f40d77138e3a3a1ab7e93a01ac95efeb45e1e90f3ea1c60cee9e1
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","code-generation":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1"}
+**Verification Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Verification Id**: 14b7f0ce-51f2-4f29-ba36-522bb59c8f62
+**Approved Evidence**: {"functional-design":["sha256:8fddd967a89c5625e0800b0606b6b1f502e04d03ca69217b2bbc8ac44b96a091",null],"nfr-requirements":["sha256:6ebeac83105be16f24187425ecd12355ce3aa34cace16aca2d1f82fd4750a4dd",null],"nfr-design":["sha256:5faea4d611c374d8327d8caa29625a33afa81d8c3430219e96d9750a89d14c65",null],"infrastructure-design":["sha256:e1ec8bfc8213c5a368ae083f7df7d2e8c5598908e562d1a8e5188cbe3bb3308b",null],"code-generation":["sha256:d5516db386a3e022935a4d8b0f7af9e08061336ddfb1439e1bb17d9b7c4aedcf","sha256:af53347099a2728b8325578c5031acbe872d02eb9140424c47045450c9f066cb",{"\u0000app/build.gradle.kts":"100644 7d8b949fb2e43780d7fda668edfc82dffa48496085b17c8e83838360a7bcf2ba","\u0000app/src/main/java/autoppt/app/check/CheckReportPrinter.java":"100644 2f1ddcf56089ba939d299ef46c3ea9200399cbac2d3f85f48176aeaced580942","\u0000app/src/main/java/autoppt/app/check/CheckTemplateMain.java":"100644 f622db47937101cb1d0c0d4c21db76b52eeaf30c658a59d63536ebe5415508f3","\u0000app/src/main/java/autoppt/app/log/AutoPptLogConfigurator.java":"100644 8d043a2dffc55777a04bc9ef750889f971a70d21b7bea117dc519a55af9d871c","\u0000app/src/main/resources/autoppt/app/messages.properties":"100644 4d1d0953a4f9cecc6ffb2f2fa521c5e5ee773ba0ea888ec9a8ce444f91e70be2","\u0000app/src/test/java/autoppt/app/check/CheckReportPrinterTest.java":"100644 a0fb335ae079e8772d76b13dc79f3c826b89c6901dbbb12ad051789a0e208fe9","\u0000app/src/test/java/autoppt/app/check/CheckTemplateFilesTest.java":"100644 156beb0924fe50ec593d60abb5fcb2cbd033a5898b7a90eb05b21e7f24e3d5f1","\u0000app/src/test/java/autoppt/app/check/CheckTemplateMainTest.java":"100644 e6c4e53bc99eba78bbdd5e8f2c384b52764676d7661e01a5588070f038c90ac9","\u0000app/src/test/java/autoppt/app/log/LoggingTest.java":"100644 802ce0e9fb90f6f541fa8f1e7de35172845a958b222ee00dc4bff70bd5c83f3d","\u0000core/src/main/java/autoppt/core/cache/TemplateInfoCache.java":"100644 6bf0be3d1e1b588b562c6175a30da0841a03a229e7296596cb1590a71f0a59cb","\u0000core/src/main/java/autoppt/core/check/CheckReport.java":"100644 6e84ed2e328943a61e3fb189a29fbfa514aa662d844deebc3204ef4e21a06da3","\u0000core/src/main/java/autoppt/core/check/Notice.java":"100644 1ed8c0cc9e61085481dee78fd3ef5cc81f264faee0478df1b96e24dac20c73d6","\u0000core/src/main/java/autoppt/core/check/Problem.java":"100644 56a574a696e867b18e24600675a1e3f1cff9d289cacf030e449ceed8e4189f10","\u0000core/src/main/java/autoppt/core/check/TemplateChecker.java":"100644 3d67f07b23643f30d2707f3d301797acf83d452a212f64d81c1d1ae8d3da6cd7","\u0000core/src/main/java/autoppt/core/layout/KindNeeds.java":"100644 73c68c50fdfa4774dd9947366c821738ddc0e8d3a9e8411370878a952bcfa02c","\u0000core/src/main/java/autoppt/core/model/Anchor.java":"100644 9ab803d177a7e0975e84acf8bc6707b9485ee72129d2b51687c0bb08b43f692d","\u0000core/src/main/java/autoppt/core/model/Placeholder.java":"100644 4f81a6c49d3a5e99460ec4c21f0bd4cbeb612e5e8849d8a25b74c64df0e6ae4c","\u0000core/src/main/java/autoppt/core/model/TemplateSlide.java":"100644 07ba305b8432f61cb14d2bbc76d1a25c8772fd224ba7044b66294cfa9577ef35","\u0000core/src/main/java/autoppt/core/ports/TemplateReaderPort.java":"100644 cd91023ec623a232efcb715e3fd2fbb14add067b4b6ece5abb6389839a5461c0","\u0000core/src/test/java/autoppt/core/cache/CachesTest.java":"100644 dd91959e5fd8cf31ade2042e3b5bec715573204ac7fd57be440b3676dbc6afd5","\u0000core/src/test/java/autoppt/core/cache/TemplateInfoCacheTest.java":"100644 89ce4f64738455d6645ed14d2e568ba094bf945476042ffcc6c015066fe0ca71","\u0000core/src/test/java/autoppt/core/check/TemplateCheckerTest.java":"100644 16e5114f7b6879fb349c3370eff7aeb40942f9ee7db6a6fba44bdafac5fae328","\u0000core/src/test/java/autoppt/core/layout/KindNeedsTest.java":"100644 1595814305b47242abe68219db6702a10b9e8c38301af28812dca3f09fb1117b","\u0000core/src/test/java/autoppt/core/model/TemplateSlideTest.java":"100644 6dec085dc623f9c297b5d47f450ff0ca5fc1b7a3f40b49a7ce57030ecaecf902","\u0000core/src/testFixtures/java/autoppt/core/fakes/FakeGoogleSlides.java":"100644 0e6149127f53c4593cfe8aa21406a1aa5762f2ba15e489bce98c0529de397b9d","\u0000google/src/main/java/autoppt/google/PresentationReading.java":"100644 c3e546f0eab177232ff089eb184d3cd6f24050dfd1a24be4688edd899cd6029b","\u0000google/src/main/java/autoppt/google/TemplateReader.java":"100644 3ca0ddce9c0167d84325b05618a0acdd72921f9c91b358d9e8951634e7f88456","\u0000google/src/test/java/autoppt/google/TemplateReaderTest.java":"100644 c3bdaf168bfb9cdcb392e5a6ce7d136b7e221f00de2b24f3afafdee840f76caa"}]}
+**Session**: sess_b8b58952-502d-4961-836d-434a456051ea
+**User Input**: Approve
+**Person Reply**: Orchestrator here. U6 is marked complete (8c53786). David ran the U6 Unit checkpoint verify in his own terminal: "verified": true, "ready": true, "approved": false, exit_code 0 for ./gradlew build, fingerprint sha256:d32aac65684f40d77138e3a3a1ab7e93a01ac95efeb45e1e90f3ea1c60cee9e1, change notices only. Run `aidlc engine bolt checkpoint --unit u6-template-check --kind unit --action ask` and reply with the exact text it gives David, word for word, and its question_id. Do not approve; the approval is recorded only from David's own reply in the next run. Change no files.\nApprove U6, no extra check\nOrchestrator here, relaying David's reply to the open U6 checkpoint question (question_id 90fea1de), word for word: "Approve U6, no extra check". Run `aidlc engine bolt checkpoint --unit u6-template-check --kind unit --action approve --user-input 'Approve U6, no extra check'` with David's words exactly. Then run `aidlc engine orchestrate next` and report what it prints (stage and Unit); do not start that stage's work, because David is moving to a fresh session. Change no source files. Reply with the approve command's approved and errors fields and what next printed. End with the headings Blocked on me, Changed, Found.
+**Message Id**: 4a3ba728
+**Message Ids**: f37ace9e,acdb551b,4a3ba728
+**Review Finding Dispositions**: {"version":1,"dispositions":[{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md","id":"R-12","fingerprint":"sha256:56fec1deb1288834139154e50cdc2e14aeab3773617cb768dbedb9e3086e0db0","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u6-template-check/9278a64acb49c14c/3.json","digest":"sha256:b41f5bdaa4ab3077184e22c48eff7004573b333394eb892ae48da1743cdd0658"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md","id":"R-13","fingerprint":"sha256:f0b47439d68a74cd7c22c369f16261818976b9d94a64cc1c73765d609b753ddf","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u6-template-check/9278a64acb49c14c/3.json","digest":"sha256:b41f5bdaa4ab3077184e22c48eff7004573b333394eb892ae48da1743cdd0658"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/functional-design/functional-spec.md","id":"R-14","fingerprint":"sha256:70d409060bb2933750acc192e41767d4d9d9b96b99269ec718c76658c9fe7a7f","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u6-template-check/9278a64acb49c14c/3.json","digest":"sha256:b41f5bdaa4ab3077184e22c48eff7004573b333394eb892ae48da1743cdd0658"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/infrastructure-design/cicd-pipeline.md","id":"R-01","fingerprint":"sha256:d2ce0e627da4b33e2d532237062bf7871199bc32014e3ab9ab6a19d1c2090130","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u6-template-check/9278a64acb49c14c/1.json","digest":"sha256:69aaa436bfe31bc3e836d6d62c5e879ba30fe89b642b839cd66f72511588a347"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/infrastructure-design/cicd-pipeline.md","id":"R-02","fingerprint":"sha256:95eb705895c0162adc88c1d34e14fb78476ae2541782d2970ac061c56b0c15c6","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u6-template-check/9278a64acb49c14c/1.json","digest":"sha256:69aaa436bfe31bc3e836d6d62c5e879ba30fe89b642b839cd66f72511588a347"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/nfr-design/security-design.md","id":"R-04","fingerprint":"sha256:d81e6d8afffae65dc37bb3a1b21474a2647bf5ed8e2ed11a46f9071fa0f7b552","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u6-template-check/9278a64acb49c14c/2.json","digest":"sha256:21e93801f828f52c8ffe42a45b651e39c0a25da0cbb9bd3238020b657fc8a155"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u6-template-check/nfr-requirements/security-requirements.md","id":"R-04","fingerprint":"sha256:63ccf6d3d11c731f0fe954272236262a185f0ac2d5dbf692e27b7d686c833e6b","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u6-template-check/9278a64acb49c14c/2.json","digest":"sha256:f79e20d9b6e7b4d2123fd9e73e463cf465711850d47590c1748c7f7d9e350514"}}]}
+**Git Name**: David Jing
+
+---

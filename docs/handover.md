@@ -6,15 +6,17 @@ Written 2026-12-28 for a fresh orchestrator and a fresh AI-DLC CLI session. Read
 
 - Intent: `aidlc/spaces/default/intents/261117-autoppt-rewrite/` (scope `mvp`, Unit ownership solo, Construction mode "Review each checkpoint").
 - Units done and approved at their checkpoints: U1 spikes, U2 first slice, U3 layout, U4 service builder, U6 template check (approve U6 first if not yet recorded: see "First steps").
-- Next: **U5 u5-hymns-and-sharing** (ui, L: hymn editor, save, add, delete, Reload all hymns, newer-version badge, the one-time `HymnMigrator` tool), then **U7 u7-packaging** (release build, update-check screen, licences, first-run guide), then Build and Test, then the CI work.
+- U6's checkpoint is approved ("Approve U6, no extra check", 2026-12-28).
+- Next, by AI-DLC: `aidlc engine orchestrate next` now points at **U7 u7-packaging, NFR Requirements** (packaging Units start there; it has no Functional Design). The bolt plan (`inception/delivery-planning/bolt-plan.md`) lists U5 (B6) before U7 (B7), but the engine picks by the dependency graph, and U7 depends only on U2. Ask David whether to follow the engine (U7 first) or jump to U5 through AI-DLC's jump route; do not re-route it yourself.
+- Remaining Units: **U5 u5-hymns-and-sharing** (ui, L: hymn editor, save, add, delete, Reload all hymns, newer-version badge, the one-time `HymnMigrator` tool) and **U7 u7-packaging** (release build, update-check screen, licences, first-run guide), then Build and Test, then the CI work.
 - Build at the last commit: `./gradlew build` green, 1,253 tests (core 736, app 376, google 82, library 31, esv 26), core line coverage about 96% (floor 80%).
 - Repos: `/Users/david/Documents/AutoPPT` (app) and `/Users/david/Documents/AutoPPTData` (shared config and hymns; push to `origin main`). David pushes AutoPPT's `main` himself.
 
 ## First steps for the new agent
 
-1. If U6's checkpoint is not yet approved (`aidlc engine bolt checkpoint --unit u6-template-check --kind unit --action ask` shows `"approved": false`): show David the ask's question, then record his reply with `--action approve --user-input '<David's words>'`. AI-DLC accepts the approval only as David's reply to its own open question.
-2. Run `aidlc engine orchestrate next` and follow what it prints. It should start U5's Functional Design.
-3. Before U5's design questions, read U5 in `inception/units-generation/unit-of-work.md` and the U4 code it extends (`HymnPicker`, `LibrarySync`, `ServiceBuilder`).
+1. Ask David: U7 first (AI-DLC's pick) or U5 first (the bolt plan's order).
+2. For U7, have the new CLI session run `aidlc engine orchestrate next` and do U7's NFR Requirements up to its questions. For U5, report David's words with the jump route so AI-DLC moves to U5, then follow what it prints.
+3. Before U5's design questions, read U5 in `inception/units-generation/unit-of-work.md` and the U4 code it extends (`HymnPicker`, `LibrarySync`, `ServiceBuilder`). For U7, read U7 there and the release items in `team.md` Deployment.
 
 ## How the work runs
 
