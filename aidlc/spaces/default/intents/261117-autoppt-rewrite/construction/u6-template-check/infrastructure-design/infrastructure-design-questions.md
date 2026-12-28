@@ -18,4 +18,15 @@ A. All correct
 B. Some need changing (say which and how)
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. David's words: "All correct"
+
+## Consolidated Summary Confirmation
+
+- Q1 A: no new workflow, runner, step or secret; the existing `build.yml` builds and checks U6 on the three runners with `./gradlew build`, with no lockfile changes and `TemplateChecker` under the `core` coverage floor; `checkTemplate` never runs in CI, only its tests against fakes and WireMock; operators cannot run the check; no cloud and no change to the Google project or the setup file; monitoring is the local `check-template.log` only; you run the check once by hand on the real template copy before each template swap, and release and rollback stay U7's.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
