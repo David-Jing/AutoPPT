@@ -10,7 +10,8 @@ import java.util.Map;
 
 /**
  * The template's {@link TemplateInfo} for 10 minutes (performance-design D4). {@code checkAccess}
- * is never cached, so a changed share is seen at once. Cleared on sign-out.
+ * and {@code viewersMayCopy} are never cached, so a changed share is seen at once. Cleared on
+ * sign-out.
  */
 public final class TemplateInfoCache implements TemplateReaderPort {
 
@@ -57,6 +58,11 @@ public final class TemplateInfoCache implements TemplateReaderPort {
       }
     }
     return info;
+  }
+
+  @Override
+  public boolean viewersMayCopy(String templateId) throws PortFailure {
+    return reader.viewersMayCopy(templateId);
   }
 
   /** Empties the cache, on sign-out or when another account signs in. */

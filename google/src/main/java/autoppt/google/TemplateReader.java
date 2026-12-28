@@ -55,6 +55,11 @@ public final class TemplateReader implements TemplateReaderPort {
   }
 
   @Override
+  public boolean viewersMayCopy(String templateId) throws PortFailure {
+    throw new UnsupportedOperationException("viewersMayCopy is built in U6 plan Step 6");
+  }
+
+  @Override
   public TemplateInfo read(String templateId) throws PortFailure {
     return clients.run(
         "SLIDES_TEMPLATE_READ",

@@ -35,10 +35,11 @@ Each was decided under David's delegation, with its reason:
 stateDiagram-v2
   [*] --> Starting
   Starting --> CouldNotRun: no template id (BR5.1)
-  Starting --> ReadingConfiguration: id given
+  Starting --> CouldNotRun: no saved sign-in (BR5.3)
+  Starting --> ReadingConfiguration: id given and signed in
   ReadingConfiguration --> CouldNotRun: configuration cannot be read (BR5.2)
   ReadingConfiguration --> ReadingTemplate: configuration read
-  ReadingTemplate --> CouldNotRun: no sign-in, or the template or its copy setting cannot be read (BR5.3)
+  ReadingTemplate --> CouldNotRun: the template or its copy setting cannot be read (BR5.3)
   ReadingTemplate --> Comparing: template read
   Comparing --> Passed: no problem, with or without heads-ups
   Comparing --> Failed: one or more problems
@@ -47,7 +48,7 @@ stateDiagram-v2
   CouldNotRun --> [*]
 ```
 
-Text fallback: a run starts; without a template id it could not run. With one it reads the configuration, then the template; if either cannot be read, it could not run. Otherwise it compares them and ends passed when nothing is wrong, failed when something is; a heads-up never makes it fail. Only passed lets the Gradle task succeed.
+Text fallback: a run starts; without a template id, or without a saved sign-in, it could not run. Otherwise it reads the configuration, then the template; if either cannot be read, it could not run. (Changed 2026-12-28, u6-template-check code-generation, design corrections: the sign-in is checked at the start, before the configuration.) Otherwise it compares them and ends passed when nothing is wrong, failed when something is; a heads-up never makes it fail. Only passed lets the Gradle task succeed.
 
 ## Workflows
 
@@ -55,8 +56,8 @@ Text fallback: a run starts; without a template id it could not run. With one it
 
 1. The developer edits a copy of the template (FR13.5) and, from the project folder, runs `./gradlew :app:checkTemplate -PtemplateId=<the copy's id>`, adding `-PdevConfigDir=<folder>` to compare with an unpushed configuration (Q1 A, Q3 A).
 2. With no id, the check prints "Give the template's id: ./gradlew :app:checkTemplate -PtemplateId=<id>" and the task fails (BR5.1).
-3. The configuration is read from the folder, else from this computer's copy of the shared library as last synced; nothing is downloaded (BR5.2). If it cannot be read, the check prints one line naming the file, and the task fails.
-4. The check uses the setup file and the Google sign-in AutoPPT saved on this computer. With none, it prints "Open AutoPPT and sign in first." and the task fails (BR5.3).
+3. The check uses the setup file and the Google sign-in AutoPPT saved on this computer. With none, it prints "Open AutoPPT and sign in first." and the task fails (BR5.3), before the configuration is read, so a computer where AutoPPT was never set up gets this line (NFR Design security-design S1a). (Changed 2026-12-28, u6-template-check code-generation, design corrections: this step was step 4, after the configuration.)
+4. The configuration is read from the folder, else from this computer's copy of the shared library as last synced; nothing is downloaded (BR5.2). If it cannot be read, the check prints one line naming the file, and the task fails. (Changed 2026-12-28, u6-template-check code-generation, design corrections: this step was step 3.)
 5. The template is read once (`TemplateReaderPort.read`), and its copy setting once (`viewersMayCopy`). A failure prints the plain line BR5.3 gives for its kind, and the task fails.
 6. `TemplateChecker` compares them (W2) and returns the report.
 7. The report prints one line per problem, in BR5.4's order; then, when there is any, the heading "Heads-up (these do not fail the check):" and one line per heads-up; then "Check template passed." or "Check template found N problems." The task succeeds only when the check passed; heads-ups never change that (Changed 2026-12-26, u6-template-check functional-design, Q7 B).
@@ -64,7 +65,7 @@ Text fallback: a run starts; without a template id it could not run. With one it
 
 ### W2. Comparing the template with the configuration (TemplateChecker)
 
-1. Tags: every tag each slide type names is on a slide (BR1.1); each tag but the hymn backgrounds' is on one slide only, and written there once (BR1.2); an autoppt tag on a slide that no type names is a heads-up, not a problem (BR1.3; Changed 2026-12-26, u6-template-check functional-design, Q7 B); there is a hymn background (BR1.4).
+1. Tags: every tag each slide type names is on a slide (BR1.1); each of those tags but the hymn backgrounds' is on one slide only, and written there once (BR1.2; only tags a slide type names, Changed 2026-12-28, u6-template-check code-generation, design corrections); an autoppt tag on a slide that no type names is a heads-up, not a problem (BR1.3; Changed 2026-12-26, u6-template-check functional-design, Q7 B); there is a hymn background (BR1.4).
 2. Placeholders: for each tag found, the slide has what its kind needs (BR2.1, BR2.2), and each measured placeholder has its box size and font (BR2.3); each hymn background's `{Title}` is anchored at the top (BR3.2).
 3. Fonts: every font key the layouts look up has a measurement font in `fonts.yaml`, on a slide a type uses: each font in a placeholder box, and the family plus " Bold" for a bold measured placeholder and for a text-blocks or quote `{Text}` (BR3.1; Changed 2026-12-26, u6-template-check functional-design, review-01); and each measurement font it maps them to is one the app bundles (BR3.3; Added 2026-12-26, u6-template-check functional-design, Q8 A).
 4. Settings: Make slides' settings check over every slide type, and `pptName` (BR4.1).

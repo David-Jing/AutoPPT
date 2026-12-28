@@ -378,6 +378,21 @@ components:
       - component: TemplateReader
         interaction: "Reads the template to compare (through the TemplateReaderPort port)"
         style: sync
+      - component: Paginator
+        interaction: "Asks which measurement fonts the app bundles (TextMeasurer.supports, BR3.3) (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
+        style: sync
+      - component: PassageLayout
+        interaction: "Shares the table of what each layout kind needs, kept beside the layouts (BR2.1) (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
+        style: sync
+      - component: HymnLayout
+        interaction: "Shares the table of what each layout kind needs, kept beside the layouts (BR2.1) (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
+        style: sync
+      - component: TextBlockLayout
+        interaction: "Shares the table of what each layout kind needs, kept beside the layouts (BR2.1) (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
+        style: sync
+      - component: SimpleSlideLayout
+        interaction: "Shares the table of what each layout kind needs, kept beside the layouts (BR2.1) (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
+        style: sync
     dependents: []
     entities: []
   - name: ServiceDates
@@ -512,6 +527,8 @@ components:
         interaction: "Splits and balances"
       - component: TextBlockLayout
         interaction: "Splits and balances"
+      - component: TemplateChecker
+        interaction: "Asks which measurement fonts the app bundles (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
     entities: []
   - name: PassageLayout
     summary: "Lays out Bible passages, the Opening Passage and the Offering."
@@ -532,6 +549,8 @@ components:
     dependents:
       - component: MakeSlidesRun
         interaction: "Plans passage rows"
+      - component: TemplateChecker
+        interaction: "Checks the template against the kind table beside the layouts (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
     entities: []
   - name: HymnLayout
     summary: "Lays out hymn slides."
@@ -552,6 +571,8 @@ components:
     dependents:
       - component: MakeSlidesRun
         interaction: "Plans hymn rows"
+      - component: TemplateChecker
+        interaction: "Checks the template against the kind table beside the layouts (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
     entities: []
   - name: TextBlockLayout
     summary: "Lays out announcements, supplications, catechism and Spiritual Wisdom."
@@ -566,6 +587,8 @@ components:
     dependents:
       - component: MakeSlidesRun
         interaction: "Plans text rows"
+      - component: TemplateChecker
+        interaction: "Checks the template against the kind table beside the layouts (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
     entities: []
   - name: SimpleSlideLayout
     summary: "Fills the slide types that do not paginate."
@@ -582,6 +605,8 @@ components:
     dependents:
       - component: MakeSlidesRun
         interaction: "Plans the other rows"
+      - component: TemplateChecker
+        interaction: "Checks the template against the kind table beside the layouts (Changed 2026-12-28, u6-template-check code-generation, design corrections)"
     entities: []
   - name: MakeSlidesRun
     summary: "Owns a Make slides run and its results."

@@ -109,6 +109,11 @@ class CachesTest {
             }
             return new TemplateInfo(templateId, List.of(), List.of(), List.of());
           }
+
+          @Override
+          public boolean viewersMayCopy(String templateId) {
+            return true;
+          }
         };
     cache[0] = new TemplateInfoCache(signsOutDuringRead, () -> now);
 

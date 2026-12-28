@@ -99,13 +99,13 @@ The hymn editor, saving, adding and deleting hymns, Reload all hymns, and the on
 
 The developer-only Check template command.
 
-- **Depends on:** u2-first-slice.
+- **Depends on:** u2-first-slice, u3-layout and u4-service-builder (Changed 2026-12-28, u6-template-check code-generation, design corrections: it said u2-first-slice only).
 - **Responsibilities:**
   - The developer-only Check template command: tags, placeholders, hymn backgrounds and measurement fonts (`TemplateChecker`; FR13.4, FR13.5).
 - **Boundaries:** Owns the template-checking rules only.
 - **Deployment model:** embedded in the one app image for each platform.
 - **Complexity:** S.
-- **Implementation notes and constraints:** A small Unit. It needs the template reader and the configuration from U2 only.
+- **Implementation notes and constraints:** A small Unit. From U2 it uses the template reader, `Configuration`, `GoogleAuth`, `FileSecretStore` and the logging set-up; from U3 the layouts and `TextMeasurer`, beside which its table of what each layout kind needs sits (BR2.1, BR3.3); from U4 Make slides' settings check as U4 changed it (BR4.1). (Changed 2026-12-28, u6-template-check code-generation, design corrections: it said the template reader and the configuration from U2 only.)
 
 ### U7 u7-packaging (packaging, M)
 

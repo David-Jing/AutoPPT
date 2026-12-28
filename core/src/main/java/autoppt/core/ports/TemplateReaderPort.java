@@ -19,4 +19,10 @@ public interface TemplateReaderPort {
    * Time limit 30 s.
    */
   TemplateInfo read(String templateId) throws PortFailure;
+
+  /**
+   * Whether people who can only view the template may copy it: true when Drive's {@code
+   * copyRequiresWriterPermission} is false (contract C11). Time limit 30 s. Never cached.
+   */
+  boolean viewersMayCopy(String templateId) throws PortFailure;
 }

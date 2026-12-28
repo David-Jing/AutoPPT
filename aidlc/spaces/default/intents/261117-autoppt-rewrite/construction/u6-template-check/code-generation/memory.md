@@ -2,6 +2,8 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+
+- 2026-12-28 (developer, Step 2): until Step 6, the google TemplateReader.viewersMayCopy throws UnsupportedOperationException naming that step; no main code calls the method yet apart from the TemplateInfoCache pass-through.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations

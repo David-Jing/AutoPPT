@@ -25,6 +25,8 @@ public final class FakeGoogleSlides
   private final List<PlannedRow> writtenRows = new ArrayList<>();
   private final FailureScript access = new FailureScript();
   private final FailureScript read = new FailureScript();
+  private final FailureScript sharing = new FailureScript();
+  private boolean viewersMayCopy = true;
   private final FailureScript copy = new FailureScript();
   private final FailureScript notes = new FailureScript();
   private final FailureScript write = new FailureScript();
@@ -49,6 +51,15 @@ public final class FakeGoogleSlides
 
   public FailureScript readFailures() {
     return read;
+  }
+
+  public FailureScript viewersMayCopyFailures() {
+    return sharing;
+  }
+
+  /** What {@code viewersMayCopy} answers from now on; true until set. */
+  public synchronized void setViewersMayCopy(boolean answer) {
+    viewersMayCopy = answer;
   }
 
   public FailureScript copyFailures() {
@@ -121,6 +132,13 @@ public final class FakeGoogleSlides
     calls.add("read");
     read.throwIfScripted();
     return template;
+  }
+
+  @Override
+  public synchronized boolean viewersMayCopy(String templateId) throws PortFailure {
+    calls.add("viewersMayCopy");
+    sharing.throwIfScripted();
+    return viewersMayCopy;
   }
 
   @Override

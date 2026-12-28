@@ -14,11 +14,11 @@ rules:
     source: FR13.1, FR13.4, AC13.3.1
 
   - id: BR1.2
-    statement: A tag is on one template slide only, except the hymn-background tag.
+    statement: A tag a slide type names is on one template slide only, except the hymn-background tag.
     category: validation
     applies_to: TemplateView
     trigger: The check runs.
-    logic: IF a tag other than autoppt:hymn-background is written on more than one slide THEN it is a tag-not-unique problem naming the tag and every slide it is on. IF it is written more than once in one slide's speaker notes THEN it is a tag-repeated problem naming that slide and the tag; a tag both repeated on one slide and on other slides gives both problems. (Changed 2026-12-26, u6-template-check functional-design, the second review, a tag written twice on one slide had only the more-than-one-slide line.)
+    logic: This rule applies only to the tags a slide type names (BR1.1's list); an autoppt tag no slide type names is only BR1.3's heads-up, however often it is written. (Changed 2026-12-28, u6-template-check code-generation, design corrections.) IF a tag other than autoppt:hymn-background is written on more than one slide THEN it is a tag-not-unique problem naming the tag and every slide it is on. IF it is written more than once in one slide's speaker notes THEN it is a tag-repeated problem naming that slide and the tag; a tag both repeated on one slide and on other slides gives both problems. (Changed 2026-12-26, u6-template-check functional-design, the second review, a tag written twice on one slide had only the more-than-one-slide line.)
     violation: The run uses the first slide with the tag, which may not be the one the developer edited.
     source: FR13.1, FR13.4
 
@@ -27,7 +27,7 @@ rules:
     category: policy
     applies_to: TemplateView, Configuration, Notice
     trigger: The check runs.
-    logic: IF a template slide's speaker notes hold an autoppt tag that no slide type names (BR1.1's list, the hymn-background tag included) THEN it is a tag-unused heads-up naming the slide and the tag, for example a typo such as autoppt:titel-text 2, or the unused layout 3 slide's autoppt:title-text 3 (contract C10). A heads-up is listed under its own heading after the problems (BR5.4) and never makes the check fail. Each tag is listed once for each slide it is on. (Changed 2026-12-26, u6-template-check functional-design, David's later answer to Q5, Q7 B, it was a problem that failed the check.)
+    logic: IF a template slide's speaker notes hold an autoppt tag that no slide type names (BR1.1's list, the hymn-background tag included) THEN it is a tag-unused heads-up naming the slide and the tag, for example a typo such as autoppt:titel-text 2, or the unused layout 3 slide's autoppt:title-text 3 (contract C10). A heads-up is listed under its own heading after the problems (BR5.4) and never makes the check fail. Each tag is listed once for each slide it is on, however often it is written there, and never as a BR1.2 problem (Changed 2026-12-28, u6-template-check code-generation, design corrections). (Changed 2026-12-26, u6-template-check functional-design, David's later answer to Q5, Q7 B, it was a problem that failed the check.)
     violation: A typo goes unseen where it is, and only the tag it should have been is reported missing.
     source: FR13.4 (Q5, Q7 B)
 
@@ -144,7 +144,7 @@ rules:
     category: policy
     applies_to: CheckReport, Problem, Notice
     trigger: The comparison ends.
-    logic: The report prints one line for each problem, grouped in this order - tags (BR1.1, BR1.2, BR1.4), placeholders and the hymn title (BR2.2, BR2.3, BR3.2), fonts (BR3.1, BR3.3), settings (BR4.1), sharing (BR4.2). Then, when there is any, the heading "Heads-up (these do not fail the check):" and one line for each heads-up (BR1.3), by slide number, then by tag. (Changed 2026-12-26, u6-template-check functional-design, Q7 B, the heads-ups and their heading; BR3.3 added.) Within a group, problems with no slide number come first, in the order of what they name (a tag, a file then a slide type then a setting); then the others by their lowest slide number, then by what they name. (Changed 2026-12-26, u6-template-check functional-design, review-01, problems with no or several slide numbers are placed.) The last line is "Check template passed." when there is no problem, whatever the heads-ups, else "Check template found N problems." (or "1 problem"). The task succeeds only when the check passed; it fails when the check found a problem or could not run. A heads-up never changes the outcome.
+    logic: The report prints one line for each problem, grouped in this order - tags (BR1.1, BR1.2, BR1.4), placeholders and the hymn title (BR2.2, BR2.3, BR3.2), fonts (BR3.1, BR3.3), settings (BR4.1), sharing (BR4.2). Then, when there is any, the heading "Heads-up (these do not fail the check):" and one line for each heads-up (BR1.3), by slide number, then by tag. (Changed 2026-12-26, u6-template-check functional-design, Q7 B, the heads-ups and their heading; BR3.3 added.) Within a group, problems with no slide number come first, in the order of what they name (a tag, a file then a slide type then a setting); then the others by their lowest slide number, then by what they name. (Changed 2026-12-26, u6-template-check functional-design, review-01, problems with no or several slide numbers are placed.) Two problems still tied (the same lowest slide number, or none, and the same subject) are ordered by their kind, in the order the kinds' rules appear in this file. (Changed 2026-12-28, u6-template-check code-generation, design corrections.) The last line is "Check template passed." when there is no problem, whatever the heads-ups, else "Check template found N problems." (or "1 problem"). The task succeeds only when the check passed; it fails when the check found a problem or could not run. A heads-up never changes the outcome.
     violation: The developer fixes one mistake per run.
     source: FR13.4, AC13.3.1 (Q1 A)
 
@@ -172,7 +172,7 @@ rules:
 | Id | Rule | Source |
 |---|---|---|
 | BR1.1 | Every tag a slide type names is on a slide | FR13.1, FR13.4 |
-| BR1.2 | A tag is on one slide only and written there once, except the hymn backgrounds | FR13.1, FR13.4 |
+| BR1.2 | A tag a type names is on one slide only and written there once, except the hymn backgrounds (Changed 2026-12-28, u6-template-check code-generation, design corrections) | FR13.1, FR13.4 |
 | BR1.3 | An autoppt tag no type names is a heads-up and never fails the check | Q5, Q7 B |
 | BR1.4 | At least one hymn background | FR13.4 |
 | BR2.1 | The fixed table of placeholders each layout kind needs and measures | FR13.2, contract C10 |

@@ -73,25 +73,29 @@ Inputs: `unit-of-work.md` (U6), `functional-spec.md` (W1, W2, SM1, the report's 
 
 How this plan follows it: the project structure, the test runner (JUnit Jupiter, AssertJ, WireMock, JaCoCo) and the Gradle scratch copy are already in place from U2 to U4, so there is no bootstrap step; Step 2 runs the existing `core` tests once to confirm the unit-scoped command before the first test-first step (Step 3). The `core` pure logic (Steps 3 to 5) is written test-first; every other layer (Steps 2 and 6 to 9) is implemented first and then tested.
 
+## Decisions
+
+- **Exit code of the Gradle task (Infrastructure Design review-01, Minor 1).** David, at plan approval: "Approve the plan, keep exit code as is". `./gradlew :app:checkTemplate` keeps ending with code 1 on any failure; the program's own 0, 1 or 2 shows in Gradle's failure line, and the report's last line says which outcome it was ("Check template passed.", "Check template found N problems." or the could-not-run line). No extra task settings are added for it (Step 9).
+
 ## Steps
 
 ### Step 1: Design corrections (documents only, no code)
 
 Each document is copied into `aidlc/spaces/default/intents/261117-autoppt-rewrite/archive/2026-12-28-u6-template-check-code-generation/` (same relative path) before it is changed, and each change is marked "(Changed 2026-12-28, u6-template-check code-generation, design corrections)".
 
-- [ ] **BR1.2 only for used tags** (`functional-design/rules.md` BR1.2; `functional-spec.md` W2 step 1): tag-not-unique and tag-repeated apply only to tags a slide type names (BR1.1's list). An `autoppt:` tag no slide type names is only BR1.3's heads-up, listed once for each slide it is on, however often it is written there.
-- [ ] **BR5.4 tie-break** (`rules.md` BR5.4): within a group, two problems at the same place (same lowest slide number, or none, and the same subject) are ordered by their kind, in the order the kinds' rules appear in `rules.md`.
-- [ ] **U6's dependencies** (`inception/units-generation/unit-of-work.md` U6; `inception/domain-design/components.md` TemplateChecker): U6 depends on u2-first-slice, u3-layout and u4-service-builder; its implementation note names what it uses from each (U2: the template reader, `Configuration`, `GoogleAuth`, `FileSecretStore`, the logging set-up; U3: the layouts and `TextMeasurer`, beside which the kind table sits; U4: Make slides' settings check as U4 changed it). `components.md` adds `depends_on` rows for `Paginator` (`TextMeasurer.supports`, BR3.3) and the four layouts (`PassageLayout`, `HymnLayout`, `TextBlockLayout`, `SimpleSlideLayout`: the kind table, BR2.1).
-- [ ] **Sign-in before configuration** (`functional-spec.md` W1 steps 3 and 4, SM1; from NFR Design security-design S1a): W1 checks the saved sign-in (old step 4) before reading the configuration (old step 3); SM1 gains `Starting --> CouldNotRun: no saved sign-in (BR5.3)` and drops "no sign-in" from the `ReadingTemplate` transition, with its text fallback updated.
+- [x] **BR1.2 only for used tags** (`functional-design/rules.md` BR1.2; `functional-spec.md` W2 step 1): tag-not-unique and tag-repeated apply only to tags a slide type names (BR1.1's list). An `autoppt:` tag no slide type names is only BR1.3's heads-up, listed once for each slide it is on, however often it is written there.
+- [x] **BR5.4 tie-break** (`rules.md` BR5.4): within a group, two problems at the same place (same lowest slide number, or none, and the same subject) are ordered by their kind, in the order the kinds' rules appear in `rules.md`.
+- [x] **U6's dependencies** (`inception/units-generation/unit-of-work.md` U6; `inception/domain-design/components.md` TemplateChecker): U6 depends on u2-first-slice, u3-layout and u4-service-builder; its implementation note names what it uses from each (U2: the template reader, `Configuration`, `GoogleAuth`, `FileSecretStore`, the logging set-up; U3: the layouts and `TextMeasurer`, beside which the kind table sits; U4: Make slides' settings check as U4 changed it). `components.md` adds `depends_on` rows for `Paginator` (`TextMeasurer.supports`, BR3.3) and the four layouts (`PassageLayout`, `HymnLayout`, `TextBlockLayout`, `SimpleSlideLayout`: the kind table, BR2.1).
+- [x] **Sign-in before configuration** (`functional-spec.md` W1 steps 3 and 4, SM1; from NFR Design security-design S1a): W1 checks the saved sign-in (old step 4) before reading the configuration (old step 3); SM1 gains `Starting --> CouldNotRun: no saved sign-in (BR5.3)` and drops "no sign-in" from the `ReadingTemplate` transition, with its text fallback updated.
 
 Story: US13.3 (keeps the design true to what is built).
 
 ### Step 2: The reader's model and port additions (`core`, test-after)
 
-- [ ] `Placeholder` gains `anchor`, an `Optional<Anchor>` with the new enum `Anchor` (`TOP`, `MIDDLE`, `BOTTOM`, `UNSUPPORTED`) in `autoppt.core.model` (entities.md PlaceholderView; BR3.2). `TemplateSlide` gains `cellPlaceholders`, a `Set<String>` (entities.md TemplateSlideView; BR2.1). Both keep their current constructors, which set the new fields empty, so every existing caller compiles and behaves unchanged (entities.md Summary).
-- [ ] `TemplateReaderPort` gains `boolean viewersMayCopy(String templateId) throws PortFailure` (contract C11, Viewers may copy; BR4.2). `TemplateInfoCache` passes it straight through, never cached, as it does `checkAccess`.
-- [ ] `FakeGoogleSlides` (`core/src/testFixtures`) gains the three facts: a settable `viewersMayCopy` answer and failure, and slides and placeholders built with `cellPlaceholders` and `anchor`.
-- [ ] Tests, after the code: the old constructors give empty new fields (2 tests in the existing model tests or a new `autoppt.core.model.TemplateSlideTest`); `TemplateInfoCache` calls the reader's `viewersMayCopy` on every call (1 test, new `autoppt.core.cache.TemplateInfoCacheTest`). Run the existing `core` tests once with the unit-scoped command, so it is confirmed before Step 3.
+- [x] `Placeholder` gains `anchor`, an `Optional<Anchor>` with the new enum `Anchor` (`TOP`, `MIDDLE`, `BOTTOM`, `UNSUPPORTED`) in `autoppt.core.model` (entities.md PlaceholderView; BR3.2). `TemplateSlide` gains `cellPlaceholders`, a `Set<String>` (entities.md TemplateSlideView; BR2.1). Both keep their current constructors, which set the new fields empty, so every existing caller compiles and behaves unchanged (entities.md Summary).
+- [x] `TemplateReaderPort` gains `boolean viewersMayCopy(String templateId) throws PortFailure` (contract C11, Viewers may copy; BR4.2). `TemplateInfoCache` passes it straight through, never cached, as it does `checkAccess`.
+- [x] `FakeGoogleSlides` (`core/src/testFixtures`) gains the three facts: a settable `viewersMayCopy` answer and failure, and slides and placeholders built with `cellPlaceholders` and `anchor`.
+- [x] Tests, after the code: the old constructors give empty new fields (2 tests in the existing model tests or a new `autoppt.core.model.TemplateSlideTest`); `TemplateInfoCache` calls the reader's `viewersMayCopy` on every call (1 test, new `autoppt.core.cache.TemplateInfoCacheTest`). Run the existing `core` tests once with the unit-scoped command, so it is confirmed before Step 3.
 
 Story: US13.3 (AC13.3.1, AC13.3.2).
 
