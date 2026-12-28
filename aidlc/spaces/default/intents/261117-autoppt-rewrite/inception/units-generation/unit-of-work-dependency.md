@@ -23,8 +23,14 @@ graph TD
   U5 --> U2
   U5 --> U4
   U6 --> U2
+  U6 --> U3
+  U6 --> U4
   U7 --> U2
+  U7 --> U3
+  U7 --> U5
 ```
+
+The graph shows every edge of the edge block, ordering edges included (Changed 2026-12-28, u5-before-u7 reorder).
 
 ## Edge Block
 
@@ -41,7 +47,7 @@ units:
     depends_on: [u1-spikes, u2-first-slice]
   - name: u6-template-check
     kind: library
-    depends_on: [u2-first-slice, u3-layout]
+    depends_on: [u2-first-slice, u3-layout, u4-service-builder]
   - name: u4-service-builder
     kind: ui
     depends_on: [u2-first-slice, u3-layout]
@@ -50,12 +56,14 @@ units:
     depends_on: [u2-first-slice, u4-service-builder]
   - name: u7-packaging
     kind: packaging
-    depends_on: [u2-first-slice, u3-layout]
+    depends_on: [u2-first-slice, u3-layout, u5-hymns-and-sharing]
 ```
 
 The units in the edge block above are listed in the order Delivery Planning chose (U2, U1, U3, U6, U4, U5, U7). The engine does not build in listing order: with two Units that have no dependencies it took U1 first. So an ordering edge was added at the start of Construction (the developer's decision): `u1-spikes` depends on `u2-first-slice`. U2 is now the only Unit with no dependencies, so the engine builds it first. This edge is about build order, not code: U1 builds no code and needs nothing from U2. The spikes themselves still run by hand before Construction (Delivery Planning Q2), and U1 only records their results.
 
-Two more ordering edges were added after U1 was approved (the developer's decision, 2026-12-08): `u6-template-check` and `u7-packaging` each also depend on `u3-layout`. With only U2 as their dependency the engine would take U6 or U7 before U3; the new edges make U3 the next Unit, as the Delivery Planning order (U3, U6, U4, U5, U7) intends. They are about build order only: neither U6 nor U7 uses code from U3 (Changed 2026-12-08, u3-layout reorder).
+Two more ordering edges were added after U1 was approved (the developer's decision, 2026-12-08): `u6-template-check` and `u7-packaging` each also depend on `u3-layout`. With only U2 as their dependency the engine would take U6 or U7 before U3; the new edges make U3 the next Unit, as the Delivery Planning order (U3, U6, U4, U5, U7) intends. They are about build order only: U7 uses no code from U3 (Changed 2026-12-08, u3-layout reorder). U6's edge to U3 turned out to be a code edge: U6 uses U3's layouts and `TextMeasurer`, and also U4's Make slides settings check, so U6 depends on U2, U3 and U4, as unit-of-work.md says (Changed 2026-12-28, u5-before-u7 reorder; U6 was already approved, so this reorders nothing).
+
+One more ordering edge was added after U6 was approved (the developer's choice "U5 first", 2026-12-28): `u7-packaging` also depends on `u5-hymns-and-sharing`. With U2 and U3 as its only dependencies the engine would take U7 before U5; the new edge makes U5 the next Unit, as the Delivery Planning order (U5 in B6 before U7 in B7) intends. It is an ordering edge only: U7 uses no code from U5 (Changed 2026-12-28, u5-before-u7 reorder).
 
 ## Why each edge exists
 
@@ -66,8 +74,8 @@ Two more ordering edges were added after U1 was approved (the developer's decisi
 | u3-layout | u1-spikes, u2-first-slice | Needs the font and padding results of S1 (and the indent method of S2) from U1 for the paginator, and completes the thin `Paginator` and `PassageLayout` that U2 starts. |
 | u4-service-builder | u2-first-slice, u3-layout | Completes the thin `MakeSlidesRun` of U2, adds screens to `ScreenViews`, and its Make slides run calls every layout of U3. |
 | u5-hymns-and-sharing | u2-first-slice, u4-service-builder | Adds steps to `LibrarySync` (U2), adds the hymn editor to `SlideEditors` and the Reload button to Settings (U4), and `ReloadAllHymns` calls `ServiceBuilder` (U4). |
-| u6-template-check | u2-first-slice, u3-layout | Reads the template with `TemplateReader` and the slide types and fonts from `Configuration`, both in U2. The edge to U3 is an ordering edge only, so U3 is built first (Changed 2026-12-08, u3-layout reorder). |
-| u7-packaging | u2-first-slice, u3-layout | Adds the update screen to `ScreenViews` and wires `ReleaseChecker` into `Startup`, both in U2. The edge to U3 is an ordering edge only, so U3 is built first (Changed 2026-12-08, u3-layout reorder). |
+| u6-template-check | u2-first-slice, u3-layout, u4-service-builder | Uses the template reader, `Configuration`, `GoogleAuth`, `FileSecretStore` and the logging set-up from U2, the layouts and `TextMeasurer` from U3, and Make slides' settings check as U4 changed it (Changed 2026-12-28, u5-before-u7 reorder: it said U2 and an ordering edge to U3 only). |
+| u7-packaging | u2-first-slice, u3-layout, u5-hymns-and-sharing | Adds the update screen to `ScreenViews` and wires `ReleaseChecker` into `Startup`, both in U2. The edges to U3 and U5 are ordering edges only, so U3 and then U5 are built first; U7 uses no code from either (Changed 2026-12-28, u5-before-u7 reorder). |
 
 ## Integration Points
 
@@ -94,13 +102,11 @@ Some calls in `components.md` run from a component built in an earlier Unit to a
 
 Units with no edge between them, and no chain of edges, may be built at the same time, each in its own copy of the project. The valid sets are:
 
-- U2 is the only root. After U2, U1, U6 and U7 have no edge between them and may be built at once, and U3 follows U1 and U2. U1 is a spec Unit with no app code.
-- U3, U6 and U7 have no edge between them, but U3 also waits for U1.
-- U6 and U7 have no edge to U4 or U5 either.
-- U5 has no direct edge to U3, but it depends on U4, which depends on U3, so it follows U3 in every valid order.
+- U2 is the only root, U1 follows U2, and U3 follows U1 and U2. U1 is a spec Unit with no app code.
+- After U4, U5 and U6 have no edge between them and may be built at once. U7 follows U5.
 - Only U3 needs U1's results, so S1 and S2 must be recorded before the paginator is built. U2, U6 and U7 do not need any spike result.
 
-Several orderings are valid. Delivery Planning chooses one.
+With the ordering edges the build order is U2, U1, U3, U4, then U5 and U6 in either order, then U7 (Changed 2026-12-28, u5-before-u7 reorder).
 
 ## First slice and the walking skeleton
 
@@ -117,4 +123,4 @@ U2 is the only root of the graph and is the first Unit that runs end to end, as 
 - [assumption] U7 depends only on U2 by code. The release is useful only after the other Units are done, which is an order decision for Delivery Planning, not an edge.
 - [assumption] U2 does not depend on U1 for code. If S3 fails, U2's sign-in is changed to the documented fallback (the restricted `drive` scope is replaced by `drive.file` with the Google Picker), and that change belongs to U2. This is rework risk, accepted by the owner.
 
-The graph has 7 Units and 9 edges, and no cycle.
+The graph has 7 Units and 13 edges, and no cycle (Changed 2026-12-28, u5-before-u7 reorder).
