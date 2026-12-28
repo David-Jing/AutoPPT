@@ -101,22 +101,22 @@ Story: US13.3 (AC13.3.1, AC13.3.2).
 
 ### Step 3: What each layout kind needs (`core`, test-first)
 
-- [ ] Write `autoppt.core.layout.KindNeedsTest` first (about 6 tests): each `LayoutKind` gives the placeholders and the measured flags of BR2.1, including the Opening Passage's `{Text}` only, the Offering's `{Title}` and `{Text}`, the sermon's two slides, the schedule's `{Date}` and role, and nothing for static; no kind needs `{Reference}`.
-- [ ] Then `autoppt.core.layout.KindNeeds` (BR2.1, security-design D3): one fixed table keyed by `LayoutKind`, beside the layouts, returning for a slide type and each of its tags the needed placeholders and whether each is measured.
+- [x] Write `autoppt.core.layout.KindNeedsTest` first (about 6 tests): each `LayoutKind` gives the placeholders and the measured flags of BR2.1, including the Opening Passage's `{Text}` only, the Offering's `{Title}` and `{Text}`, the sermon's two slides, the schedule's `{Date}` and role, and nothing for static; no kind needs `{Reference}`.
+- [x] Then `autoppt.core.layout.KindNeeds` (BR2.1, security-design D3): one fixed table keyed by `LayoutKind`, beside the layouts, returning for a slide type and each of its tags the needed placeholders and whether each is measured.
 
 Story: US13.3 (AC13.3.1). Rules: BR2.1.
 
 ### Step 4: TemplateChecker, tags and placeholders (`core`, test-first)
 
-- [ ] Write `autoppt.core.check.TemplateCheckerTest` first, happy path first: a fake template that matches the test configuration copy (`core/src/test/resources/autopptdata/config/`) passes with no problem and no heads-up. Then tags: BR1.1 (missing, naming the slide types; the untagged template reports every tag, FR13.1), BR1.2 (a used tag on two slides; written twice on one slide; both; an unused tag repeated gives only heads-ups, Step 1), BR1.3 (a typo tag and the layout 3 slide's `autoppt:title-text 3` are heads-ups and the check still passes), BR1.4. Then placeholders: BR2.2 (missing `{Text}`; `{Date}` found only in a table cell; a schedule with no role; the first of two slides with one tag is checked), BR2.3 (no box size; no font), BR3.2 (middle, bottom and unsupported fail; top and empty pass).
-- [ ] Then `autoppt.core.check.TemplateChecker` with `CheckReport`, `Problem` (with `Problem.Kind`, the eleven kinds of entities.md) and `Notice`: `check(ConfigurationSnapshot, TemplateInfo, boolean viewersMayCopy)` returns the report; nothing stops the comparison early (BR5.4). It is constructed with the `TextMeasurer` the layouts use (Step 5's BR3.3).
+- [x] Write `autoppt.core.check.TemplateCheckerTest` first, happy path first: a fake template that matches the test configuration copy (`core/src/test/resources/autopptdata/config/`) passes with no problem and no heads-up. Then tags: BR1.1 (missing, naming the slide types; the untagged template reports every tag, FR13.1), BR1.2 (a used tag on two slides; written twice on one slide; both; an unused tag repeated gives only heads-ups, Step 1), BR1.3 (a typo tag and the layout 3 slide's `autoppt:title-text 3` are heads-ups and the check still passes), BR1.4. Then placeholders: BR2.2 (missing `{Text}`; `{Date}` found only in a table cell; a schedule with no role; the first of two slides with one tag is checked), BR2.3 (no box size; no font), BR3.2 (middle, bottom and unsupported fail; top and empty pass).
+- [x] Then `autoppt.core.check.TemplateChecker` with `CheckReport`, `Problem` (with `Problem.Kind`, the eleven kinds of entities.md) and `Notice`: `check(ConfigurationSnapshot, TemplateInfo, boolean viewersMayCopy)` returns the report; nothing stops the comparison early (BR5.4). It is constructed with the `TextMeasurer` the layouts use (Step 5's BR3.3).
 
 Story: US13.3 (AC13.3.1). Rules: BR1.1 to BR1.4, BR2.2, BR2.3, BR3.2.
 
 ### Step 5: TemplateChecker, fonts, settings, sharing and the report's order (`core`, test-first)
 
-- [ ] Add to `TemplateCheckerTest` first: BR3.1 (a family with no measurement font; the " Bold" key for a bold measured placeholder and for a text-blocks or quote `{Text}`; a font only in static text is never reported, AC13.3.3), BR3.3 (a fonts.yaml measurement font `TextMeasurer.supports` rejects, reported once with every key that names it), BR4.1 (a missing setting, a missing `pptName` and an unknown layout kind, through `SettingsCheck.missing` over every slide type), BR4.2 (viewers cannot copy), and BR5.4 (groups in order; no-slide problems first; then by lowest slide number; the Step 1 tie-break by kind; heads-ups by slide then tag; the outcome passed, failed or could-not-run).
-- [ ] Then the code in `TemplateChecker`. `core` stays at or above its 80% line floor.
+- [x] Add to `TemplateCheckerTest` first: BR3.1 (a family with no measurement font; the " Bold" key for a bold measured placeholder and for a text-blocks or quote `{Text}`; a font only in static text is never reported, AC13.3.3), BR3.3 (a fonts.yaml measurement font `TextMeasurer.supports` rejects, reported once with every key that names it), BR4.1 (a missing setting, a missing `pptName` and an unknown layout kind, through `SettingsCheck.missing` over every slide type), BR4.2 (viewers cannot copy), and BR5.4 (groups in order; no-slide problems first; then by lowest slide number; the Step 1 tie-break by kind; heads-ups by slide then tag; the outcome passed, failed or could-not-run).
+- [x] Then the code in `TemplateChecker`. `core` stays at or above its 80% line floor.
 
 Story: US13.3 (AC13.3.1, AC13.3.2, AC13.3.3). Rules: BR3.1, BR3.3, BR4.1, BR4.2, BR5.4.
 
