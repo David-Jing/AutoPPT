@@ -26,3 +26,15 @@ B. Some need changing (say which and how)
 X. Other (please specify)
 
 [Answer]: A (answered by the orchestrator under David's standing delegation, 2026-12-29)
+
+## Consolidated Summary Confirmation
+
+- Q1 A (answered by the orchestrator under David's standing delegation): no new workflow, runner, step or secret; U2's `build.yml` builds and checks U5 on the three runners with `./gradlew build` (lock check, compile, Spotless, tests including the migration's, the 80% floor on `core`, the bundled-font check); no real service in CI, with fakes and WireMock for `HymnStore`; no cloud and no new key, since the setup file's shared-library key already allows writing, and the setup file, the Google project and AutoPPTData's layout do not change; monitoring is the local log only, with one line per hymn action, and the migration prints to the console only; the migration runs once on your Mac with `./gradlew :app:migrateHymns`, never in CI and never in the app zip; release and rollback stay U7's.
+- The "Decided without asking" list at the top of this file stands as written: Apache POI and the SQLite JDBC driver in a developer-only `migration` source set of `app`, so `app/gradle.lockfile` gains entries for its configurations only and the app's runtime classpath does not change; the migration's tests run in CI on a sample archive and a tiny SQLite file that the tests make themselves; `HymnStore` tested with WireMock; no AutoPPTData change.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]:
