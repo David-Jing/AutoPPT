@@ -149,7 +149,7 @@ public final class MainWindow {
     date.setAlignmentX(JComponent.LEFT_ALIGNMENT);
     date.setMaximumSize(date.getPreferredSize());
     pastDate.setAlignmentX(JComponent.LEFT_ALIGNMENT);
-    pastDate.setColumns(40);
+    pastDate.setLineWrap(false);
     dateColumn.add(date);
     dateColumn.add(pastDate);
     JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
