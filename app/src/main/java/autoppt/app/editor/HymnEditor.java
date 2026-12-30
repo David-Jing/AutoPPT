@@ -381,12 +381,15 @@ final class HymnEditor implements Editor {
   }
 
   /** The list is changed after the typing event, never inside it, as Swing requires. */
-  private void filterLater(String text) {
+  private void filterLater(String changed) {
     if (filtering) {
       return;
     }
     SwingUtilities.invokeLater(
         () -> {
+          // The field as it is now: a pick replaces its text in two steps (empty, then the
+          // title), and the empty step alone would open the whole list again.
+          String text = typed.getText();
           // A pick writes the chosen title into the field: that is no search, so the whole list
           // stays and the list stays closed.
           if (text.strip().equals(shownTitle)) {

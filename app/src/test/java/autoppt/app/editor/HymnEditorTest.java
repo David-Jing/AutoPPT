@@ -615,7 +615,10 @@ class HymnEditorTest {
     assertThat(entries()).containsExactly("Blessed Assurance");
     pick("Blessed Assurance");
     SwingUtilities.invokeAndWait(() -> {});
-    // The picked title in the field is no search: the list is whole again and stays closed.
+    // The picked title in the field is no search: the list is whole again and stays closed. A
+    // pick empties the field and then writes the title, as setText does here.
+    SwingUtilities.invokeAndWait(() -> typed.setText("Blessed Assurance"));
+    SwingUtilities.invokeAndWait(() -> {});
     assertThat(entries()).containsExactly("Amazing Grace", "Blessed Assurance");
     assertThat(combo().isPopupVisible()).isFalse();
 
