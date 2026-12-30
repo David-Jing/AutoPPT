@@ -275,21 +275,21 @@ components:
     entities: []
   - name: HymnMigrator
     summary: "One-time developer tool that proposes the first shared hymns from the archive of past services, for the developer to review."
-    behaviour: "Run on the developer's Mac. Reads only the *-Regular.pptx file in each Sunday folder of the archive /Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service (FR8.1). Finds hymn slides by a title ending in (n/N), not by slide position, and groups consecutive slides with the same title, ignoring the counter, into one hymn (FR8.3). Splits blocks on empty paragraphs and writes them in sung order separated by blank lines, a repeated block written out again, keeping lyrics as written (FR8.4; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). The newest PPT containing a hymn wins; the legacy HymnDatabase.db is used only for hymns in no Regular PPT (FR8.1, FR8.5). Writes the proposed hymns/*.md files and a review report (every hymn with its source date or the database, merged title variants, possible duplicates, blocks that differ between occurrences, unreadable slides) to a local folder, and never writes to the shared library; the developer commits the reviewed files by hand (FR8.6). An unreadable PPT or slide is listed and does not stop the others (FR8.2). (Changed 2026-12-04.)"
+    behaviour: "Run on the developer's Mac. Reads every PPT in each Sunday folder of the archive /Users/david/Library/CloudStorage/OneDrive-Personal/FCNABC/Sunday Service except the Stream, Projected and Announcements files and the ~$ lock files, and lists a folder with no PPT to read in the report (FR8.1; Changed 2026-12-29, u5-hymns-and-sharing nfr-design Q2 A). Finds hymn slides by a title ending in (n/N), not by slide position, and groups consecutive slides with the same title, ignoring the counter, into one hymn (FR8.3). Splits blocks on empty paragraphs and writes them in sung order separated by blank lines, a repeated block written out again, keeping lyrics as written (FR8.4; Changed 2026-12-19, u3-layout code-generation, Step 8 Q6). The newest PPT containing a hymn wins; the legacy HymnDatabase.db is used only for hymns in no PPT it reads (FR8.1, FR8.5). Writes the proposed hymns/*.md files and a review report (every hymn with its source date or the database, merged title variants, possible duplicates, blocks that differ between occurrences, unreadable slides) to a local folder, and never writes to the shared library; the developer commits the reviewed files by hand (FR8.6). An unreadable PPT or slide is listed and does not stop the others (FR8.2). (Changed 2026-12-04.)"
     responsibilities:
-      - "Reading the archive of past Regular PPTs"
+      - "Reading the archive of past PPTs, leaving out the Stream, Projected and Announcements files (Changed 2026-12-29, u5-hymns-and-sharing nfr-design Q2 A)"
       - "Grouping hymn slides into hymns and blocks, newest PPT wins"
       - "Legacy database fallback"
       - "Proposed hymn files and the review report in a local folder"
     depends_on: []
     dependents: []
     external_dependencies:
-      - name: "Archive of past services (OneDrive FCNABC/Sunday Service, Regular PPTs)"
+      - name: "Archive of past services (OneDrive FCNABC/Sunday Service, every PPT but the Stream, Projected and Announcements files; Changed 2026-12-29, u5-hymns-and-sharing nfr-design Q2 A)"
         kind: other
         purpose: "Primary source of hymn lyrics, newest PPT wins; must be downloaded to the Mac first"
       - name: "Legacy HymnDatabase.db"
         kind: database
-        purpose: "Fallback for the hymns that never appear in a Regular PPT (116 hymns in all)"
+        purpose: "Fallback for the hymns that never appear in a PPT the tool reads (116 hymns in all; Changed 2026-12-29, u5-hymns-and-sharing nfr-design Q2 A)"
       - name: "Local review folder"
         kind: other
         purpose: "Proposed hymns/*.md files and the review report; the shared library is never written"
@@ -948,7 +948,7 @@ graph TD
 | LibrarySync | library | Reads the shared hymn library into a local cache and keeps it fresh. | SecretStore | Startup, HymnStore, Configuration, ServiceBuilder, SetupService, ScreenViews, SlideEditors, ReloadAllHymns | Hymn, LibraryFile |
 | HymnStore | library | Saves, adds and deletes hymns in the shared library with the first-save-wins rule. | LibrarySync, SecretStore | ShareHymn | none |
 | ShareHymn | core | Owns the Save, Add and Delete for everyone rules: the edit's basedOnSha, and dropping or keeping the edit (added 2026-12-05, A-01). | HymnStore, ServiceBuilder | SlideEditors | none |
-| HymnMigrator | library | One-time developer tool that proposes the first shared hymns from the archive of past Regular PPTs (legacy database as fallback) into a local folder with a review report; it never writes to the shared library. | none | none | none |
+| HymnMigrator | library | One-time developer tool that proposes the first shared hymns from the archive of past PPTs, leaving out the Stream, Projected and Announcements files (legacy database as fallback; Changed 2026-12-29, u5-hymns-and-sharing nfr-design Q2 A) into a local folder with a review report; it never writes to the shared library. | none | none | none |
 | Configuration | core | Holds the slide types, presets, layout values and font map. | LibrarySync | TemplateChecker, ServiceBuilder, Paginator, PassageLayout, HymnLayout, MakeSlidesRun, SlideEditors | SlideType, Preset, LayoutSettings, FontMap |
 | TemplateReader | google | Reads the Google Slides template: tags, placeholders, fonts and roles. | GoogleAuth | TemplateChecker, HymnLayout, SimpleSlideLayout, MakeSlidesRun, SlideEditors | TemplateInfo |
 | TemplateChecker | core | Developer-only check that the template matches the configuration. | Configuration, TemplateReader | none | none |
