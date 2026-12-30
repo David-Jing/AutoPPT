@@ -30,6 +30,7 @@ import autoppt.core.model.LibraryFile;
 import autoppt.core.model.RowId;
 import autoppt.core.model.ScheduleRole;
 import autoppt.core.model.TemplateInfo;
+import autoppt.core.service.HymnRowState;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.settings.UserSettings.WindowBounds;
@@ -189,7 +190,8 @@ class EditorSpacingTest {
     // Heading; Title label, field, note; the line of text.
     assertGaps("chinese-monthly-scripture", "", 12, 4, 4, 12);
     // Heading; "Choose a hymn" label, field; Lyrics label, box, hint; the buttons (Changed
-    // 2026-12-30, u5-hymns-and-sharing code-generation, Step 16).
+    // 2026-12-30, u5-hymns-and-sharing code-generation, Step 16). The messages under the buttons
+    // are hidden and add nothing (Changed 2026-12-30, Step 22).
     assertGaps("hymn", "", 12, 4, 12, 4, 4, 12);
     // Heading; the line of text.
     assertGaps("doxology", "", 12);
@@ -252,12 +254,56 @@ class EditorSpacingTest {
     assertThat(gaps(column(shown(view(row, false, false, ""))))).containsExactly(12, 4, 4, 12, 4);
   }
 
+  // Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22: the note is under the
+  // buttons.
   @Test
-  void theGoneHymnNoteIsFourUnderTheHymnField() {
+  void theGoneHymnNoteIsFourUnderTheButtons() {
     RowId row = added("hymn");
 
-    assertThat(gaps(column(shown(view(row, false, true, "")))))
-        .containsExactly(12, 4, 4, 12, 4, 4, 12);
+    Container column = column(shown(view(row, false, true, "")));
+
+    assertThat(gaps(column)).containsExactly(12, 4, 12, 4, 4, 12, 4);
+    List<Component> parts = visibleParts(column);
+    assertThat(parts.get(parts.size() - 1).getName()).isEqualTo("hymn.gone");
+  }
+
+  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
+  @Test
+  void theHymnMessagesShownTogetherAreFourApartUnderTheButtons() {
+    EditorView from = view(added("hymn"), false, true, "");
+    Hymn newer =
+        new Hymn(
+            "a",
+            "Amazing Grace",
+            "en",
+            List.of(),
+            List.of(new HymnBlock(List.of("Their words"))),
+            Optional.empty(),
+            Optional.empty(),
+            "sha2");
+    EditorView all =
+        new EditorView(
+            from.row(),
+            from.heading(),
+            from.kind(),
+            false,
+            from.titleField(),
+            from.titleMaxLength(),
+            from.openingPassage(),
+            from.numberedItems(),
+            true,
+            "",
+            from.scheduleDateLine(),
+            from.templateId(),
+            Optional.of(
+                new HymnRowState(true, false, true, Optional.of(newer), false, true, false)),
+            true,
+            "\u2714 Saved for everyone.");
+
+    // Heading; "Choose a hymn" label, field; Lyrics label, box, hint; the newer version's label,
+    // box and button; the buttons and the five messages.
+    assertThat(gaps(column(shown(all))))
+        .containsExactly(12, 4, 12, 4, 4, 12, 4, 4, 12, 4, 4, 4, 4, 4);
   }
 
   @Test

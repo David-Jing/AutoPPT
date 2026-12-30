@@ -12,9 +12,9 @@ import javax.swing.SwingConstants;
  * A wrapping status line ({@link Lines}) with the colour icon of its status at its left, in place
  * of the text symbol ({@link Status}). It is hidden while empty. A screen reader hears the icon's
  * meaning with the text, except after {@link #showDecorated} (Changed 2026-12-26,
- * u4-service-builder code-generation, Step 20 feedback 23). {@link #label} does the same for a
- * one-line {@link JLabel}. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback
- * 2.
+ * u4-service-builder code-generation, Step 20 feedback 23) and {@link #showDot}. {@link #label}
+ * does the same for a one-line {@link JLabel}. Added 2026-12-25, u4-service-builder
+ * code-generation, Step 20 feedback 2.
  */
 public final class StatusLine extends JPanel {
 
@@ -58,6 +58,19 @@ public final class StatusLine extends JPanel {
     Status.Split split = Status.splitAs(text, icon);
     display(split);
     getAccessibleContext().setAccessibleName(split.text());
+  }
+
+  /**
+   * Shows the text with this dot at its left, for the eye only: a screen reader hears the text
+   * alone, not what the dot means on the sign-in status. Added 2026-12-30, u5-hymns-and-sharing
+   * code-generation, Step 22.
+   */
+  public void showDot(String text, StatusDot dot) {
+    mark.setIcon(dot.sized(line.getFont()));
+    mark.setVisible(true);
+    line.setText(text);
+    getAccessibleContext().setAccessibleName(text);
+    setVisible(!text.isEmpty());
   }
 
   private void display(Status.Split split) {

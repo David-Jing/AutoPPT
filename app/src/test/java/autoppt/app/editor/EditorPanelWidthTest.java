@@ -26,6 +26,7 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBlock;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.model.RowId;
+import autoppt.core.service.HymnRowState;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.settings.UserSettings.WindowBounds;
@@ -179,9 +180,69 @@ class EditorPanelWidthTest {
     }
   }
 
+  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
+  @Test
+  void theHymnMessagesWrapUnderTheButtonsWhenTheEditorIsNarrow() {
+    model.add("hymn");
+    RowId row = model.state().selected().orElseThrow();
+    EditorView from = model.editor(row).orElseThrow();
+    Hymn newer =
+        new Hymn(
+            "a",
+            "Grace",
+            "en",
+            List.of(),
+            List.of(new HymnBlock(List.of(LONG))),
+            Optional.empty(),
+            Optional.empty(),
+            "sha2");
+    EditorView all =
+        new EditorView(
+            from.row(),
+            from.heading(),
+            from.kind(),
+            false,
+            from.titleField(),
+            from.titleMaxLength(),
+            from.openingPassage(),
+            from.numberedItems(),
+            true,
+            "",
+            from.scheduleDateLine(),
+            from.templateId(),
+            Optional.of(
+                new HymnRowState(true, false, true, Optional.of(newer), false, true, false)),
+            true,
+            LONG);
+    EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null, null);
+    panel.show(Optional.of(all), "");
+    JScrollPane editor = panel.component();
+    Component content = editor.getViewport().getView();
+    Component delete = find(editor, "hymn.delete");
+    Component hint = find(editor, "hymn.deleteHint");
+    layOutAt(editor, 1000);
+    int oneLine = hint.getHeight();
+
+    layOutAt(editor, 300);
+
+    assertThat(hint.getHeight()).isGreaterThan(oneLine);
+    int under = SwingUtilities.convertPoint(delete, 0, delete.getHeight(), content).y;
+    for (String name :
+        List.of("hymn.actionLine", "hymn.edited", "hymn.newer", "hymn.gone", "hymn.deleteHint")) {
+      Component part = find(editor, name);
+      assertThat(SwingUtilities.convertPoint(part, 0, 0, content).y)
+          .as(name)
+          .isGreaterThanOrEqualTo(under);
+      assertThat(SwingUtilities.convertPoint(part, part.getWidth(), 0, content).x)
+          .as(name)
+          .isLessThanOrEqualTo(content.getWidth());
+      under = SwingUtilities.convertPoint(part, 0, part.getHeight(), content).y;
+    }
+  }
+
   // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 16.
   @Test
-  void theHymnEditorsMarkAndButtonsGoOnToMoreLinesWhenTheEditorIsNarrow() {
+  void theHymnEditorsButtonsGoOnToMoreLinesWhenTheEditorIsNarrow() {
     JScrollPane editor = shown("hymn");
 
     layOutAt(editor, 1000);

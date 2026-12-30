@@ -26,6 +26,7 @@
     {"path": "app/src/main/java/autoppt/app/main/MainWindowViewModel.java"},
     {"path": "app/src/main/java/autoppt/app/settings/HymnReloads.java"},
     {"path": "app/src/main/java/autoppt/app/settings/SettingsViewModel.java"},
+    {"path": "app/src/main/java/autoppt/app/ui/StatusLine.java"},
     {"path": "app/src/main/java/autoppt/app/work/TaskKind.java"},
     {"path": "app/src/main/resources/autoppt/app/messages.properties"},
     {"path": "app/src/migration/java/autoppt/app/migration/ArchiveReader.java"},

@@ -73,7 +73,7 @@ Review `report.md` and `hymns/`, edit or delete as needed, then commit the files
 
 ## Test results
 
-Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-30, after Step 22 feedback 1 to 3, the database layout and the lyrics in text boxes: successful.
+Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-30, after Step 22 feedback 1 to 4, the database layout and the lyrics in text boxes: successful.
 
 | Module and task | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|
@@ -81,9 +81,9 @@ Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-3
 | google `test` | 82 | 0 | 0 | 0 |
 | esv `test` | 26 | 0 | 0 | 0 |
 | library `test` | 52 | 0 | 0 | 0 |
-| app `test` | 431 | 0 | 0 | 0 |
+| app `test` | 435 | 0 | 0 | 0 |
 | app `migrationTest` | 44 | 0 | 0 | 0 |
-| Total | 1501 | 0 | 0 | 0 |
+| Total | 1505 | 0 | 0 | 0 |
 
 Core line coverage: 96.55% (3810 of 3946 lines).
 
@@ -123,6 +123,13 @@ The duplicates were merged by agents reviewing the proposed files, not by the to
 - **New hymn button (Step 22 feedback 1, David).** "New hymn…" is no longer the drop-down's last entry, as Step 16 planned; it is the "⊕" button beside the drop-down. Since Step 22 feedback 2 the button shows no text: it paints a filled disc in the theme's accent colour (`Component.accentColor`: `#2675BF` light, `#4B6EAF` dark; white plus at 4.80:1 and 5.06:1) with a white plus, square at the drop-down's height (23 px on this Mac, disc 19 px), so no font is needed on any system. The empty-library hint now says "or choose ⊕ to add one". A search that matches nothing closes the list.
 - **Database layout (Step 22).** The column guessing of Step 20 is replaced by the real `Hymn` table layout.
 - **Settings reset row (Step 22 feedback 3, David).** The Reload all hymns button reads "Reset all local hymn edits"; its hint moved into the tooltip "Downloads every hymn again from the shared library. Unsaved hymn changes are lost."; the dialogs and lines say "Reset all local hymn edits?", "Resetting local hymn edits", "⚠ Couldn't reset the hymns. Nothing was changed." and "✔ Every hymn now matches the shared library.". Check for updates' line and the reset line each keep a fixed two-line space (34 px here), so the reset row no longer moves; `SettingsDialogTest` (new) lays the rows out headless through `SettingsDialog.addHymnRows`. Internal names still say reload.
+- **Hymn messages in one place (Step 22 feedback 4, David).** Every hymn message sits under the three buttons, 4 px apart, in this order: the action line; "● Only on this computer"; "⚠ A newer shared version is available"; "This hymn is no longer in the shared library. Its lyrics are kept for this service."; "To delete this hymn, first choose Use my text on the newer version or Discard my changes.". The mark and the badge were beside the Lyrics label; the gone note was under the drop-down; the delete hint was in the newer-version panel. The mark and badge are now status lines that wrap (`StatusLine.showDot`). The row's warning line stays under the heading.
+- **Changed directly at David's request, outside AI-DLC (no AI-DLC record):**
+  - c7a01f8: Settings' Check for updates shows its result beside the button, with a checkmark when hymns are up to date.
+  - 42f58f6: Settings has no gap between Check for updates and Reset all local hymn edits; the reset success line reads "✔ Every hymn was reset.".
+  - 764553a: opening the hymn drop-down shows every hymn; typing filters it.
+  - 9fea05d: the hymn list stays closed after a pick.
+  - 32d578a: a pick's two-step text change no longer reopens the hymn list.
 
 - **422 on add.** Every 422 on an add is a conflict; contract C2 and C11 were changed to match (archived first).
 - **Arrow keys.** In the open hymn list they only move the highlight; Enter picks.

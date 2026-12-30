@@ -8,6 +8,7 @@ import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.ui.Contrast;
+import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
 import autoppt.app.ui.UndoKeys;
@@ -36,6 +37,7 @@ import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.settings.UserSettings.WindowBounds;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.time.MonotonicClock;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -47,10 +49,12 @@ import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import javax.swing.Action;
+import javax.swing.Box;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -283,6 +287,50 @@ class HymnEditorTest {
     return part(JTextArea.class, name).getText();
   }
 
+  /** The icon at the left of a status line's words. */
+  private Icon icon(String name) {
+    Container line = find(editor.component(), name).getParent();
+    return ((JLabel) ((BorderLayout) line.getLayout()).getLayoutComponent(BorderLayout.WEST))
+        .getIcon();
+  }
+
+  /** What a screen reader hears for a status line. */
+  private String spoken(String name) {
+    return find(editor.component(), name).getParent().getAccessibleContext().getAccessibleName();
+  }
+
+  /**
+   * The names of what is under the hymn buttons, top down, whether shown or not. A status line is
+   * named by its words' component.
+   */
+  private List<String> underTheButtons() {
+    Container column = find(editor.component(), "editor.heading").getParent();
+    Component row = find(editor.component(), "hymn.discard").getParent();
+    List<Component> parts =
+        Arrays.stream(column.getComponents())
+            .filter(part -> !(part instanceof Box.Filler))
+            .toList();
+    return parts.subList(parts.indexOf(row) + 1, parts.size()).stream()
+        .map(
+            part ->
+                part instanceof StatusLine line
+                    ? ((BorderLayout) line.getLayout())
+                        .getLayoutComponent(BorderLayout.CENTER)
+                        .getName()
+                    : part.getName())
+        .toList();
+  }
+
+  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
+  @Test
+  void everyHymnMessageIsUnderTheButtonsInOneOrder() throws Exception {
+    openWithGrace();
+
+    assertThat(underTheButtons())
+        .containsExactly(
+            "hymn.actionLine", "hymn.edited", "hymn.newer", "hymn.gone", "hymn.deleteHint");
+  }
+
   @Test
   void aRowWithNoHymnThenASharedOneThenOneWithNothingToShow() throws Exception {
     library.withHymn(grace()).withHymn(assurance());
@@ -318,8 +366,10 @@ class HymnEditorTest {
     lyrics().append("!");
 
     assertThat(shown("hymn.edited")).isTrue();
-    assertThat(part(JLabel.class, "hymn.edited").getText()).isEqualTo("Only on this computer");
-    assertThat(part(JLabel.class, "hymn.edited").getIcon()).isNotNull();
+    assertThat(words("hymn.edited")).isEqualTo("Only on this computer");
+    assertThat(icon("hymn.edited")).isNotNull();
+    // The dot is for the eye: a screen reader does not hear the sign-in status's word for it.
+    assertThat(spoken("hymn.edited")).isEqualTo("Only on this computer");
     assertThat(shown("hymn.newer")).isFalse();
     assertThat(buttons()).containsExactly(true, true, true);
 
@@ -345,8 +395,8 @@ class HymnEditorTest {
     model.checkForUpdates();
 
     assertThat(shown("hymn.newer")).isTrue();
-    assertThat(part(JLabel.class, "hymn.newer").getText())
-        .isEqualTo("A newer shared version is available");
+    assertThat(words("hymn.newer")).isEqualTo("A newer shared version is available");
+    assertThat(spoken("hymn.newer")).isEqualTo("Warning A newer shared version is available");
     assertThat(lyrics().getText()).isEqualTo("My words");
     assertThat(words("hymn.newerLyrics")).isEqualTo("Their words");
     assertThat(part(JTextArea.class, "hymn.newerLyrics").isEditable()).isFalse();

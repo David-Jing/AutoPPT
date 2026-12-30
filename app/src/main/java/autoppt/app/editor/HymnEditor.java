@@ -48,16 +48,19 @@ import javax.swing.event.PopupMenuListener;
 /**
  * The hymn editor (U5 frontend-components HymnEditor; mockup M3e), in place of U4's read-only
  * picker: "Choose a hymn", an editable drop-down of the shared hymns that filters as the user types
- * ({@link HymnSearch}), with the "New hymn\u2026" button beside it; the lyrics box, with "Only on
- * this computer" and the newer-version badge beside its label; the newer shared version, read only,
- * while the badge shows; Discard my changes, Save for everyone and Delete for everyone; and the
- * line under them. It holds no rules: it shows the row's state and tells the view model what was
- * chosen, after the question each button asks. Added 2026-12-30, u5-hymns-and-sharing
- * code-generation, Step 16; the drop-down is U4's (Added 2026-12-25, u4-service-builder
- * code-generation, Step 16, and its Step 20 changes). Changed 2026-12-30, u5-hymns-and-sharing
- * code-generation, Step 22 feedback 1: New hymn moved from the drop-down's last entry to the
- * button. Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22: the button's small
- * \u2295 text became a painted accent disc as high as the drop-down.
+ * ({@link HymnSearch}), with the "New hymn\u2026" button beside it; the lyrics box; the newer
+ * shared version, read only, while there is one; Discard my changes, Save for everyone and Delete
+ * for everyone; and under them every message about the hymn, each on its own line: what the last
+ * action did, "Only on this computer", the newer-version badge, the note that the hymn is gone from
+ * the library and why it cannot be deleted. It holds no rules: it shows the row's state and tells
+ * the view model what was chosen, after the question each button asks. Changed 2026-12-30,
+ * u5-hymns-and-sharing code-generation, Step 22: the messages moved under the buttons from beside
+ * the Lyrics label, under the drop-down and under Use my text. Added 2026-12-30,
+ * u5-hymns-and-sharing code-generation, Step 16; the drop-down is U4's (Added 2026-12-25,
+ * u4-service-builder code-generation, Step 16, and its Step 20 changes). Changed 2026-12-30,
+ * u5-hymns-and-sharing code-generation, Step 22 feedback 1: New hymn moved from the drop-down's
+ * last entry to the button. Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22: the
+ * button's small \u2295 text became a painted accent disc as high as the drop-down.
  */
 final class HymnEditor implements Editor {
 
@@ -189,9 +192,7 @@ final class HymnEditor implements Editor {
     }
   }
 
-  /** The space between the label, the mark and the badge; and between the buttons. */
-  private static final int MARK_GAP = 12;
-
+  /** The space between the buttons, and between the drop-down and its button. */
   private static final int BUTTON_GAP = 8;
 
   private final MainWindowViewModel model;
@@ -208,8 +209,8 @@ final class HymnEditor implements Editor {
 
   private final StatusLine warning = new StatusLine("editor.warning");
   private final JTextArea gone;
-  private final JLabel mark = new JLabel();
-  private final JLabel badge = new JLabel();
+  private final StatusLine mark = new StatusLine("hymn.edited");
+  private final StatusLine badge = new StatusLine("hymn.newer");
   private final JTextArea lyrics = new JTextArea(12, 40);
   private final JLabel newerLabel;
   private final JTextArea newerLyrics = new JTextArea(8, 40);
@@ -264,11 +265,8 @@ final class HymnEditor implements Editor {
     newHymn.getInputMap().put(KeyStroke.getKeyStroke("pressed ENTER"), "pressed");
     newHymn.getInputMap().put(KeyStroke.getKeyStroke("released ENTER"), "released");
 
-    mark.setName("hymn.edited");
-    mark.setText(text.get("hymn.onlyHere"));
-    mark.setIcon(StatusDot.AMBER.sized(mark.getFont()));
-    badge.setName("hymn.newer");
-    StatusLine.label(badge, text.get("hymn.newer"));
+    mark.showDot(text.get("hymn.onlyHere"), StatusDot.AMBER);
+    badge.show(text.get("hymn.newer"));
 
     lyrics.setName("hymn.lyrics");
     wrapAndTab(lyrics);
@@ -300,7 +298,6 @@ final class HymnEditor implements Editor {
     scroll.setName("hymn.lyricsScroll");
     newerScroll = EditorParts.scrollBox(newerLyrics);
     newerScroll.setName("hymn.newerScroll");
-    JLabel lyricsLabel = EditorParts.label(text.get("hymn.lyrics"), lyrics);
 
     EditorParts.line(panel, heading);
     EditorParts.line(panel, warning);
@@ -308,15 +305,23 @@ final class HymnEditor implements Editor {
         panel,
         EditorParts.label(text.get("hymn.choose"), combo),
         noHymns,
-        new ChooseRow(combo, newHymn),
-        gone);
+        new ChooseRow(combo, newHymn));
     EditorParts.group(
         panel,
-        new WrapRow(MARK_GAP, lyricsLabel, mark, badge),
+        EditorParts.label(text.get("hymn.lyrics"), lyrics),
         scroll,
         EditorParts.emptyNote(text, "hymn.lyricsHint"));
-    EditorParts.group(panel, newerLabel, newerScroll, useMyText, deleteHint);
-    EditorParts.group(panel, new WrapRow(BUTTON_GAP, discard, save, delete), actionLine);
+    EditorParts.group(panel, newerLabel, newerScroll, useMyText);
+    // Every message about the hymn is here, under the buttons, in this order (Changed 2026-12-30,
+    // u5-hymns-and-sharing code-generation, Step 22).
+    EditorParts.group(
+        panel,
+        new WrapRow(BUTTON_GAP, discard, save, delete),
+        actionLine,
+        mark,
+        badge,
+        gone,
+        deleteHint);
     gone.setText(text.get("hymn.gone"));
     list(model.hymns(), model.hymns());
     update(view);
