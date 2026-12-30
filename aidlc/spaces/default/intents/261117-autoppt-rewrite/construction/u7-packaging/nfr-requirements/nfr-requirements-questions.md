@@ -31,7 +31,7 @@ A. All correct
 B. Some need changing (say which and how)
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Product owner] Where is the first-run guide, and what does it cover?
 
@@ -42,7 +42,7 @@ B. As A, but one file covering both Windows and macOS, the same in every zip.
 C. No file in the zip: you send operators the steps yourself the first time, and updating needs no guide.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q3. [Product owner] What version number does the first release carry?
 
@@ -51,5 +51,19 @@ Today's build calls itself 0.1.0, and the mockups show "Version 1.0.0". Operator
 A. 1.0.0 for the first release operators use, the 4 trial Sundays included. Fixes after that are 1.0.1, 1.0.2 and so on; new features are 1.1.0. (Recommended: one simple rule from the first day, and it matches the mockups.)
 B. 0.9.0 during the 4 trial Sundays, then 1.0.0 once the legacy app is retired.
 X. Other (please specify)
+
+[Answer]: A (trials are implicit, we can skip any considerations regarding trials here)
+
+## Consolidated Summary Confirmation
+
+- Q1 (A): all ten settled points stand: a pushed `vMAJOR.MINOR.PATCH` tag builds one zipped app with Java inside for each of Windows x64, macOS Apple Silicon and macOS Intel, with no installer and no paid code signing, into a draft release you check and publish by hand; rollback is marking an earlier release as latest or deleting the bad one; the update check is one request with no key to AutoPPT's public latest-release address, with a 5-second limit, where only the latest published release counts and "newer" means a higher major.minor.patch; the "new version" screen says "A new version of AutoPPT is available (x.y.z)" with Download and Continue, Continue the default, Escape meaning Continue, and Download opening this computer's zip in the browser while the screen stays open; a failed, timed-out or not-newer check shows nothing and the app never downloads or replaces itself; settings and secrets stay in the app-data folder, so replacing the app keeps them; only TeX Gyre Adventor is bundled, with its licence next to it; nothing paid; one real PPT made in Google Drive by hand before each release; no screen or guide says "GitHub", "repo", "commit", "API", "token" or "deck".
+- Q2 (A): each zip holds a short "Read me first.txt" next to the app, written for that computer only, in plain words: how to unzip it and where to keep it, how to open it the first time (Windows: "More info", then "Run anyway"; macOS: open it once, then System Settings, Privacy & Security, "Open Anyway"), and how to update (quit AutoPPT and put the new one in place of the old one; settings and the service are kept).
+- Q3 (A, with your note "trials are implicit, we can skip any considerations regarding trials here"): the first release is 1.0.0; fixes after it are 1.0.1, 1.0.2 and so on, and new features are 1.1.0. The documents say nothing about the trial Sundays.
+- The "Decided without asking" list at the top of this file stands as written: one version number, taken from the build, with the release build stopping when the tag does not match it; a separate release workflow on the three build machines that runs `./gradlew build` first, with only its last job allowed to write releases; the three zip names, with Download choosing by operating system and processor; no screen when the latest release has no zip for this computer; the free ad-hoc signature only on the Mac app; a library and licence list in each zip, with the build failing on a library whose licence is not on the short free list; an update-check request with no key or personal data, logged as one line; no setting to turn the check off; the version comparison and zip choice tested first in `core`, `ReleaseChecker` tested against a fake of the release endpoint, and the screen's view model tested without a window.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
 
 [Answer]:
