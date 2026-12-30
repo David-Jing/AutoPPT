@@ -267,7 +267,7 @@ class ShareHymnTest {
     assertThat(lines)
         .containsExactly(
             "INFO action=delete hymn=amazing result=ServerBusy seconds=6",
-            "INFO action=delete hymn=amazing result=saved seconds=6",
+            "INFO action=delete hymn=amazing result=deleted seconds=6",
             "INFO action=delete hymn=amazing result=refused seconds=6");
   }
 

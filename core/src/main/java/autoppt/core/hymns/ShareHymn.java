@@ -143,7 +143,7 @@ public final class ShareHymn {
     return switch (outcome) {
       case ShareOutcome.Saved saved -> "saved";
       case ShareOutcome.Added added -> "saved";
-      case ShareOutcome.Deleted deleted -> "saved";
+      case ShareOutcome.Deleted deleted -> "deleted";
       case ShareOutcome.Refused refused -> "refused";
       case ShareOutcome.Failed failed -> failed.kind().name();
     };

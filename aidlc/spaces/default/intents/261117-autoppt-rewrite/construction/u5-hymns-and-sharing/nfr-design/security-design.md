@@ -12,7 +12,7 @@ Every U5 log line goes through U2's logger set-up, whose converter replaces ever
 
 | What | Logged as |
 |---|---|
-| A hymn action | `action=<save\|add\|delete\|reload> hymn=<id> result=<saved\|refused\|kind> seconds=<n>` (performance-design D7) |
+| A hymn action | `action=<save\|add\|delete\|reload> hymn=<id> result=<saved\|deleted\|reloaded\|refused\|kind> seconds=<n>` (performance-design D7; Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 9: `deleted` and `reloaded` added) |
 | A failure | its kind and `PortFailure.code()`, through U2's `SafeThrowableFormatter` (no message, no response body) |
 | A file in the cache | its library path (`hymns/<id>.md`) |
 

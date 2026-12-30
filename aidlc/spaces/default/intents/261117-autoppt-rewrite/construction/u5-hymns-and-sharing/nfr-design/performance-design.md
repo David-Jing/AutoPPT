@@ -64,7 +64,7 @@ void recordDeleted(String path);      // after a delete
 
 ### D7. What a hymn action logs (NFR9.2)
 
-`ShareHymn` and `ReloadAllHymns` each write one INFO line when they end: the action (`save`, `add`, `delete`, `reload`), the hymn id (none for a reload), how it ended (`saved`, `refused`, or the failure kind) and the seconds taken, measured with U4's `MonotonicClock`. Nothing is shown to the operator beyond the action line.
+`ShareHymn` and `ReloadAllHymns` each write one INFO line when they end: the action (`save`, `add`, `delete`, `reload`), the hymn id (none for a reload), how it ended (`saved` for a save or an add, `deleted` for a delete, `reloaded` for a reload, `refused`, or the failure kind; Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 9: a delete or a reload that worked was `saved`) and the seconds taken, measured with U4's `MonotonicClock`. Nothing is shown to the operator beyond the action line.
 
 ### D8. The migration tool (NFR3.4)
 

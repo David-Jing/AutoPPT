@@ -142,13 +142,13 @@ Low-level choices this plan makes within the approved design (the orchestrator d
 
 ### Step 9: `ReloadAllHymns`, test-first (W8, R15; D5, D7; NFR3.2; US14.3; AC14.3.3 to AC14.3.6)
 
-- [ ] Tests first in new `autoppt.core.hymns.ReloadAllHymnsTest` with `FakeLibrarySync`: `ReloadAllHymns.run(ProgressListener)` → `Reloaded` or `Failed(kind)`: it calls `LibrarySyncPort.firstDownload` with the listener, passes its progress on, never calls `HymnStorePort`, and returns `Failed` for any `PortFailure` (a lost connection included); the INFO line `action=reload result=... seconds=...`. It clears no edit itself: the caller clears them after `Reloaded` (D5).
-- [ ] Then the code. About 5 tests.
+- [x] Tests first in new `autoppt.core.hymns.ReloadAllHymnsTest` with `FakeLibrarySync`: `ReloadAllHymns.run(ProgressListener)` → `Reloaded` or `Failed(kind)`: it calls `LibrarySyncPort.firstDownload` with the listener, passes its progress on, never calls `HymnStorePort`, and returns `Failed` for any `PortFailure` (a lost connection included); the INFO line `action=reload result=... seconds=...`. It clears no edit itself: the caller clears them after `Reloaded` (D5).
+- [x] Then the code. About 5 tests.
 
 ### Step 10: `HymnFileWriter`, test-after (S5; C6; FR7.9; NFR12.1; US7.2; AC7.2.6)
 
-- [ ] New `autoppt.library.HymnFileWriter`, beside U2's `HymnFile`: `byte[] write(Hymn hymn, LocalDate updated, String updatedBy)`: front matter from an ordered Jackson YAML tree with `schemaVersion: 1`, `id`, `title`, `language`, `aliases` (left out when empty), `updated`, `updatedBy`, then every key of `extraFrontMatter` in its order; then `---` and the blocks, one blank line between them, each line as written; UTF-8 with no byte-order mark, `\n` only, exactly one newline at the end. `byte[] writeProposed(Hymn hymn)` for the migration: the same with no `updated` and no `updatedBy` (M7).
-- [ ] Tests after in new `autoppt.library.HymnFileWriterTest`: the raw bytes (no BOM, no CR, the key order with an unknown key after the known ones, one final newline), a round trip through `HymnFile.parse` with the unknown key unchanged and `schemaVersion: 1`, empty aliases left out, a value with a colon or a quote kept, `writeProposed` without the update fields. About 6 tests.
+- [x] New `autoppt.library.HymnFileWriter`, beside U2's `HymnFile`: `byte[] write(Hymn hymn, LocalDate updated, String updatedBy)`: front matter from an ordered Jackson YAML tree with `schemaVersion: 1`, `id`, `title`, `language`, `aliases` (left out when empty), `updated`, `updatedBy`, then every key of `extraFrontMatter` in its order; then `---` and the blocks, one blank line between them, each line as written; UTF-8 with no byte-order mark, `\n` only, exactly one newline at the end. `byte[] writeProposed(Hymn hymn)` for the migration: the same with no `updated` and no `updatedBy` (M7).
+- [x] Tests after in new `autoppt.library.HymnFileWriterTest`: the raw bytes (no BOM, no CR, the key order with an unknown key after the known ones, one final newline), a round trip through `HymnFile.parse` with the unknown key unchanged and `schemaVersion: 1`, empty aliases left out, a value with a colon or a quote kept, `writeProposed` without the update fields. About 6 tests.
 
 ### Step 11: `HymnStore`, test-after (D6; S2 to S5; C2, C11; NFR3.1, NFR9.1, NFR10.1, NFR11.1, NFR11.2; US7.2, US7.4, US7.5; AC7.2.2, AC7.2.3, AC7.4.4, AC7.5.2, AC7.5.3)
 
