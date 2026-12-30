@@ -144180,3 +144180,176 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
 
 ---
+
+## Change Accepted
+**Timestamp**: 2026-12-30T05:19:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u2-first-slice
+**Checkpoint**: review-receipt
+**Changed**: .github/workflows/build.yml, docs/google-setup.md, docs/layout-calibration.md, gradle.properties
+**Recorded**: sha256:bc01df6c1cff94dbf687126803d021921295628776975f78310af2e5b9c9a90a
+**Current**: sha256:5cd7939c9f2728ee5956103af0edf15761d5ccef78d0f01a55f8f63b1e3cede4
+**Details**: .github/workflows/build.yml, docs/google-setup.md, docs/layout-calibration.md, gradle.properties changed after the first slice Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-30T05:19:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u5-hymns-and-sharing
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/frontend-components.md
+**Recorded**: sha256:445d3ab373dcc7e582fd4f9414a5a53d5acd92fbddb727558188270ba077accb
+**Current**: sha256:565fecd8495a0315fadc27afbd12964d4c544fe392b848d0a4d26b17abec571c
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/frontend-components.md changed after the hymns and sharing Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-30T05:19:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/performance-requirements.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/tech-stack-decisions.md
+**Recorded**: sha256:25c33c5d12e4d16d4d9d3b3166a98752134ffe0c6512c2c02ad94e637306864b
+**Current**: sha256:de4e209fd2a063996ec8ae959e2406a4483f647c28f81314212e9dc450890298
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/performance-requirements.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/tech-stack-decisions.md changed after the hymns and sharing Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-30T05:19:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u5-hymns-and-sharing
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/performance-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/security-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/logical-components.md
+**Recorded**: sha256:386969dd882b6ce62f72a19b085c2e6427bd39f449bf3893e2c027dc27aef529
+**Current**: sha256:18dcbc6ebecbfe2f3c274ba6e086060a2018f38d6c98de0f4c49f94d2c242f92
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/performance-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/security-design.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/logical-components.md changed after the hymns and sharing Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-30T05:19:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: infrastructure-design
+**Unit**: u5-hymns-and-sharing
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/infrastructure-design/cicd-pipeline.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/infrastructure-design/monitoring-design.md
+**Recorded**: sha256:39bdda2ef93e55020c590b8fdf0c0d1274d916f728058f33e0632ebb9aefb5b4
+**Current**: sha256:d16e339342da56e3256e1291ff64ceba9ae2abf1c931fb47d067a10250343b61
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/infrastructure-design/cicd-pipeline.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/infrastructure-design/monitoring-design.md changed after the hymns and sharing Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-30T05:19:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u5-hymns-and-sharing
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-summary.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-generation-plan.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/traceability.json
+**Recorded**: sha256:c36af551384dd6ccf1b4775292c9eb36b9016e2c08341f34034ac98bbaa6419f
+**Current**: sha256:2b7f164dbe3bb10d6ca0d3cdb788d765f88891399a2c1537453aa2d067fc19c9
+**Details**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-summary.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-generation-plan.md, aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/traceability.json changed after the hymns and sharing Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-30T05:19:27Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u5-hymns-and-sharing
+**Checkpoint**: review-receipt
+**Changed**: app/src/main/java/autoppt/app/dialogs/ReloadFailedDialog.java, app/src/main/java/autoppt/app/dialogs/ReloadProgressDialog.java, app/src/main/java/autoppt/app/dialogs/SettingsDialog.java, app/src/main/java/autoppt/app/editor/HymnEditor.java, app/src/main/java/autoppt/app/main/MainWindow.java, app/src/main/java/autoppt/app/settings/SettingsViewModel.java, app/src/main/java/autoppt/app/ui/StatusLine.java, app/src/main/resources/autoppt/app/messages.properties, app/src/migration/java/autoppt/app/migration/HymnSlides.java, app/src/migration/java/autoppt/app/migration/LegacyDatabase.java (and 13 more)
+**Recorded**: sha256:13c2d3d3b1565277493972372464448b179e4b8e00c97b1d85c3109492806b37
+**Current**: sha256:905666f82e2669126023bc04048f5ebabd2f633e5e1cb402053c958864ff7302
+**Details**: The hymns and sharing Unit's list of files changed after it was reviewed; carrying on.
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-30T05:19:36Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u5-hymns-and-sharing
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: f61e34ce-c8d0-47d4-a21f-6cd29f564bba
+**Fingerprint**: sha256:3a362b58347d899411ef136d008b1acbda1d35f88f535d1039ed9f4de4450a8d
+**Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Exit Code**: 0
+**Verified**: true
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-30T05:20:05Z
+**Event**: HUMAN_TURN
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Origin**: person
+**Source**: typed
+**Message Id**: da77382d
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-generation-questions.md","entries":{"Plan Approval":"78ace2fac6ef3f9b"}}
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-30T05:20:21Z
+**Event**: DECISION_RECORDED
+**Checkpoint**: Construction Unit Approval
+**Unit**: u5-hymns-and-sharing
+**Kind**: unit
+**Stage**: code-generation
+**Fingerprint**: sha256:3a362b58347d899411ef136d008b1acbda1d35f88f535d1039ed9f4de4450a8d
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Options**: Approve,Request Changes
+**Asked Evidence**: {"functional-design":["sha256:445d3ab373dcc7e582fd4f9414a5a53d5acd92fbddb727558188270ba077accb",null],"nfr-requirements":["sha256:25c33c5d12e4d16d4d9d3b3166a98752134ffe0c6512c2c02ad94e637306864b",null],"nfr-design":["sha256:386969dd882b6ce62f72a19b085c2e6427bd39f449bf3893e2c027dc27aef529",null],"infrastructure-design":["sha256:39bdda2ef93e55020c590b8fdf0c0d1274d916f728058f33e0632ebb9aefb5b4",null],"code-generation":["sha256:c36af551384dd6ccf1b4775292c9eb36b9016e2c08341f34034ac98bbaa6419f","sha256:13c2d3d3b1565277493972372464448b179e4b8e00c97b1d85c3109492806b37"]}
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","code-generation":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1"}
+**Question Id**: c2bcff13
+**Question Type**: unit-checkpoint
+**Question Chat**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Question Shows**: sha256:990d253ecc4ad24ef0eb2e894f1f08ead4051025648b9ba55594ffca13d41b6b
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-30T05:21:21Z
+**Event**: HUMAN_TURN
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Origin**: person
+**Source**: typed
+**Message Id**: 9b835c5a
+**Open Questions**: c2bcff13
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-generation-questions.md","entries":{"Plan Approval":"78ace2fac6ef3f9b"}}
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-30T05:21:26Z
+**Event**: GATE_APPROVED
+**Unit**: u5-hymns-and-sharing
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Scope**: unit-end
+**Checkpoint**: construction-unit
+**Fingerprint**: sha256:3a362b58347d899411ef136d008b1acbda1d35f88f535d1039ed9f4de4450a8d
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","nfr-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1","code-generation":"WORKFLOW_STARTED:2026-11-17T02:21:59Z#1"}
+**Verification Command SHA-256**: f7da4fcef03ed02d63ddac95eb3ab83d9644316491be677807027cd0c79549a0
+**Verification Id**: f61e34ce-c8d0-47d4-a21f-6cd29f564bba
+**Approved Evidence**: {"functional-design":["sha256:445d3ab373dcc7e582fd4f9414a5a53d5acd92fbddb727558188270ba077accb",null],"nfr-requirements":["sha256:25c33c5d12e4d16d4d9d3b3166a98752134ffe0c6512c2c02ad94e637306864b",null],"nfr-design":["sha256:386969dd882b6ce62f72a19b085c2e6427bd39f449bf3893e2c027dc27aef529",null],"infrastructure-design":["sha256:39bdda2ef93e55020c590b8fdf0c0d1274d916f728058f33e0632ebb9aefb5b4",null],"code-generation":["sha256:c36af551384dd6ccf1b4775292c9eb36b9016e2c08341f34034ac98bbaa6419f","sha256:13c2d3d3b1565277493972372464448b179e4b8e00c97b1d85c3109492806b37"]}
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**User Input**: Approve
+**Message Id**: 9b835c5a
+**Message Ids**: d6743a56,d2c423f7,a925c6cf,9cd4deaf,c0d5a158,da77382d,9b835c5a
+**Review Finding Dispositions**: {"version":1,"dispositions":[{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-generation-plan.md","id":"R-01","fingerprint":"sha256:364e5c2a2f4b0f8a7415b27993bbcc18dfc3cf20842aabc390140733c2c887ab","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:d24f5f4c0e1efa40f5608d9225e9e95a96ac1faf887b51003ccf83df87a8efe2"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-generation-plan.md","id":"R-02","fingerprint":"sha256:fbaf451d715b6becc0304be37b21be09a3ee710f5061bdb6bf51958c27b9df6b","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:d24f5f4c0e1efa40f5608d9225e9e95a96ac1faf887b51003ccf83df87a8efe2"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-generation-plan.md","id":"R-03","fingerprint":"sha256:716f19804e6d78b68147a2e3d6fefc5c7afe9e084c2b325cba883c822dd2ab1b","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:d24f5f4c0e1efa40f5608d9225e9e95a96ac1faf887b51003ccf83df87a8efe2"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/code-generation-plan.md","id":"R-04","fingerprint":"sha256:6b3282f616132d895d0b3361bea9a1e6818d11f3b8d7441d9d416b404230c904","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/code-generation/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:d24f5f4c0e1efa40f5608d9225e9e95a96ac1faf887b51003ccf83df87a8efe2"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md","id":"R-01","fingerprint":"sha256:d256028937221dfe579fc6d6fd827ad0784b408ccc7cd689647ac74f6c192776","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:0e70207e4fec0817a366f930574ae75cd95b57711eb3bc12adc9937b6804be86"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md","id":"R-02","fingerprint":"sha256:ae642a5e1c222c5481115242216ebb2c06ee3e85979d9c3a6ec0dbd97218170c","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:0e70207e4fec0817a366f930574ae75cd95b57711eb3bc12adc9937b6804be86"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md","id":"R-03","fingerprint":"sha256:d00cbd57f567ef965309ccd06433bc51c60f2f922f424bbf6ce76026ccc67f90","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:0e70207e4fec0817a366f930574ae75cd95b57711eb3bc12adc9937b6804be86"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md","id":"R-04","fingerprint":"sha256:1dd10ca8dbf8f30cfba00761e6a44c92003e2d72d0dbec683d2e37bd530db70f","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:0e70207e4fec0817a366f930574ae75cd95b57711eb3bc12adc9937b6804be86"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md","id":"R-05","fingerprint":"sha256:9e2a69cdb9f6481a39ad5b450378771128eca2bff42e2cd59eeaa036f1952379","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:0e70207e4fec0817a366f930574ae75cd95b57711eb3bc12adc9937b6804be86"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/functional-design/functional-spec.md","id":"R-06","fingerprint":"sha256:37dcea7932fda864c02184e6981e64ac9818a117125d4e5f1eb0e033435a13e1","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/functional-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:0e70207e4fec0817a366f930574ae75cd95b57711eb3bc12adc9937b6804be86"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/infrastructure-design/cicd-pipeline.md","id":"R-01","fingerprint":"sha256:18d80e6209ba790f18008cb605332a6b36c6a2f5434b53a5950b6ef176ece5d9","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:2ac5a0d9743f317eb638c892d7d8aeca7b3752e76eb64a04ea3111c2e0dd74f8"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/infrastructure-design/cicd-pipeline.md","id":"R-02","fingerprint":"sha256:27d11f70b97b6338c1183641cf46b3b9c3a042492b5e5b2a971a9a434d8f93e0","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/infrastructure-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:2ac5a0d9743f317eb638c892d7d8aeca7b3752e76eb64a04ea3111c2e0dd74f8"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/security-design.md","id":"R-01","fingerprint":"sha256:ddc681c0856322cede245ca92fc87daabe493fa629f1de2b496a6509c868369d","status":"Changed after review","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:7c7e851bb44bdcc57d89b87351e94f0a621d7b3e67907e8c31cfcf53855f18f8"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/security-design.md","id":"R-02","fingerprint":"sha256:43afc2d93249ed5d03c10c4405de68f59142f0e1f2d025e6adf8288f5232fae1","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:7c7e851bb44bdcc57d89b87351e94f0a621d7b3e67907e8c31cfcf53855f18f8"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/security-design.md","id":"R-03","fingerprint":"sha256:ae3b41368868532af6bbbc7f258e16487fee2da95b9f6072f80beba15a145fc1","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:7c7e851bb44bdcc57d89b87351e94f0a621d7b3e67907e8c31cfcf53855f18f8"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/security-design.md","id":"R-04","fingerprint":"sha256:1dffbb78447e5974234ee1a9b2e93e66ad79a790d2b0a4a95f4f1e9eff97acb2","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-design/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:7c7e851bb44bdcc57d89b87351e94f0a621d7b3e67907e8c31cfcf53855f18f8"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md","id":"R-01","fingerprint":"sha256:f3a104ec037b3924ae0c59dabd802236563218783862baf98cb9121e9c63d1c9","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:89362d17b2888e9d65ba7a3476d261acbcfab946678ffaa36495911ea5cb03b2"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md","id":"R-02","fingerprint":"sha256:0caca61460b1fabcf62a4def58ba3a7b1662ebc32c0e562f2883da246cc5c966","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:89362d17b2888e9d65ba7a3476d261acbcfab946678ffaa36495911ea5cb03b2"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md","id":"R-03","fingerprint":"sha256:e46de9b247f3f7457397615dd864b7358e1c4a569bb64bc1d4a78776e09a3781","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:89362d17b2888e9d65ba7a3476d261acbcfab946678ffaa36495911ea5cb03b2"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md","id":"R-04","fingerprint":"sha256:c0150fc2bf92856500e2c0ca70a4ed76f409ecb70757091caa267f1e9c0a2d67","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:89362d17b2888e9d65ba7a3476d261acbcfab946678ffaa36495911ea5cb03b2"}},{"artifact":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md","id":"R-05","fingerprint":"sha256:64f67e1224b5a89df4ca06b5c61010ef086578af814f328b7cb3a1c8231274f6","status":"Changed after review","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json","digest":"sha256:89362d17b2888e9d65ba7a3476d261acbcfab946678ffaa36495911ea5cb03b2"}}]}
+**Git Name**: David Jing
+
+---
