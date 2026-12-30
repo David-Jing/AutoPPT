@@ -739,7 +739,7 @@ class MainWindowViewModelTest {
     model.checkForUpdates();
 
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
-    assertThat(model.updateStatus().line()).isEqualTo("Hymns are up to date.");
+    assertThat(model.updateStatus().line()).isEqualTo("\u2714 Hymns are up to date.");
     assertThat(store.saved()).isEmpty();
     // Nor does it bring up "Changes not saved" (Changed 2026-12-25, u4-service-builder
     // code-generation, Step 20 review fixes).
@@ -842,7 +842,7 @@ class MainWindowViewModelTest {
     assertThat(model.state().bottomNote()).isEqualTo(START_NOTE);
 
     work.runHeld(TaskKind.CHECK_FOR_UPDATES);
-    assertThat(model.updateStatus()).isEqualTo(ended("Hymns are up to date."));
+    assertThat(model.updateStatus()).isEqualTo(ended("\u2714 Hymns are up to date."));
     assertThat(model.state().bottomNote()).isEmpty();
     // The view was told, not only the model.
     assertThat(last().bottomNote()).isEmpty();
@@ -856,7 +856,7 @@ class MainWindowViewModelTest {
     model.watchUpdates(first::add);
 
     model.checkForUpdates();
-    assertThat(first.getLast()).isEqualTo(ended("Hymns are up to date."));
+    assertThat(first.getLast()).isEqualTo(ended("\u2714 Hymns are up to date."));
 
     model.stopWatchingUpdates();
     List<UpdateChecks.Status> second = new ArrayList<>();
@@ -900,7 +900,7 @@ class MainWindowViewModelTest {
     assertThat(reopened).containsExactly(checking());
 
     work.runHeld(TaskKind.CHECK_FOR_UPDATES);
-    assertThat(reopened.getLast()).isEqualTo(ended("Hymns are up to date."));
+    assertThat(reopened.getLast()).isEqualTo(ended("\u2714 Hymns are up to date."));
   }
 
   /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
@@ -928,7 +928,7 @@ class MainWindowViewModelTest {
 
       model.checkForUpdates();
 
-      assertThat(model.updateStatus()).isEqualTo(ended("Hymns are up to date."));
+      assertThat(model.updateStatus()).isEqualTo(ended("\u2714 Hymns are up to date."));
       assertThat(model.state().bottomNote()).isEqualTo(other);
     }
   }
@@ -1037,7 +1037,7 @@ class MainWindowViewModelTest {
     assertThat(states).anySatisfy(state -> assertThat(state.downloadProgress()).isEqualTo(0.5));
     assertThat(model.state().downloading()).isFalse();
     assertThat(model.hymns()).extracting(Hymn::hymnId).containsExactly("new");
-    assertThat(told).containsExactly(ended(""), checking(), ended("Hymns are up to date."));
+    assertThat(told).containsExactly(ended(""), checking(), ended("\u2714 Hymns are up to date."));
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
     assertThat(model.state().bottomNote()).isEmpty();
   }

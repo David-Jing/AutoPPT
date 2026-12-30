@@ -173,8 +173,8 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   }
 
   /**
-   * Check for updates and its line, then Reset all local hymn edits with its line next to it. Each
-   * line has a place that keeps its height, so nothing below moves when the line appears, wraps or
+   * Check for updates, then Reset all local hymn edits, each with its line next to it. Each line
+   * has a place that keeps its height, so nothing below moves when the line appears, wraps or
    * empties. Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3.
    */
   static void addHymnRows(
@@ -184,13 +184,14 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
       JButton reset,
       StatusLine resetLine,
       String resetTooltip) {
-    add(column, line(check));
-    add(column, steady(checkLine));
-    add(column, resetRow(reset, resetLine, resetTooltip));
+    add(column, buttonRow(check, checkLine, 3));
+    reset.setToolTipText(resetTooltip);
+    reset.getAccessibleContext().setAccessibleDescription(resetTooltip);
+    add(column, buttonRow(reset, resetLine, 2));
   }
 
-  /** A place two text lines tall, enough for the longest line, whether the line shows or not. */
-  private static JPanel steady(StatusLine line) {
+  /** A place {@code lines} text lines tall, enough for the longest line, shown or not. */
+  private static JPanel steady(StatusLine line, int lines) {
     JPanel place =
         new JPanel(new BorderLayout()) {
           private static final long serialVersionUID = 1L;
@@ -198,7 +199,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
           @Override
           public Dimension getPreferredSize() {
             int textLine = getFontMetrics(UIManager.getFont("Label.font")).getHeight();
-            return new Dimension(0, 2 * textLine);
+            return new Dimension(0, lines * textLine);
           }
 
           @Override
@@ -215,13 +216,8 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     return place;
   }
 
-  /**
-   * Reset all local hymn edits (U5 frontend-components SettingsDialog): the button, which says what
-   * it does in its tooltip, with its result line next to it.
-   */
-  private static JPanel resetRow(JButton button, StatusLine result, String tooltip) {
-    button.setToolTipText(tooltip);
-    button.getAccessibleContext().setAccessibleDescription(tooltip);
+  /** A button with its result line next to it, in a place {@code lines} text lines tall. */
+  private static JPanel buttonRow(JButton button, StatusLine result, int lines) {
     // At the top of its own panel, so the row does not stretch the button.
     JPanel left = new JPanel(new BorderLayout());
     left.add(button, BorderLayout.NORTH);
@@ -238,7 +234,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     // In line with the other buttons, which a flow layout sets 12 in from the left.
     row.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
     row.add(left, BorderLayout.WEST);
-    row.add(steady(result), BorderLayout.CENTER);
+    row.add(steady(result, lines), BorderLayout.CENTER);
     return row;
   }
 
