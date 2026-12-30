@@ -54,6 +54,7 @@
     {"path": "app/src/test/java/autoppt/app/editor/HymnEditorTest.java"},
     {"path": "app/src/test/java/autoppt/app/editor/HymnPickerTest.java"},
     {"path": "app/src/test/java/autoppt/app/log/LoggingTest.java"},
+    {"path": "app/src/test/java/autoppt/app/dialogs/SettingsDialogTest.java"},
     {"path": "app/src/test/java/autoppt/app/main/CloseOrderTest.java"},
     {"path": "app/src/test/java/autoppt/app/main/MainWindowViewModelTest.java"},
     {"path": "app/src/test/java/autoppt/app/settings/SettingsViewModelTest.java"},

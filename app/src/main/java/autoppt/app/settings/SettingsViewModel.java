@@ -88,7 +88,10 @@ public final class SettingsViewModel {
     /** A settings save failed: open the error dialog (R28, NFR11.1). Added 2026-12-25, Step 15. */
     void showError(ErrorModel.Problem problem, String supportText);
 
-    /** Asks "Reload all hymns?" and waits; true for Reload all hymns (U5 W8 step 2). */
+    /**
+     * Asks "Reset all local hymn edits?" and waits; true for Reset all local hymn edits (U5 W8 step
+     * 2).
+     */
     boolean confirmReload();
 
     /** The download failed and nothing was changed: say so (U5 W8 step 6). */

@@ -108,10 +108,10 @@ class HymnDialogsTest {
         "Choose another hymn");
     assertQuestion(
         Question.RELOAD_ALL,
-        "Reload all hymns?",
+        "Reset all local hymn edits?",
         "Replace every hymn on this computer with the shared version? Changes you haven't saved for"
             + " everyone will be lost.",
-        "Reload all hymns");
+        "Reset all local hymn edits");
   }
 
   @Test
@@ -214,7 +214,9 @@ class HymnDialogsTest {
     JButton ok = ReloadFailedDialog.fill(root, text, () -> done.add("close"));
 
     assertThat(words(root, "reloadFailed.text"))
-        .isEqualTo("Couldn't reload the hymns. Nothing was changed.");
+        .isEqualTo("Couldn't reset the hymns. Nothing was changed.");
+    assertThat(text.get("hymn.reloadAll")).isEqualTo("Reset all local hymn edits");
+    assertThat(text.get("reload.title")).isEqualTo("Resetting local hymn edits");
     assertThat(root.getDefaultButton()).isSameAs(ok);
     assertThat(ok.getText()).isEqualTo("OK");
     escape(root);

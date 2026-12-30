@@ -216,7 +216,7 @@ Low-level choices this plan makes within the approved design (the orchestrator d
 ### Step 22: The walk-through, the migration run and the U5 demo (the developer runs these himself; NFR8.1, NFR8.2, NFR13.3; team.md Testing Posture)
 
 - [ ] Walk-through: edit a hymn and see "● Only on this computer"; type it back; close and reopen the app with the edit kept; Save for everyone, then save again from the same row; Discard; New hymn… and Save for everyone; a second client saving first and the "Hymn not saved" dialog, then Check for updates, Use my text on the newer version and save; Delete for everyone and the gone note on another row; Reload all hymns (and once with the connection cut, to see nothing change); every new screen by keyboard alone; the contrast of the new lines in both themes, by hand.
-- [ ] Migration: download the archive ("Always Keep on This Device"), run `./gradlew :app:migrateHymns -Parchive=<archive> -Pdatabase=<HymnDatabase.db> -Pout=<empty folder>` once, review `report.md` and the proposed files, edit or delete as needed, and commit them to AutoPPTData by hand (FR8.6). This run is the one before operators first use the new app (NFR Requirements Q2).
+- [x] Migration: download the archive ("Always Keep on This Device"), run `./gradlew :app:migrateHymns -Parchive=<archive> -Pdatabase=<HymnDatabase.db> -Pout=<empty folder>` once, review `report.md` and the proposed files, edit or delete as needed, and commit them to AutoPPTData by hand (FR8.6). This run is the one before operators first use the new app (NFR Requirements Q2).
 - [ ] Demo: Make slides for a service with an edited hymn and a migrated hymn; check the PPT in Google Drive by hand as the release check does (NFR13.3).
 
 ## Story-to-step traceability

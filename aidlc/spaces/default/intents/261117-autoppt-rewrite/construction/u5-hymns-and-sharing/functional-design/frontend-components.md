@@ -66,7 +66,7 @@ A modal question with a title, the text, and Cancel (the default, with focus; Es
 | Discard my changes (a new hymn not yet saved) | "Discard my changes?" | "Discard '<title>'? It was never saved for everyone, so it will be removed from this slide. This can't be undone." (Q1 A) | Discard my changes |
 | Delete for everyone | "Delete for everyone?" | "Delete '<title>' for everyone? It will be removed from the shared library for all users. You can't undo this. A service already using the hymn keeps its lyrics." | Delete for everyone |
 | Choosing another hymn over unsaved changes | "Choose another hymn?" | "Your changes to '<title>' are only on this computer and will be lost. Choose another hymn anyway?" (Q3 B) | Choose another hymn |
-| Reload all hymns (Settings) | "Reload all hymns?" | "Replace every hymn on this computer with the shared version? Changes you haven't saved for everyone will be lost." | Reload all hymns |
+| Reload all hymns (Settings) | "Reset all local hymn edits?" | "Replace every hymn on this computer with the shared version? Changes you haven't saved for everyone will be lost." | Reset all local hymn edits (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3) |
 
 `<title>` is the hymn's real title: the shared one, or a new hymn's typed one.
 
@@ -84,24 +84,25 @@ A modal question with a title, the text, and Cancel (the default, with focus; Es
 U5 adds one group at the end of Settings' actions, after Replace setup file and Sign out of Google, and before the version line:
 
 ```
-│ [ Reload all hymns ]  ✔ Every hymn was reloaded.            │
-│ Downloads every hymn again. Unsaved hymn changes are lost.  │
+│ [ Reset all local hymn edits ]  ✔ Every hymn now matches    │
+│                                   the shared library.       │
 ```
 
 | Field | Value |
 |---|---|
-| Button | "Reload all hymns" (`settings.reloadHymns`); opens the HymnConfirmDialog above |
-| Result line | Next to the button, like Check for updates' line: empty each time Settings opens, "✔ Every hymn was reloaded." after a reload that works while Settings is open (Q2 A) (`settings.reloadResult`) |
-| Hint | "Downloads every hymn again. Unsaved hymn changes are lost." under the button |
+| Button | "Reset all local hymn edits" (`settings.reloadHymns`); opens the HymnConfirmDialog above. Its tooltip and accessible description: "Downloads every hymn again from the shared library. Unsaved hymn changes are lost." (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3) |
+| Result line | Next to the button, like Check for updates' line: empty each time Settings opens, "✔ Every hymn now matches the shared library." after a reset that works while Settings is open (Q2 A) (`settings.reloadResult`) (Changed 2026-12-30, Step 22 feedback 3) |
+| Hint | None: the text is the button's tooltip (Changed 2026-12-30, Step 22 feedback 3) |
+| No shifting | Check for updates' result line under its button, and this result line beside its button, each keep a fixed space two text lines tall, empty or not, so nothing below moves when a line appears, changes or empties (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3) |
 | Rules | The button is off while Check for updates runs, and Check for updates is off while a reload runs, because both refresh the same copy of the library. Settings stays open behind the reload's dialogs. |
 
 ### ReloadProgressDialog (M7)
 
-"Reloading the hymns", 440 by 200: "Downloading every hymn from the shared library…" and a progress bar from the download's progress. Close is off and Escape does nothing until the download ends; the dialog closes by itself when it ends (W8).
+"Resetting local hymn edits" (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3), 440 by 200: "Downloading every hymn from the shared library…" and a progress bar from the download's progress. Close is off and Escape does nothing until the download ends; the dialog closes by itself when it ends (W8).
 
 ### ReloadFailedDialog (M7)
 
-"Reload all hymns", 440 by 160: "⚠ Couldn't reload the hymns. Nothing was changed." with OK, the default; Escape closes it (W8 step 6).
+"Reset all local hymn edits", 440 by 160: "⚠ Couldn't reset the hymns. Nothing was changed." (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3) with OK, the default; Escape closes it (W8 step 6).
 
 ## Interaction flows
 

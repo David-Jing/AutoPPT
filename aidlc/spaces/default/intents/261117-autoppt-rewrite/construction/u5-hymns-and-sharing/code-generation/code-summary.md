@@ -1,6 +1,6 @@
 # Code Summary: u5-hymns-and-sharing
 
-Covers Steps 1 to 20 of `code-generation-plan.md`. Step 22 (the walk-through, the real migration run and the demo) is the developer's and has not been done.
+Covers Steps 1 to 20 of `code-generation-plan.md` and the Step 22 changes so far. In Step 22 the migration is done (below); the walk-through and the demo are still open.
 
 ## What was built
 
@@ -73,7 +73,7 @@ Review `report.md` and `hymns/`, edit or delete as needed, then commit the files
 
 ## Test results
 
-Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-30, after Step 22 feedback 1 and 2, the database layout and the lyrics in text boxes: successful.
+Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-30, after Step 22 feedback 1 to 3, the database layout and the lyrics in text boxes: successful.
 
 | Module and task | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|
@@ -81,9 +81,9 @@ Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-3
 | google `test` | 82 | 0 | 0 | 0 |
 | esv `test` | 26 | 0 | 0 | 0 |
 | library `test` | 52 | 0 | 0 | 0 |
-| app `test` | 428 | 0 | 0 | 0 |
+| app `test` | 431 | 0 | 0 | 0 |
 | app `migrationTest` | 44 | 0 | 0 | 0 |
-| Total | 1498 | 0 | 0 | 0 |
+| Total | 1501 | 0 | 0 | 0 |
 
 Core line coverage: 96.55% (3810 of 3946 lines).
 
@@ -93,10 +93,25 @@ One `migrateHymns` run was made on a made-up sample (an empty Sunday folder and 
 
 Checked 2026-12-29 with `./gradlew :app:dependencies --configuration runtimeClasspath` in the scratch copy: `:app:runtimeClasspath` holds no `poi`, `xmlbeans` or `sqlite` artifact. Its only `commons-compress` is the 1.28.0 that the library module already brought. The migration configurations use `poi-ooxml` 6.0.1 and `sqlite-jdbc` 3.55.0.0.
 
+## The migration run (Step 22)
+
+Done on 2026-12-30. `migrateHymns` ran once on the real archive and `HymnDatabase.db`, after the text-box and database-layout fixes.
+
+| | Count |
+|---|---|
+| PPTs read | 252 |
+| Hymns taken from the database (in no PPT) | 116 |
+| Proposed hymn files | 205 |
+| After merging 30 duplicate groups and one more pair | 172 |
+| After removing one reading that was not a hymn | 171 |
+| Committed to AutoPPTData (ab91e85) | 171 |
+
+The duplicates were merged by agents reviewing the proposed files, not by the tool. David accepted the result: "That's fine, the users can edit the hymns as they see fit. We can mark the migration as completed."
+
 ## Tests written but not executed in this stage, and checks not made
 
 - The Step 22 walk-through: the developer does it by hand.
-- The real migration run: the developer's (Step 22). No test or agent read the real archive or `HymnDatabase.db`, so the tool has not met either.
+- The real migration run is done (see "The migration run" below); it is not an automated test.
 - The demo and the check of a real PPT in Google Drive (NFR13.3): the developer's, by hand.
 - No Swing window was opened, so look, contrast (NFR8.2, AC18.4.2), real focus order and the screen reader are unchecked.
 - The Settings row and the reload dialogs have no headless layout test.
@@ -107,6 +122,7 @@ Checked 2026-12-29 with `./gradlew :app:dependencies --configuration runtimeClas
 
 - **New hymn button (Step 22 feedback 1, David).** "New hymn…" is no longer the drop-down's last entry, as Step 16 planned; it is the "⊕" button beside the drop-down. Since Step 22 feedback 2 the button shows no text: it paints a filled disc in the theme's accent colour (`Component.accentColor`: `#2675BF` light, `#4B6EAF` dark; white plus at 4.80:1 and 5.06:1) with a white plus, square at the drop-down's height (23 px on this Mac, disc 19 px), so no font is needed on any system. The empty-library hint now says "or choose ⊕ to add one". A search that matches nothing closes the list.
 - **Database layout (Step 22).** The column guessing of Step 20 is replaced by the real `Hymn` table layout.
+- **Settings reset row (Step 22 feedback 3, David).** The Reload all hymns button reads "Reset all local hymn edits"; its hint moved into the tooltip "Downloads every hymn again from the shared library. Unsaved hymn changes are lost."; the dialogs and lines say "Reset all local hymn edits?", "Resetting local hymn edits", "⚠ Couldn't reset the hymns. Nothing was changed." and "✔ Every hymn now matches the shared library.". Check for updates' line and the reset line each keep a fixed two-line space (34 px here), so the reset row no longer moves; `SettingsDialogTest` (new) lays the rows out headless through `SettingsDialog.addHymnRows`. Internal names still say reload.
 
 - **422 on add.** Every 422 on an add is a conflict; contract C2 and C11 were changed to match (archived first).
 - **Arrow keys.** In the open hymn list they only move the highlight; Enter picks.

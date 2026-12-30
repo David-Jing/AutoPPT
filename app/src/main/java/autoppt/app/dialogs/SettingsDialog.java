@@ -4,7 +4,6 @@ import autoppt.app.editor.HymnAsker.Question;
 import autoppt.app.settings.SettingsViewModel;
 import autoppt.app.settings.UpdateChecks;
 import autoppt.app.ui.FieldUndo;
-import autoppt.app.ui.Lines;
 import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
@@ -29,8 +28,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JSeparator;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -43,6 +42,9 @@ import javax.swing.event.DocumentListener;
  *
  * <p>Reload all hymns, with its line, its hint, the question, the progress dialog and the failure
  * message (U5 functional-spec W8). Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17.
+ * On screen it is now Reset all local hymn edits, its hint is the button's tooltip, and its line
+ * and the Check for updates line keep their places. Changed 2026-12-30, u5-hymns-and-sharing
+ * code-generation, Step 22 feedback 3.
  *
  * <p>The name field has its own undo and redo ({@link FieldUndo}). Changed 2026-12-25,
  * u4-service-builder code-generation, Step 20 feedback.
@@ -140,9 +142,13 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     JLabel themeLabel = new JLabel(text.get("settings.theme"));
     add(content, line(themeLabel, light, dark));
     add(content, line(replaceSetup, signOut));
-    add(content, line(checkForUpdates));
-    add(content, updateLine);
-    add(content, reloadGroup(reloadHymns, reloadResult, text.get("settings.reloadHint")));
+    addHymnRows(
+        content,
+        checkForUpdates,
+        updateLine,
+        reloadHymns,
+        reloadResult,
+        text.get("settings.reloadHint"));
     JPanel bottom = new JPanel(new BorderLayout());
     bottom.add(new JSeparator(), BorderLayout.NORTH);
     bottom.add(version, BorderLayout.WEST);
@@ -167,21 +173,60 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   }
 
   /**
-   * Reload all hymns (U5 frontend-components SettingsDialog): the button with its result line next
-   * to it, and the hint under them. Both texts wrap, so the group narrows with the window. Added
-   * 2026-12-30, u5-hymns-and-sharing code-generation, Step 17.
+   * Check for updates and its line, then Reset all local hymn edits with its line next to it. Each
+   * line has a place that keeps its height, so nothing below moves when the line appears, wraps or
+   * empties. Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3.
    */
-  static JPanel reloadGroup(JButton button, StatusLine result, String hint) {
-    JPanel first = new JPanel(new BorderLayout(12, 0));
-    // In line with the other buttons, which a flow layout sets 12 in from the left.
-    first.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
-    first.add(button, BorderLayout.WEST);
-    first.add(result, BorderLayout.CENTER);
-    JTextArea words = Lines.line("settings.reloadHint");
-    words.setText(hint);
-    words.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
-    JPanel group =
-        new JPanel(new BorderLayout(0, 4)) {
+  static void addHymnRows(
+      JPanel column,
+      JButton check,
+      StatusLine checkLine,
+      JButton reset,
+      StatusLine resetLine,
+      String resetTooltip) {
+    add(column, line(check));
+    add(column, steady(checkLine));
+    add(column, resetRow(reset, resetLine, resetTooltip));
+  }
+
+  /** A place two text lines tall, enough for the longest line, whether the line shows or not. */
+  private static JPanel steady(StatusLine line) {
+    JPanel place =
+        new JPanel(new BorderLayout()) {
+          private static final long serialVersionUID = 1L;
+
+          @Override
+          public Dimension getPreferredSize() {
+            int textLine = getFontMetrics(UIManager.getFont("Label.font")).getHeight();
+            return new Dimension(0, 2 * textLine);
+          }
+
+          @Override
+          public Dimension getMinimumSize() {
+            return getPreferredSize();
+          }
+
+          @Override
+          public Dimension getMaximumSize() {
+            return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+          }
+        };
+    place.add(line, BorderLayout.CENTER);
+    return place;
+  }
+
+  /**
+   * Reset all local hymn edits (U5 frontend-components SettingsDialog): the button, which says what
+   * it does in its tooltip, with its result line next to it.
+   */
+  private static JPanel resetRow(JButton button, StatusLine result, String tooltip) {
+    button.setToolTipText(tooltip);
+    button.getAccessibleContext().setAccessibleDescription(tooltip);
+    // At the top of its own panel, so the row does not stretch the button.
+    JPanel left = new JPanel(new BorderLayout());
+    left.add(button, BorderLayout.NORTH);
+    JPanel row =
+        new JPanel(new BorderLayout(12, 0)) {
           private static final long serialVersionUID = 1L;
 
           /** As tall as its parts, so the column does not stretch it. */
@@ -190,9 +235,11 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
             return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
           }
         };
-    group.add(first, BorderLayout.NORTH);
-    group.add(words, BorderLayout.CENTER);
-    return group;
+    // In line with the other buttons, which a flow layout sets 12 in from the left.
+    row.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
+    row.add(left, BorderLayout.WEST);
+    row.add(steady(result), BorderLayout.CENTER);
+    return row;
   }
 
   /**

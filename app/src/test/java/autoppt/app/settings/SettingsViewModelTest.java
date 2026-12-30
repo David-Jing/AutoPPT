@@ -189,7 +189,7 @@ class SettingsViewModelTest {
     }
   }
 
-  private static final String RELOADED = "\u2714 Every hymn was reloaded.";
+  private static final String RELOADED = "\u2714 Every hymn now matches the shared library.";
 
   private List<String> downloads() {
     return library.calls().stream().filter("firstDownload"::equals).toList();

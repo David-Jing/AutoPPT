@@ -2746,7 +2746,7 @@ class MainWindowViewModelTest {
   // Reload all hymns, from Settings (U5 W8, R15, R16; added 2026-12-30, u5-hymns-and-sharing
   // code-generation, Step 17). Written after the code.
 
-  /** Settings open over the window, answering "Reload all hymns" to the question. */
+  /** Settings open over the window, answering "Reset all local hymn edits" to the question. */
   private SettingsViewModel settingsOver(MainWindowViewModel main) {
     SettingsViewModel screen =
         new SettingsViewModel(
@@ -2812,7 +2812,8 @@ class MainWindowViewModelTest {
 
     screen.reloadAllHymns();
 
-    assertThat(screen.state().reloadLine()).isEqualTo("\u2714 Every hymn was reloaded.");
+    assertThat(screen.state().reloadLine())
+        .isEqualTo("\u2714 Every hymn now matches the shared library.");
     assertThat(savedEdit(edited)).isEmpty();
     assertThat(lyricsCopy(model, edited)).containsExactly("Their words");
     assertThat(hymnState(model, edited).hasChanges()).isFalse();
