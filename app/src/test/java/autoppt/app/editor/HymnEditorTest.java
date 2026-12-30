@@ -366,10 +366,10 @@ class HymnEditorTest {
     lyrics().append("!");
 
     assertThat(shown("hymn.edited")).isTrue();
-    assertThat(words("hymn.edited")).isEqualTo("Not saved for everyone yet");
+    assertThat(words("hymn.edited")).isEqualTo("Unsaved changes");
     assertThat(icon("hymn.edited")).isNotNull();
     // The dot is for the eye: a screen reader does not hear the sign-in status's word for it.
-    assertThat(spoken("hymn.edited")).isEqualTo("Not saved for everyone yet");
+    assertThat(spoken("hymn.edited")).isEqualTo("Unsaved changes");
     assertThat(shown("hymn.newer")).isFalse();
     assertThat(buttons()).containsExactly(true, true, true);
 
