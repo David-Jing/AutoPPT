@@ -24,7 +24,7 @@ A. All correct
 B. Some need changing (say which and how)
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Product owner] Which PPTs in each Sunday folder should the migration read?
 
@@ -41,5 +41,18 @@ A. Read every PPT in each Sunday folder except the Stream, Streaming, Projected,
 B. Read only files whose name says "Regular", in any case and with any extra words, as FR8.1 says now; every other folder is listed in the report as having no Regular PPT.
 C. As A, and for a folder left with nothing to read, also read its Stream PPT, in case its hymn slides carry the same "(n/N)" titles.
 X. Other (please specify)
+
+[Answer]: A
+
+## Consolidated Summary Confirmation
+
+- Q1 (A): all six settled points stand: slow work runs through U2's `BackgroundWork`, one task of each kind at a time, with U5 adding one kind for Save, Add and Delete for everyone and one for Reload all hymns, and the dialogs' Check for updates using U4's kind; `ServiceBuilder` only on the Swing thread, with saves and runs working on an unchangeable copy that includes each row's local hymn edit; only the main window's view model calls `ServiceBuilder`, and the hymn editor calls that view model; editors chosen by a `switch`, no registries; view models with no Swing types, built by Guice and tested against fakes; `Redactor`, `PrivateFiles`, U2's secret store and HTTP set-up, with no new security component.
+- Q2 (A): in each Sunday folder the migration reads every PPT except the Stream, Streaming, Projected, Projection, projector and Announcements files and the `~$` lock files, in any case and with any extra words; a sermon-only PPT gives no hymns; when the same hymn is in two PPTs of one folder, the one changed last wins; folders left with no PPT to read are listed in the report. FR8.1, FR8.5, AC8.1.1, AC8.1.5 and U5's functional spec (W9 steps 3 and 4, M4, M6, M8 and the corner sweep) were archived and changed to say so.
+- The "Decided without asking" list at the top of this file stands as written: one hymn action at a time across the service, with Save and Delete for everyone off in every row while one runs; a late result applied only to the row it started from, while this computer's copy of the library still learns the change; that copy updated by a temporary file and a rename; Reload all hymns swapping in as U2's full download does, with edits cleared only after the swap; the id check in `HymnStore` before any request; the migration's dates from the `year.month.day` folder names, with other archive entries skipped.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
 
 [Answer]:

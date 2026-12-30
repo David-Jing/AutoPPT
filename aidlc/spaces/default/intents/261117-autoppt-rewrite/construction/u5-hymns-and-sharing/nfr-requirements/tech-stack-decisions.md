@@ -12,7 +12,7 @@ Inputs: team.md Code Style and Testing Posture, U2 and U4 `tech-stack-decisions.
 | Hymn front matter | Jackson YAML (`jackson-dataformat-yaml`), already in the build, writing the front matter from an ordered tree so unknown keys keep their order | Contract C6; NFR12.1; Q1 A |
 | Shared-library writes | The JDK's `java.net.http.HttpClient`, as U2's `LibrarySync` uses, for the file service's create, update and delete calls with a 30-second limit | Contract C11; NFR3.1; Q1 A |
 | Reload all hymns | U2's full download in `LibrarySync` (Apache Commons Compress, already in the build) | Contract C1; NFR3.2 |
-| Migration: reading PPTs | Apache POI (`poi-ooxml`, Apache 2.0), reading each `*-Regular.pptx` slide's title and text | FR8.1, FR8.3, FR8.4; "Decided without asking" |
+| Migration: reading PPTs | Apache POI (`poi-ooxml`, Apache 2.0), reading each slide's title and text in the PPTs FR8.1 names (Changed 2026-12-29, u5-hymns-and-sharing nfr-design Q2 A) | FR8.1, FR8.3, FR8.4; "Decided without asking" |
 | Migration: the legacy database | The SQLite JDBC driver (`org.xerial:sqlite-jdbc`, Apache 2.0), reading `HymnDatabase.db` read-only | FR8.5; "Decided without asking" |
 | Where the migration libraries live | A developer-only source set and configuration in `app`, used only by the `migrateHymns` task, like Check template; the app's runtime classpath and its zip do not include them | NFR15, NFR16; "Decided without asking" |
 | Logging | SLF4J through U2's set-up, with the U5 rules of security NFR9.2 | Q1 A |
@@ -23,7 +23,7 @@ Inputs: team.md Code Style and Testing Posture, U2 and U4 `tech-stack-decisions.
 | ID | How | Check |
 |---|---|---|
 | NFR14.1 | No change to the build's Spotless check; Java 21 and Guice constructor injection only | The build fails on a Spotless violation |
-| NFR15.1 | No new font file, and no new file in the app zip from the migration libraries | `checkBundledFonts`; the U7 licence and dependency check lists no POI or SQLite in the app image |
+| NFR15.1 | No new font file, and no new file in the app zip from the migration libraries | `checkBundledFonts`, and Gradle's dependency list of the app's runtime classpath shows no POI or SQLite library; U7's licence and dependency check re-checks the app image later (Changed 2026-12-29, u5 nfr-requirements review-01 minors) |
 | NFR16.1 | Every library named above is free (Apache 2.0, MIT or the JDK); the app's runtime gains no new library | The app's runtime dependency list is unchanged; the two migration libraries appear only in the developer-only configuration |
 
 ## Alternatives considered
