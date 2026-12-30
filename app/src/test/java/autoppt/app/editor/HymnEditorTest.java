@@ -607,6 +607,25 @@ class HymnEditorTest {
   }
 
   @Test
+  void openingTheListAfterAPickShowsEveryHymnUntilTheUserTypes() throws Exception {
+    openWithGrace();
+    JTextField typed = search(combo());
+    SwingUtilities.invokeAndWait(() -> typed.setText("Bless"));
+    SwingUtilities.invokeAndWait(() -> {});
+    assertThat(entries()).containsExactly("Blessed Assurance");
+    pick("Blessed Assurance");
+    SwingUtilities.invokeAndWait(() -> {});
+
+    SwingUtilities.invokeAndWait(() -> combo().firePopupMenuWillBecomeVisible());
+    assertThat(entries()).containsExactly("Amazing Grace", "Blessed Assurance");
+
+    SwingUtilities.invokeAndWait(() -> typed.setText("Amaz"));
+    SwingUtilities.invokeAndWait(() -> {});
+    SwingUtilities.invokeAndWait(() -> combo().firePopupMenuWillBecomeVisible());
+    assertThat(entries()).containsExactly("Amazing Grace");
+  }
+
+  @Test
   void hymnsThatArriveFillTheListAndTakeAwayTheNoHymnsNote() throws Exception {
     open();
     assertThat(entries()).isEmpty();

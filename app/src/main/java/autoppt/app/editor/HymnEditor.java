@@ -42,6 +42,8 @@ import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 
 /**
  * The hymn editor (U5 frontend-components HymnEditor; mockup M3e), in place of U4's read-only
@@ -251,6 +253,7 @@ final class HymnEditor implements Editor {
     setUpSearch();
     combo.updated = this::setUpSearch;
     combo.addActionListener(event -> chosen());
+    combo.addPopupMenuListener(new FullListOnOpen());
 
     newHymn = new PlusButton(combo);
     newHymn.setName("hymn.new");
@@ -354,6 +357,27 @@ final class HymnEditor implements Editor {
     listed = hymns;
     noHymns.setVisible(hymns.isEmpty());
     fill(shownNow);
+  }
+
+  /**
+   * Opening the list without a search shows every hymn: the field then holds the row's title (or
+   * nothing), which would otherwise narrow the list to that one hymn. Typing opens it filtered.
+   */
+  private final class FullListOnOpen implements PopupMenuListener {
+    @Override
+    public void popupMenuWillBecomeVisible(PopupMenuEvent event) {
+      String text = typed.getText().strip();
+      if ((text.isEmpty() || text.equals(shownTitle))
+          && choices.getSize() != model.hymns().size()) {
+        fill(model.hymns());
+      }
+    }
+
+    @Override
+    public void popupMenuWillBecomeInvisible(PopupMenuEvent event) {}
+
+    @Override
+    public void popupMenuCanceled(PopupMenuEvent event) {}
   }
 
   /** The list is changed after the typing event, never inside it, as Swing requires. */
