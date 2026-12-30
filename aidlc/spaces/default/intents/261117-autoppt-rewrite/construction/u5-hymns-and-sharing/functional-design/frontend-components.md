@@ -35,15 +35,15 @@ graph TD
 | Lyrics box | A plain text area with a scroll bar (vertical only), word-wrapped, that can be typed in when the row has a hymn (W1). Enter is a new line; Tab and Shift+Tab move the focus (R18). It is off while a save or a delete runs (R11). |
 | Mark | "● Only on this computer" beside the Lyrics label while the row has changes or a new hymn (R2); the dot is painted. |
 | Badge | "⚠ A newer shared version is available" beside the mark, with the amber triangle, while R12 applies. |
-| Newer-version panel | Shown only with the badge: the label "Newer shared version (read only)", a read-only text area with the newer version's lyrics, and the button "Use my text on the newer version" (`hymn.useMyTextOnNewer`) under it (W7). |
-| Buttons | Discard my changes, Save for everyone and Delete for everyone, in that order, on and off as R3 says. Each opens its HymnConfirmDialog. |
+| Newer-version panel | Shown only with the badge: the label "Newer shared version (read only)", a read-only text area with the newer version's lyrics, the button "Use my text on the newer version" (`hymn.useMyTextOnNewer`) under it, and under the button the hint "To delete this hymn, first choose Use my text on the newer version or Discard my changes." (`hymn.deleteHint`) (W7) (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer). |
+| Buttons | Discard my changes, Save for everyone and Delete for everyone, in that order, on and off as R3 says; Delete for everyone is off while the badge shows (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer). Each opens its HymnConfirmDialog. |
 | Action line | Empty, "Saving for everyone…", "Deleting for everyone…", "Checking for updates…", "✔ Saved for everyone." or "✔ Deleted for everyone." (R11), with the green tick drawn by the app (U4 R33). A screen reader reads the line when it changes. |
-| States | no hymn ("⚠ Choose a hymn"; the box is empty and cannot be typed in, all three buttons off); shared (no mark; Delete on); edited (mark; Save and Discard on); edited with a newer version (mark, badge, newer-version panel); new hymn not yet saved (mark; Save and Discard on; Delete off); gone (U4's note; the box can be typed in; Save and Delete off); gone and edited (U4's note and the mark; Discard on); lyrics that show nothing ("⚠ Type the lyrics." on the warning line; Save off, R5); an action running (the line, the box and the buttons off) |
+| States | no hymn ("⚠ Choose a hymn"; the box is empty and cannot be typed in, all three buttons off); shared (no mark; Delete on); edited (mark; Save and Discard on); edited with a newer version (mark, badge, newer-version panel with its delete hint; Save and Discard on; Delete off) (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer); new hymn not yet saved (mark; Save and Discard on; Delete off); gone (U4's note; the box can be typed in; Save and Delete off); gone and edited (U4's note and the mark, no badge; Discard on; Save and Delete off; typing back or Discard shows the row's own copy) (Changed 2026-12-28, u5-hymns-and-sharing functional-design); lyrics that show nothing ("⚠ Type the lyrics." on the warning line; Save off, R5); an action running (the line, the box and the buttons off) |
 
 - Picking a hymn or "New hymn…" while the row has unsaved changes opens W6's question first (R13). Picking the row's own hymn does nothing.
 - "New hymn…" stays the last entry whatever is typed in the search; it is never filtered out.
 - U4's behaviour stays: the search by title, other titles and first line; the list follows the library after Check for updates; the search field keeps its text and undo after a theme switch.
-- Component names for tests: `hymn.choose`, `hymn.search`, `hymn.lyrics`, `hymn.edited`, `hymn.newer`, `hymn.newerLyrics`, `hymn.useMyTextOnNewer`, `hymn.discard`, `hymn.save`, `hymn.delete`, `hymn.actionLine`.
+- Component names for tests: `hymn.choose`, `hymn.search`, `hymn.lyrics`, `hymn.edited`, `hymn.newer`, `hymn.newerLyrics`, `hymn.useMyTextOnNewer`, `hymn.deleteHint`, `hymn.discard`, `hymn.save`, `hymn.delete`, `hymn.actionLine`.
 
 ### NewHymnDialog (M3e)
 
@@ -112,12 +112,13 @@ U5 adds one group at the end of Settings' actions, after Replace setup file and 
 | Discard | Choose Discard my changes, confirm, see the shared version (or, for a new hymn, "⚠ Choose a hymn") | US7.3 |
 | Add a hymn | Choose "New hymn…", type a title and paste lyrics, choose Add hymn, see the mark, then Save for everyone | US7.4 |
 | Delete a hymn | Choose Delete for everyone, confirm, see "✔ Deleted for everyone." and the gone note; or see "Hymn not deleted" | US7.5 |
+| Delete after someone else changed it | See "Hymn not deleted", choose Check for updates; with an edit in the row, see the badge, Delete off and the delete hint, choose Use my text on the newer version or Discard my changes, then delete again (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer) | US7.5 |
 | Pick another hymn over an edit | Choose another hymn, see "Choose another hymn?", Cancel or confirm; undo brings the edit back | US7.1 |
 | Reload all hymns | Open Settings, choose Reload all hymns, confirm, see the progress, then "✔ Every hymn was reloaded."; or the failure message with nothing changed | US14.3 |
 
 ## Keyboard and focus
 
-- Tab order in the HymnEditor: the drop-down, the lyrics box, Use my text on the newer version (when shown), Discard my changes, Save for everyone, Delete for everyone. A control that is off is skipped. The read-only newer version is reached by Tab so it can be read and copied.
+- Tab order in the HymnEditor: the drop-down, the lyrics box, the read-only newer version and Use my text on the newer version (when shown; a screen reader reads the delete hint with the button), Discard my changes, Save for everyone, Delete for everyone. A control that is off is skipped. The read-only newer version is reached by Tab so it can be read and copied.
 - Tab order in the NewHymnDialog: Title, Lyrics, Cancel, Add hymn.
 - In every dialog, Enter presses the default button (Cancel in each confirmation), and Escape does as the dialog's row says. When a dialog closes, the focus goes back to the control that opened it (R18).
 - Undo and redo follow U4 R32 and `functional-spec.md` R14.

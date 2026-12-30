@@ -10,7 +10,7 @@ U5 builds, in `core`: `ShareHymn` (the Save, Add, Delete and Discard rules for a
 
 It does not change reading the library (U2), Check for updates (U4, W8 there), the layouts (U3) or the update check (U7).
 
-The approved documents are not changed by this stage: the answers to Q1 to Q5 add behaviour the Refined Mockups and FR7 leave open, and contradict none of them. The additions to M3e and M7 are written here and in `frontend-components.md`.
+The approved documents are not changed by this stage: the answers to Q1 to Q5 add behaviour the Refined Mockups and FR7 leave open. The additions to M3e and M7 are written here and in `frontend-components.md`. One difference from M7 was kept by David: a refused or failed delete's dialog is titled "Hymn not deleted", where M7 shows one "Hymn not saved" dialog for every refusal; its texts are M7's (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer).
 
 ## Decisions from the questions
 
@@ -19,6 +19,8 @@ The approved documents are not changed by this stage: the answers to Q1 to Q5 ad
 - **Q3 B.** Choosing another hymn in a row with unsaved lyrics changes asks first (W6, R13).
 - **Q4 B.** The migration tool writes every title in title case, with small words in lower case unless first, and does not use the database's titles (W9, M5).
 - **Q5 A.** Only hymn slides carry the "(n/N)" counter; FR8.3 is followed as written. A one-slide hymn whose bare title never appears with a counter in the archive is not found; operators add it later with New hymn… (W9, M2).
+- **Delete with a newer shared version (David, 2026-12-28: "Delete: option 1").** Delete for everyone is off while a row shows "⚠ A newer shared version is available"; the operator first chooses Use my text on the newer version or Discard my changes, and the delete then sends the version the row now shows (R3, R8, R12, W5, W7). Without this, a delete from an edited row would send the old version every time and be refused every time (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer).
+- **Kept by David (2026-12-28: "keep the rest").** Save, Delete, Discard and a successful Reload clear the service's undo history (R14); an emptied lyrics box warns "⚠ Type the lyrics." (R5); W6's question also shows before "New hymn…" (R13); the delete dialog's title "Hymn not deleted" (R10); Reload all hymns removes new hymns not yet saved (W8 step 5); the New hymn title stops at 50 characters (W4); the migration's small-word list (M5) and its stop on an output folder that is not empty (W9 step 2) (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer).
 
 ## Data the Unit keeps
 
@@ -49,7 +51,7 @@ A new hymn row has no `hymnId` and no `hymnCopy` until its first successful save
 
 1. In a hymn row with a shared hymn chosen, the lyrics box can be typed in (M3e). The text is the row's lyrics: the shared version, or the row's edit when it has one.
 2. The first change makes a local edit: the typed text, based on the version shown (`basedOnSha`). From then on the row's copy (U4 R12) stays that version and is no longer refreshed from the library (R1).
-3. While the typed text's blocks differ from the copy's blocks, the row has changes: "● Only on this computer" shows beside the Lyrics label (AC7.1.2), and Save for everyone and Discard my changes are on (R3). When the operator types it back to the same blocks, the edit is dropped and the row follows the shared version again.
+3. While the typed text's blocks differ from the copy's blocks, the row has changes: "● Only on this computer" shows beside the Lyrics label (AC7.1.2), and Save for everyone and Discard my changes are on (R3). When the operator types it back to the same blocks, the edit is dropped and the row follows the shared version again, or, when its hymn is gone from the library, shows its own copy (Changed 2026-12-28, u5-hymns-and-sharing functional-design).
 4. Every change saves the service (U4 W5) and is an undo step (U4 R32; R14). The edit survives closing the app; New service clears it (FR7.8).
 5. Make slides uses the edited lyrics for this row at once, whether or not they are saved for everyone (FR7.1; R4).
 
@@ -77,10 +79,10 @@ A new hymn row has no `hymnId` and no `hymnCopy` until its first successful save
 
 ### W5. Delete for everyone
 
-1. Delete for everyone is on when the row's hymn is in the shared library (R3). The app asks "Delete '<title>' for everyone? It will be removed from the shared library for all users. You can't undo this. A service already using the hymn keeps its lyrics." with Cancel as the default button and Escape cancelling (M7, AC7.5.1).
+1. Delete for everyone is on when the row's hymn is in the shared library and the row does not show the newer-version badge (R3; Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer). The app asks "Delete '<title>' for everyone? It will be removed from the shared library for all users. You can't undo this. A service already using the hymn keeps its lyrics." with Cancel as the default button and Escape cancelling (M7, AC7.5.1).
 2. On confirm, the line says "Deleting for everyone…" and the buttons and the lyrics box are off. `ShareHymn` asks `HymnStorePort.delete` with the version the row showed when the operator confirmed: the edit's `basedOnSha` when the row has an edit, otherwise the SHA of the shared version on screen (FR7.7), and the message "Delete hymn: <title> (by <name>)".
 3. **Deleted.** This computer's copy of the library drops the hymn at once, so it leaves the drop-down. Every row using it, this one included, keeps its lyrics (its copy, or its edit) with U4's note "This hymn is no longer in the shared library. Its lyrics are kept for this service." (AC7.5.2, AC7.5.3). The line says "✔ Deleted for everyone.".
-4. **Someone else changed it first** (`Conflict`). Nothing changes. The "Hymn not deleted" dialog says "⚠ Someone else changed this hymn first. Choose Check for updates to see their version, then delete it again if you still want to." with Check for updates (the default) and Close (AC7.5.3).
+4. **Someone else changed it first** (`Conflict`). Nothing changes. The "Hymn not deleted" dialog says "⚠ Someone else changed this hymn first. Choose Check for updates to see their version, then delete it again if you still want to." with Check for updates (the default) and Close (AC7.5.3). After Check for updates, a row with no edit follows the newer version, so the next delete sends it and works. A row with its own edit shows the newer-version badge (W7), Delete for everyone is off, and the hint "To delete this hymn, first choose Use my text on the newer version or Discard my changes." shows under the newer version; after either, the next delete sends the version the row then shows and works, unless someone changed the hymn again in between (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer).
 
 ### W6. Choosing another hymn over unsaved changes
 
@@ -91,11 +93,12 @@ A new hymn row has no `hymnId` and no `hymnCopy` until its first successful save
 
 ### W7. A newer shared version
 
-1. When Check for updates (U4 W8, from Settings or from the "Hymn not saved" dialog) brings a version of a hymn other than a row's `basedOnSha`, and that row has changes, the edit is kept (AC7.6.2). Beside the Lyrics label the badge "⚠ A newer shared version is available" shows, the newer version shows read-only under the lyrics box under the label "Newer shared version (read only)", and the button "Use my text on the newer version" shows under it (M3e).
+1. When this computer's copy of the library comes to hold a version of a hymn other than a row's `basedOnSha`, and that row has changes, the edit is kept (AC7.6.2). That happens after Check for updates (U4 W8, from Settings or from the "Hymn not saved" or "Hymn not deleted" dialog), and after a save of the same hymn from another row (W2 step 3) (Changed 2026-12-28, u5-hymns-and-sharing functional-design). Beside the Lyrics label the badge "⚠ A newer shared version is available" shows, the newer version shows read-only under the lyrics box under the label "Newer shared version (read only)", the button "Use my text on the newer version" shows under it, and under the button the hint "To delete this hymn, first choose Use my text on the newer version or Discard my changes." (M3e). Delete for everyone is off while the badge shows (R3; Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer).
 2. Save for everyone stays on and is refused as in W2 step 4, because the edit is based on the older version (AC7.2.4).
-3. **Use my text on the newer version** keeps the typed text and bases the edit on the newer version shown: `basedOnSha` and the row's copy become that version. The badge, the read-only copy and the button go away. Nothing is sent to the shared library. The next Save for everyone, with its usual confirmation, replaces that version; a save by someone else in between is refused again the same way (AC7.2.3). When the typed text's blocks equal the newer version's, the edit is dropped.
-4. Discard my changes with the badge showing returns the row to the newer shared version (W3).
-5. When the check runs from the "Hymn not saved" dialog, the dialog closes and the line under the hymn buttons says "Checking for updates…" while it runs. It then goes, or, when the check fails, shows that check's failure line from U4 W8 step 3 (for example "Couldn't check for hymn updates"). Its other results are as U4 W8 describes.
+3. **Use my text on the newer version** keeps the typed text and bases the edit on the newer version shown: `basedOnSha` and the row's copy become that version. The badge, the read-only copy, the button and the hint go away, and Delete for everyone is on again. Nothing is sent to the shared library. The next Save for everyone, with its usual confirmation, replaces that version; a save by someone else in between is refused again the same way (AC7.2.3). When the typed text's blocks equal the newer version's, the edit is dropped.
+4. Discard my changes with the badge showing returns the row to the newer shared version (W3), and Delete for everyone is on again.
+5. When the hymn leaves the library while the badge shows, the row keeps its edit with U4's gone note, and the badge goes, because there is no shared version to compare with (SM1) (Changed 2026-12-28, u5-hymns-and-sharing functional-design).
+6. When the check runs from the "Hymn not saved" or "Hymn not deleted" dialog, the dialog closes and the line under the hymn buttons says "Checking for updates…" while it runs. It then goes, or, when the check fails, shows that check's failure line from U4 W8 step 3 (for example "Couldn't check for hymn updates"). Its other results are as U4 W8 describes.
 
 ### W8. Reload all hymns
 
@@ -125,22 +128,27 @@ stateDiagram-v2
   [*] --> NoHymn
   NoHymn --> Shared: a hymn is chosen
   NoHymn --> NewUnsaved: Add hymn
+  Shared --> Shared: a newer version arrives; the copy follows it
   Shared --> Edited: the lyrics are changed
   Edited --> Shared: typed back, Discard, saved, or Reload all hymns
-  Edited --> EditedNewer: Check for updates brings a newer version
+  Edited --> EditedNewer: a newer version arrives
   EditedNewer --> Edited: Use my text on the newer version
-  EditedNewer --> Shared: Discard, or Reload all hymns
+  EditedNewer --> Shared: typed back, Discard, or Reload all hymns
   NewUnsaved --> Shared: saved for everyone
   NewUnsaved --> NoHymn: Discard, or Reload all hymns
   Shared --> CopyOnly: the hymn leaves the library
   Edited --> CopyOnlyEdited: the hymn leaves the library
-  CopyOnlyEdited --> CopyOnly: Discard
-  CopyOnly --> Shared: the hymn is back, or another is chosen
+  EditedNewer --> CopyOnlyEdited: the hymn leaves the library
+  CopyOnly --> CopyOnlyEdited: the lyrics are changed
+  CopyOnlyEdited --> CopyOnly: typed back, Discard, or Reload all hymns
+  CopyOnly --> Shared: the hymn is back
+  CopyOnlyEdited --> Edited: the hymn is back at the edit's version
+  CopyOnlyEdited --> EditedNewer: the hymn is back at another version
 ```
 
-<!-- Text fallback: a new hymn row has no hymn. Choosing a hymn makes it Shared; Add hymn makes it NewUnsaved. Changing the lyrics of a Shared row makes it Edited; typing them back, Discard, a successful save or Reload all hymns makes it Shared again. When Check for updates brings a newer version of an Edited row's hymn it is EditedNewer; Use my text on the newer version makes it Edited again on the newer version, and Discard or Reload makes it Shared. A NewUnsaved row becomes Shared when it is saved for everyone, and NoHymn after Discard or Reload. When the hymn leaves the library, a Shared row becomes CopyOnly and an Edited row CopyOnlyEdited; Discard turns CopyOnlyEdited into CopyOnly. Choosing another hymn from any state goes to Shared, after W6's question when the row has unsaved changes. -->
+<!-- Text fallback: a new hymn row has no hymn (NoHymn). Choosing a hymn makes it Shared; Add hymn makes it NewUnsaved. A Shared row follows each newer shared version. Changing the lyrics of a Shared row makes it Edited; typing them back, Discard, a successful save or Reload all hymns makes it Shared again. When a newer version of an Edited row's hymn arrives (Check for updates, or a save of the same hymn from another row) it is EditedNewer, with the badge and Delete for everyone off; Use my text on the newer version makes it Edited on the newer version, and typing back, Discard or Reload makes it Shared on the newer version. A NewUnsaved row becomes Shared when it is saved for everyone, and NoHymn after Discard or Reload. When the hymn leaves the library, a Shared row becomes CopyOnly, and an Edited or EditedNewer row CopyOnlyEdited. Changing the lyrics of a CopyOnly row makes it CopyOnlyEdited; typing back, Discard or Reload makes it CopyOnly again, showing its own copy. When the hymn comes back, CopyOnly becomes Shared, and CopyOnlyEdited becomes Edited if it is back at the version the edit was based on, otherwise EditedNewer. Choosing another hymn from any state goes to Shared, after W6's question when the row has unsaved changes. -->
 
-Choosing another hymn leads to Shared from every state, after W6's question in Edited, EditedNewer, NewUnsaved and CopyOnlyEdited.
+Choosing another hymn leads to Shared from every state, after W6's question in Edited, EditedNewer, NewUnsaved and CopyOnlyEdited. Delete for everyone is on only in Shared and Edited (R3). (Changed 2026-12-28, u5-hymns-and-sharing functional-design: the paths a typed-in gone hymn, a hymn coming back and a save from another row take; David's delete answer.)
 
 ### SM2. A hymn action in one row
 
@@ -165,17 +173,17 @@ stateDiagram-v2
 
 ### The local edit
 
-- **R1. The local edit.** A hymn row keeps at most one local edit: the lyrics as typed and the version they are based on (`basedOnSha`), or for a new hymn its title and lyrics. The same hymn in two rows has two separate edits. While a row has an edit of a shared hymn, its copy (U4 R12) is the version the edit is based on and is not refreshed by Check for updates. The typed text's blocks are found as a hymn file's are: one or more blank lines (empty or only white space) end a block, and every other line is kept as written (FR7.6). The row has changes while those blocks differ from its copy's blocks; when they are the same, the edit is dropped and the row follows the shared version again (W1).
+- **R1. The local edit.** A hymn row keeps at most one local edit: the lyrics as typed and the version they are based on (`basedOnSha`), or for a new hymn its title and lyrics. The same hymn in two rows has two separate edits. While a row has an edit of a shared hymn, its copy (U4 R12) is the version the edit is based on and is not refreshed by Check for updates. The typed text's blocks are found as a hymn file's are: one or more blank lines (empty or only white space) end a block, and every other line is kept as written (FR7.6). The row has changes while those blocks differ from its copy's blocks; when they are the same, the edit is dropped and the row follows the shared version again, or shows its own copy when its hymn is gone from the library (W1) (Changed 2026-12-28, u5-hymns-and-sharing functional-design).
 - **R2. "● Only on this computer".** Shows beside the Lyrics label while the row has changes, or holds a new hymn not yet saved for everyone (AC7.1.2). The dot is painted by the app, like the sign-in dot (U4 R35), and a screen reader reads the mark as "Only on this computer".
-- **R3. The buttons.** Save for everyone is on while the row has changes or a new hymn, its hymn is in the library or is new, its lyrics show something (R5), and no action runs in the row. Discard my changes is on while the row has changes or a new hymn, and no action runs. Delete for everyone is on while the row's hymn is in the shared library and no action runs; it is off for a new hymn and for a hymn gone from the library. A row whose hymn is gone keeps its lyrics editable for this service, with Save for everyone off.
+- **R3. The buttons.** Save for everyone is on while the row has changes or a new hymn, its hymn is in the library or is new, its lyrics show something (R5), and no action runs in the row. Discard my changes is on while the row has changes or a new hymn, and no action runs. Delete for everyone is on while the row's hymn is in the shared library, the row does not show the newer-version badge (R12), and no action runs; it is off for a new hymn, for a hymn gone from the library, and while the badge shows (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer). A row whose hymn is gone keeps its lyrics editable for this service, with Save for everyone off.
 - **R4. What the row hands the run.** U4 R14's hymn, with the local edit applied: the title (the shared title, the copy's, or a new hymn's typed title) and the blocks of the typed text (U3 Q10). Make slides needs no save for everyone first.
-- **R5. Lyrics that show nothing.** A hymn row whose lyrics are empty or only white space warns "⚠ Type the lyrics." on its warning line and in the slide list, and keeps Make slides off, as U4 R9's other warnings do. Save for everyone is off while it warns.
+- **R5. Lyrics that show nothing.** A hymn row whose lyrics are empty or only white space warns "⚠ Type the lyrics." on its warning line and in the slide list, and keeps Make slides off, as U4 R9's other warnings do. Save for everyone is off while it warns. In U4 R9's order, where the first warning that applies is the one shown, it comes straight after "Choose a hymn": a hymn row warns that its type is gone, then that its type lacks a setting, then "Choose a hymn", then "Type the lyrics." (Changed 2026-12-28, u5-hymns-and-sharing functional-design).
 
 ### Sharing
 
 - **R6. Save for everyone.** `ShareHymn` sends the hymn with the row's lyrics, its `basedOnSha` (never the SHA in this computer's copy now) and the message "Update hymn: <title> (by <name>)", where the name is the one saved in Settings (FR14.3). The file keeps the front matter of the shared version in this computer's copy, every key this app does not know written back unchanged (AC7.2.6), with `updated` set to today's local date, `updatedBy` to the name, and `schemaVersion: 1`, the lowest version that holds its content (FR7.9). After a success this computer's copy learns the new version at once, and the row's edit is dropped (AC7.2.5). The first save wins: a stale `basedOnSha` is refused (AC7.2.3, AC7.2.4).
 - **R7. A new hymn's id.** Made at each save attempt from this computer's copy of the library (FR7.6): the title with accents removed, lower case, every run of characters other than ASCII letters and digits turned into one hyphen, and hyphens trimmed from both ends (`love-incarnate`). When an id in the copy matches it ignoring case, `-2`, `-3` and so on is added until it does not (AC7.4.2). When nothing is left, the id is `hymn-` and six random lower-case letters and digits (AC7.4.3). The hymn is written with `language: en` and no other titles, with the message "Add hymn: <title> (by <name>)", and sent with no SHA, so a hymn file already there with that id is refused (AC7.4.4).
-- **R8. Delete for everyone.** `ShareHymn` sends the edit's `basedOnSha` when the row has an edit, otherwise the SHA of the shared version on screen when the operator confirmed (FR7.7), with the message "Delete hymn: <title> (by <name>)". After a success this computer's copy drops the hymn at once, and every row using it keeps its lyrics (U4 R12) (AC7.5.2, AC7.5.3). Users cannot undo a delete; the developer can restore it from the shared library's history.
+- **R8. Delete for everyone.** `ShareHymn` sends the edit's `basedOnSha` when the row has an edit, otherwise the SHA of the shared version on screen when the operator confirmed (FR7.7), with the message "Delete hymn: <title> (by <name>)". After a success this computer's copy drops the hymn at once, and every row using it keeps its lyrics (U4 R12) (AC7.5.2, AC7.5.3). Users cannot undo a delete; the developer can restore it from the shared library's history. While the row shows the newer-version badge, Delete for everyone is off (R3), so a delete never sends an edit's older version once the newer one is on screen; after Use my text on the newer version or Discard my changes, the version sent is the one the row then shows (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer).
 - **R9. Discard my changes.** Drops the row's edit with no call to the shared library (AC7.3.2): a shared hymn's row shows the version in this computer's copy now; a row whose hymn is gone shows its copy; a new hymn not yet saved is removed from the row, which warns "⚠ Choose a hymn" (Q1 A).
 - **R10. Refusals and failures** (contract C2). On every one, the typed text stays in the row as it was and nothing is retried. The dialog is "Hymn not saved" for a save or an add and "Hymn not deleted" for a delete:
 
@@ -191,7 +199,7 @@ stateDiagram-v2
 
   Escape closes each of these dialogs. Every failure is logged with its error code and never with the token or the lyrics (project.md Forbidden).
 - **R11. The action line** (Q2 A). A line under the three buttons. While a save or a delete runs it says "Saving for everyone…" or "Deleting for everyone…", and the three buttons and the lyrics box are off. After a success it says "✔ Saved for everyone." or "✔ Deleted for everyone." with U4's green tick (R33), until the operator types in the lyrics, chooses another hymn or selects another row. A refusal or a failure leaves it empty, and its dialog says what happened. While a check started from the "Hymn not saved" dialog runs, it says "Checking for updates…" (W7 step 5).
-- **R12. A newer shared version** (AC7.6.2). While a row has changes and this computer's copy holds its hymn at a version other than the edit's `basedOnSha`, the row shows the badge "⚠ A newer shared version is available" beside the Lyrics label (U4 R33's amber triangle), the newer version read only under the lyrics box, and Use my text on the newer version (W7). A row with no changes has no badge; it follows the shared version (U4 R12).
+- **R12. A newer shared version** (AC7.6.2). While a row has changes and this computer's copy holds its hymn at a version other than the edit's `basedOnSha`, the row shows the badge "⚠ A newer shared version is available" beside the Lyrics label (U4 R33's amber triangle), the newer version read only under the lyrics box, Use my text on the newer version, and the hint "To delete this hymn, first choose Use my text on the newer version or Discard my changes.", and Delete for everyone is off (W7; Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer). A row with no changes has no badge; it follows the shared version (U4 R12). A row whose hymn is gone has no badge.
 - **R13. Choosing another hymn over unsaved changes** (Q3 B; W6). The question shows before the pick, or before the New hymn dialog, only while the row has changes or a new hymn. Cancel keeps the row as it was.
 - **R14. Undo.** Typing in the lyrics box, choosing a hymn (also after W6's question), Use my text on the newer version and Add hymn are undo steps, as U4 R32 says; a run of typing in the lyrics box of one row is one step. A successful Save for everyone, a successful Delete for everyone, Discard my changes and a successful Reload all hymns are not steps, and each clears the service's undo history, so undo never brings back an edit that was saved, discarded or reloaded, or a version that was deleted. The New hymn dialog's two boxes have their own field undo (U4 R32).
 
@@ -226,6 +234,7 @@ stateDiagram-v2
 | Save chosen twice quickly | The buttons are off while a save runs, so only one is sent (R11) |
 | The same hymn in two rows | Two separate edits; a save from one makes the other's edit older, so it shows the badge (R1, W2 step 3) |
 | A hymn deleted elsewhere while edited | The row keeps its edit, with U4's gone note; Save for everyone and Delete for everyone are off; Discard returns to its copy (R3, R9) |
+| Delete refused on an edited row | After Check for updates the badge shows and Delete is off; Use my text on the newer version or Discard turns it on, and the next delete sends the version shown (R3, R8, W5 step 4) (Changed 2026-12-28, u5-hymns-and-sharing functional-design, David's delete answer) |
 | A new hymn whose title gives a taken id | `-2` and up, from this computer's copy; refused only when someone else took it since (R7, W4 step 6) |
 | A Chinese title | `hymn-` and six random characters (R7, AC7.4.3) |
 | A title that differs only by case | The same id, so `-2` (R7) |
