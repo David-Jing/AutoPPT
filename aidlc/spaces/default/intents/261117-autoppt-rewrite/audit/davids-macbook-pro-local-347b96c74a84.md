@@ -138972,3 +138972,359 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Question Shows**: sha256:3787aa55861f972be90d3a11f9f536c37c2e9acb3e1f8d8b7e93d88d44b56a56
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-12-30T00:17:55Z
+**Event**: HUMAN_TURN
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Origin**: person
+**Source**: typed
+**Message Id**: 6359b0c4
+**Open Questions**: ef52eeed
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/nfr-requirements-questions.md","entries":{"Decided without asking (say if any should change)":"0fe1913cad4d4079","Q1":"b6717640c2d406ee","Q2":"c63c9ff378e21d7b","Consolidated Summary Confirmation":"fa7feddf9a0178a1"}}
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-30T00:18:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/nfr-requirements-questions.md
+**Context**: construction > u5-hymns-and-sharing > nfr-requirements > nfr-requirements-questions.md
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-30T00:18:01Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: nfr-requirements
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/nfr-requirements-questions.md
+**Questions SHA-256**: f0f957746a617f14692ba413530cf5fab4027da6624999c67b12fd79dd9c9899
+**Hash Scope**: confirmed-content-v2
+**Unit**: u5-hymns-and-sharing
+**Message Id**: 6359b0c4
+**Message Ids**: 89e32fd1,5628c230,6359b0c4
+**Person Reply**: Conversation language: English.\n\nDavid's reply, verbatim: "Delete: option 1, keep the rest"\n\nMeaning: (1) Delete for everyone is off while "⚠ A newer shared version is available" shows; the operator first chooses "Use my text on the newer version" or "Discard my changes". (2) Keep every other decision you listed (undo clears history, ⚠ Type the lyrics., Q3 question before New hymn…, "Hymn not deleted" title, Reload removes unsaved new hymns, 50-char title, migration small-word list, non-empty output folder stops).\n\nSteps:\n1. Apply (1) to functional-spec.md and frontend-components.md (button enable rules, state diagram SM1, the dialog text that says to check for updates then delete again). While in SM1, also fix the review's Minor doc gaps: the missing paths, and a typed-back row whose hymn is gone returns to its own copy. State where "⚠ Type the lyrics." ranks among U4's ordered row warnings (pick the sensible place yourself). Remove outdated text, don't strike it. This is a change after a READY verdict; follow AI-DLC's rule for that (ask for one re-check if it requires it).\n2. Record Functional Design complete: aidlc engine state unit start --stage functional-design --unit u5-hymns-and-sharing, then aidlc engine state unit complete --stage functional-design --unit u5-hymns-and-sharing. Then aidlc engine orchestrate next.\n3. If it moves to U5 NFR Requirements, run that stage up to its questions file, with a recommendation per question (only functional/behavioural/user-visible questions; decide low-level design yourself per the handover delegation rule). If the stage needs no questions, go as far as the next point that needs David.\n4. STOP at the first thing that needs David. Answer nothing, pass no gate, don't commit.\n\nReport: what you changed for (1) and the doc gaps, the engine commands and results, any review verdict, the questions word for word with options and your recommendation, files changed (full paths). If anything waits more than 10 minutes, stop and report it.\nConversation language: English.\n\nDavid's reply: "done". His answers are in nfr-requirements-questions.md: Q1 A; Q2 X with his words "It doesn't matter what happens to the legacy app, users can't edit the hymn DB anyways, so the collection is static".\n\nOrchestrator reading of Q2: the legacy hymn collection never changes, so the migration runs once, before operators first use the new app; no instruction to operators about the legacy app and no second run are needed. From then on hymns change only in the new app.\n\nRecord the answers as AI-DLC requires and continue to the summary confirmation. STOP there; do not confirm it. Report the summary confirmation word for word, anything you interpreted, and files changed (full paths). If anything waits more than 10 minutes, stop and report it.\nConversation language: English.\n\nDavid's reply to the NFR Requirements summary confirmation, verbatim: "Looks correct"\n\nRecord it as AI-DLC requires, generate the U5 NFR Requirements documents, and run the stage review AI-DLC asks for (short reviewer brief, narrow file list; block only on real correctness problems on the normal path). Fix READY-blocking findings and re-review as AI-DLC requires. If the review is READY and nothing needs David, record the stage complete and continue to U5 NFR Design up to its questions file (recommendation per question; only functional/behavioural/user-visible questions; decide low-level design yourself). If NFR Design needs no questions, go to the next point that needs David.\n\nSTOP at the first thing that needs David. Answer nothing, pass no gate, don't commit. Report: each review round's verdict and findings (one line each) with fixes, engine commands and results, the question(s) waiting for David word for word with options and your recommendation, user-visible decisions you made, files changed (full paths). If anything waits more than 10 minutes, stop and report it.
+**Summary Authorization Id**: f7a8c1908d12b31d453bccf2bf3c2636156941eb5be68467b61a6014702d7fc1
+**Git Name**: David Jing
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-30T00:19:01Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/performance-requirements.md
+**Context**: construction > u5-hymns-and-sharing > nfr-requirements > performance-requirements.md
+**Summary Authorization Id**: f7a8c1908d12b31d453bccf2bf3c2636156941eb5be68467b61a6014702d7fc1
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-30T00:19:17Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md
+**Context**: construction > u5-hymns-and-sharing > nfr-requirements > security-requirements.md
+**Summary Authorization Id**: f7a8c1908d12b31d453bccf2bf3c2636156941eb5be68467b61a6014702d7fc1
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-30T00:19:23Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/tech-stack-decisions.md
+**Context**: construction > u5-hymns-and-sharing > nfr-requirements > tech-stack-decisions.md
+**Summary Authorization Id**: f7a8c1908d12b31d453bccf2bf3c2636156941eb5be68467b61a6014702d7fc1
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-30T00:19:28Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/traceability.json
+**Context**: construction > u5-hymns-and-sharing > nfr-requirements > traceability.json
+**Summary Authorization Id**: f7a8c1908d12b31d453bccf2bf3c2636156941eb5be68467b61a6014702d7fc1
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: 05de6872
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/performance-requirements.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_PASSED
+**Fire id**: 05de6872
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/performance-requirements.md
+**Duration ms**: 54
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: 0d9c78bf
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_PASSED
+**Fire id**: 0d9c78bf
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/security-requirements.md
+**Duration ms**: 54
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: 71fe8c04
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/tech-stack-decisions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_PASSED
+**Fire id**: 71fe8c04
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/tech-stack-decisions.md
+**Duration ms**: 54
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: 02d4d0d4
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_PASSED
+**Fire id**: 02d4d0d4
+**Sensor ID**: required-sections
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/traceability.json
+**Duration ms**: 55
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: e2dab46d
+**Sensor ID**: upstream-coverage
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/performance-requirements.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_PASSED
+**Fire id**: e2dab46d
+**Sensor ID**: upstream-coverage
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/performance-requirements.md
+**Duration ms**: 54
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: 5c7be0b0
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: SENSOR_PASSED
+**Fire id**: 5c7be0b0
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/traceability.json
+**Duration ms**: 56
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-30T00:19:30Z
+**Event**: REVIEW_REQUESTED
+**Stage**: nfr-requirements
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u5-hymns-and-sharing
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:25c33c5d12e4d16d4d9d3b3166a98752134ffe0c6512c2c02ad94e637306864b
+**Request Id**: review:647849915c0ac6625ebfcec1c4123e21
+**Review File**: .aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.647849915c0ac6625ebfcec1c4123e21.review.md
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-30T00:19:44Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-architecture-reviewer-agent
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-30T00:21:49Z
+**Event**: SENSOR_FIRED
+**Fire id**: 59d8ac16
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-30T00:21:49Z
+**Event**: SENSOR_PASSED
+**Fire id**: 59d8ac16
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Output path**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-requirements/traceability.json
+**Duration ms**: 56
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-30T00:22:30Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Message**: **Reviewer:** aidlc-architecture-reviewer-agent\n\n**Verdict: READY.** I found nothing Critical or Major, and five Minor findings.\n\nU5's NFR Requirements match the confirmed answers (Q1 A, Q2, and the "
+**Review File Digest**: .aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.647849915c0ac6625ebfcec1c4123e21.review.md=c0fd55efd261db3f577868978a8f12d632130d0a95bc3aa8bd49872183295484
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-30T00:22:36Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/.aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.647849915c0ac6625ebfcec1c4123e21.review.md
+**Context**: .aidlc-engine > reviews > nfr-requirements > units > u5-hymns-and-sharing > 9278a64acb49c14c > 1.647849915c0ac6625ebfcec1c4123e21.review.md
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-30T00:22:36Z
+**Event**: REVIEW_COMPLETED
+**Stage**: nfr-requirements
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u5-hymns-and-sharing
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:25c33c5d12e4d16d4d9d3b3166a98752134ffe0c6512c2c02ad94e637306864b
+**Artifact Fingerprint**: sha256:25c33c5d12e4d16d4d9d3b3166a98752134ffe0c6512c2c02ad94e637306864b
+**Request Id**: review:647849915c0ac6625ebfcec1c4123e21
+**Review Record**: .aidlc-engine/reviews/nfr-requirements/units/u5-hymns-and-sharing/9278a64acb49c14c/1.json
+**Review Record Digest**: sha256:89362d17b2888e9d65ba7a3476d261acbcfab946678ffaa36495911ea5cb03b2
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-30T00:22:48Z
+**Event**: UNIT_STARTED
+**Stage**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-30T00:22:48Z
+**Event**: UNIT_COMPLETED
+**Stage**: nfr-requirements
+**Unit**: u5-hymns-and-sharing
+**Run floor**: WORKFLOW_STARTED:2026-11-17T02:21:59Z#1
+
+---
+
+## Error Logged
+**Timestamp**: 2026-12-30T00:22:55Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-state
+**Command**: aidlc-state engine state unit complete --stage nfr-requirements --unit u5-hymns-and-sharing
+**Error**: Refusing to complete unit "u5-hymns-and-sharing" for "nfr-requirements": it is already completed. Nothing more to do for it; run `aidlc engine orchestrate next` for the next step.
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-30T00:25:01Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/nfr-design-questions.md
+**Context**: construction > u5-hymns-and-sharing > nfr-design > nfr-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-30T00:25:11Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/memory.md
+**Context**: construction > u5-hymns-and-sharing > nfr-design > memory.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-30T00:25:12Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/nfr-design-questions.md
+**Context**: construction > u5-hymns-and-sharing > nfr-design > nfr-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-30T00:25:44Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/nfr-design/nfr-design-questions.md
+**Context**: construction > u5-hymns-and-sharing > nfr-design > nfr-design-questions.md
+
+---
