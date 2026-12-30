@@ -387,6 +387,12 @@ final class HymnEditor implements Editor {
     }
     SwingUtilities.invokeLater(
         () -> {
+          // A pick writes the chosen title into the field: that is no search, so the whole list
+          // stays and the list stays closed.
+          if (text.strip().equals(shownTitle)) {
+            fill(model.hymns());
+            return;
+          }
           fill(HymnSearch.filter(model.hymns(), text));
           if (combo.isShowing() && typed.hasFocus()) {
             // With nothing found the list closes: Swing would show an empty box.
