@@ -41,5 +41,10 @@ public enum TaskKind {
   /** Check for updates, with the full download when it is needed (W8). */
   CHECK_FOR_UPDATES,
   /** Reading the schedule roles from the template, once per session. */
-  SCHEDULE_ROLES
+  SCHEDULE_ROLES,
+  // The hymn actions (U5 performance-design D1; added 2026-12-30, u5-hymns-and-sharing Step 14).
+  /** One Save for everyone, Add or Delete for everyone; one at a time (D3). */
+  HYMN_SHARE,
+  /** Reload all hymns: the full download and swap (D5). */
+  HYMN_RELOAD
 }

@@ -15,11 +15,14 @@ import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeGoogleAuth;
 import autoppt.core.fakes.FakeGoogleSlides;
+import autoppt.core.fakes.FakeHymnStore;
 import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.FakeSlidesCleaner;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.hymns.ShareHymn;
+import autoppt.core.hymns.ShareKind;
 import autoppt.core.layout.HymnLayout;
 import autoppt.core.layout.PassageLayout;
 import autoppt.core.layout.SimpleSlideLayout;
@@ -37,6 +40,7 @@ import autoppt.core.model.VerseRange;
 import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.ConnectivityProbe;
 import autoppt.core.ports.GoogleAuthPort;
+import autoppt.core.ports.HymnStorePort;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
@@ -264,6 +268,11 @@ class PortCallsOffUiThreadTest {
 
           @Override
           public void showServiceRecovered(String line) {}
+
+          @Override
+          public void showHymnProblem(MainWindowViewModel.HymnProblem problem) {
+            events.add("hymn problem");
+          }
         };
     RunFactory runs =
         snapshot ->
@@ -292,6 +301,11 @@ class PortCallsOffUiThreadTest {
             monitor,
             runs,
             auth,
+            // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14.
+            new ShareHymn(
+                guard.guard(HymnStorePort.class, new FakeHymnStore()),
+                library,
+                MonotonicClock.system()),
             new ErrorModel("1.0.0", new Redactor()),
             new UiText());
     settings.saveName("Grace");
@@ -323,6 +337,14 @@ class PortCallsOffUiThreadTest {
         () -> guard.called().contains("LibrarySyncPort.refresh") && !updates.get().running(),
         "Check for updates");
 
+    // A new hymn saved for everyone (Added 2026-12-30, u5-hymns-and-sharing code-generation, Step
+    // 14): the name is read and the hymn sent in the task.
+    onUi(() -> model.addNewHymn(row, "Love Incarnate", "Love came down"));
+    onUi(() -> model.shareHymn(row, ShareKind.ADD));
+    await(
+        () -> latest.get().makeSlidesEnabled() && guard.called().contains("HymnStorePort.create"),
+        "the added hymn");
+
     bibleFake.failing("John 8:12", Kind.ConnectionLost);
     onUi(model::makeSlides);
     await(() -> events.contains("lost"), "the lost run");
@@ -346,12 +368,16 @@ class PortCallsOffUiThreadTest {
                 }));
     await(() -> events.contains("quit"), "the closing saves");
 
-    assertThat(events).doesNotContain("asked", "error");
+    assertThat(events).doesNotContain("asked", "error", "hymn problem");
     assertNoCallOnTheUiThread(
         "ServiceStore.load",
         "ServiceStore.save",
+        "UserSettings.name",
+        "HymnStorePort.create",
+        "LibrarySyncPort.recordWritten",
         // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the main
-        // window no longer reads the name.
+        // window reads the name only for a hymn action (Changed 2026-12-30,
+        // u5-hymns-and-sharing Step 14).
         "UserSettings.theme",
         "UserSettings.windowBounds",
         "UserSettings.deleteLastWeeks",

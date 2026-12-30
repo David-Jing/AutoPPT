@@ -27,6 +27,7 @@ import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeGoogleAuth;
 import autoppt.core.fakes.FakeGoogleSlides;
+import autoppt.core.fakes.FakeHymnStore;
 import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.FakeServiceStore;
 import autoppt.core.fakes.FakeSlidesCleaner;
@@ -34,6 +35,8 @@ import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.FailingPrivateFiles;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.hymns.ShareHymn;
+import autoppt.core.hymns.ShareKind;
 import autoppt.core.layout.HymnLayout;
 import autoppt.core.layout.PassageLayout;
 import autoppt.core.layout.SimpleSlideLayout;
@@ -53,9 +56,12 @@ import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
 import autoppt.core.model.VerseRange;
+import autoppt.core.model.Written;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.run.MakeSlidesRun;
 import autoppt.core.service.AddSlideMenu;
+import autoppt.core.service.HymnRowState;
+import autoppt.core.service.LocalHymnEdit;
 import autoppt.core.service.RowSnapshot;
 import autoppt.core.service.ServiceLoad;
 import autoppt.core.service.ServiceSnapshot;
@@ -143,6 +149,10 @@ class MainWindowViewModelTest {
   private final List<String> recoveredLines = new ArrayList<>();
   private final List<Boolean> openedWhenRecovered = new ArrayList<>();
   private final RecordingAuth auth = new RecordingAuth(new FakeGoogleAuth());
+  // The hymn actions (Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14).
+  private final FakeHymnStore hymnStore =
+      new FakeHymnStore().withHymn("amazing", "sha").withHymn("other", "sha-other");
+  private final List<MainWindowViewModel.HymnProblem> problems = new ArrayList<>();
   private UserSettings settings;
   private FailingPrivateFiles disk;
   private ConfigurationSnapshot config;
@@ -207,6 +217,7 @@ class MainWindowViewModelTest {
         monitor,
         runs,
         auth,
+        new ShareHymn(hymnStore, library, MonotonicClock.system()),
         new ErrorModel("1.0.0", new Redactor()),
         new UiText(),
         WEDNESDAY);
@@ -272,6 +283,11 @@ class MainWindowViewModelTest {
     @Override
     public void place(Theme theme, Optional<WindowBounds> bounds) {
       places.add(theme + " " + bounds.map(Object::toString).orElse("centred"));
+    }
+
+    @Override
+    public void showHymnProblem(MainWindowViewModel.HymnProblem problem) {
+      problems.add(problem);
     }
   }
 
@@ -2237,5 +2253,485 @@ class MainWindowViewModelTest {
       UIManager.put("Spinner.editorAlignment", null);
       UIManager.setLookAndFeel(before);
     }
+  }
+
+  // The hymn editor (U5 W1, W3, W4 steps 1 to 3, W6, W7; added 2026-12-30, u5-hymns-and-sharing
+  // code-generation, Step 13). Written after the code.
+
+  private static final String SHARED_LYRICS = "Amazing grace\nhow sweet the sound";
+
+  private static Hymn hymn(String id, String title, String sha, String line) {
+    return new Hymn(
+        id,
+        title,
+        "en",
+        List.of(),
+        List.of(new HymnBlock(List.of(line.split("\n")))),
+        Optional.empty(),
+        Optional.empty(),
+        sha);
+  }
+
+  private static final Hymn AMAZING = hymn("amazing", "Amazing Grace", "sha", SHARED_LYRICS);
+
+  private static final Hymn OTHER = hymn("other", "Other Hymn", "sha-other", "Other line");
+
+  /** The window with a new hymn row, the last row and the selected one, and no hymn in it. */
+  private MainWindowViewModel openedWithHymnRow() throws Exception {
+    library.withHymn(AMAZING).withHymn(OTHER);
+    MainWindowViewModel model = openedWithEveryEditor();
+    model.add("hymn");
+    return model;
+  }
+
+  /** The same, with "Amazing Grace" chosen in the row. */
+  private MainWindowViewModel openedWithAmazingGrace() throws Exception {
+    MainWindowViewModel model = openedWithHymnRow();
+    model.chooseHymn(selectedRow(model), AMAZING);
+    return model;
+  }
+
+  private static RowId selectedRow(MainWindowViewModel model) {
+    return model.state().selected().orElseThrow();
+  }
+
+  private static HymnRowState hymnState(MainWindowViewModel model, RowId row) {
+    return model.editor(row).orElseThrow().hymnState().orElseThrow();
+  }
+
+  private Optional<LocalHymnEdit> savedEdit(RowId row) {
+    return store.saved().getLast().rows().stream()
+        .filter(saved -> saved.id().equals(row))
+        .findFirst()
+        .orElseThrow()
+        .hymnEdit();
+  }
+
+  /** The shared library's copy on this computer comes to hold this version. */
+  private void libraryGets(Hymn hymn) {
+    library
+        .onWritten(hymn)
+        .recordWritten(new Written("hymns/" + hymn.hymnId() + ".md", new byte[0], hymn.sha()));
+  }
+
+  @Test
+  void anEditOfTheLyricsMarksTheRowIsSavedWithTheServiceAndIsOneUndoStep() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+    assertThat(hymnState(model, row).hasChanges()).isFalse();
+    assertThat(hymnState(model, row).canDelete()).isTrue();
+
+    model.editHymnLyrics(row, "Amazing grace!");
+    model.editHymnLyrics(row, "Amazing grace!!");
+
+    assertThat(hymnState(model, row).hasChanges()).isTrue();
+    assertThat(hymnState(model, row).canSave()).isTrue();
+    assertThat(hymnState(model, row).canDiscard()).isTrue();
+    assertThat(savedEdit(row)).map(LocalHymnEdit::lyrics).contains("Amazing grace!!");
+
+    model.undo();
+    assertThat(hymnState(model, row).hasChanges()).isFalse();
+    assertThat(savedEdit(row)).isEmpty();
+  }
+
+  @Test
+  void typingTheSharedTextBackRemovesTheMark() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+    model.editHymnLyrics(row, "Amazing grace");
+
+    model.editHymnLyrics(row, SHARED_LYRICS);
+
+    assertThat(hymnState(model, row).hasChanges()).isFalse();
+    assertThat(hymnState(model, row).canDiscard()).isFalse();
+    assertThat(savedEdit(row)).isEmpty();
+  }
+
+  @Test
+  void choosingAnotherHymnOverChangesAsksFirstAndTheRowStaysAsItWas() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+    model.editHymnLyrics(row, "My words");
+    RowSnapshot edited = model.row(row).orElseThrow();
+
+    // The view asks "Choose another hymn?"; on Cancel it calls nothing more.
+    assertThat(model.chooseHymn(row, OTHER)).contains("Amazing Grace");
+    assertThat(model.askNewHymn(row)).contains("Amazing Grace");
+    // The row's own hymn asks nothing.
+    assertThat(model.chooseHymn(row, AMAZING)).isEmpty();
+
+    assertThat(model.row(row)).contains(edited);
+  }
+
+  @Test
+  void undoAfterAConfirmedPickBringsTheEditBack() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+    model.editHymnLyrics(row, "My words");
+
+    model.chooseHymnConfirmed(row, OTHER);
+    assertThat(model.row(row).orElseThrow().hymnId()).contains("other");
+    assertThat(hymnState(model, row).hasChanges()).isFalse();
+    model.undo();
+
+    assertThat(model.row(row).orElseThrow().hymnId()).contains("amazing");
+    assertThat(savedEdit(row)).map(LocalHymnEdit::lyrics).contains("My words");
+  }
+
+  @Test
+  void addHymnPutsTheNewHymnInTheRowWithTheMarkAsOneUndoStep() throws Exception {
+    MainWindowViewModel model = openedWithHymnRow();
+    RowId row = selectedRow(model);
+    assertThat(model.askNewHymn(row)).isEmpty();
+
+    model.addNewHymn(row, "Love Incarnate", "Love came down");
+
+    assertThat(hymnState(model, row).isNewHymn()).isTrue();
+    assertThat(hymnState(model, row).canSave()).isTrue();
+    assertThat(hymnState(model, row).canDelete()).isFalse();
+    assertThat(model.state().rows().getLast().summary()).contains("Love Incarnate");
+    assertThat(savedEdit(row)).flatMap(LocalHymnEdit::title).contains("Love Incarnate");
+    assertThat(model.askNewHymn(row)).contains("Love Incarnate");
+
+    model.undo();
+    assertThat(savedEdit(row)).isEmpty();
+  }
+
+  @Test
+  void discardOnANewHymnLeavesChooseAHymnAndNothingToUndo() throws Exception {
+    MainWindowViewModel model = openedWithHymnRow();
+    RowId row = selectedRow(model);
+    model.addNewHymn(row, "Love Incarnate", "Love came down");
+
+    model.discardHymnEdit(row);
+
+    assertThat(model.state().rows().getLast().warning()).contains("Choose a hymn");
+    assertThat(savedEdit(row)).isEmpty();
+    RowSnapshot discarded = model.row(row).orElseThrow();
+    int saves = store.saved().size();
+    model.undo();
+    assertThat(model.row(row)).contains(discarded);
+    assertThat(store.saved()).hasSize(saves);
+  }
+
+  @Test
+  void useMyTextOnTheNewerVersionRemovesTheBadgeAndTurnsDeleteOn() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+    model.editHymnLyrics(row, "My words");
+    Hymn newer = hymn("amazing", "Amazing Grace", "sha2", "Their words");
+    libraryGets(newer);
+    model.checkForUpdates();
+    assertThat(hymnState(model, row).newerVersion()).map(Hymn::sha).contains("sha2");
+    assertThat(hymnState(model, row).canDelete()).isFalse();
+
+    model.useMyTextOnNewer(row);
+
+    assertThat(hymnState(model, row).newerVersion()).isEmpty();
+    assertThat(hymnState(model, row).canDelete()).isTrue();
+    assertThat(savedEdit(row)).flatMap(LocalHymnEdit::basedOnSha).contains("sha2");
+    model.undo();
+    assertThat(hymnState(model, row).newerVersion()).isPresent();
+  }
+
+  @Test
+  void onlyAHymnRowHasAHymnStateAndARowWithNoHymnHasNoButtons() throws Exception {
+    MainWindowViewModel model = openedWithHymnRow();
+
+    assertThat(model.editor(firstRow(model)).orElseThrow().hymnState()).isEmpty();
+    HymnRowState empty = hymnState(model, selectedRow(model));
+    assertThat(empty.canSave()).isFalse();
+    assertThat(empty.canDiscard()).isFalse();
+    assertThat(empty.canDelete()).isFalse();
+    assertThat(model.editor(selectedRow(model)).orElseThrow().lyricsEditable()).isFalse();
+    assertThat(model.editor(selectedRow(model)).orElseThrow().actionLine()).isEmpty();
+  }
+
+  // Save, Add and Delete for everyone (U5 W2, W4 steps 4 to 6, W5, W7 step 6, R10, R11; added
+  // 2026-12-30, u5-hymns-and-sharing code-generation, Step 14). Written after the code.
+
+  private static final String SAVED = "\u2714 Saved for everyone.";
+
+  /** A further hymn row, the last and selected one, with this hymn chosen. */
+  private RowId addHymnRow(MainWindowViewModel model, Hymn hymn) {
+    model.add("hymn");
+    model.chooseHymn(selectedRow(model), hymn);
+    return selectedRow(model);
+  }
+
+  private String actionLine(MainWindowViewModel model, RowId row) {
+    return model.editor(row).orElseThrow().actionLine();
+  }
+
+  private List<String> lyricsCopy(MainWindowViewModel model, RowId row) {
+    return model.row(row).orElseThrow().hymnCopy().orElseThrow().blocks().stream()
+        .flatMap(block -> block.lines().stream())
+        .toList();
+  }
+
+  @Test
+  void aSaveThatWorksDropsTheMarkAndTheOtherRowsOfTheHymnFollowOrShowTheBadge() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId saving = selectedRow(model);
+    RowId following = addHymnRow(model, AMAZING);
+    RowId editedToo = addHymnRow(model, AMAZING);
+    model.editHymnLyrics(editedToo, "Another text");
+    model.select(saving);
+    model.editHymnLyrics(saving, "My words");
+    // What the saved file reads as; the fake store's first version is "sha1".
+    library.onWritten(hymn("amazing", "Amazing Grace", "sha1", "My words"));
+
+    model.shareHymn(saving, ShareKind.SAVE);
+
+    assertThat(hymnStore.calls())
+        .containsExactly(new FakeHymnStore.Call("save", "amazing", Optional.of("sha"), "Grace"));
+    assertThat(actionLine(model, saving)).isEqualTo(SAVED);
+    assertThat(hymnState(model, saving).hasChanges()).isFalse();
+    assertThat(savedEdit(saving)).isEmpty();
+    assertThat(lyricsCopy(model, saving)).containsExactly("My words");
+    assertThat(lyricsCopy(model, following)).containsExactly("My words");
+    assertThat(hymnState(model, editedToo).newerVersion()).map(Hymn::sha).contains("sha1");
+    assertThat(problems).isEmpty();
+
+    // A success clears the undo history (R14).
+    RowSnapshot after = model.row(saving).orElseThrow();
+    model.undo();
+    assertThat(model.row(saving)).contains(after);
+  }
+
+  @Test
+  void aSaveSomeoneElseBeatKeepsTheEditAndSaysSo() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+    model.editHymnLyrics(row, "My words");
+    hymnStore.withHymn("amazing", "saved by someone else");
+
+    model.shareHymn(row, ShareKind.SAVE);
+
+    assertThat(problems)
+        .containsExactly(
+            new MainWindowViewModel.HymnProblem(
+                row,
+                ShareKind.SAVE,
+                "Hymn not saved",
+                "\u26a0 Someone else saved this hymn first. Choose Check for updates to see their"
+                    + " version, then choose Use my text on the newer version, or Discard my"
+                    + " changes.",
+                true));
+    assertThat(actionLine(model, row)).isEmpty();
+    assertThat(savedEdit(row)).map(LocalHymnEdit::lyrics).contains("My words");
+    assertThat(hymnState(model, row).canSave()).isTrue();
+    // Nothing was saved, so the typing can still be undone.
+    model.undo();
+    assertThat(hymnState(model, row).hasChanges()).isFalse();
+  }
+
+  @Test
+  void anAddThatWorksGivesTheRowItsHymnAndShowsTheSavedLine() throws Exception {
+    MainWindowViewModel model = openedWithHymnRow();
+    RowId row = selectedRow(model);
+    model.addNewHymn(row, "Love Incarnate", "Love came down");
+
+    model.shareHymn(row, ShareKind.ADD);
+
+    assertThat(model.row(row).orElseThrow().hymnId()).contains("love-incarnate");
+    assertThat(savedEdit(row)).isEmpty();
+    assertThat(hymnState(model, row).isNewHymn()).isFalse();
+    assertThat(actionLine(model, row)).isEqualTo(SAVED);
+    assertThat(model.hymns()).extracting(Hymn::hymnId).contains("love-incarnate");
+  }
+
+  @Test
+  void anAddRefusedForATakenIdIsSavedAfterCheckForUpdatesUnderTheNextId() throws Exception {
+    hymnStore.withHymn("love-incarnate", "theirs");
+    MainWindowViewModel model = openedWithHymnRow();
+    RowId row = selectedRow(model);
+    model.addNewHymn(row, "Love Incarnate", "Love came down");
+
+    model.shareHymn(row, ShareKind.ADD);
+
+    assertThat(problems.getLast().title()).isEqualTo("Hymn not saved");
+    assertThat(problems.getLast().message())
+        .isEqualTo(
+            "\u26a0 Someone else added a hymn with this title first. Choose Check for updates,"
+                + " then Save for everyone again to add yours as a separate hymn.");
+    assertThat(problems.getLast().checkForUpdates()).isTrue();
+    assertThat(hymnState(model, row).isNewHymn()).isTrue();
+
+    libraryGets(hymn("love-incarnate", "Love Incarnate", "theirs", "Their words"));
+    model.checkForUpdatesFromProblem();
+    assertThat(actionLine(model, row)).isEmpty();
+    model.shareHymn(row, ShareKind.ADD);
+
+    assertThat(model.row(row).orElseThrow().hymnId()).contains("love-incarnate-2");
+    assertThat(actionLine(model, row)).isEqualTo(SAVED);
+  }
+
+  @Test
+  void aDeleteThatWorksLeavesEveryRowItsLyricsWithTheGoneNote() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId deleting = selectedRow(model);
+    RowId other = addHymnRow(model, AMAZING);
+    model.editHymnLyrics(other, "My words");
+    model.select(deleting);
+
+    model.shareHymn(deleting, ShareKind.DELETE);
+
+    assertThat(hymnStore.calls())
+        .containsExactly(new FakeHymnStore.Call("delete", "amazing", Optional.of("sha"), "Grace"));
+    assertThat(actionLine(model, deleting)).isEqualTo("\u2714 Deleted for everyone.");
+    assertThat(model.editor(deleting).orElseThrow().hymnGone()).isTrue();
+    assertThat(model.editor(other).orElseThrow().hymnGone()).isTrue();
+    assertThat(lyricsCopy(model, deleting)).containsExactly("Amazing grace", "how sweet the sound");
+    assertThat(savedEdit(other)).map(LocalHymnEdit::lyrics).contains("My words");
+    assertThat(model.hymns()).extracting(Hymn::hymnId).containsExactly("other");
+  }
+
+  @Test
+  void aRefusedOrFailedActionSaysWhyInItsOwnWords() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+
+    hymnStore.withHymn("amazing", "changed by someone else");
+    model.shareHymn(row, ShareKind.DELETE);
+    hymnStore.failures().failNext(Kind.ServerBusy);
+    model.shareHymn(row, ShareKind.DELETE);
+    model.editHymnLyrics(row, "My words");
+    hymnStore.failures().failNext(Kind.ServerBusy);
+    model.shareHymn(row, ShareKind.SAVE);
+    hymnStore.failures().failNext(Kind.KeyRejected);
+    model.shareHymn(row, ShareKind.SAVE);
+    assertThat(covers).isEmpty();
+    hymnStore.failures().failNext(Kind.ConnectionLost);
+    model.shareHymn(row, ShareKind.SAVE);
+
+    assertThat(problems)
+        .extracting(
+            MainWindowViewModel.HymnProblem::title,
+            MainWindowViewModel.HymnProblem::message,
+            MainWindowViewModel.HymnProblem::checkForUpdates)
+        .containsExactly(
+            tuple(
+                "Hymn not deleted",
+                "\u26a0 Someone else changed this hymn first. Choose Check for updates to see their"
+                    + " version, then delete it again if you still want to.",
+                true),
+            tuple(
+                "Hymn not deleted", "\u26a0 Couldn't delete the hymn. Nothing was changed.", false),
+            tuple(
+                "Hymn not saved",
+                "\u26a0 Couldn't save the hymn for everyone. Your text is kept.",
+                false),
+            tuple("Hymn not saved", "\u26a0 Ask the developer for a new setup file.", false),
+            tuple("Hymn not saved", "\u26a0 The internet connection was lost", false));
+    assertThat(covers).containsExactly("cover");
+    assertThat(savedEdit(row)).map(LocalHymnEdit::lyrics).contains("My words");
+  }
+
+  @Test
+  void whileASaveRunsItsRowIsOffAndOtherRowsCannotSaveOrDelete() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId saving = selectedRow(model);
+    model.editHymnLyrics(saving, "My words");
+    RowId other = addHymnRow(model, OTHER);
+    model.editHymnLyrics(other, "Other words");
+    model.select(saving);
+    work.hold(TaskKind.HYMN_SHARE);
+
+    model.shareHymn(saving, ShareKind.SAVE);
+    model.shareHymn(other, ShareKind.SAVE);
+
+    assertThat(work.heldCount(TaskKind.HYMN_SHARE)).isEqualTo(1);
+    EditorView busy = model.editor(saving).orElseThrow();
+    assertThat(busy.lyricsEditable()).isFalse();
+    assertThat(busy.hymnState().orElseThrow().canSave()).isFalse();
+    assertThat(busy.hymnState().orElseThrow().canDiscard()).isFalse();
+    assertThat(busy.hymnState().orElseThrow().canDelete()).isFalse();
+    assertThat(busy.actionLine()).isEqualTo("Saving for everyone\u2026");
+    EditorView free = model.editor(other).orElseThrow();
+    assertThat(free.lyricsEditable()).isTrue();
+    assertThat(free.hymnState().orElseThrow().canSave()).isFalse();
+    assertThat(free.hymnState().orElseThrow().canDiscard()).isTrue();
+    assertThat(free.hymnState().orElseThrow().canDelete()).isFalse();
+    assertThat(free.actionLine()).isEmpty();
+
+    // The line of the running save stays when another row is selected meanwhile.
+    model.select(other);
+    model.select(saving);
+    assertThat(actionLine(model, saving)).isEqualTo("Saving for everyone\u2026");
+    work.runHeld(TaskKind.HYMN_SHARE);
+
+    assertThat(model.editor(saving).orElseThrow().lyricsEditable()).isTrue();
+    assertThat(hymnState(model, other).canSave()).isTrue();
+    assertThat(actionLine(model, saving)).isEqualTo(SAVED);
+  }
+
+  @Test
+  void theSavedLineGoesWhenTheOperatorTypesSelectsAnotherRowOrChoosesAnotherHymn()
+      throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+    model.editHymnLyrics(row, "My words");
+    library.onWritten(hymn("amazing", "Amazing Grace", "sha1", "My words"));
+    model.shareHymn(row, ShareKind.SAVE);
+
+    model.editHymnLyrics(row, "More words");
+    assertThat(actionLine(model, row)).isEmpty();
+
+    library.onWritten(hymn("amazing", "Amazing Grace", "sha2", "More words"));
+    model.shareHymn(row, ShareKind.SAVE);
+    assertThat(actionLine(model, row)).isEqualTo(SAVED);
+    model.select(firstRow(model));
+    model.select(row);
+    assertThat(actionLine(model, row)).isEmpty();
+
+    model.editHymnLyrics(row, "Last words");
+    library.onWritten(hymn("amazing", "Amazing Grace", "sha3", "Last words"));
+    model.shareHymn(row, ShareKind.SAVE);
+    assertThat(actionLine(model, row)).isEqualTo(SAVED);
+    model.chooseHymn(row, OTHER);
+    assertThat(actionLine(model, row)).isEmpty();
+  }
+
+  @Test
+  void aResultForARowRemovedMeanwhileTouchesNoRow() throws Exception {
+    MainWindowViewModel model = openedWithHymnRow();
+    RowId row = selectedRow(model);
+    model.addNewHymn(row, "Love Incarnate", "Love came down");
+    work.hold(TaskKind.HYMN_SHARE);
+    model.shareHymn(row, ShareKind.ADD);
+    model.remove(row);
+    List<RowSnapshot> rows = store.saved().getLast().rows();
+
+    work.runHeld(TaskKind.HYMN_SHARE);
+
+    assertThat(store.saved().getLast().rows()).isEqualTo(rows);
+    assertThat(model.row(row)).isEmpty();
+    assertThat(problems).isEmpty();
+    assertThat(model.editor(selectedRow(model)).orElseThrow().actionLine()).isEmpty();
+    // The hymn itself was added.
+    assertThat(model.hymns()).extracting(Hymn::hymnId).contains("love-incarnate");
+  }
+
+  @Test
+  void checkForUpdatesFromTheProblemDialogShowsTheCheckOnTheLineAndWhyItFailed() throws Exception {
+    MainWindowViewModel model = openedWithAmazingGrace();
+    RowId row = selectedRow(model);
+    model.editHymnLyrics(row, "My words");
+    hymnStore.withHymn("amazing", "sha2");
+    model.shareHymn(row, ShareKind.SAVE);
+    work.hold(TaskKind.CHECK_FOR_UPDATES);
+    library.refreshFailures().failNext(Kind.ServerBusy);
+
+    model.checkForUpdatesFromProblem();
+    assertThat(actionLine(model, row)).isEqualTo("Checking for updates\u2026");
+    work.runHeld(TaskKind.CHECK_FOR_UPDATES);
+    assertThat(actionLine(model, row)).isEqualTo("Couldn't check for hymn updates");
+
+    libraryGets(hymn("amazing", "Amazing Grace", "sha2", "Their words"));
+    model.checkForUpdatesFromProblem();
+    work.runHeld(TaskKind.CHECK_FOR_UPDATES);
+    assertThat(actionLine(model, row)).isEmpty();
+    assertThat(hymnState(model, row).newerVersion()).map(Hymn::sha).contains("sha2");
   }
 }

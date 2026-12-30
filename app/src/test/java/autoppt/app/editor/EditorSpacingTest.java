@@ -16,11 +16,13 @@ import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeGoogleAuth;
 import autoppt.core.fakes.FakeGoogleSlides;
+import autoppt.core.fakes.FakeHymnStore;
 import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.FakeServiceStore;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.hymns.ShareHymn;
 import autoppt.core.log.Redactor;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBlock;
@@ -32,6 +34,7 @@ import autoppt.core.settings.UserSettings;
 import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.settings.UserSettings.WindowBounds;
 import autoppt.core.testing.ConfigFiles;
+import autoppt.core.time.MonotonicClock;
 import java.awt.Component;
 import java.awt.Container;
 import java.net.URI;
@@ -133,6 +136,7 @@ class EditorSpacingTest {
             monitor,
             runs,
             new RecordingAuth(new FakeGoogleAuth()),
+            new ShareHymn(new FakeHymnStore(), library, MonotonicClock.system()),
             new ErrorModel("1.0.0", new Redactor()),
             new UiText());
     model.open(
@@ -157,6 +161,9 @@ class EditorSpacingTest {
 
           @Override
           public void showServiceRecovered(String line) {}
+
+          @Override
+          public void showHymnProblem(MainWindowViewModel.HymnProblem problem) {}
         },
         new Configuration(library).load(),
         Optional.empty());
@@ -306,7 +313,10 @@ class EditorSpacingTest {
         hymnGone,
         warning,
         from.scheduleDateLine(),
-        from.templateId());
+        from.templateId(),
+        from.hymnState(),
+        from.lyricsEditable(),
+        from.actionLine());
   }
 
   /** The editor panel's scroll pane showing the view, laid out. */

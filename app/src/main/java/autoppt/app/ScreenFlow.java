@@ -295,6 +295,14 @@ public final class ScreenFlow {
       public void showServiceRecovered(String line) {
         ServiceRecoveredDialog.show(mainWindow.frame(), line, text);
       }
+
+      // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14. Nothing starts a hymn
+      // action until the hymn editor replaces the picker, so this is never called yet.
+      @Override
+      public void showHymnProblem(MainWindowViewModel.HymnProblem problem) {
+        // TODO(Step 16): open Step 15's HymnProblemDialog.
+        throw new UnsupportedOperationException("the hymn problem dialog is not built yet");
+      }
     };
   }
 

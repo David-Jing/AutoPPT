@@ -18,6 +18,10 @@ import autoppt.core.config.SettingsCheck;
 import autoppt.core.config.SlideType;
 import autoppt.core.config.TemplateRef;
 import autoppt.core.errors.ErrorModel;
+import autoppt.core.hymns.HymnShareRequest;
+import autoppt.core.hymns.ShareHymn;
+import autoppt.core.hymns.ShareKind;
+import autoppt.core.hymns.ShareOutcome;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.RefreshResult;
 import autoppt.core.model.RowId;
@@ -30,6 +34,7 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.run.RunOutcome;
 import autoppt.core.run.RunRequest;
 import autoppt.core.service.AddSlideMenu;
+import autoppt.core.service.HymnRowState;
 import autoppt.core.service.PassageProblem;
 import autoppt.core.service.RowSnapshot;
 import autoppt.core.service.ServiceBuilder;
@@ -132,6 +137,19 @@ public final class MainWindowViewModel implements UpdateChecks {
     }
   }
 
+  /**
+   * What the "Hymn not saved" or "Hymn not deleted" dialog shows (U5 functional-spec R10). Added
+   * 2026-12-30, u5-hymns-and-sharing code-generation, Step 14.
+   *
+   * @param row the row the action started in
+   * @param kind the action, so the view can give the focus back to its button
+   * @param title the dialog's title
+   * @param message the dialog's text
+   * @param checkForUpdates the buttons are Check for updates, the default, and Close; else OK
+   */
+  public record HymnProblem(
+      RowId row, ShareKind kind, String title, String message, boolean checkForUpdates) {}
+
   /** The view, told on the Swing thread. */
   public interface Listener {
     void changed(State state);
@@ -163,6 +181,12 @@ public final class MainWindowViewModel implements UpdateChecks {
      * service. Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
      */
     void showServiceRecovered(String line);
+
+    /**
+     * A hymn action was refused or failed: open "Hymn not saved" or "Hymn not deleted" over the
+     * main window (U5 R10). Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14.
+     */
+    void showHymnProblem(HymnProblem problem);
   }
 
   /**
@@ -191,6 +215,7 @@ public final class MainWindowViewModel implements UpdateChecks {
   private final ConnectionMonitor monitor;
   private final RunFactory runs;
   private final GoogleAuthPort auth;
+  private final ShareHymn sharing;
   private final ErrorModel errors;
   private final UiText text;
   private final Clock clock;
@@ -237,6 +262,16 @@ public final class MainWindowViewModel implements UpdateChecks {
   // Passage checks (D4): the latest text of each row waiting to be checked.
   private final Map<RowId, String> waitingChecks = new LinkedHashMap<>();
 
+  // Hymn actions (U5 D3, R11; added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14).
+  // The row whose save or delete runs; at most one action runs at a time.
+  private Optional<RowId> sharingRow = Optional.empty();
+  // The line under the hymn buttons, and the row it belongs to.
+  private String actionLine = "";
+  private Optional<RowId> actionLineRow = Optional.empty();
+  // The row of the last problem shown, and whether the check started from its dialog runs.
+  private Optional<RowId> problemRow = Optional.empty();
+  private boolean checkingFromProblem;
+
   // Check for updates (W8). The line and the flag are Settings' (UpdateChecks); they are kept for
   // as long as the app runs.
   private boolean downloading;
@@ -260,6 +295,7 @@ public final class MainWindowViewModel implements UpdateChecks {
       ConnectionMonitor monitor,
       RunFactory runs,
       GoogleAuthPort auth,
+      ShareHymn sharing,
       ErrorModel errors,
       UiText text) {
     // The coming Sunday and the past date are worked out in the computer's time zone.
@@ -273,6 +309,7 @@ public final class MainWindowViewModel implements UpdateChecks {
         monitor,
         runs,
         auth,
+        sharing,
         errors,
         text,
         Clock.systemDefaultZone());
@@ -289,6 +326,7 @@ public final class MainWindowViewModel implements UpdateChecks {
       ConnectionMonitor monitor,
       RunFactory runs,
       GoogleAuthPort auth,
+      ShareHymn sharing,
       ErrorModel errors,
       UiText text,
       Clock clock) {
@@ -301,6 +339,7 @@ public final class MainWindowViewModel implements UpdateChecks {
     this.monitor = monitor;
     this.runs = runs;
     this.auth = auth;
+    this.sharing = sharing;
     this.errors = errors;
     this.text = text;
     this.clock = clock;
@@ -587,9 +626,231 @@ public final class MainWindowViewModel implements UpdateChecks {
     edit(field(row, "speaker"), () -> builder.setSpeaker(row, speaker));
   }
 
-  /** The hymn picked in the read-only picker (R12). */
-  public void chooseHymn(RowId row, Hymn hymn) {
+  // The hymn editor (U5 W1, W3, W4 steps 1 to 3, W6, W7; added 2026-12-30, u5-hymns-and-sharing
+  // code-generation, Step 13).
+
+  /** The lyrics box as typed (W1); a run of typing is one undo step (R14). */
+  public void editHymnLyrics(RowId row, String typed) {
+    clearActionLine();
+    edit(field(row, "lyrics"), () -> builder.editLyrics(row, typed));
+  }
+
+  /**
+   * The hymn picked in the drop-down. When the pick would lose typed lyrics, nothing changes and
+   * the row's title is returned, so the view asks "Choose another hymn?" (W6, R13) and then calls
+   * {@link #chooseHymnConfirmed}; else the hymn is chosen and nothing is returned. Picking the
+   * row's own hymn does nothing.
+   */
+  public Optional<String> chooseHymn(RowId row, Hymn hymn) {
+    if (refused() || row(row).flatMap(RowSnapshot::hymnId).equals(Optional.of(hymn.hymnId()))) {
+      return Optional.empty();
+    }
+    Optional<String> unsaved = builder.unsavedHymnTitle(row);
+    if (unsaved.isEmpty()) {
+      chooseHymnConfirmed(row, hymn);
+    }
+    return unsaved;
+  }
+
+  /** The hymn takes the row's place, edit and all; undo brings them back (W6 step 3). */
+  public void chooseHymnConfirmed(RowId row, Hymn hymn) {
+    clearActionLine();
     edit(Optional.empty(), () -> builder.chooseHymn(row, hymn));
+  }
+
+  /**
+   * "New hymn\u2026" was picked: the row's title when the view must ask "Choose another hymn?"
+   * before the New hymn dialog, else nothing (W4 step 1, R13).
+   */
+  public Optional<String> askNewHymn(RowId row) {
+    return refused() ? Optional.empty() : builder.unsavedHymnTitle(row);
+  }
+
+  /** Add hymn in the New hymn dialog: the new hymn goes in this row only (W4 step 3). */
+  public void addNewHymn(RowId row, String title, String lyrics) {
+    clearActionLine();
+    edit(Optional.empty(), () -> builder.addNewHymn(row, title, lyrics));
+  }
+
+  /**
+   * Discard my changes, after the view's confirmation (W3). It is not an undo step, and it clears
+   * the undo history, so undo never brings the discarded text back (R14).
+   */
+  public void discardHymnEdit(RowId row) {
+    if (refused()) {
+      return;
+    }
+    builder.discardHymnEdit(row);
+    history.clear();
+    edited();
+  }
+
+  /** Use my text on the newer version (W7 step 3). */
+  public void useMyTextOnNewer(RowId row) {
+    edit(Optional.empty(), () -> builder.useMyTextOnNewer(row));
+  }
+
+  // Save, Add and Delete for everyone (U5 W2, W4 steps 4 to 6, W5, W7 step 6, R6 to R11; added
+  // 2026-12-30, u5-hymns-and-sharing code-generation, Step 14).
+
+  /** What a hymn action left behind, read off the Swing thread. */
+  private record Shared(HymnShareRequest request, ShareOutcome outcome, List<Hymn> hymns) {}
+
+  /**
+   * Save for everyone (a new hymn's first save is {@code ADD}) or Delete for everyone, after the
+   * view's confirmation. The row is frozen into the request here; the saved name is added in the
+   * task, because settings are never read on the Swing thread. Nothing happens while another action
+   * runs (D2, D3).
+   */
+  public void shareHymn(RowId row, ShareKind kind) {
+    if (refused() || sharingRow.isPresent()) {
+      return;
+    }
+    HymnShareRequest frozen = builder.shareRequest(row, kind, "");
+    sharingRow = Optional.of(row);
+    checkingFromProblem = false;
+    showActionLine(row, text.get(kind == ShareKind.DELETE ? "hymn.deleting" : "hymn.saving"));
+    changed();
+    work.run(
+        TaskKind.HYMN_SHARE,
+        context -> {
+          HymnShareRequest request =
+              new HymnShareRequest(
+                  frozen.row(),
+                  frozen.kind(),
+                  frozen.hymn(),
+                  frozen.versionSha(),
+                  settings.name().orElse(""));
+          ShareOutcome outcome = sharing.run(request);
+          return new Shared(request, outcome, library.cachedHymns());
+        },
+        new TaskListener<Shared>() {
+          @Override
+          public void succeeded(Shared done) {
+            hymnShared(done);
+          }
+
+          @Override
+          public void failed(PortFailure failure) {
+            hymnShared(new Shared(frozen, new ShareOutcome.Failed(failure.kind()), hymns));
+          }
+        });
+  }
+
+  /**
+   * The action ended: the row it started in changes if it still holds the same hymn (D4), every
+   * other row of the hymn follows the library, and a refusal or a failure opens its dialog.
+   */
+  private void hymnShared(Shared done) {
+    HymnShareRequest request = done.request();
+    sharingRow = Optional.empty();
+    boolean touched = builder.applyShare(request, done.outcome());
+    hymns = done.hymns();
+    builder.matchHymns(hymns);
+    Optional<String> problem = problemKey(request.kind(), done.outcome());
+    boolean delete = request.kind() == ShareKind.DELETE;
+    String line = "";
+    if (problem.isEmpty() && touched) {
+      line = text.get(delete ? "hymn.deleted" : "hymn.saved");
+    }
+    showActionLine(request.row(), line);
+    if (problem.isEmpty()) {
+      // Undo never brings back a saved edit or a deleted version (R14).
+      history.clear();
+      edited();
+      return;
+    }
+    changed();
+    if (done.outcome() instanceof ShareOutcome.Failed failed
+        && failed.kind() == Kind.ConnectionLost) {
+      monitor.reportLost();
+    }
+    problemRow = Optional.of(request.row());
+    listener.showHymnProblem(
+        new HymnProblem(
+            request.row(),
+            request.kind(),
+            text.get(delete ? "hymn.notDeletedTitle" : "hymn.notSavedTitle"),
+            text.get(problem.get()),
+            done.outcome() instanceof ShareOutcome.Refused));
+  }
+
+  /** The message of R10 for a refusal or a failure; none when the action worked. */
+  private static Optional<String> problemKey(ShareKind kind, ShareOutcome outcome) {
+    return switch (outcome) {
+      case ShareOutcome.Saved saved -> Optional.empty();
+      case ShareOutcome.Added added -> Optional.empty();
+      case ShareOutcome.Deleted deleted -> Optional.empty();
+      case ShareOutcome.Refused refused ->
+          Optional.of(
+              switch (kind) {
+                case SAVE -> "hymn.saveRefused";
+                case ADD -> "hymn.addRefused";
+                case DELETE -> "hymn.deleteRefused";
+              });
+      case ShareOutcome.Failed failed ->
+          Optional.of(
+              switch (failed.kind()) {
+                case KeyRejected -> "hymn.keyRejected";
+                case ConnectionLost -> "hymn.connectionLost";
+                default -> kind == ShareKind.DELETE ? "hymn.deleteFailed" : "hymn.saveFailed";
+              });
+    };
+  }
+
+  /**
+   * Check for updates from the "Hymn not saved" or "Hymn not deleted" dialog: Settings' check, with
+   * the line under the row's hymn buttons saying it runs and, when it fails, why (W7 step 6).
+   */
+  public void checkForUpdatesFromProblem() {
+    if (refused() || problemRow.isEmpty()) {
+      return;
+    }
+    checkingFromProblem = true;
+    showActionLine(problemRow.get(), text.get("main.checkingUpdates"));
+    changed();
+    // A check that already runs is not started again; its end ends this line too.
+    checkForUpdates();
+  }
+
+  /** The check is over: the line of one started from the problem dialog says {@code line}. */
+  private void problemCheckEnded(String line) {
+    if (checkingFromProblem) {
+      checkingFromProblem = false;
+      actionLine = line;
+    }
+  }
+
+  private void showActionLine(RowId row, String line) {
+    actionLineRow = Optional.of(row);
+    actionLine = line;
+  }
+
+  /**
+   * Takes a finished line away: the operator typed, chose a hymn or selected another row (R11). The
+   * line of an action or a check that still runs stays.
+   */
+  private void clearActionLine() {
+    if (!checkingFromProblem && !actionLineRow.equals(sharingRow)) {
+      actionLineRow = Optional.empty();
+      actionLine = "";
+    }
+  }
+
+  /** The row's mark and buttons; the row whose action runs has Discard off too (D3, R11). */
+  private HymnRowState hymnStateOf(RowId row) {
+    HymnRowState state = builder.state(row, sharingRow.isPresent());
+    if (!sharingRow.equals(Optional.of(row))) {
+      return state;
+    }
+    return new HymnRowState(
+        state.hasChanges(),
+        state.isNewHymn(),
+        state.gone(),
+        state.newerVersion(),
+        false,
+        false,
+        false);
   }
 
   /**
@@ -762,6 +1023,7 @@ public final class MainWindowViewModel implements UpdateChecks {
     // code-generation, Step 20 feedback 3).
     String heading = builder.listName(row);
     LocalDate nextSunday = builder.serviceDate().plusWeeks(1);
+    Optional<HymnRowState> hymnState = hymn ? Optional.of(hymnStateOf(row.id())) : Optional.empty();
     return new EditorView(
         row,
         heading,
@@ -774,7 +1036,14 @@ public final class MainWindowViewModel implements UpdateChecks {
         hymn && builder.isHymnGone(row),
         builder.warning(row).map(warning -> text.get("editor.warning", warning)).orElse(""),
         text.get("schedule.date", Dates.display(nextSunday)),
-        templateId());
+        templateId(),
+        // Added 2026-12-30, u5-hymns-and-sharing code-generation, Steps 13 and 14.
+        hymnState,
+        // A row with a hymn, and no action of its own (R11).
+        hymnState.isPresent()
+            && !sharingRow.equals(Optional.of(row.id()))
+            && (row.hymnId().isPresent() || hymnState.get().isNewHymn()),
+        actionLineRow.equals(Optional.of(row.id())) ? actionLine : "");
   }
 
   /** The presentation id of the template in use, when app.yaml has one. */
@@ -1167,6 +1436,7 @@ public final class MainWindowViewModel implements UpdateChecks {
             if (failure.kind() == Kind.ConnectionLost) {
               monitor.reportLost();
             }
+            problemCheckEnded(line);
             // Closes the full-download dialog if it was open.
             changed();
             updateCheck(line, false);
@@ -1195,6 +1465,7 @@ public final class MainWindowViewModel implements UpdateChecks {
     if (note.equals(text.get("note.couldNotCheckUpdates"))) {
       note = "";
     }
+    problemCheckEnded("");
     changed();
     updateCheck(
         updated.result().tooNew().isEmpty()
@@ -1422,6 +1693,10 @@ public final class MainWindowViewModel implements UpdateChecks {
   }
 
   private void changed() {
+    // Another row is selected, however it came to be (U5 R11).
+    if (!actionLineRow.equals(selected)) {
+      clearActionLine();
+    }
     if (listener != null) {
       listener.changed(state());
     }

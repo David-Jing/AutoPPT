@@ -15,11 +15,14 @@ import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeConnectivityProbe;
 import autoppt.core.fakes.FakeGoogleAuth;
 import autoppt.core.fakes.FakeGoogleSlides;
+import autoppt.core.fakes.FakeHymnStore;
 import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.FakeSlidesCleaner;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.hymns.ShareHymn;
+import autoppt.core.hymns.ShareKind;
 import autoppt.core.layout.HymnLayout;
 import autoppt.core.layout.PassageLayout;
 import autoppt.core.layout.SimpleSlideLayout;
@@ -510,6 +513,7 @@ class LoggingTest {
                 new FakeConnectivityProbe(), work, duration -> {}, System::nanoTime),
             runs,
             new FakeGoogleAuth(),
+            new ShareHymn(new FakeHymnStore(), library, MonotonicClock.system()),
             new ErrorModel("1.0.0", redactor),
             new UiText());
     model.open(new QuietWindow(), new Configuration(library).load(), Optional.empty());
@@ -552,6 +556,79 @@ class LoggingTest {
     assertThat(slides.writtenRows()).hasSize(11);
     assertThat(typed).isNotEmpty().allSatisfy(value -> assertThat(written).doesNotContain(value));
     assertThat(written).doesNotContain(mark);
+  }
+
+  @Test
+  void savingAddingAndDeletingAHymnNeverLogsItsLyricsItsTitleOrTheName() throws Exception {
+    // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14 (S1, NFR9.2). The hymn id
+    // may be logged.
+    String folder = System.getProperty(AutoPptLogConfigurator.LOG_FOLDER_PROPERTY);
+    assumeTrue(folder != null, "the build sets the test log folder");
+    RedactorHolder.set(redactor);
+    LoggerFactory.getLogger("autoppt.test.global").info("global logging configured");
+    Path logFile = Path.of(folder).resolve(AutoPptLogConfigurator.FILE_NAME);
+    int before = Files.readString(logFile, StandardCharsets.UTF_8).length();
+
+    Hymn shared =
+        new Hymn(
+            "morning-lantern",
+            "Morning Lantern",
+            "en",
+            List.of(),
+            List.of(new HymnBlock(List.of("Lanterns burn before the day"))),
+            Optional.empty(),
+            Optional.empty(),
+            "sha");
+    FakeLibrarySync library =
+        ConfigFiles.libraryWithConfig(new FakeLibrarySync())
+            .withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b2", 1, EVERY_EDITOR))
+            .withFile(new LibraryFile(Configuration.LAYOUT, "d2", 1, EVERY_LAYOUT))
+            .withHymn(shared);
+    AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT-shared"));
+    PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
+    files.createFolders();
+    UserSettings settings = new UserSettings(location, files);
+    settings.saveName("Priscilla Example");
+    CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
+    FakeHymnStore hymnStore = new FakeHymnStore().withHymn("morning-lantern", "sha");
+    MainWindowViewModel model =
+        new MainWindowViewModel(
+            work,
+            new ServiceStore(location, files),
+            settings,
+            library,
+            new Configuration(library),
+            new FakeBibleSource(),
+            new ConnectionMonitor(
+                new FakeConnectivityProbe(), work, duration -> {}, System::nanoTime),
+            snapshot -> {
+              throw new AssertionError("no slides are made here");
+            },
+            new FakeGoogleAuth(),
+            new ShareHymn(hymnStore, library, MonotonicClock.system()),
+            new ErrorModel("1.0.0", redactor),
+            new UiText());
+    model.open(new QuietWindow(), new Configuration(library).load(), Optional.empty());
+
+    model.add("hymn");
+    RowId saved = model.state().selected().orElseThrow();
+    model.chooseHymn(saved, shared);
+    model.editHymnLyrics(saved, "Lanterns burn at dawn");
+    model.shareHymn(saved, ShareKind.SAVE);
+    model.add("hymn");
+    RowId added = model.state().selected().orElseThrow();
+    model.addNewHymn(added, "Quiet Harbour", "Ships come home at night");
+    model.shareHymn(added, ShareKind.ADD);
+    model.shareHymn(saved, ShareKind.DELETE);
+
+    String written = Files.readString(logFile, StandardCharsets.UTF_8).substring(before);
+    assertThat(written)
+        .contains(
+            "action=save hymn=morning-lantern result=saved",
+            "action=add hymn=quiet-harbour result=saved",
+            "action=delete hymn=morning-lantern result=deleted")
+        .doesNotContain(
+            "Lanterns burn", "Ships come home", "Morning Lantern", "Quiet Harbour", "Priscilla");
   }
 
   /** Every layout value the eleven kinds above read, as in the shared library's layout.yaml. */
@@ -621,6 +698,9 @@ class LoggingTest {
 
     @Override
     public void showServiceRecovered(String line) {}
+
+    @Override
+    public void showHymnProblem(MainWindowViewModel.HymnProblem problem) {}
   }
 
   /** Runs the action with the console captured and the safe handler as the default one. */
