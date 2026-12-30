@@ -7,6 +7,8 @@ import autoppt.app.connection.ConnectionMonitor;
 import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
+import autoppt.app.ui.Contrast;
+import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
 import autoppt.app.ui.UndoKeys;
 import autoppt.app.work.CallingThreadBackgroundWork;
@@ -34,10 +36,14 @@ import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.settings.UserSettings.WindowBounds;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.time.MonotonicClock;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.ActionEvent;
+import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -45,6 +51,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import javax.swing.Action;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -52,7 +59,9 @@ import javax.swing.JLabel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
+import javax.swing.LookAndFeel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -621,7 +630,11 @@ class HymnEditorTest {
     openWithGrace();
     JButton newHymn = button("hymn.new");
 
-    assertThat(newHymn.getText()).isEqualTo("\u2295");
+    // A picture, not text: a square as high as the drop-down.
+    assertThat(newHymn.getText()).isEmpty();
+    assertThat(newHymn.getIcon()).isNotNull();
+    int high = combo().getPreferredSize().height;
+    assertThat(newHymn.getPreferredSize()).isEqualTo(new Dimension(high, high));
     assertThat(newHymn.getToolTipText()).isEqualTo("New hymn\u2026");
     assertThat(newHymn.getAccessibleContext().getAccessibleName()).isEqualTo("New hymn\u2026");
     assertThat(newHymn.isFocusable()).isTrue();
@@ -636,5 +649,32 @@ class HymnEditorTest {
     }
 
     assertThat(answers.asked).containsExactly("NEW 50");
+  }
+
+  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
+  @Test
+  void newHymnsPictureIsAnAccentDiscWithAWhitePlusInBothThemes() throws Exception {
+    LookAndFeel before = UIManager.getLookAndFeel();
+    try {
+      openWithGrace();
+      for (Theme theme : Theme.values()) {
+        Themes.apply(theme);
+        Icon icon = button("hymn.new").getIcon();
+        int size = icon.getIconWidth();
+        BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        icon.paintIcon(button("hymn.new"), graphics, 0, 0);
+        graphics.dispose();
+        Color accent = UIManager.getColor("Component.accentColor");
+
+        assertThat(image.getRGB(size / 2, size / 2)).as("%s", theme).isEqualTo(-1);
+        assertThat(image.getRGB(size / 2, 1)).as("%s", theme).isEqualTo(accent.getRGB());
+        assertThat(Contrast.ratio(Color.WHITE, accent)).as("%s", theme).isGreaterThanOrEqualTo(3);
+      }
+    } finally {
+      // Themes sets this one itself.
+      UIManager.put("Spinner.editorAlignment", null);
+      UIManager.setLookAndFeel(before);
+    }
   }
 }

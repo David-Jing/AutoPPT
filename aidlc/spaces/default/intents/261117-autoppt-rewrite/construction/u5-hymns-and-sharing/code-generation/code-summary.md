@@ -73,7 +73,7 @@ Review `report.md` and `hymns/`, edit or delete as needed, then commit the files
 
 ## Test results
 
-Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-30, after Step 22 feedback 1 and the database layout: successful.
+Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-30, after Step 22 feedback 1 and 2, the database layout and the lyrics in text boxes: successful.
 
 | Module and task | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|
@@ -81,9 +81,9 @@ Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-3
 | google `test` | 82 | 0 | 0 | 0 |
 | esv `test` | 26 | 0 | 0 | 0 |
 | library `test` | 52 | 0 | 0 | 0 |
-| app `test` | 427 | 0 | 0 | 0 |
-| app `migrationTest` | 43 | 0 | 0 | 0 |
-| Total | 1496 | 0 | 0 | 0 |
+| app `test` | 428 | 0 | 0 | 0 |
+| app `migrationTest` | 44 | 0 | 0 | 0 |
+| Total | 1498 | 0 | 0 | 0 |
 
 Core line coverage: 96.55% (3810 of 3946 lines).
 
@@ -105,7 +105,7 @@ Checked 2026-12-29 with `./gradlew :app:dependencies --configuration runtimeClas
 
 ## Deviations from the plan and orchestrator rulings
 
-- **New hymn button (Step 22 feedback 1, David).** "New hymn…" is no longer the drop-down's last entry, as Step 16 planned; it is the "⊕" button beside the drop-down. "⊕" was kept because the button's font (FlatLaf's default, Helvetica Neue 13, in both themes on this Mac) can display it; Windows is not checked. The empty-library hint now says "or choose ⊕ to add one". A search that matches nothing closes the list.
+- **New hymn button (Step 22 feedback 1, David).** "New hymn…" is no longer the drop-down's last entry, as Step 16 planned; it is the "⊕" button beside the drop-down. Since Step 22 feedback 2 the button shows no text: it paints a filled disc in the theme's accent colour (`Component.accentColor`: `#2675BF` light, `#4B6EAF` dark; white plus at 4.80:1 and 5.06:1) with a white plus, square at the drop-down's height (23 px on this Mac, disc 19 px), so no font is needed on any system. The empty-library hint now says "or choose ⊕ to add one". A search that matches nothing closes the list.
 - **Database layout (Step 22).** The column guessing of Step 20 is replaced by the real `Hymn` table layout.
 
 - **422 on add.** Every 422 on an add is a conflict; contract C2 and C11 were changed to match (archived first).
@@ -117,4 +117,5 @@ Checked 2026-12-29 with `./gradlew :app:dependencies --configuration runtimeClas
 - **Full-width counter.** "（n/N）", with full-width digits and slash, counts like "(n/N)".
 - **Output folder.** Hidden entries are ignored by the not-empty check.
 - **Split or repeated hymns.** No change to which lyrics are kept (the longer part, or the first when equal). The report gains a section naming them.
-- **Not changed.** "&" and "and" still make two hymns, and lyrics outside body placeholders are listed as unreadable slides.
+- **Lyrics in text boxes (Step 22, the real migration run).** When a hymn slide has no body or content placeholder with text, as in the PPTs exported from Google Slides, its lyrics come from the other text shape with the most text, split into blocks as a body is. Plan Step 19 named the body placeholder only. Footer, date and slide-number placeholders count as text shapes here, and text inside a grouped shape is not read.
+- **Not changed.** "&" and "and" still make two hymns.

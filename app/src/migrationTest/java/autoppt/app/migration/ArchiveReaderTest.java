@@ -68,7 +68,7 @@ class ArchiveReaderTest {
     PptxFiles.write(
         folder.resolve("Regular.pptx"),
         slide("WELCOME", "Please keep silent"),
-        looseSlide("AMAZING GRACE (1/2)", "in a text box"),
+        looseSlide("AMAZING GRACE (1/2)", ""),
         slide("AMAZING GRACE (2/2)", "Twas grace"));
     Files.writeString(folder.resolve("Regular 2.pptx"), "not a PPT");
 

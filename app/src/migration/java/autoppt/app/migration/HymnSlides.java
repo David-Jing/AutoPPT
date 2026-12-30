@@ -63,11 +63,16 @@ final class HymnSlides {
 
   /**
    * The title placeholder's text and the body placeholder's paragraphs. A second body box starts
-   * after an empty paragraph, so its text is a block of its own.
+   * after an empty paragraph, so its text is a block of its own. When no body placeholder holds
+   * text, the paragraphs are those of the other text shape with the most visible characters, the
+   * title aside, as in a slide exported from Google Slides (Changed 2026-12-30,
+   * u5-hymns-and-sharing code-generation, Step 22).
    */
   static SlideText read(XSLFSlide slide, int number) {
     String title = "";
     List<String> body = new ArrayList<>();
+    XSLFTextShape largest = null;
+    int most = 0;
     for (XSLFShape shape : slide.getShapes()) {
       if (shape instanceof XSLFTextShape box) {
         Placeholder type = box.getTextType();
@@ -77,11 +82,26 @@ final class HymnSlides {
           if (!body.isEmpty()) {
             body.add("");
           }
-          box.getTextParagraphs().stream().map(XSLFTextParagraph::getText).forEach(body::add);
+          body.addAll(paragraphs(box));
+        } else if (visibleCharacters(box.getText()) > most) {
+          largest = box;
+          most = visibleCharacters(box.getText());
         }
       }
     }
+    if (largest != null && visibleCharacters(String.join("", body)) == 0) {
+      body = paragraphs(largest);
+    }
     return new SlideText(number, title, List.copyOf(body));
+  }
+
+  private static List<String> paragraphs(XSLFTextShape box) {
+    return box.getTextParagraphs().stream().map(XSLFTextParagraph::getText).toList();
+  }
+
+  private static int visibleCharacters(String text) {
+    String visible = SPACES.matcher(text).replaceAll("");
+    return visible.codePointCount(0, visible.length());
   }
 
   /** What two titles are compared by: no counter, case, spaces or punctuation (M1). */

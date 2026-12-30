@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.apache.poi.xslf.usermodel.SlideLayout;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xslf.usermodel.XSLFSlide;
 import org.junit.jupiter.api.Test;
@@ -92,14 +93,31 @@ class HymnSlidesTest {
   }
 
   @Test
-  void aHymnSlideWithItsLyricsOutsideTheBodyIsListed() throws IOException {
+  void aHymnSlideWithNoLyricsIsListed() throws IOException {
     HymnSlides.Found found =
-        find(
-            slide("AMAZING GRACE (1/2)", "Amazing grace"),
-            looseSlide("AMAZING GRACE (2/2)", "Twas grace"));
+        find(slide("AMAZING GRACE (1/2)", "Amazing grace"), looseSlide("AMAZING GRACE (2/2)", ""));
 
     assertThat(found.slidesWithoutLyrics()).containsExactly(2);
     assertThat(found.hymns().get(0).blocks()).containsExactly(block("Amazing grace"));
+  }
+
+  /** As a slide exported from Google Slides: a title placeholder, and no body placeholder. */
+  @Test
+  void withNoBodyTheLyricsAreTheTextBoxWithTheMostText() throws IOException {
+    try (XMLSlideShow show = new XMLSlideShow()) {
+      XSLFSlide slide =
+          show.createSlide(show.getSlideMasters().get(0).getLayout(SlideLayout.TITLE_ONLY));
+      slide.getPlaceholder(0).setText("WHAT A BEAUTIFUL NAME (1/8)");
+      slide.createTextBox().setText("Hillsong");
+      slide.createTextBox().setText("You were the Word at the beginning\nOne with God");
+
+      HymnSlides.SlideText text = HymnSlides.read(slide, 1);
+      HymnSlides.Found found = HymnSlides.find(List.of(text), Set.of());
+
+      assertThat(found.hymns().get(0).blocks())
+          .containsExactly(block("You were the Word at the beginning", "One with God"));
+      assertThat(found.slidesWithoutLyrics()).isEmpty();
+    }
   }
 
   @Test

@@ -13,14 +13,24 @@ import autoppt.core.service.HymnCopy;
 import autoppt.core.service.HymnRowState;
 import autoppt.core.service.LocalHymnEdit;
 import autoppt.core.service.RowSnapshot;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Insets;
 import java.awt.KeyboardFocusManager;
+import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -44,7 +54,8 @@ import javax.swing.UIManager;
  * code-generation, Step 16; the drop-down is U4's (Added 2026-12-25, u4-service-builder
  * code-generation, Step 16, and its Step 20 changes). Changed 2026-12-30, u5-hymns-and-sharing
  * code-generation, Step 22 feedback 1: New hymn moved from the drop-down's last entry to the
- * button.
+ * button. Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22: the button's small
+ * \u2295 text became a painted accent disc as high as the drop-down.
  */
 final class HymnEditor implements Editor {
 
@@ -70,6 +81,86 @@ final class HymnEditor implements Editor {
     @Override
     public Dimension getMaximumSize() {
       return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+    }
+  }
+
+  /**
+   * New hymn: a square as high as the drop-down beside it, with {@link PlusDisc} on it. Added
+   * 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
+   */
+  private static final class PlusButton extends JButton {
+    private static final long serialVersionUID = 1L;
+
+    private final JComboBox<?> beside;
+
+    PlusButton(JComboBox<?> beside) {
+      super(new PlusDisc(beside));
+      this.beside = beside;
+      setMargin(new Insets(0, 0, 0, 0));
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+      int side = beside.getPreferredSize().height;
+      return new Dimension(side, side);
+    }
+
+    @Override
+    public Dimension getMinimumSize() {
+      return getPreferredSize();
+    }
+  }
+
+  /**
+   * A disc in the theme's accent colour with a white plus, painted, so no font is needed. Its size
+   * and colour are read each time, so it follows a change of theme. Added 2026-12-30,
+   * u5-hymns-and-sharing code-generation, Step 22.
+   */
+  private record PlusDisc(JComboBox<?> beside) implements Icon {
+
+    /** The space left on each side for the button's border and focus ring. */
+    private static final int ROOM = 2;
+
+    /** The plus: how far an arm reaches and how thick it is, as shares of the disc's width. */
+    private static final double ARM = 0.27;
+
+    private static final float STROKE = 0.12f;
+
+    @Override
+    public void paintIcon(Component component, Graphics graphics, int x, int y) {
+      int size = getIconWidth();
+      Graphics2D g = (Graphics2D) graphics.create();
+      try {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g.setColor(accent());
+        g.fill(new Ellipse2D.Double(x, y, size, size));
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke(size * STROKE, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        double acrossMiddle = x + size / 2.0;
+        double downMiddle = y + size / 2.0;
+        double arm = size * ARM;
+        g.draw(new Line2D.Double(acrossMiddle - arm, downMiddle, acrossMiddle + arm, downMiddle));
+        g.draw(new Line2D.Double(acrossMiddle, downMiddle - arm, acrossMiddle, downMiddle + arm));
+      } finally {
+        g.dispose();
+      }
+    }
+
+    /** FlatLaf's accent colour; another look and feel has at least a selection colour. */
+    private static Color accent() {
+      Color accent = UIManager.getColor("Component.accentColor");
+      return accent != null ? accent : UIManager.getColor("List.selectionBackground");
+    }
+
+    @Override
+    public int getIconWidth() {
+      return beside.getPreferredSize().height - 2 * ROOM;
+    }
+
+    @Override
+    public int getIconHeight() {
+      return getIconWidth();
     }
   }
 
@@ -161,9 +252,11 @@ final class HymnEditor implements Editor {
     combo.updated = this::setUpSearch;
     combo.addActionListener(event -> chosen());
 
-    newHymn =
-        EditorParts.symbolButton(
-            "hymn.new", text.get("hymn.newSymbol"), text.get("hymn.new"), this::newHymnPressed);
+    newHymn = new PlusButton(combo);
+    newHymn.setName("hymn.new");
+    newHymn.setToolTipText(text.get("hymn.new"));
+    newHymn.getAccessibleContext().setAccessibleName(text.get("hymn.new"));
+    newHymn.addActionListener(event -> newHymnPressed());
     // Space presses a focused button already; Enter does too.
     newHymn.getInputMap().put(KeyStroke.getKeyStroke("pressed ENTER"), "pressed");
     newHymn.getInputMap().put(KeyStroke.getKeyStroke("released ENTER"), "released");
