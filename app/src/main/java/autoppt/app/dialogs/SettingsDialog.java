@@ -29,7 +29,6 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JSeparator;
 import javax.swing.JTextField;
-import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -184,40 +183,17 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
       JButton reset,
       StatusLine resetLine,
       String resetTooltip) {
-    add(column, buttonRow(check, checkLine, 3));
+    add(column, buttonRow(check, checkLine));
     reset.setToolTipText(resetTooltip);
     reset.getAccessibleContext().setAccessibleDescription(resetTooltip);
-    add(column, buttonRow(reset, resetLine, 2));
+    add(column, buttonRow(reset, resetLine));
   }
 
-  /** A place {@code lines} text lines tall, enough for the longest line, shown or not. */
-  private static JPanel steady(StatusLine line, int lines) {
-    JPanel place =
-        new JPanel(new BorderLayout()) {
-          private static final long serialVersionUID = 1L;
-
-          @Override
-          public Dimension getPreferredSize() {
-            int textLine = getFontMetrics(UIManager.getFont("Label.font")).getHeight();
-            return new Dimension(0, lines * textLine);
-          }
-
-          @Override
-          public Dimension getMinimumSize() {
-            return getPreferredSize();
-          }
-
-          @Override
-          public Dimension getMaximumSize() {
-            return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-          }
-        };
-    place.add(line, BorderLayout.CENTER);
-    return place;
-  }
-
-  /** A button with its result line next to it, in a place {@code lines} text lines tall. */
-  private static JPanel buttonRow(JButton button, StatusLine result, int lines) {
+  /**
+   * A button with its result line next to it. The row is as tall as the button, so a one-line
+   * result moves nothing below it.
+   */
+  private static JPanel buttonRow(JButton button, StatusLine result) {
     // At the top of its own panel, so the row does not stretch the button.
     JPanel left = new JPanel(new BorderLayout());
     left.add(button, BorderLayout.NORTH);
@@ -234,7 +210,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     // In line with the other buttons, which a flow layout sets 12 in from the left.
     row.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
     row.add(left, BorderLayout.WEST);
-    row.add(steady(result, lines), BorderLayout.CENTER);
+    row.add(result, BorderLayout.CENTER);
     return row;
   }
 

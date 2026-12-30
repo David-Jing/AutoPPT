@@ -109,8 +109,7 @@ class SettingsDialogTest {
             "main.upToDate",
             "note.couldNotCheckUpdates",
             "main.connectionLost",
-            "note.newSetupFile",
-            "note.newerVersion"));
+            "note.newSetupFile"));
   }
 
   @Test

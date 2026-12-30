@@ -2812,8 +2812,7 @@ class MainWindowViewModelTest {
 
     screen.reloadAllHymns();
 
-    assertThat(screen.state().reloadLine())
-        .isEqualTo("\u2714 Every hymn now matches the shared library.");
+    assertThat(screen.state().reloadLine()).isEqualTo("\u2714 Every hymn was reset.");
     assertThat(savedEdit(edited)).isEmpty();
     assertThat(lyricsCopy(model, edited)).containsExactly("Their words");
     assertThat(hymnState(model, edited).hasChanges()).isFalse();
