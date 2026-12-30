@@ -13,6 +13,9 @@ import autoppt.core.config.PresetRow;
 import autoppt.core.config.SlideType;
 import autoppt.core.dates.ServiceDate;
 import autoppt.core.fakes.FakeLibrarySync;
+import autoppt.core.hymns.HymnShareRequest;
+import autoppt.core.hymns.ShareKind;
+import autoppt.core.hymns.ShareOutcome;
 import autoppt.core.model.Hymn;
 import autoppt.core.model.HymnBlock;
 import autoppt.core.model.LibraryFile;
@@ -29,6 +32,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1481,5 +1485,482 @@ class ServiceBuilderTest {
     assertThat(row.slideType()).isEqualTo("retired");
     assertThat(row.title()).isEqualTo("Old title");
     assertThat(row.passage()).isEqualTo("John 1:1");
+  }
+
+  // A hymn row's local edit, the newer-version badge, the buttons and what the row hands the run
+  // (U5 functional-spec W1, W7, R1 to R5, R12, SM1). Added 2026-12-29, u5-hymns-and-sharing
+  // code-generation, Step 4; written before the code.
+
+  private static final String TYPE_LYRICS = "Type the lyrics.";
+
+  /** A version of "Amazing Grace" with these blocks, the lines of each split at its newlines. */
+  private static Hymn amazing(String sha, String... blocks) {
+    return new Hymn(
+        "amazing",
+        "Amazing Grace",
+        "en",
+        List.of("Grace"),
+        blocksOf(blocks),
+        Optional.empty(),
+        Optional.empty(),
+        sha);
+  }
+
+  private static List<HymnBlock> blocksOf(String... blocks) {
+    return Arrays.stream(blocks).map(b -> new HymnBlock(List.of(b.split("\n")))).toList();
+  }
+
+  private static LocalHymnEdit sharedEdit(String lyrics, String basedOnSha) {
+    return new LocalHymnEdit(lyrics, Optional.of(basedOnSha), Optional.empty());
+  }
+
+  private static LocalHymnEdit newEdit(String title, String lyrics) {
+    return new LocalHymnEdit(lyrics, Optional.empty(), Optional.of(title));
+  }
+
+  /** The preset service with "Amazing Grace" at version v1 chosen in its hymn row. */
+  private ServiceBuilder amazingChosen() {
+    ServiceBuilder builder = builder();
+    builder.matchHymns(List.of(amazing("v1", "Line one", "Line two")));
+    builder.chooseHymn(idOf(builder, 3), amazing("v1", "Line one", "Line two"));
+    return builder;
+  }
+
+  /** A service of one hymn row holding a new hymn not yet saved for everyone. */
+  private ServiceBuilder withNewHymn(String title, String lyrics) {
+    ServiceBuilder builder = builder();
+    builder.open(
+        savedService(
+            RowSnapshot.empty(new RowId("n"), "hymn", "")
+                .withHymnEdit(Optional.of(newEdit(title, lyrics)))));
+    return builder;
+  }
+
+  @Test
+  void theFirstChangeMakesAnEditOfTheVersionShownAndTypingBackDropsIt() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+
+    builder.editLyrics(id, "Line one\n\nLine two");
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+
+    builder.editLyrics(id, "Line one\n\nLine 2");
+    assertThat(row(builder, id).hymnEdit()).contains(sharedEdit("Line one\n\nLine 2", "v1"));
+    assertThat(builder.state(id, false).hasChanges()).isTrue();
+    assertThat(builder.state(id, false).isNewHymn()).isFalse();
+    assertThat(builder.state(id, false).newerVersion()).isEmpty();
+
+    // The same blocks again, whatever the blank lines and trailing spaces.
+    builder.editLyrics(id, "\nLine one  \n \n\nLine two\n");
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(builder.state(id, false).hasChanges()).isFalse();
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Line one", "Line two")));
+  }
+
+  @Test
+  void anEditedRowKeepsItsVersionWhenTheLibraryMovesOnAndShowsTheNewerOne() {
+    ServiceBuilder builder = amazingChosen();
+    RowId edited = idOf(builder, 3);
+    RowId plain = builder.add("hymn", Optional.empty());
+    builder.chooseHymn(plain, amazing("v1", "Line one", "Line two"));
+    builder.editLyrics(edited, "My line");
+
+    Hymn newer = amazing("v2", "Their line");
+    builder.matchHymns(List.of(newer));
+
+    assertThat(row(builder, edited).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Line one", "Line two")));
+    assertThat(row(builder, edited).hymnEdit()).contains(sharedEdit("My line", "v1"));
+    assertThat(builder.state(edited, false).newerVersion()).contains(newer);
+    assertThat(builder.state(edited, false).canSave()).isTrue();
+    assertThat(builder.state(edited, false).canDelete()).isFalse();
+    assertThat(row(builder, plain).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Their line")));
+    assertThat(builder.state(plain, false).newerVersion()).isEmpty();
+    assertThat(builder.state(plain, false).canDelete()).isTrue();
+
+    // Typed back to the version the edit was made from: the row follows the newer one.
+    builder.editLyrics(edited, "Line one\n\nLine two");
+    assertThat(row(builder, edited).hymnEdit()).isEmpty();
+    assertThat(row(builder, edited).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Their line")));
+    assertThat(builder.state(edited, false).newerVersion()).isEmpty();
+  }
+
+  @Test
+  void choosingAnotherHymnDropsTheEditAndChoosingTheRowsOwnKeepsIt() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My line");
+
+    builder.chooseHymn(id, amazing("v1", "Line one", "Line two"));
+    assertThat(row(builder, id).hymnEdit()).contains(sharedEdit("My line", "v1"));
+
+    builder.chooseHymn(id, hymn("other", "Other", "x"));
+    assertThat(row(builder, id).hymnId()).contains("other");
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Other", List.of(new HymnBlock(List.of("x")))));
+
+    ServiceBuilder added = withNewHymn("Love Incarnate", "Words");
+    added.chooseHymn(new RowId("n"), hymn("other", "Other", "x"));
+    assertThat(row(added, new RowId("n")).hymnEdit()).isEmpty();
+  }
+
+  @Test
+  void aRowWhoseHymnIsGoneCanStillBeEditedAndKeepsItsCopy() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My line");
+
+    builder.matchHymns(List.of());
+    HymnRowState gone = builder.state(id, false);
+    assertThat(gone.gone()).isTrue();
+    assertThat(gone.hasChanges()).isTrue();
+    assertThat(gone.newerVersion()).isEmpty();
+    assertThat(gone.canSave()).isFalse();
+    assertThat(gone.canDiscard()).isTrue();
+    assertThat(gone.canDelete()).isFalse();
+
+    // Back at the version the edit was made from: no badge.
+    builder.matchHymns(List.of(amazing("v1", "Line one", "Line two")));
+    assertThat(builder.state(id, false).gone()).isFalse();
+    assertThat(builder.state(id, false).newerVersion()).isEmpty();
+
+    builder.editLyrics(id, "Line one\n\nLine two");
+    builder.matchHymns(List.of());
+    builder.editLyrics(id, "Typed while gone");
+    assertThat(builder.state(id, false).hasChanges()).isTrue();
+    builder.editLyrics(id, "Line one\n\nLine two");
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Line one", "Line two")));
+
+    // Typed while gone, the version is not known, so a hymn that comes back shows as newer.
+    builder.editLyrics(id, "Typed while gone");
+    Hymn back = amazing("v1", "Line one", "Line two");
+    builder.matchHymns(List.of(back));
+    assertThat(builder.state(id, false).newerVersion()).contains(back);
+  }
+
+  @Test
+  void aNewHymnsEditIsNeverDroppedByTyping() {
+    ServiceBuilder builder = withNewHymn("Love Incarnate", "Words");
+    RowId id = new RowId("n");
+
+    builder.editLyrics(id, "");
+
+    assertThat(row(builder, id).hymnEdit()).contains(newEdit("Love Incarnate", ""));
+    HymnRowState empty = builder.state(id, false);
+    assertThat(empty.isNewHymn()).isTrue();
+    assertThat(empty.hasChanges()).isFalse();
+    assertThat(empty.gone()).isFalse();
+    assertThat(empty.canSave()).isFalse();
+    assertThat(empty.canDiscard()).isTrue();
+    assertThat(empty.canDelete()).isFalse();
+    builder.editLyrics(id, "Love came down");
+    assertThat(builder.state(id, false).canSave()).isTrue();
+    assertThat(builder.state(id, false).canDelete()).isFalse();
+  }
+
+  @Test
+  void aRunningActionTurnsOffSaveAndDeleteButNotDiscard() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+
+    HymnRowState shared = builder.state(id, false);
+    assertThat(List.of(shared.canSave(), shared.canDiscard(), shared.canDelete()))
+        .containsExactly(false, false, true);
+
+    builder.editLyrics(id, "My line");
+    HymnRowState edited = builder.state(id, false);
+    assertThat(List.of(edited.canSave(), edited.canDiscard(), edited.canDelete()))
+        .containsExactly(true, true, true);
+    HymnRowState running = builder.state(id, true);
+    assertThat(List.of(running.canSave(), running.canDiscard(), running.canDelete()))
+        .containsExactly(false, true, false);
+
+    RowId noHymn = builder.add("hymn", Optional.empty());
+    builder.editLyrics(noHymn, "Words with no hymn");
+    assertThat(row(builder, noHymn).hymnEdit()).isEmpty();
+    HymnRowState none = builder.state(noHymn, false);
+    assertThat(List.of(none.canSave(), none.canDiscard(), none.canDelete()))
+        .containsExactly(false, false, false);
+  }
+
+  @Test
+  void theRunGetsTheTypedLyricsUnderTheRowsTitle() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My first line\nmy second\n\n\nMy next block");
+    List<HymnBlock> typed = blocksOf("My first line\nmy second", "My next block");
+
+    Hymn run =
+        runRow(builder.toRunRequest(builder.snapshot(), "t1", true), id).hymn().orElseThrow();
+    assertThat(run.title()).isEqualTo("Amazing Grace");
+    assertThat(run.blocks()).isEqualTo(typed);
+
+    builder.matchHymns(List.of());
+    Hymn gone =
+        runRow(builder.toRunRequest(builder.snapshot(), "t1", true), id).hymn().orElseThrow();
+    assertThat(gone.title()).isEqualTo("Amazing Grace");
+    assertThat(gone.blocks()).isEqualTo(typed);
+
+    ServiceBuilder added = withNewHymn("Love Incarnate", "Love came down\n\nAt Christmas");
+    Hymn fresh =
+        runRow(added.toRunRequest(added.snapshot(), "t1", true), new RowId("n"))
+            .hymn()
+            .orElseThrow();
+    assertThat(fresh.title()).isEqualTo("Love Incarnate");
+    assertThat(fresh.blocks()).isEqualTo(blocksOf("Love came down", "At Christmas"));
+  }
+
+  @Test
+  void aHymnRowWithNoLyricsAsksForThemAndANewHymnIsListedByItsTitle() {
+    ServiceBuilder added = withNewHymn("Love Incarnate", " \n\n ");
+    RowId id = new RowId("n");
+
+    assertThat(added.warning(row(added, id))).contains(TYPE_LYRICS);
+    assertThat(added.rowSummary(row(added, id))).isEqualTo("Love Incarnate");
+    assertThat(added.listName(row(added, id))).isEqualTo("Hymn");
+    added.editLyrics(id, "Love came down");
+    assertThat(added.warning(row(added, id))).isEmpty();
+
+    ServiceBuilder shared = amazingChosen();
+    RowId hymnRow = idOf(shared, 3);
+    shared.editLyrics(hymnRow, "");
+    assertThat(shared.warning(row(shared, hymnRow))).contains(TYPE_LYRICS);
+    RowId noHymn = shared.add("hymn", Optional.empty());
+    assertThat(shared.warning(row(shared, noHymn))).contains("Choose a hymn");
+  }
+
+  // A new hymn, Discard, Use my text, clearing, the share request and its result (U5 W3, W4, W7
+  // step 3, W8 step 5, R6 to R9, R13, R15; performance-design D2, D4). Added 2026-12-29,
+  // u5-hymns-and-sharing code-generation, Step 5; written before the code.
+
+  @Test
+  void addingANewHymnPutsItInTheRowInPlaceOfItsHymn() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My line");
+
+    builder.addNewHymn(id, "Love Incarnate", "Love came down\n\nAt Christmas");
+
+    RowSnapshot added = row(builder, id);
+    assertThat(added.hymnId()).isEmpty();
+    assertThat(added.hymnCopy()).isEmpty();
+    assertThat(added.hymnEdit())
+        .contains(newEdit("Love Incarnate", "Love came down\n\nAt Christmas"));
+    assertThat(builder.state(id, false).isNewHymn()).isTrue();
+    assertThat(builder.rowSummary(added)).isEqualTo("Love Incarnate");
+    assertThat(builder.warning(added)).isEmpty();
+  }
+
+  @Test
+  void discardingShowsTheSharedVersionNowTheRowsOwnCopyOrNoHymn() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My line");
+    builder.matchHymns(List.of(amazing("v2", "Their line")));
+
+    builder.discardHymnEdit(id);
+
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Their line")));
+
+    builder.editLyrics(id, "My line");
+    builder.matchHymns(List.of());
+    builder.discardHymnEdit(id);
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Their line")));
+
+    builder.addNewHymn(id, "Love Incarnate", "Love came down");
+    builder.discardHymnEdit(id);
+    assertThat(row(builder, id).hymnId()).isEmpty();
+    assertThat(row(builder, id).hymnCopy()).isEmpty();
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(builder.warning(row(builder, id))).contains("Choose a hymn");
+  }
+
+  @Test
+  void usingMyTextOnTheNewerVersionBasesTheEditOnIt() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My line");
+    RowSnapshot before = row(builder, id);
+    builder.useMyTextOnNewer(id);
+    assertThat(row(builder, id)).isEqualTo(before);
+    builder.matchHymns(List.of(amazing("v2", "Their line")));
+
+    builder.useMyTextOnNewer(id);
+
+    assertThat(row(builder, id).hymnEdit()).contains(sharedEdit("My line", "v2"));
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Their line")));
+    assertThat(builder.state(id, false).newerVersion()).isEmpty();
+    assertThat(builder.state(id, false).canDelete()).isTrue();
+
+    // Someone else saved the same text: nothing is left of the edit.
+    builder.matchHymns(List.of(amazing("v3", "My line")));
+    builder.useMyTextOnNewer(id);
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("My line")));
+  }
+
+  @Test
+  void clearingDropsEveryRowsEditAndANewHymnsRowHasNoHymn() {
+    ServiceBuilder builder = amazingChosen();
+    RowId edited = idOf(builder, 3);
+    RowId added = builder.add("hymn", Optional.empty());
+    RowId notices = idOf(builder, 2);
+    builder.editLyrics(edited, "My line");
+    builder.addNewHymn(added, "Love Incarnate", "Love came down");
+    builder.setItems(notices, List.of("Choir at 9"));
+    RowSnapshot untouched = row(builder, notices);
+
+    builder.clearHymnEdits();
+
+    assertThat(builder.rows()).extracting(RowSnapshot::hymnEdit).containsOnly(Optional.empty());
+    assertThat(row(builder, edited).hymnId()).contains("amazing");
+    assertThat(row(builder, edited).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("Line one", "Line two")));
+    assertThat(row(builder, added).hymnId()).isEmpty();
+    assertThat(row(builder, notices)).isEqualTo(untouched);
+  }
+
+  @Test
+  void onlyARowWithUnsavedLyricsGivesItsTitleForTheQuestion() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    assertThat(builder.unsavedHymnTitle(id)).isEmpty();
+    assertThat(builder.unsavedHymnTitle(builder.add("hymn", Optional.empty()))).isEmpty();
+
+    builder.editLyrics(id, "My line");
+    assertThat(builder.unsavedHymnTitle(id)).contains("Amazing Grace");
+
+    builder.addNewHymn(id, "Love Incarnate", "Love came down");
+    assertThat(builder.unsavedHymnTitle(id)).contains("Love Incarnate");
+  }
+
+  @Test
+  void aSaveSendsTheSharedHymnWithTheTypedBlocksAndTheVersionTheEditWasMadeFrom() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My line\n\nMy other line");
+    builder.matchHymns(
+        List.of(
+            new Hymn(
+                "amazing",
+                "Amazing Grace",
+                "zh-Hant",
+                List.of("Grace"),
+                blocksOf("Their line"),
+                Optional.empty(),
+                Optional.empty(),
+                "v2",
+                Map.of("key", "G"))));
+
+    HymnShareRequest save = builder.shareRequest(id, ShareKind.SAVE, "Peter");
+
+    assertThat(save.row()).isEqualTo(id);
+    assertThat(save.kind()).isEqualTo(ShareKind.SAVE);
+    assertThat(save.versionSha()).contains("v1");
+    assertThat(save.userName()).isEqualTo("Peter");
+    assertThat(save.hymn().hymnId()).isEqualTo("amazing");
+    assertThat(save.hymn().title()).isEqualTo("Amazing Grace");
+    assertThat(save.hymn().language()).isEqualTo("zh-Hant");
+    assertThat(save.hymn().aliases()).containsExactly("Grace");
+    assertThat(save.hymn().extraFrontMatter()).containsExactly(Map.entry("key", "G"));
+    assertThat(save.hymn().blocks()).isEqualTo(blocksOf("My line", "My other line"));
+  }
+
+  @Test
+  void anAddSendsTheTypedHymnAndADeleteTheVersionTheRowShows() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+
+    HymnShareRequest shown = builder.shareRequest(id, ShareKind.DELETE, "Peter");
+    assertThat(shown.hymn().hymnId()).isEqualTo("amazing");
+    assertThat(shown.versionSha()).contains("v1");
+
+    builder.editLyrics(id, "My line");
+    builder.matchHymns(List.of(amazing("v2", "Their line")));
+    assertThat(builder.shareRequest(id, ShareKind.DELETE, "Peter").versionSha()).contains("v1");
+
+    builder.addNewHymn(id, "Love Incarnate", "Love came down\n\nAt Christmas");
+    HymnShareRequest add = builder.shareRequest(id, ShareKind.ADD, "Peter");
+    assertThat(add.versionSha()).isEmpty();
+    assertThat(add.hymn().title()).isEqualTo("Love Incarnate");
+    assertThat(add.hymn().language()).isEqualTo("en");
+    assertThat(add.hymn().aliases()).isEmpty();
+    assertThat(add.hymn().blocks()).isEqualTo(blocksOf("Love came down", "At Christmas"));
+    assertThatThrownBy(() -> builder.shareRequest(id, ShareKind.SAVE, "Peter"))
+        .isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> builder.shareRequest(id, ShareKind.DELETE, "Peter"))
+        .isInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
+  void aResultChangesItsRowAsTheActionWent() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My line");
+    HymnShareRequest save = builder.shareRequest(id, ShareKind.SAVE, "Peter");
+    RowSnapshot edited = row(builder, id);
+
+    assertThat(builder.applyShare(save, new ShareOutcome.Refused())).isTrue();
+    assertThat(builder.applyShare(save, new ShareOutcome.Failed(PortFailure.Kind.ServerBusy)))
+        .isTrue();
+    assertThat(row(builder, id)).isEqualTo(edited);
+
+    assertThat(builder.applyShare(save, new ShareOutcome.Saved("v2"))).isTrue();
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Amazing Grace", blocksOf("My line")));
+
+    HymnShareRequest delete = builder.shareRequest(id, ShareKind.DELETE, "Peter");
+    RowSnapshot saved = row(builder, id);
+    assertThat(builder.applyShare(delete, new ShareOutcome.Deleted())).isTrue();
+    assertThat(row(builder, id)).isEqualTo(saved);
+    builder.matchHymns(List.of());
+    assertThat(builder.state(id, false).gone()).isTrue();
+
+    builder.addNewHymn(id, "Love Incarnate", "Love came down");
+    HymnShareRequest add = builder.shareRequest(id, ShareKind.ADD, "Peter");
+    assertThat(builder.applyShare(add, new ShareOutcome.Added("love-incarnate", "s1"))).isTrue();
+    assertThat(row(builder, id).hymnId()).contains("love-incarnate");
+    assertThat(row(builder, id).hymnEdit()).isEmpty();
+    assertThat(row(builder, id).hymnCopy())
+        .contains(new HymnCopy("Love Incarnate", blocksOf("Love came down")));
+  }
+
+  @Test
+  void aLateResultForARowThatIsGoneOrHoldsAnotherHymnTouchesNothing() {
+    ServiceBuilder builder = amazingChosen();
+    RowId id = idOf(builder, 3);
+    builder.editLyrics(id, "My line");
+    HymnShareRequest save = builder.shareRequest(id, ShareKind.SAVE, "Peter");
+    builder.chooseHymn(id, hymn("other", "Other", "x"));
+    builder.editLyrics(id, "Words for the other");
+    List<RowSnapshot> before = builder.rows();
+
+    assertThat(builder.applyShare(save, new ShareOutcome.Saved("v2"))).isFalse();
+    assertThat(builder.rows()).isEqualTo(before);
+
+    builder.addNewHymn(id, "Love Incarnate", "Love came down");
+    HymnShareRequest add = builder.shareRequest(id, ShareKind.ADD, "Peter");
+    builder.addNewHymn(id, "Love Incarnate", "Other words");
+    before = builder.rows();
+    assertThat(builder.applyShare(add, new ShareOutcome.Added("love-incarnate", "s1"))).isFalse();
+    assertThat(builder.rows()).isEqualTo(before);
+
+    builder.remove(id);
+    before = builder.rows();
+    assertThat(builder.applyShare(add, new ShareOutcome.Added("love-incarnate", "s1"))).isFalse();
+    assertThat(builder.rows()).isEqualTo(before);
   }
 }

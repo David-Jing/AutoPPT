@@ -131,6 +131,24 @@ public record RowSnapshot(
         unknownKeys);
   }
 
+  /** The row with no hymn, copy or edit (U5 W4, W8 step 5; added 2026-12-29, Step 5). */
+  public RowSnapshot withoutHymn() {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        passage,
+        Optional.empty(),
+        Optional.empty(),
+        Optional.empty(),
+        items,
+        text,
+        source,
+        names,
+        speaker,
+        unknownKeys);
+  }
+
   /** The row's local edit, or none (U5 R1; added 2026-12-29, Step 3). */
   public RowSnapshot withHymnEdit(Optional<LocalHymnEdit> newEdit) {
     return new RowSnapshot(

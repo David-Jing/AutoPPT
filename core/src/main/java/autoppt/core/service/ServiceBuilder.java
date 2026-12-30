@@ -10,9 +10,14 @@ import autoppt.core.config.SettingsCheck;
 import autoppt.core.config.SlideType;
 import autoppt.core.dates.ServiceDate;
 import autoppt.core.dates.ServiceDates;
+import autoppt.core.hymns.HymnLyrics;
+import autoppt.core.hymns.HymnShareRequest;
+import autoppt.core.hymns.ShareKind;
+import autoppt.core.hymns.ShareOutcome;
 import autoppt.core.layout.TextBlockLayout;
 import autoppt.core.log.LogRef;
 import autoppt.core.model.Hymn;
+import autoppt.core.model.HymnBlock;
 import autoppt.core.model.RowId;
 import autoppt.core.model.ScheduleRole;
 import autoppt.core.run.MissingContent;
@@ -41,6 +46,9 @@ import org.slf4j.event.Level;
  * W3, R10, R11). Added 2026-12-25, u4-service-builder code-generation, Step 9. Step 10 added the
  * saved service, the row warnings (R6 to R9), the passage check results (R8), the hymn rows (R12)
  * and the past date (R7). Step 11 added what the rows hand the run (R14, R15).
+ *
+ * <p>u5-hymns-and-sharing code-generation added the local hymn edit (Step 4, 2026-12-29), and new
+ * hymns, Discard, Use my text and sharing a hymn (Step 5, 2026-12-29).
  *
  * <p>Used on the Swing thread only, and only by the main window's view model; it has no locks and
  * no listeners (performance-design D2, D5). A save or a run gets a {@link #snapshot()}, and undo
@@ -75,6 +83,15 @@ public final class ServiceBuilder {
    * answers.
    */
   private static final Pattern TYPED_NUMBER = Pattern.compile("^[ \\t]*[0-9]+[.)](?:[ \\t]+|$)");
+
+  /**
+   * The SHA of a version that is not known: no shared file has it. Added 2026-12-29,
+   * u5-hymns-and-sharing code-generation, Step 4.
+   */
+  private static final String UNKNOWN_VERSION = "";
+
+  /** The language of a hymn added with New hymn (U5 R7; added 2026-12-29, Step 5). */
+  private static final String NEW_HYMN_LANGUAGE = "en";
 
   private ConfigurationSnapshot config;
   private final Clock clock;
@@ -322,24 +339,34 @@ public final class ServiceBuilder {
 
   // Hymn rows (R12).
 
-  /** The hymn chosen in the picker: the row keeps its id and a copy of its title and blocks. */
+  /**
+   * The hymn chosen in the picker: the row keeps its id and a copy of its title and blocks, and
+   * drops its local edit or new hymn. Choosing the hymn the row already has keeps the edit (U5 W6
+   * steps 3 and 4; Changed 2026-12-29, u5-hymns-and-sharing code-generation, Step 4).
+   */
   public void chooseHymn(RowId id, Hymn hymn) {
     library.put(hymn.hymnId(), hymn);
-    change(id, row -> row.withHymn(hymn.hymnId(), copyOf(hymn)));
+    change(
+        id,
+        row ->
+            row.hymnEdit().isPresent() && row.hymnId().equals(Optional.of(hymn.hymnId()))
+                ? row
+                : row.withHymn(hymn.hymnId(), copyOf(hymn)).withHymnEdit(Optional.empty()));
   }
 
   /**
    * The library as just read (opening the main window, after Check for updates): each hymn row
    * found by id has its copy refreshed to the shared version; a row whose hymn is gone keeps its
-   * copy.
+   * copy. A row with a local edit keeps the version the edit was made from (U5 R1; Changed
+   * 2026-12-29, u5-hymns-and-sharing code-generation, Step 4).
    */
   public void matchHymns(List<Hymn> hymns) {
     library.clear();
     hymns.forEach(hymn -> library.put(hymn.hymnId(), hymn));
     for (int i = 0; i < rows.size(); i++) {
       RowSnapshot row = rows.get(i);
-      Optional<Hymn> shared = row.hymnId().map(library::get);
-      if (shared.isPresent()) {
+      Optional<Hymn> shared = shared(row);
+      if (shared.isPresent() && row.hymnEdit().isEmpty()) {
         rows.set(i, row.withHymn(shared.get().hymnId(), copyOf(shared.get())));
       }
     }
@@ -350,14 +377,260 @@ public final class ServiceBuilder {
     return row.hymnId().isPresent() && !library.containsKey(row.hymnId().get());
   }
 
+  // The local hymn edit (U5 W1, W7, R1 to R3, R12; added 2026-12-29, u5-hymns-and-sharing
+  // code-generation, Step 4).
+
+  /**
+   * The lyrics box as typed. The first change to the version the row shows makes a local edit based
+   * on it, and the row's copy becomes that version. Once the typed blocks are the copy's again, the
+   * edit is dropped and the row follows the shared version, or shows its copy when the hymn is
+   * gone. A new hymn's edit only takes the text. A row with no hymn takes nothing.
+   */
+  public void editLyrics(RowId id, String typed) {
+    change(
+        id,
+        row ->
+            row.hymnEdit()
+                .map(edit -> editedAgain(row, edit, typed))
+                .orElseGet(() -> editedFirst(row, typed)));
+  }
+
+  /** The hymn row's mark, badge and buttons; while a hymn action runs, no save or delete (D3). */
+  public HymnRowState state(RowId id, boolean actionRunning) {
+    RowSnapshot row = rows.get(indexOf(id));
+    boolean newHymn = isNewHymn(row);
+    boolean changes = hasChanges(row);
+    boolean unsaved = changes || newHymn;
+    boolean inLibrary = !newHymn && shared(row).isPresent();
+    Optional<Hymn> newer = newerVersion(row);
+    boolean canSave =
+        unsaved
+            && (newHymn || inLibrary)
+            && hymnOf(row).map(ServiceBuilder::showsLyrics).orElse(false)
+            && !actionRunning;
+    boolean canDelete = inLibrary && newer.isEmpty() && !actionRunning;
+    return new HymnRowState(changes, newHymn, isHymnGone(row), newer, canSave, unsaved, canDelete);
+  }
+
+  // A new hymn, Discard, Use my text and clearing (U5 W3, W4, W7 step 3, W8 step 5, R9, R13, R15;
+  // added 2026-12-29, u5-hymns-and-sharing code-generation, Step 5).
+
+  /** Puts a new hymn, not yet saved for everyone, in the row in place of its hymn (W4 step 3). */
+  public void addNewHymn(RowId id, String title, String lyrics) {
+    LocalHymnEdit added = new LocalHymnEdit(lyrics, Optional.empty(), Optional.of(title));
+    change(id, row -> row.withoutHymn().withHymnEdit(Optional.of(added)));
+  }
+
+  /**
+   * Discard my changes (R9): a shared hymn's row shows the library's version, or its copy when the
+   * hymn is gone; a new hymn's row has no hymn.
+   */
+  public void discardHymnEdit(RowId id) {
+    change(id, this::discarded);
+  }
+
+  /**
+   * Use my text on the newer version: the typed text is now an edit of the newer version, or no
+   * edit when its blocks are that version's. A row with no newer version stays as it is.
+   */
+  public void useMyTextOnNewer(RowId id) {
+    change(id, row -> newerVersion(row).map(newer -> rebased(row, newer)).orElse(row));
+  }
+
+  /** Every row's edit dropped, as Discard does, after a Reload all hymns (R15). */
+  public void clearHymnEdits() {
+    rows.replaceAll(this::discarded);
+  }
+
+  /** The row's title when choosing another hymn would lose typed lyrics, else empty (R13). */
+  public Optional<String> unsavedHymnTitle(RowId id) {
+    RowSnapshot row = rows.get(indexOf(id));
+    if (!hasChanges(row) && !isNewHymn(row)) {
+      return Optional.empty();
+    }
+    return hymnOf(row).map(Hymn::title);
+  }
+
+  // Sharing a hymn (U5 R6 to R8; performance-design D2, D4; added 2026-12-29,
+  // u5-hymns-and-sharing code-generation, Step 5).
+
+  /**
+   * What a hymn action sends: for a save, the shared hymn with the typed blocks, from the version
+   * the edit was made from; for an add, the new hymn, with no id yet; for a delete, the hymn on
+   * screen, from the edit's version, else the shared one's.
+   *
+   * @throws IllegalStateException when the row holds nothing this action can send
+   */
+  public HymnShareRequest shareRequest(RowId id, ShareKind kind, String userName) {
+    RowSnapshot row = rows.get(indexOf(id));
+    Optional<String> editedFrom = row.hymnEdit().flatMap(LocalHymnEdit::basedOnSha);
+    Optional<String> sharedSha = shared(row).map(Hymn::sha);
+    boolean allowed =
+        switch (kind) {
+          case SAVE -> sharedSha.isPresent() && editedFrom.isPresent();
+          case ADD -> isNewHymn(row);
+          case DELETE -> sharedSha.isPresent() && !isNewHymn(row);
+        };
+    if (!allowed) {
+      throw new IllegalStateException("row " + id.value() + " has nothing to " + kind);
+    }
+    Hymn onScreen = hymnOf(row).orElseThrow();
+    return switch (kind) {
+      case SAVE -> new HymnShareRequest(id, kind, onScreen, editedFrom, userName);
+      case ADD -> new HymnShareRequest(id, kind, asAdded(onScreen), Optional.empty(), userName);
+      case DELETE ->
+          new HymnShareRequest(id, kind, onScreen, editedFrom.or(() -> sharedSha), userName);
+    };
+  }
+
+  /**
+   * Changes the row a hymn action started in as its result says, when the row is still there with
+   * the same hymn, and returns whether it is (D4). A save drops the edit and keeps the saved hymn
+   * as the copy; an add gives the row its hymn; a delete leaves the row, which is gone at the next
+   * {@link #matchHymns}; a refusal or a failure keeps the edit.
+   */
+  public boolean applyShare(HymnShareRequest request, ShareOutcome outcome) {
+    boolean there =
+        rows.stream().anyMatch(row -> row.id().equals(request.row()) && holdsHymnOf(row, request));
+    if (!there) {
+      return false;
+    }
+    Optional<String> writtenId =
+        switch (outcome) {
+          case ShareOutcome.Saved saved -> Optional.of(request.hymn().hymnId());
+          case ShareOutcome.Added added -> Optional.of(added.hymnId());
+          case ShareOutcome.Deleted deleted -> Optional.empty();
+          case ShareOutcome.Refused refused -> Optional.empty();
+          case ShareOutcome.Failed failed -> Optional.empty();
+        };
+    writtenId.ifPresent(
+        hymnId ->
+            change(
+                request.row(),
+                row ->
+                    row.withHymn(hymnId, copyOf(request.hymn())).withHymnEdit(Optional.empty())));
+    return true;
+  }
+
+  /** The same hymn id, or for an add the same new hymn, as when the request was made. */
+  private static boolean holdsHymnOf(RowSnapshot row, HymnShareRequest request) {
+    Hymn sent = request.hymn();
+    if (request.kind() != ShareKind.ADD) {
+      return row.hymnId().equals(Optional.of(sent.hymnId()));
+    }
+    return isNewHymn(row)
+        && row.hymnEdit()
+            .filter(edit -> edit.title().equals(Optional.of(sent.title())))
+            .filter(edit -> HymnLyrics.sameBlocks(edit.lyrics(), sent.blocks()))
+            .isPresent();
+  }
+
+  /** A new hymn as it is added: English, with no other titles and no id yet (R7). */
+  private static Hymn asAdded(Hymn typed) {
+    return new Hymn(
+        "",
+        typed.title(),
+        NEW_HYMN_LANGUAGE,
+        List.of(),
+        typed.blocks(),
+        Optional.empty(),
+        Optional.empty(),
+        UNKNOWN_VERSION);
+  }
+
+  private RowSnapshot discarded(RowSnapshot row) {
+    if (row.hymnEdit().isEmpty()) {
+      return row;
+    }
+    return isNewHymn(row) ? row.withoutHymn() : following(row.withHymnEdit(Optional.empty()));
+  }
+
+  /** The row's edit moved onto the newer version of its hymn (W7 step 3). */
+  private static RowSnapshot rebased(RowSnapshot row, Hymn newer) {
+    String typed = row.hymnEdit().orElseThrow().lyrics();
+    RowSnapshot moved = row.withHymn(newer.hymnId(), copyOf(newer));
+    if (HymnLyrics.sameBlocks(typed, newer.blocks())) {
+      return moved.withHymnEdit(Optional.empty());
+    }
+    return moved.withHymnEdit(
+        Optional.of(new LocalHymnEdit(typed, Optional.of(newer.sha()), Optional.empty())));
+  }
+
+  /**
+   * The first change of a row with no edit. A hymn that has left the library has no known version,
+   * so its edit is based on {@link #UNKNOWN_VERSION} and shows as newer if the hymn comes back.
+   */
+  private RowSnapshot editedFirst(RowSnapshot row, String typed) {
+    Optional<Hymn> shared = shared(row);
+    Optional<HymnCopy> shown = shared.map(ServiceBuilder::copyOf).or(row::hymnCopy);
+    if (row.hymnId().isEmpty()
+        || shown.isEmpty()
+        || HymnLyrics.sameBlocks(typed, shown.get().blocks())) {
+      return row;
+    }
+    String basedOnSha = shared.map(Hymn::sha).orElse(UNKNOWN_VERSION);
+    return row.withHymn(row.hymnId().get(), shown.get())
+        .withHymnEdit(
+            Optional.of(new LocalHymnEdit(typed, Optional.of(basedOnSha), Optional.empty())));
+  }
+
+  /** A change to an edit: dropped when a shared hymn's blocks are its copy's again (R1). */
+  private RowSnapshot editedAgain(RowSnapshot row, LocalHymnEdit edit, String typed) {
+    boolean typedBack =
+        !edit.isNewHymn()
+            && row.hymnCopy()
+                .map(copy -> HymnLyrics.sameBlocks(typed, copy.blocks()))
+                .orElse(false);
+    if (typedBack) {
+      return following(row.withHymnEdit(Optional.empty()));
+    }
+    return row.withHymnEdit(Optional.of(new LocalHymnEdit(typed, edit.basedOnSha(), edit.title())));
+  }
+
+  /** The row with its copy refreshed to the shared version, when the library has its hymn. */
+  private RowSnapshot following(RowSnapshot row) {
+    return shared(row).map(hymn -> row.withHymn(hymn.hymnId(), copyOf(hymn))).orElse(row);
+  }
+
+  /** The library's version of the row's hymn, if it has one. */
+  private Optional<Hymn> shared(RowSnapshot row) {
+    return row.hymnId().map(library::get);
+  }
+
+  private static boolean isNewHymn(RowSnapshot row) {
+    return row.hymnEdit().map(LocalHymnEdit::isNewHymn).orElse(false);
+  }
+
+  /** Whether the row's edit of a shared hymn differs from the copy it was made from (R1). */
+  private static boolean hasChanges(RowSnapshot row) {
+    return row.hymnEdit()
+        .filter(edit -> !edit.isNewHymn())
+        .filter(
+            edit ->
+                !row.hymnCopy()
+                    .map(copy -> HymnLyrics.sameBlocks(edit.lyrics(), copy.blocks()))
+                    .orElse(false))
+        .isPresent();
+  }
+
+  /** The library's version, when the row has changes made from another one (R12). */
+  private Optional<Hymn> newerVersion(RowSnapshot row) {
+    if (!hasChanges(row)) {
+      return Optional.empty();
+    }
+    Optional<String> basedOnSha = row.hymnEdit().flatMap(LocalHymnEdit::basedOnSha);
+    return shared(row).filter(hymn -> !basedOnSha.equals(Optional.of(hymn.sha())));
+  }
+
   // Row warnings (R9).
 
   /**
    * The row's warning, the first that applies: the type is gone (R6); the type lacks a setting the
-   * editor reads; no hymn is chosen; the passage field is empty; the last check of the field as it
-   * is now found a problem; the row still needs something typed for its editor ({@link
-   * MissingContent}, the run's rule too). Empty when none applies. A sermon row's passage may be
-   * empty, so only the check of a filled field warns (Changed 2026-12-25, u4-service-builder
+   * editor reads; no hymn is chosen; the hymn's lyrics show nothing (U5 R5; added 2026-12-29,
+   * u5-hymns-and-sharing code-generation, Step 4); the passage field is empty; the last check of
+   * the field as it is now found a problem; the row still needs something typed for its editor
+   * ({@link MissingContent}, the run's rule too). Empty when none applies. A sermon row's passage
+   * may be empty, so only the check of a filled field warns (Changed 2026-12-25, u4-service-builder
    * code-generation, Step 20 feedback 3 and Step 20 feedback 9). A text-blocks row with no item
    * that has text is no warning: it makes no slides (Changed 2026-12-25, u4-service-builder
    * code-generation, Step 20 feedback 10-11).
@@ -372,8 +645,14 @@ public final class ServiceBuilder {
       return Optional.of(Messages.get("run.settingMissing"));
     }
     Optional<EditorKind> editor = type.editorKind();
-    if (editor.equals(Optional.of(EditorKind.HYMN)) && row.hymnId().isEmpty()) {
-      return Optional.of(Messages.get("run.chooseHymn"));
+    if (editor.equals(Optional.of(EditorKind.HYMN))) {
+      Optional<Hymn> hymn = hymnOf(row);
+      if (hymn.isEmpty()) {
+        return Optional.of(Messages.get("run.chooseHymn"));
+      }
+      if (!showsLyrics(hymn.get())) {
+        return Optional.of(Messages.get("run.typeLyrics"));
+      }
     }
     boolean passage =
         editor.equals(Optional.of(EditorKind.PASSAGE))
@@ -459,28 +738,49 @@ public final class ServiceBuilder {
         items);
   }
 
-  /** The shared version of the row's hymn, else its copy when the hymn is gone (R12). */
+  /**
+   * The shared version of the row's hymn, else its copy when the hymn is gone (R12), with the local
+   * edit applied: the typed lyrics' blocks under that title, or under a new hymn's typed title (U5
+   * R4; Changed 2026-12-29, u5-hymns-and-sharing code-generation, Step 4).
+   */
   private Optional<Hymn> hymnOf(RowSnapshot row) {
-    if (row.hymnId().isEmpty()) {
-      return Optional.empty();
-    }
-    String id = row.hymnId().get();
-    Hymn shared = library.get(id);
-    if (shared != null) {
-      return Optional.of(shared);
-    }
-    return row.hymnCopy()
-        .map(
-            copy ->
-                new Hymn(
-                    id,
-                    copy.title(),
-                    "",
-                    List.of(),
-                    copy.blocks(),
-                    Optional.empty(),
-                    Optional.empty(),
-                    ""));
+    Optional<LocalHymnEdit> edit = row.hymnEdit();
+    Optional<Hymn> chosen =
+        isNewHymn(row)
+            ? edit.flatMap(LocalHymnEdit::title).map(title -> unshared("", title, List.of()))
+            : shared(row).or(() -> copyAsHymn(row));
+    return chosen.map(
+        hymn ->
+            edit.map(typed -> withBlocks(hymn, HymnLyrics.blocks(typed.lyrics()))).orElse(hymn));
+  }
+
+  private static Optional<Hymn> copyAsHymn(RowSnapshot row) {
+    return row.hymnId()
+        .flatMap(id -> row.hymnCopy().map(copy -> unshared(id, copy.title(), copy.blocks())));
+  }
+
+  /** A hymn as the run takes it, with nothing known of its shared file. */
+  private static Hymn unshared(String id, String title, List<HymnBlock> blocks) {
+    return new Hymn(
+        id, title, "", List.of(), blocks, Optional.empty(), Optional.empty(), UNKNOWN_VERSION);
+  }
+
+  /** The hymn with these blocks in place of its own. */
+  private static Hymn withBlocks(Hymn hymn, List<HymnBlock> blocks) {
+    return new Hymn(
+        hymn.hymnId(),
+        hymn.title(),
+        hymn.language(),
+        hymn.aliases(),
+        blocks,
+        hymn.updated(),
+        hymn.updatedBy(),
+        hymn.sha(),
+        hymn.extraFrontMatter());
+  }
+
+  private static boolean showsLyrics(Hymn hymn) {
+    return HymnLyrics.showsSomething(HymnLyrics.text(hymn.blocks()));
   }
 
   /**
