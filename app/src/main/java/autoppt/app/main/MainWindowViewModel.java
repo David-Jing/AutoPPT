@@ -5,6 +5,7 @@ import autoppt.app.editor.EditorView;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.run.ToUi;
+import autoppt.app.settings.HymnReloads;
 import autoppt.app.settings.UpdateChecks;
 import autoppt.app.ui.Dates;
 import autoppt.app.ui.UiText;
@@ -80,7 +81,7 @@ import org.slf4j.LoggerFactory;
  * SignInStatus} instead of a greeting. Changed 2026-12-25, u4-service-builder code-generation, Step
  * 20 feedback 4.
  */
-public final class MainWindowViewModel implements UpdateChecks {
+public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /** One row as the slide list shows it. */
   public record RowView(RowId id, String name, String summary, Optional<String> warning) {}
@@ -279,6 +280,10 @@ public final class MainWindowViewModel implements UpdateChecks {
   private String updateLine = "";
   private boolean checkingUpdates;
   private Consumer<UpdateChecks.Status> updateWatcher = status -> {};
+
+  // Settings' Reload all hymns button follows the check and the hymn actions (U5 R16; added
+  // 2026-12-30, u5-hymns-and-sharing code-generation, Step 17).
+  private Runnable reloadWatcher = () -> {};
 
   // A run stopped because the sign-in expired, and since then neither signing in again has worked
   // nor a run has finished.
@@ -711,6 +716,7 @@ public final class MainWindowViewModel implements UpdateChecks {
     checkingFromProblem = false;
     showActionLine(row, text.get(kind == ShareKind.DELETE ? "hymn.deleting" : "hymn.saving"));
     changed();
+    reloadWatcher.run();
     work.run(
         TaskKind.HYMN_SHARE,
         context -> {
@@ -744,6 +750,7 @@ public final class MainWindowViewModel implements UpdateChecks {
   private void hymnShared(Shared done) {
     HymnShareRequest request = done.request();
     sharingRow = Optional.empty();
+    reloadWatcher.run();
     boolean touched = builder.applyShare(request, done.outcome());
     hymns = done.hymns();
     builder.matchHymns(hymns);
@@ -1388,6 +1395,7 @@ public final class MainWindowViewModel implements UpdateChecks {
     updateLine = line;
     checkingUpdates = running;
     updateWatcher.accept(updateStatus());
+    reloadWatcher.run();
   }
 
   /**
@@ -1397,7 +1405,10 @@ public final class MainWindowViewModel implements UpdateChecks {
    */
   @Override
   public void checkForUpdates() {
-    if (refused() || work.isRunning(TaskKind.CHECK_FOR_UPDATES)) {
+    // Not while Reload all hymns runs: both write the same copy of the library (U5 Step 17).
+    if (refused()
+        || work.isRunning(TaskKind.CHECK_FOR_UPDATES)
+        || work.isRunning(TaskKind.HYMN_RELOAD)) {
       return;
     }
     updateCheck(text.get("main.checkingUpdates"), true);
@@ -1451,20 +1462,7 @@ public final class MainWindowViewModel implements UpdateChecks {
   }
 
   private void updatesChecked(Updated updated) {
-    updated
-        .config()
-        .ifPresent(
-            config -> {
-              builder.configurationChanged(config);
-              current = config;
-            });
-    hymns = updated.hymns();
-    builder.matchHymns(hymns);
-    // Start-up's note that the updates could not be checked is no longer true (Changed
-    // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
-    if (note.equals(text.get("note.couldNotCheckUpdates"))) {
-      note = "";
-    }
+    libraryRead(updated.config(), updated.hymns());
     problemCheckEnded("");
     changed();
     updateCheck(
@@ -1474,6 +1472,59 @@ public final class MainWindowViewModel implements UpdateChecks {
         false);
     // The copies of the hymn rows may have changed, so save. That is not the operator's change:
     // where service.json was never read it must not bring up "Changes not saved".
+    if (!serviceNeverRead) {
+      save();
+    }
+  }
+
+  /**
+   * This computer's copy of the library was read again (W8 steps 4 and 6): a changed configuration
+   * is used, every hymn row is matched again, and start-up's note that the updates could not be
+   * checked goes.
+   */
+  private void libraryRead(Optional<ConfigurationSnapshot> config, List<Hymn> read) {
+    config.ifPresent(
+        changedConfig -> {
+          builder.configurationChanged(changedConfig);
+          current = changedConfig;
+        });
+    hymns = read;
+    builder.matchHymns(hymns);
+    // Start-up's note that the updates could not be checked is no longer true (Changed
+    // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
+    if (note.equals(text.get("note.couldNotCheckUpdates"))) {
+      note = "";
+    }
+  }
+
+  // Reload all hymns, asked for in Settings (U5 W8, R15; added 2026-12-30, u5-hymns-and-sharing
+  // code-generation, Step 17).
+
+  @Override
+  public boolean reloadBlocked() {
+    return checkingUpdates || sharingRow.isPresent();
+  }
+
+  @Override
+  public void watchReloadBlocked(Runnable watcher) {
+    reloadWatcher = Objects.requireNonNull(watcher, "watcher");
+  }
+
+  @Override
+  public void stopWatchingReloadBlocked() {
+    reloadWatcher = () -> {};
+  }
+
+  /** Every edit goes, and undo never brings one back (R14, R15). */
+  @Override
+  public void hymnsReloaded(Optional<ConfigurationSnapshot> configurationRead, List<Hymn> read) {
+    if (refused()) {
+      return;
+    }
+    builder.clearHymnEdits();
+    history.clear();
+    libraryRead(configurationRead, read);
+    changed();
     if (!serviceNeverRead) {
       save();
     }

@@ -53,6 +53,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicComboBoxUI;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -430,6 +431,72 @@ class HymnEditorTest {
     assertThat(shown("hymn.edited")).isFalse();
   }
 
+  /**
+   * A drop-down UI whose list counts as open with no window, so the arrow keys' moves can be made
+   * in a headless test.
+   */
+  private static final class OpenList extends BasicComboBoxUI {
+    private boolean open;
+
+    @Override
+    public boolean isPopupVisible(JComboBox<?> box) {
+      return open;
+    }
+
+    @Override
+    public void setPopupVisible(JComboBox<?> box, boolean visible) {
+      open = visible;
+    }
+
+    /** What the Down arrow does in the open list. */
+    void down() {
+      selectNextPossibleValue();
+    }
+
+    /** What the Up arrow does in the open list. */
+    void up() {
+      selectPreviousPossibleValue();
+    }
+
+    int highlighted() {
+      return popup.getList().getSelectedIndex();
+    }
+  }
+
+  @Test
+  void theArrowKeysOnlyMoveTheHighlightAndEnterPicksOnce() throws Exception {
+    openWithGrace();
+    lyrics().setText("My words");
+    OpenList list = new OpenList();
+    SwingUtilities.invokeAndWait(
+        () -> {
+          combo().setUI(list);
+          list.open = true;
+        });
+
+    // Down to "New hymn\u2026", past every hymn, then up one.
+    SwingUtilities.invokeAndWait(
+        () -> {
+          list.down();
+          list.down();
+          list.down();
+        });
+    SwingUtilities.invokeAndWait(() -> {});
+
+    assertThat(list.highlighted()).isEqualTo(2);
+    assertThat(answers.asked).isEmpty();
+    assertThat(lyrics().getText()).isEqualTo("My words");
+
+    SwingUtilities.invokeAndWait(list::up);
+    // Enter in the search field.
+    SwingUtilities.invokeAndWait(() -> search(combo()).postActionEvent());
+    SwingUtilities.invokeAndWait(() -> {});
+
+    assertThat(answers.asked).containsExactly("CHOOSE_ANOTHER Amazing Grace");
+    assertThat(lyrics().getText()).isEqualTo("Blessed assurance");
+    assertThat(list.open).isFalse();
+  }
+
   @Test
   void aHymnGoneFromTheLibraryCanStillBeTypedInButNotSavedOrDeleted() throws Exception {
     openWithGrace();
@@ -521,6 +588,10 @@ class HymnEditorTest {
     open();
     assertThat(entries()).containsExactly("New hymn\u2026");
     assertThat(shown("hymn.none")).isTrue();
+    assertThat(words("hymn.none"))
+        .isEqualTo(
+            "No hymns yet. Open Settings and choose Check for updates, or choose New hymn\u2026 to"
+                + " add one.");
 
     library.withHymn(grace());
     model.checkForUpdates();

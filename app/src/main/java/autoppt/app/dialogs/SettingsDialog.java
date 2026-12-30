@@ -1,8 +1,10 @@
 package autoppt.app.dialogs;
 
+import autoppt.app.editor.HymnAsker.Question;
 import autoppt.app.settings.SettingsViewModel;
 import autoppt.app.settings.UpdateChecks;
 import autoppt.app.ui.FieldUndo;
+import autoppt.app.ui.Lines;
 import autoppt.app.ui.StatusLine;
 import autoppt.app.ui.Themes;
 import autoppt.app.ui.UiText;
@@ -14,6 +16,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Window;
 import java.nio.file.Path;
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
@@ -26,6 +29,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JSeparator;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -34,8 +38,11 @@ import javax.swing.event.DocumentListener;
  * The Settings dialog (M6, frontend-components SettingsDialog, W9), a thin view over {@link
  * SettingsViewModel}: the delete-last-week option, Your name, the Light or Dark theme, Replace
  * setup file and Sign out of Google, and at the bottom "AutoPPT [version]" and Close, the default
- * button. Escape and the close button close it, which saves a changed name. There is no Reload all
- * hymns button in U4. Added 2026-12-25, u4-service-builder code-generation, Step 17.
+ * button. Escape and the close button close it, which saves a changed name. Added 2026-12-25,
+ * u4-service-builder code-generation, Step 17.
+ *
+ * <p>Reload all hymns, with its line, its hint, the question, the progress dialog and the failure
+ * message (U5 functional-spec W8). Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17.
  *
  * <p>The name field has its own undo and redo ({@link FieldUndo}). Changed 2026-12-25,
  * u4-service-builder code-generation, Step 20 feedback.
@@ -69,6 +76,11 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   private final JButton checkForUpdates;
   private final StatusLine updateLine = new StatusLine("settings.updateLine");
   private final JLabel version = new JLabel();
+  private final JButton reloadHymns;
+  private final StatusLine reloadResult = new StatusLine("settings.reloadResult");
+  private final ReloadProgressDialog reloadProgress;
+  private boolean checkingUpdates;
+  private boolean reloading;
   private boolean rendering;
 
   public SettingsDialog(
@@ -113,6 +125,9 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
             "settings.checkForUpdates",
             text.get("settings.checkForUpdates"),
             updates::checkForUpdates);
+    reloadHymns =
+        Dialogs.button("settings.reloadHymns", text.get("hymn.reloadAll"), model::reloadAllHymns);
+    reloadProgress = new ReloadProgressDialog(dialog, text);
     version.setName("settings.version");
     JButton close = Dialogs.button("settings.close", text.get("button.close"), model::close);
 
@@ -127,6 +142,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     add(content, line(replaceSetup, signOut));
     add(content, line(checkForUpdates));
     add(content, updateLine);
+    add(content, reloadGroup(reloadHymns, reloadResult, text.get("settings.reloadHint")));
     JPanel bottom = new JPanel(new BorderLayout());
     bottom.add(new JSeparator(), BorderLayout.NORTH);
     bottom.add(version, BorderLayout.WEST);
@@ -151,6 +167,35 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   }
 
   /**
+   * Reload all hymns (U5 frontend-components SettingsDialog): the button with its result line next
+   * to it, and the hint under them. Both texts wrap, so the group narrows with the window. Added
+   * 2026-12-30, u5-hymns-and-sharing code-generation, Step 17.
+   */
+  static JPanel reloadGroup(JButton button, StatusLine result, String hint) {
+    JPanel first = new JPanel(new BorderLayout(12, 0));
+    // In line with the other buttons, which a flow layout sets 12 in from the left.
+    first.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
+    first.add(button, BorderLayout.WEST);
+    first.add(result, BorderLayout.CENTER);
+    JTextArea words = Lines.line("settings.reloadHint");
+    words.setText(hint);
+    words.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
+    JPanel group =
+        new JPanel(new BorderLayout(0, 4)) {
+          private static final long serialVersionUID = 1L;
+
+          /** As tall as its parts, so the column does not stretch it. */
+          @Override
+          public Dimension getMaximumSize() {
+            return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+          }
+        };
+    group.add(first, BorderLayout.NORTH);
+    group.add(words, BorderLayout.CENTER);
+    return group;
+  }
+
+  /**
    * The dialog's window: the full download shows over it while Settings is open. Added 2026-12-25,
    * u4-service-builder code-generation, Step 20 feedback 4.
    */
@@ -170,8 +215,25 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   }
 
   private void showUpdate(UpdateChecks.Status status) {
-    checkForUpdates.setEnabled(!status.running());
+    checkingUpdates = status.running();
+    checkForUpdates.setEnabled(!checkingUpdates && !reloading);
     updateLine.show(status.line());
+  }
+
+  /**
+   * The reload's button, line and progress dialog. When the reload ends, the focus goes back to the
+   * button (R18); Check for updates is off while it runs.
+   */
+  private void showReload(SettingsViewModel.State state) {
+    boolean ended = reloading && !state.reloading();
+    reloading = state.reloading();
+    reloadHymns.setEnabled(state.reloadEnabled());
+    reloadResult.show(state.reloadLine());
+    checkForUpdates.setEnabled(!checkingUpdates && !reloading);
+    reloadProgress.update(state.reloading(), state.reloadProgress());
+    if (ended) {
+      reloadHymns.requestFocusInWindow();
+    }
   }
 
   private void themeChosen(Theme theme) {
@@ -209,9 +271,21 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
       dark.setEnabled(state.loaded());
       replaceSetup.setEnabled(state.loaded() && !state.busy());
       signOut.setEnabled(state.loaded() && !state.busy());
+      showReload(state);
     } finally {
       rendering = false;
     }
+  }
+
+  @Override
+  public boolean confirmReload() {
+    return HymnConfirmDialog.ask(reloadHymns, text, Question.RELOAD_ALL, "");
+  }
+
+  @Override
+  public void showReloadFailed() {
+    ReloadFailedDialog.show(dialog, text);
+    reloadHymns.requestFocusInWindow();
   }
 
   @Override

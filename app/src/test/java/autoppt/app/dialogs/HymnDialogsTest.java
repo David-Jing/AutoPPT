@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JProgressBar;
 import javax.swing.JRootPane;
 import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
@@ -188,6 +190,35 @@ class HymnDialogsTest {
     assertThat(parts.add().isEnabled()).isTrue();
     parts.title().setText(" ");
     assertThat(parts.add().isEnabled()).isFalse();
+  }
+
+  /** Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17. */
+  @Test
+  void theReloadProgressHasCloseOffAndNoDefaultOrEscape() {
+    JRootPane root = new JRootPane();
+
+    JButton close = ReloadProgressDialog.fill(root, text, new JProgressBar());
+
+    assertThat(close.isEnabled()).isFalse();
+    assertThat(root.getDefaultButton()).isNull();
+    assertThat(root.getActionMap().get("autoppt.escape")).isNull();
+    assertThat(((JLabel) find(root.getContentPane(), "reloadProgress.text")).getText())
+        .isEqualTo("Downloading every hymn from the shared library\u2026");
+  }
+
+  /** Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17. */
+  @Test
+  void theReloadFailureHasOkAsTheDefaultAndEscapeCloses() {
+    JRootPane root = new JRootPane();
+
+    JButton ok = ReloadFailedDialog.fill(root, text, () -> done.add("close"));
+
+    assertThat(words(root, "reloadFailed.text"))
+        .isEqualTo("Couldn't reload the hymns. Nothing was changed.");
+    assertThat(root.getDefaultButton()).isSameAs(ok);
+    assertThat(ok.getText()).isEqualTo("OK");
+    escape(root);
+    assertThat(done).containsExactly("close");
   }
 
   @Test

@@ -29,6 +29,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 /**
  * The hymn editor (U5 frontend-components HymnEditor; mockup M3e), in place of U4's read-only
@@ -137,6 +138,11 @@ final class HymnEditor implements Editor {
     this.titleMost = view.titleMaxLength();
     this.newEntry = new NewEntry(text.get("hymn.new"));
 
+    // In the open list the arrow and page keys only move the highlight; Enter or a click picks, so
+    // a question is asked once. This is Swing's setting for every drop-down. The other way, the
+    // box's JComboBox.isTableCellEditor, makes FlatLaf draw it as a table cell, with no focus ring.
+    // Added 2026-12-30, u5-hymns-and-sharing code-generation, Steps 15-16 rulings.
+    UIManager.put("ComboBox.noActionOnKeyNavigation", Boolean.TRUE);
     combo.setName("hymn.choose");
     combo.setEditable(true);
     combo.setMaximumSize(new Dimension(Integer.MAX_VALUE, combo.getPreferredSize().height));

@@ -6,8 +6,13 @@ import autoppt.app.ui.UiText;
 import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.BackgroundWork.TaskListener;
 import autoppt.app.work.TaskKind;
+import autoppt.core.config.Configuration;
+import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.errors.ErrorModel;
+import autoppt.core.hymns.ReloadAllHymns;
+import autoppt.core.model.Hymn;
 import autoppt.core.ports.GoogleAuthPort;
+import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.settings.UserSettings;
@@ -16,6 +21,7 @@ import autoppt.core.setup.SetupCheck;
 import autoppt.core.setup.SetupService;
 import jakarta.inject.Inject;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -29,6 +35,11 @@ import org.slf4j.LoggerFactory;
  * checks and the sign-out run through {@link BackgroundWork}. Saving follows performance-design D3:
  * one {@code SETTINGS_SAVE} at a time, and a change while one runs gets one more save right after
  * it, with the latest values.
+ *
+ * <p>Reload all hymns (U5 functional-spec W8, R15, R16): after the question, {@link ReloadAllHymns}
+ * runs as {@code HYMN_RELOAD}; when every file has arrived, the configuration and the hymns are
+ * read in the same task and given to the main window through {@link HymnReloads}. Added 2026-12-30,
+ * u5-hymns-and-sharing code-generation, Step 17.
  */
 public final class SettingsViewModel {
 
@@ -40,6 +51,11 @@ public final class SettingsViewModel {
    * @param loaded the saved settings have been read; until then the controls are off
    * @param name the name field as typed
    * @param busy a setup file is being checked or the sign-out runs, so those buttons are off
+   * @param reloadEnabled Reload all hymns may be chosen: off while it runs, while a check for
+   *     updates runs and while a save or delete for everyone runs (R16)
+   * @param reloading the reload runs, so its progress dialog shows and Check for updates is off
+   * @param reloadProgress the download's progress, from 0 to 1
+   * @param reloadLine the line next to the button; empty each time Settings opens
    */
   public record State(
       boolean loaded,
@@ -47,7 +63,11 @@ public final class SettingsViewModel {
       String name,
       Theme theme,
       boolean busy,
-      String versionLine) {}
+      String versionLine,
+      boolean reloadEnabled,
+      boolean reloading,
+      double reloadProgress,
+      String reloadLine) {}
 
   /** The dialog and the main window, told on the Swing thread. */
   public interface Listener {
@@ -67,6 +87,12 @@ public final class SettingsViewModel {
 
     /** A settings save failed: open the error dialog (R28, NFR11.1). Added 2026-12-25, Step 15. */
     void showError(ErrorModel.Problem problem, String supportText);
+
+    /** Asks "Reload all hymns?" and waits; true for Reload all hymns (U5 W8 step 2). */
+    boolean confirmReload();
+
+    /** The download failed and nothing was changed: say so (U5 W8 step 6). */
+    void showReloadFailed();
   }
 
   /** What is written to settings.json; the name only when one was chosen at close. */
@@ -82,6 +108,14 @@ public final class SettingsViewModel {
   private final ConnectionMonitor monitor;
   private final ErrorModel errors;
   private final UiText text;
+  private final ReloadAllHymns reload;
+  private final LibrarySyncPort library;
+  private final Configuration configuration;
+  private final HymnReloads mainWindow;
+
+  private boolean reloading;
+  private double reloadProgress;
+  private String reloadLine = "";
 
   private Listener listener;
   private boolean loaded;
@@ -101,7 +135,11 @@ public final class SettingsViewModel {
       GoogleAuthPort auth,
       ConnectionMonitor monitor,
       ErrorModel errors,
-      UiText text) {
+      UiText text,
+      ReloadAllHymns reload,
+      LibrarySyncPort library,
+      Configuration configuration,
+      HymnReloads mainWindow) {
     this.work = work;
     this.settings = settings;
     this.setup = setup;
@@ -109,12 +147,18 @@ public final class SettingsViewModel {
     this.monitor = monitor;
     this.errors = errors;
     this.text = text;
+    this.reload = reload;
+    this.library = library;
+    this.configuration = configuration;
+    this.mainWindow = mainWindow;
   }
 
   /** Settings opens: the saved values are read off the Swing thread. */
   public void open(Listener viewListener) {
     listener = Objects.requireNonNull(viewListener, "listener");
     loaded = false;
+    reloadLine = "";
+    mainWindow.watchReloadBlocked(this::changed);
     changed();
     work.run(
         TaskKind.LOAD,
@@ -143,7 +187,16 @@ public final class SettingsViewModel {
 
   public State state() {
     return new State(
-        loaded, deleteLastWeeks, name, theme, busy, text.get("settings.version", AppInfo.VERSION));
+        loaded,
+        deleteLastWeeks,
+        name,
+        theme,
+        busy,
+        text.get("settings.version", AppInfo.VERSION),
+        loaded && !reloading && !mainWindow.reloadBlocked(),
+        reloading,
+        reloadProgress,
+        reloadLine);
   }
 
   /** "Delete last week's slides when I make new ones" is saved when it changes (W9 step 2). */
@@ -184,7 +237,94 @@ public final class SettingsViewModel {
       nameToSave = Optional.of(typed);
       save();
     }
+    mainWindow.stopWatchingReloadBlocked();
     listener.close();
+  }
+
+  /**
+   * Reload all hymns (U5 W8): the question, then the full download off the Swing thread. Nothing
+   * happens while the button is off or after Cancel. When every file has arrived, every hymn edit
+   * is cleared and the line says so; a download that fails changes nothing (R15).
+   */
+  public void reloadAllHymns() {
+    if (!state().reloadEnabled() || !listener.confirmReload()) {
+      return;
+    }
+    reloading = true;
+    reloadProgress = 0;
+    reloadLine = "";
+    changed();
+    boolean started =
+        work.run(
+            TaskKind.HYMN_RELOAD,
+            context -> {
+              ReloadAllHymns.Result result =
+                  reload.run(progress -> context.toUi(() -> reloadStep(progress)));
+              if (result instanceof ReloadAllHymns.Result.Failed) {
+                return new Reload(result, Optional.empty(), List.of());
+              }
+              return new Reload(result, readConfiguration(), library.cachedHymns());
+            },
+            new TaskListener<Reload>() {
+              @Override
+              public void succeeded(Reload done) {
+                reloadEnded(done);
+              }
+
+              @Override
+              public void failed(PortFailure failure) {
+                reloadFailed(failure.kind());
+              }
+            });
+    if (!started) {
+      reloading = false;
+      changed();
+    }
+  }
+
+  /** What the reload left behind, read off the Swing thread. */
+  private record Reload(
+      ReloadAllHymns.Result result,
+      Optional<ConfigurationSnapshot> configuration,
+      List<Hymn> hymns) {}
+
+  /**
+   * The configuration of the new copy. When it cannot be read, the copy is still the new one, so
+   * the edits are cleared all the same and the configuration in use stays.
+   */
+  private Optional<ConfigurationSnapshot> readConfiguration() {
+    try {
+      return Optional.of(configuration.load());
+    } catch (PortFailure failure) {
+      LOG.warn("configuration not read after reload {}", failure.code());
+      return Optional.empty();
+    }
+  }
+
+  private void reloadStep(double progress) {
+    reloadProgress = progress;
+    changed();
+  }
+
+  private void reloadEnded(Reload done) {
+    if (done.result() instanceof ReloadAllHymns.Result.Failed failed) {
+      reloadFailed(failed.kind());
+      return;
+    }
+    mainWindow.hymnsReloaded(done.configuration(), done.hymns());
+    reloading = false;
+    reloadLine = text.get("settings.reloaded");
+    changed();
+  }
+
+  private void reloadFailed(Kind kind) {
+    reloading = false;
+    // Closes the progress dialog before the message opens.
+    changed();
+    if (kind == Kind.ConnectionLost) {
+      monitor.reportLost();
+    }
+    listener.showReloadFailed();
   }
 
   /**

@@ -7,6 +7,8 @@ import autoppt.app.connection.ConnectionMonitor;
 import autoppt.app.ui.UiText;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
+import autoppt.core.config.Configuration;
+import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.errors.ErrorModel;
 import autoppt.core.fakes.FakeBibleSource;
 import autoppt.core.fakes.FakeConnectivityProbe;
@@ -16,18 +18,22 @@ import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.FailingPrivateFiles;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.hymns.ReloadAllHymns;
 import autoppt.core.log.Redactor;
+import autoppt.core.model.Hymn;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.FileSecretStore;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.setup.SetupService;
 import autoppt.core.testing.ConfigFiles;
+import autoppt.core.time.MonotonicClock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -57,6 +63,11 @@ class SettingsViewModelTest {
   private final List<String> events = new ArrayList<>();
   private final List<String> covers = new ArrayList<>();
   private final List<String> supportTexts = new ArrayList<>();
+  // Reload all hymns (Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17).
+  private final MainWindowStandIn mainWindow = new MainWindowStandIn();
+  private final List<SettingsViewModel.State> states = new ArrayList<>();
+  private boolean confirmReload = true;
+  private SettingsViewModel.Listener view;
   private UserSettings settings;
   private FailingPrivateFiles disk;
   private SettingsViewModel model;
@@ -92,11 +103,28 @@ class SettingsViewModelTest {
             auth,
             monitor,
             new ErrorModel("1.0.0", new Redactor()),
-            new UiText());
-    model.open(
+            new UiText(),
+            new ReloadAllHymns(library, MonotonicClock.system()),
+            library,
+            new Configuration(library),
+            mainWindow);
+    view =
         new SettingsViewModel.Listener() {
           @Override
-          public void changed(SettingsViewModel.State state) {}
+          public void changed(SettingsViewModel.State state) {
+            states.add(state);
+          }
+
+          @Override
+          public boolean confirmReload() {
+            events.add("confirm reload");
+            return confirmReload;
+          }
+
+          @Override
+          public void showReloadFailed() {
+            events.add("reload failed");
+          }
 
           @Override
           public void applyTheme(Theme theme) {
@@ -123,7 +151,48 @@ class SettingsViewModelTest {
             events.add("error " + problem.summary());
             supportTexts.add(supportText);
           }
-        });
+        };
+    model.open(view);
+  }
+
+  /** The main window as Reload all hymns sees it: whether it blocks, and what it was given. */
+  private static final class MainWindowStandIn implements HymnReloads {
+    private boolean blocked;
+    private Runnable watcher = () -> {};
+    private final List<List<String>> reloaded = new ArrayList<>();
+
+    /** A check or a hymn action starts or ends. */
+    void block(boolean on) {
+      blocked = on;
+      watcher.run();
+    }
+
+    @Override
+    public boolean reloadBlocked() {
+      return blocked;
+    }
+
+    @Override
+    public void watchReloadBlocked(Runnable changed) {
+      watcher = changed;
+    }
+
+    @Override
+    public void stopWatchingReloadBlocked() {
+      watcher = () -> {};
+    }
+
+    @Override
+    public void hymnsReloaded(Optional<ConfigurationSnapshot> configuration, List<Hymn> hymns) {
+      assertThat(configuration).isPresent();
+      reloaded.add(hymns.stream().map(Hymn::hymnId).toList());
+    }
+  }
+
+  private static final String RELOADED = "\u2714 Every hymn was reloaded.";
+
+  private List<String> downloads() {
+    return library.calls().stream().filter("firstDownload"::equals).toList();
   }
 
   private Path setupFile(String content) throws Exception {
@@ -250,5 +319,102 @@ class SettingsViewModelTest {
     assertThat(settings.name()).contains("Peter");
     assertThat(events).containsExactly("close", "sign in again");
     assertThat(work.started()).contains(TaskKind.SIGN_OUT);
+  }
+
+  // Reload all hymns (U5 functional-spec W8, R15, R16; added 2026-12-30, u5-hymns-and-sharing
+  // code-generation, Step 17). Written after the code.
+
+  @Test
+  void aReloadThatWorksHandsOverTheNewHymnsAndSaysSoUntilSettingsOpensAgain() {
+    library.withHymn(
+        new Hymn(
+            "a",
+            "Amazing Grace",
+            "en",
+            List.of(),
+            List.of(),
+            Optional.empty(),
+            Optional.empty(),
+            "sha"));
+    assertThat(model.state().reloadEnabled()).isTrue();
+    assertThat(model.state().reloadLine()).isEmpty();
+
+    model.reloadAllHymns();
+
+    assertThat(events).containsExactly("confirm reload");
+    assertThat(downloads()).hasSize(1);
+    assertThat(mainWindow.reloaded).containsExactly(List.of("a"));
+    assertThat(states)
+        .extracting(SettingsViewModel.State::reloadProgress)
+        .containsSubsequence(0.0, 0.5, 1.0);
+    assertThat(model.state().reloading()).isFalse();
+    assertThat(model.state().reloadEnabled()).isTrue();
+    assertThat(model.state().reloadLine()).isEqualTo(RELOADED);
+
+    model.close();
+    model.open(view);
+
+    assertThat(model.state().reloadLine()).isEmpty();
+  }
+
+  @Test
+  void aFailedReloadHandsOverNothingAndSaysSoAndALostConnectionShowsTheCover() {
+    library.downloadFailures().failNext(Kind.ServerBusy);
+    model.reloadAllHymns();
+    assertThat(covers).isEmpty();
+    library.downloadFailures().failNext(Kind.ConnectionLost);
+
+    model.reloadAllHymns();
+
+    assertThat(events)
+        .containsExactly("confirm reload", "reload failed", "confirm reload", "reload failed");
+    assertThat(covers).containsExactly("cover");
+    assertThat(mainWindow.reloaded).isEmpty();
+    assertThat(model.state().reloading()).isFalse();
+    assertThat(model.state().reloadEnabled()).isTrue();
+    assertThat(model.state().reloadLine()).isEmpty();
+  }
+
+  @Test
+  void cancelDownloadsNothing() {
+    confirmReload = false;
+
+    model.reloadAllHymns();
+
+    assertThat(events).containsExactly("confirm reload");
+    assertThat(downloads()).isEmpty();
+    assertThat(mainWindow.reloaded).isEmpty();
+    assertThat(model.state().reloading()).isFalse();
+  }
+
+  @Test
+  void theButtonIsOffWhileACheckOrAHymnActionRunsAndFollowsItsEnd() {
+    mainWindow.block(true);
+
+    assertThat(states.getLast().reloadEnabled()).isFalse();
+    model.reloadAllHymns();
+    assertThat(events).isEmpty();
+    assertThat(downloads()).isEmpty();
+
+    mainWindow.block(false);
+    assertThat(states.getLast().reloadEnabled()).isTrue();
+  }
+
+  @Test
+  void whileAReloadRunsItIsShownAsRunningAndCannotBeStartedAgain() {
+    work.hold(TaskKind.HYMN_RELOAD);
+
+    model.reloadAllHymns();
+    model.reloadAllHymns();
+
+    assertThat(events).containsExactly("confirm reload");
+    assertThat(states.getLast().reloading()).isTrue();
+    assertThat(states.getLast().reloadEnabled()).isFalse();
+    assertThat(work.heldCount(TaskKind.HYMN_RELOAD)).isEqualTo(1);
+
+    work.runHeld(TaskKind.HYMN_RELOAD);
+
+    assertThat(states.getLast().reloading()).isFalse();
+    assertThat(states.getLast().reloadLine()).isEqualTo(RELOADED);
   }
 }

@@ -3,6 +3,7 @@ package autoppt.app;
 import autoppt.app.editor.ScheduleRolesViewModel;
 import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.run.RunFactory;
+import autoppt.app.settings.HymnReloads;
 import autoppt.app.settings.SettingsViewModel;
 import autoppt.app.startup.AppSavedDataReader;
 import autoppt.app.work.BackgroundWork;
@@ -145,6 +146,8 @@ public final class AppModule extends AbstractModule {
     // each for the session: the service, the settings dialog's state and the schedule roles,
     // which are read once per session.
     bind(MainWindowViewModel.class).in(Singleton.class);
+    // Settings' Reload all hymns clears the main window's hymn edits (U5 Step 17).
+    bind(HymnReloads.class).to(MainWindowViewModel.class);
     bind(SettingsViewModel.class).in(Singleton.class);
     bind(ScheduleRolesViewModel.class).in(Singleton.class);
   }
