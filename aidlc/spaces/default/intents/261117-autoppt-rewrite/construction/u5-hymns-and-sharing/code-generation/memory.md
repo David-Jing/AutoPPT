@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2026-12-30: The stage's review runs on the finished work (Step 6, after the Step 5 files exist); the engine refuses a review request before then, so no review was run on the plan before Plan Approval. The plan has 22 steps of one to three boxes each, like U4's, with the dialogs (Step 15) before the editor that opens them (Step 16) so no step needs temporary wiring.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
