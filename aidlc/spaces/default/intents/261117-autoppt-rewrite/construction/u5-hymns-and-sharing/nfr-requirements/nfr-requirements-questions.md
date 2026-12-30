@@ -28,7 +28,7 @@ A. All correct
 B. Some need changing (say which and how)
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Product owner] When is the migration run, given the legacy app stays in use for 4 Sundays?
 
@@ -38,5 +38,18 @@ A. Run the migration once, just before operators first use the new app. From the
 B. As A, and run the migration again at the end of the 4 Sundays into a fresh folder. You compare its report with the shared library by hand and add any hymn that only the legacy app's PPTs have.
 C. Operators may edit hymns in either app during the 4 Sundays, and you copy changes from one to the other by hand.
 X. Other (please specify)
+
+[Answer]: X. It doesn't matter what happens to the legacy app, users can't edit the hymn DB anyways, so the collection is static
+
+## Consolidated Summary Confirmation
+
+- Q1 (A): all nine settled points stand: the stack (Java 21, Swing with FlatLaf Light and Dark, Guice 7 constructor injection, Jackson, the JDK's HTTP client; the app adds no new library); the test tools (JUnit Jupiter 6, AssertJ, hand-written fakes, one success, key failure and service failure per network adapter, view models tested without Swing, 80% line coverage on `core` only, one real PPT checked by hand before each release); no time targets, slow work off the Swing thread with visible progress, a 30-second limit per save, add or delete, and Reload all hymns as the full download with U2's limits; the shared-library key stays in `secrets.json`, never in the log or support details, and the app writes only under `hymns/`, with every change kept in the library's history; structure and keys only in the log, never lyrics or typed text; no new network destination; keyboard use and the 4.5:1 contrast of U5's new lines checked by hand in both themes, before U5 is approved and before each release; plain words on every screen; the migration tool runs only on your Mac, with no key and no connection, and never writes to the shared library.
+- Q2 (Other, in your words: "It doesn't matter what happens to the legacy app, users can't edit the hymn DB anyways, so the collection is static"): the legacy hymn collection never changes, so the migration runs once, before operators first use the new app. Operators get no instruction about the legacy app's hymns, and there is no second run. From then on hymns change only in the new app.
+- The "Decided without asking" list at the top of this file stands as written: test-first for U5's pure rules in `core`; `HymnStore` tested against a fake, including both first-save-wins refusals; one log line per hymn action with no lyrics, typed title or name; a timed-out save or delete fails like any other failure, with no retry; Apache POI and the SQLite JDBC driver only in the developer-only part of the build used by `migrateHymns`, not in the app zip; no time target for the migration, with one line per Sunday folder; hymn files written as UTF-8 with no byte-order mark, LF line ends and a fixed front-matter key order.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
 
 [Answer]:
