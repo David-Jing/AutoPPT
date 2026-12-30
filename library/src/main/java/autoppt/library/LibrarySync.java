@@ -49,10 +49,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 
 /**
  * The shared library's local cache and its downloads (contracts C1 and C11, functional-spec R8 and
@@ -123,6 +125,7 @@ public final class LibrarySync implements LibrarySyncPort {
   private final Clock clock;
   private final FileService service;
   private final StagingWriter stagingWriter;
+  private final BiConsumer<Level, String> copyLog;
   private final ReentrantLock lock = new ReentrantLock();
   private final Object hymnLock = new Object();
   private List<Hymn> hymns; // guarded by hymnLock; null until read, and after every swap
@@ -166,6 +169,31 @@ public final class LibrarySync implements LibrarySyncPort {
       Clock clock,
       StagingWriter stagingWriter,
       Duration limit) {
+    this(
+        secrets,
+        endpoints,
+        location,
+        files,
+        clock,
+        stagingWriter,
+        limit,
+        (level, line) -> LOG.atLevel(level).log("{}", line));
+  }
+
+  /**
+   * For tests: as above, with a sink for the lines of {@link #recordWritten} and {@link
+   * #recordDeleted}, which tests have no log provider for.
+   */
+  LibrarySync(
+      SecretStore secrets,
+      LibraryEndpoints endpoints,
+      AppDataLocation location,
+      PrivateFiles files,
+      Clock clock,
+      StagingWriter stagingWriter,
+      Duration limit,
+      BiConsumer<Level, String> copyLog) {
+    this.copyLog = Objects.requireNonNull(copyLog, "copyLog");
     this.secrets = Objects.requireNonNull(secrets, "secret store");
     this.endpoints = Objects.requireNonNull(endpoints, "endpoints");
     this.location = Objects.requireNonNull(location, "location");
@@ -186,7 +214,7 @@ public final class LibrarySync implements LibrarySyncPort {
     void write(Path target, byte[] content) throws IOException;
   }
 
-  private record Repository(String owner, String name) {
+  record Repository(String owner, String name) {
     static Repository parse(String value) throws PortFailure {
       String[] parts = value == null ? new String[0] : value.trim().split("/", -1);
       if (parts.length != 2
@@ -198,7 +226,8 @@ public final class LibrarySync implements LibrarySyncPort {
     }
   }
 
-  private record Access(String token, Repository repository) {
+  /** The saved key and repository; {@code HymnStore} reads them the same way. */
+  record Access(String token, Repository repository) {
     @Override
     public String toString() {
       return "Access[[removed]]";
@@ -576,6 +605,85 @@ public final class LibrarySync implements LibrarySyncPort {
     return blocking;
   }
 
+  // ---------------------------------------------------------------- a hymn saved or deleted
+
+  @Override
+  public void recordWritten(Written written) {
+    String path = written.path();
+    changeCopy(
+        "record-written",
+        path,
+        index -> {
+          ensureFolder(cache(path).getParent());
+          files.writeAtomically(cache(path), written.content());
+          index.put(path, written.sha());
+        });
+  }
+
+  @Override
+  public void recordDeleted(String path) {
+    changeCopy(
+        "record-deleted",
+        path,
+        index -> {
+          Files.deleteIfExists(cache(path));
+          index.remove(path);
+        });
+  }
+
+  /** A change to one hymn file of the cache and to its entry in the marker's index. */
+  @FunctionalInterface
+  private interface CopyChange {
+    void apply(Map<String, String> index) throws IOException;
+  }
+
+  /**
+   * Changes the hymn file, then the marker, so the next {@link #cachedHymns()} reads the change (U5
+   * performance-design D4; security-design S6). No request is sent. A file error is logged and not
+   * thrown: the shared library already has the change, so the caller must not report a failure. A
+   * copy left part way is repaired by the next refresh or start. Added 2026-12-30,
+   * u5-hymns-and-sharing code-generation, Step 12.
+   *
+   * @throws IllegalArgumentException when the path is not a hymn file
+   */
+  private void changeCopy(String call, String path, CopyChange change) {
+    if (!LibraryPaths.isHymn(path)) {
+      throw new IllegalArgumentException("not a hymn file");
+    }
+    lock.lock();
+    try {
+      Optional<CacheMarker> marker = completeMarker();
+      if (marker.isEmpty()) {
+        // Nothing to keep up to date: the next start runs the full download.
+        copyLog.accept(Level.WARN, "library call=" + call + " path=" + path + " kind=NotComplete");
+        return;
+      }
+      Map<String, String> index = new TreeMap<>(marker.get().files());
+      change.apply(index);
+      byte[] json =
+          new CacheMarker(marker.get().commitSha(), marker.get().treeSha(), clock.instant(), index)
+              .toJson();
+      files.writeAtomically(location.libraryFolder().resolve(MARKER), json);
+      markerChecked(json);
+    } catch (IOException e) {
+      copyLog.accept(
+          Level.WARN,
+          "library call="
+              + call
+              + " path="
+              + path
+              + " kind="
+              + Kind.Unexpected
+              + " code=LIBRARY_DISK cause="
+              + e.getClass().getSimpleName());
+    } finally {
+      synchronized (hymnLock) {
+        hymns = null;
+      }
+      lock.unlock();
+    }
+  }
+
   // ---------------------------------------------------------------- token check and listing
 
   @Override
@@ -649,6 +757,11 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   private URI api(Access access, String rest) {
+    return address(endpoints, access, rest);
+  }
+
+  /** The address of {@code rest} in the repository. */
+  static URI address(LibraryEndpoints endpoints, Access access, String rest) {
     Repository repository = access.repository();
     return endpoints
         .api()
@@ -656,6 +769,11 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   private Access savedAccess() throws PortFailure {
+    return savedAccess(secrets);
+  }
+
+  /** The key and repository read from {@code secrets} for one call. */
+  static Access savedAccess(SecretStore secrets) throws PortFailure {
     SetupKeys keys =
         secrets
             .load()
@@ -699,20 +817,6 @@ public final class LibrarySync implements LibrarySyncPort {
       hymns = List.copyOf(read);
       return hymns;
     }
-  }
-
-  // TODO(Step 12): put the written bytes and SHA into the cache (U5 performance-design D4). Nothing
-  // calls this before then.
-  @Override
-  public void recordWritten(Written written) {
-    throw new UnsupportedOperationException("recordWritten is not built yet");
-  }
-
-  // TODO(Step 12): remove the path from the cache (U5 performance-design D4). Nothing calls this
-  // before then.
-  @Override
-  public void recordDeleted(String path) {
-    throw new UnsupportedOperationException("recordDeleted is not built yet");
   }
 
   @Override

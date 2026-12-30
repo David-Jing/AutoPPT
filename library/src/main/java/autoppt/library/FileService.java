@@ -143,8 +143,13 @@ final class FileService {
   /** The reply's JSON when it is a 200, otherwise its failure. */
   JsonNode json(String code, HttpResponse<byte[]> response, Missing missing) throws PortFailure {
     requireOk(code, response, missing);
+    return object(code, response.body());
+  }
+
+  /** The JSON object in a successful reply's body; {@code Malformed} when it is not one. */
+  static JsonNode object(String code, byte[] body) throws PortFailure {
     try {
-      JsonNode root = SafeParsing.json().readTree(response.body());
+      JsonNode root = SafeParsing.json().readTree(body);
       if (root == null || !root.isObject()) {
         throw new PortFailure(Kind.Malformed, code + "_MALFORMED");
       }

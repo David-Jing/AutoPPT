@@ -14,8 +14,11 @@ import autoppt.core.errors.ErrorModel;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
+import autoppt.core.hymns.ReloadAllHymns;
+import autoppt.core.hymns.ShareHymn;
 import autoppt.core.log.Redactor;
 import autoppt.core.ports.GoogleAuthPort;
+import autoppt.core.ports.HymnStorePort;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.SlidesCleanerPort;
@@ -25,6 +28,7 @@ import autoppt.core.secrets.FileSecretStore;
 import autoppt.core.service.ServiceStore;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.google.SlidesCleaner;
+import autoppt.library.HymnStore;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import java.nio.file.Files;
@@ -69,6 +73,10 @@ class AppModuleTest {
         .isSameAs(injector.getInstance(BackgroundWork.class));
     // U4 Step 6: the clean-up port is the Google one (Changed 2026-12-25).
     assertThat(injector.getInstance(SlidesCleanerPort.class)).isInstanceOf(SlidesCleaner.class);
+    // U5 Step 11: the hymn actions can be built (Added 2026-12-30).
+    assertThat(injector.getInstance(HymnStorePort.class)).isInstanceOf(HymnStore.class);
+    assertThat(injector.getInstance(ShareHymn.class)).isNotNull();
+    assertThat(injector.getInstance(ReloadAllHymns.class)).isNotNull();
   }
 
   @Test

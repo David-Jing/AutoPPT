@@ -22,6 +22,7 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.ProgressListener;
 import autoppt.core.model.RefreshResult;
 import autoppt.core.model.SkippedFile;
+import autoppt.core.model.Written;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.SecretStore;
@@ -91,6 +92,9 @@ class LibrarySyncTest {
   private PrivateFiles privateFiles;
   private LibrarySync library;
 
+  /** The lines of recordWritten and recordDeleted. */
+  private final List<String> copyLog = new ArrayList<>();
+
   private final SecretStore secrets =
       new SecretStore() {
         @Override
@@ -135,7 +139,8 @@ class LibrarySyncTest {
         privateFiles,
         Clock.fixed(NOW, ZoneOffset.UTC),
         writer,
-        limit);
+        limit,
+        (level, line) -> copyLog.add(level + " " + line));
   }
 
   /**
@@ -780,6 +785,126 @@ class LibrarySyncTest {
     assertThat(tooLarge.kind()).isEqualTo(Kind.Malformed);
     assertThat(library.cacheComplete()).isTrue();
     assertThat(titles()).containsExactly("A");
+  }
+
+  // ------------------------------------------------------------------ a hymn saved or deleted
+
+  private static Written written(String path, String content) {
+    return new Written(path, content.getBytes(StandardCharsets.UTF_8), sha(content));
+  }
+
+  private void assertNoRequest() {
+    assertThat(api.findAll(anyRequestedFor(anyUrl()))).isEmpty();
+    assertThat(archiveHost.findAll(anyRequestedFor(anyUrl()))).isEmpty();
+  }
+
+  @Test
+  void aSavedHymnIsInTheCopyAtOnceAndTheCopyStaysComplete() throws Exception {
+    downloaded(files("hymns/a.md", hymn("a", "Old A"), "config/app.yaml", APP_YAML));
+    assertThat(titles()).containsExactly("Old A");
+    String newA = hymn("a", "New A");
+    String added = hymn("b", "Added B");
+
+    library.recordWritten(written("hymns/a.md", newA));
+    library.recordWritten(written("hymns/b.md", added));
+
+    assertThat(library.cachedHymns())
+        .extracting(Hymn::title, Hymn::sha)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple("New A", sha(newA)),
+            org.assertj.core.groups.Tuple.tuple("Added B", sha(added)));
+    assertThat(Files.readString(libraryFolder().resolve("hymns/a.md"))).isEqualTo(newA);
+    assertThat(library.cacheComplete()).isTrue();
+    // A new start checks every file against the marker.
+    assertThat(restarted(privateFiles).cacheComplete()).isTrue();
+    assertThat(library.cachedFile("config/app.yaml")).isPresent();
+    assertThat(copyLog).isEmpty();
+    assertNoRequest();
+  }
+
+  @Test
+  void aDeletedHymnIsGoneFromTheCopyAndTheCopyStaysComplete() throws Exception {
+    downloaded(files("hymns/a.md", hymn("a", "A"), "hymns/b.md", hymn("b", "B")));
+    assertThat(titles()).containsExactly("A", "B");
+
+    library.recordDeleted("hymns/a.md");
+
+    assertThat(titles()).containsExactly("B");
+    assertThat(libraryFolder().resolve("hymns/a.md")).doesNotExist();
+    assertThat(Files.readString(libraryFolder().resolve(LibrarySync.MARKER)))
+        .doesNotContain("hymns/a.md")
+        .contains("hymns/b.md");
+    assertThat(library.cacheComplete()).isTrue();
+    assertThat(restarted(privateFiles).cacheComplete()).isTrue();
+    // A second delete of the same file changes nothing.
+    library.recordDeleted("hymns/a.md");
+    assertThat(titles()).containsExactly("B");
+    assertThat(copyLog).isEmpty();
+    assertNoRequest();
+  }
+
+  @Test
+  void bytesThatDoNotMatchTheShaMakeTheNextStartRepairTheCopy() throws Exception {
+    downloaded(files("hymns/a.md", hymn("a", "Old A")));
+
+    library.recordWritten(
+        new Written(
+            "hymns/a.md",
+            hymn("a", "Half written").getBytes(StandardCharsets.UTF_8),
+            sha(hymn("a", "New A"))));
+
+    assertThat(restarted(privateFiles).cacheComplete()).isFalse();
+  }
+
+  @Test
+  void aFileThatCannotBeChangedIsLoggedAndNotThrown() throws Exception {
+    downloaded(files("hymns/a.md", hymn("a", "A"), "config/app.yaml", APP_YAML));
+    byte[] markerBefore = Files.readAllBytes(libraryFolder().resolve(LibrarySync.MARKER));
+    // A folder with something in it where the hymn file goes can be neither replaced nor deleted.
+    Path blocked = libraryFolder().resolve("hymns/b.md");
+    Files.createDirectories(blocked.resolve("inside"));
+
+    library.recordWritten(written("hymns/b.md", hymn("b", "B")));
+    library.recordDeleted("hymns/b.md");
+
+    assertThat(copyLog)
+        .hasSize(2)
+        .allSatisfy(
+            line ->
+                assertThat(line)
+                    .startsWith("WARN library call=record-")
+                    .contains("path=hymns/b.md kind=Unexpected code=LIBRARY_DISK")
+                    .doesNotContain(temp.toString(), "Love"));
+    assertThat(Files.readAllBytes(libraryFolder().resolve(LibrarySync.MARKER)))
+        .isEqualTo(markerBefore);
+    assertThat(titles()).containsExactly("A");
+  }
+
+  @Test
+  void onlyAHymnFileCanBeRecorded() throws Exception {
+    downloaded(files("hymns/a.md", hymn("a", "A"), "config/app.yaml", APP_YAML));
+
+    for (String path : List.of("config/app.yaml", "hymns/../config/app.yaml", "hymns/a.txt")) {
+      assertThatThrownBy(() -> library.recordWritten(written(path, "x")))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> library.recordDeleted(path))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    assertThat(library.cachedFile("config/app.yaml"))
+        .hasValueSatisfying(f -> assertThat(f.content()).isEqualTo(APP_YAML));
+    assertThat(library.cacheComplete()).isTrue();
+  }
+
+  @Test
+  void aCopyThatIsNotCompleteIsLeftForTheFullDownload() {
+    library.recordWritten(written("hymns/a.md", hymn("a", "A")));
+
+    assertThat(libraryFolder().resolve(LibrarySync.MARKER)).doesNotExist();
+    assertThat(libraryFolder().resolve("hymns/a.md")).doesNotExist();
+    assertThat(library.cacheComplete()).isFalse();
+    assertThat(copyLog)
+        .containsExactly("WARN library call=record-written path=hymns/a.md kind=NotComplete");
   }
 
   // ------------------------------------------------------------------ token check

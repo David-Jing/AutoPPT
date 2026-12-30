@@ -22,6 +22,7 @@ import autoppt.core.log.Redactor;
 import autoppt.core.ports.BibleSource;
 import autoppt.core.ports.ConnectivityProbe;
 import autoppt.core.ports.GoogleAuthPort;
+import autoppt.core.ports.HymnStorePort;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.ReleaseCheckerPort;
 import autoppt.core.ports.SlideWriterPort;
@@ -48,6 +49,7 @@ import autoppt.google.SlideWriter;
 import autoppt.google.SlidesCleaner;
 import autoppt.google.TemplateReader;
 import autoppt.library.FakeReleaseChecker;
+import autoppt.library.HymnStore;
 import autoppt.library.LibraryEndpoints;
 import autoppt.library.LibrarySync;
 import com.google.inject.AbstractModule;
@@ -132,6 +134,9 @@ public final class AppModule extends AbstractModule {
     bind(BibleSource.class).to(EsvClient.class);
     bind(LibrarySync.class).in(Singleton.class);
     bind(LibrarySyncPort.class).to(LibrarySync.class);
+    // The hymn actions' writes (U5; Added 2026-12-30, u5-hymns-and-sharing Step 11). ShareHymn
+    // and ReloadAllHymns are injected as they are.
+    bind(HymnStorePort.class).to(HymnStore.class).in(Singleton.class);
     bind(ReleaseCheckerPort.class).to(FakeReleaseChecker.class);
 
     bind(BackgroundWork.class).to(VirtualThreadBackgroundWork.class);
