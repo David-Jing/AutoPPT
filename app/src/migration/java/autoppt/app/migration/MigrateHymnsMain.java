@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Random;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -48,19 +51,43 @@ public final class MigrateHymnsMain {
       return stop(console, "the output folder is not empty: " + out);
     }
     Files.createDirectories(out);
-    ArchiveReader.read(archive, console);
-    // TODO(Step 20): the database, the proposed files and the report's sections.
-    Files.writeString(out.resolve("report.md"), "");
+    ArchiveReader.Archive found = ArchiveReader.read(archive, console);
+    LegacyDatabase.Contents legacy =
+        LegacyDatabase.read(
+            database,
+            found.hymns().stream()
+                .map(hymn -> HymnSlides.key(hymn.title()))
+                .collect(Collectors.toSet()));
+    legacy.tablesRead().forEach(table -> console.println("Database: read table " + table));
+    legacy.couldNotRead().forEach(console::println);
+    console.println("Database: " + count(legacy.hymns().size(), "hymn") + " found in no PPT");
+    List<ProposedFiles.Proposed> proposed =
+        ProposedFiles.of(found.hymns(), legacy.hymns(), new Random());
+    ProposedFiles.write(out, proposed);
+    Files.writeString(
+        out.resolve("report.md"),
+        ReviewReport.text(
+            proposed,
+            Stream.concat(found.couldNotRead().stream(), legacy.couldNotRead().stream()).toList(),
+            found.foldersWithNoPpt(),
+            found.hymnsInSeparatePlaces()));
+    console.println(
+        "Written: " + count(proposed.size(), "proposed hymn file") + " and report.md in " + out);
     return DONE;
   }
 
+  /** Hidden entries, such as the {@code .DS_Store} the Finder leaves, do not count. */
   private static boolean isEmptyFolder(Path folder) throws IOException {
     if (!Files.isDirectory(folder)) {
       return false;
     }
     try (Stream<Path> entries = Files.list(folder)) {
-      return entries.findAny().isEmpty();
+      return entries.allMatch(entry -> entry.getFileName().toString().startsWith("."));
     }
+  }
+
+  private static String count(int number, String thing) {
+    return number + " " + thing + (number == 1 ? "" : "s");
   }
 
   private static int stop(PrintStream console, String reason) {

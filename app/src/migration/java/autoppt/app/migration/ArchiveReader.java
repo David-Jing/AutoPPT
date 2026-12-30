@@ -30,13 +30,14 @@ import org.apache.poi.xslf.usermodel.XSLFSlide;
 final class ArchiveReader {
 
   /**
-   * What the archive holds: its hymns, the PPTs and slides that could not be read, and the Sunday
-   * folders with no PPT to read.
+   * What the archive holds: its hymns, the PPTs and slides that could not be read, the Sunday
+   * folders with no PPT to read, and the hymns a PPT holds in two or more separate places.
    */
   record Archive(
       List<HymnCollection.CollectedHymn> hymns,
       List<String> couldNotRead,
-      List<String> foldersWithNoPpt) {}
+      List<String> foldersWithNoPpt,
+      List<String> hymnsInSeparatePlaces) {}
 
   private record SundayFolder(Path path, LocalDate date) {
 
@@ -66,6 +67,7 @@ final class ArchiveReader {
     HymnCollection hymns = new HymnCollection();
     List<String> couldNotRead = new ArrayList<>();
     List<String> foldersWithNoPpt = new ArrayList<>();
+    List<String> separatePlaces = new ArrayList<>();
     int pptsRead = 0;
     for (SundayFolder folder : folders) {
       List<Path> files = pptFiles(folder.path());
@@ -86,6 +88,9 @@ final class ArchiveReader {
         Stream.concat(ppt.get().unreadable().stream(), found.slidesWithoutLyrics().stream())
             .sorted()
             .forEach(slide -> couldNotRead.add(name + ", slide " + slide));
+        found
+            .titlesInSeparatePlaces()
+            .forEach(title -> separatePlaces.add(name + ": " + TitleCase.of(title)));
         for (HymnSlides.PptHymn hymn : found.hymns()) {
           hymns.add(hymn, folder.date(), Files.getLastModifiedTime(file).toInstant());
           folderHymns.add(hymn.key());
@@ -107,7 +112,11 @@ final class ArchiveReader {
             + count(pptsRead, "PPT")
             + " read, "
             + count(collected.size(), "hymn"));
-    return new Archive(collected, List.copyOf(couldNotRead), List.copyOf(foldersWithNoPpt));
+    return new Archive(
+        collected,
+        List.copyOf(couldNotRead),
+        List.copyOf(foldersWithNoPpt),
+        List.copyOf(separatePlaces));
   }
 
   /** The folders named year.month.day, oldest first. Every other entry is skipped. */

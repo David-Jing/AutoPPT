@@ -4,6 +4,7 @@ import autoppt.core.hymns.HymnLyrics;
 import autoppt.core.model.HymnBlock;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,9 +24,14 @@ import org.apache.poi.xslf.usermodel.XSLFTextShape;
  */
 final class HymnSlides {
 
-  /** A counter "(n/N)" at the end of a title, spaces allowed. */
+  /**
+   * A counter "(n/N)" at the end of a title, spaces allowed. The full-width brackets and slash of
+   * Chinese typing count as the plain ones, and {@code \d} takes full-width digits too.
+   */
   private static final Pattern COUNTER =
-      Pattern.compile("\\(\\s*\\d+\\s*/\\s*\\d+\\s*\\)\\s*$", Pattern.UNICODE_CHARACTER_CLASS);
+      Pattern.compile(
+          "[(\uFF08]\\s*\\d+\\s*[/\uFF0F]\\s*\\d+\\s*[)\uFF09]\\s*$",
+          Pattern.UNICODE_CHARACTER_CLASS);
 
   private static final Pattern SPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
 
@@ -44,8 +50,14 @@ final class HymnSlides {
   /** A hymn as one PPT holds it: the title without its counter, and the blocks in sung order. */
   record PptHymn(String key, String title, List<HymnBlock> blocks) {}
 
-  /** The hymns of a PPT, and the numbers of the hymn slides that gave no lyrics. */
-  record Found(List<PptHymn> hymns, List<Integer> slidesWithoutLyrics) {}
+  /**
+   * The hymns of a PPT, the numbers of the hymn slides that gave no lyrics, and the titles sung in
+   * two or more separate places, for the developer to check.
+   */
+  record Found(
+      List<PptHymn> hymns,
+      List<Integer> slidesWithoutLyrics,
+      List<String> titlesInSeparatePlaces) {}
 
   private HymnSlides() {}
 
@@ -95,6 +107,8 @@ final class HymnSlides {
   static Found find(List<SlideText> slides, Set<String> countedTitles) {
     Map<String, PptHymn> hymns = new LinkedHashMap<>();
     List<Integer> withoutLyrics = new ArrayList<>();
+    Set<String> started = new HashSet<>();
+    Map<String, String> separate = new LinkedHashMap<>();
     String runKey = "";
     String runTitle = "";
     List<HymnBlock> run = new ArrayList<>();
@@ -108,6 +122,9 @@ final class HymnSlides {
         runKey = key;
         runTitle = withoutCounter(slide.title());
         run = new ArrayList<>();
+        if (!key.isEmpty() && !started.add(key)) {
+          separate.putIfAbsent(key, runTitle);
+        }
       }
       if (!key.isEmpty()) {
         List<HymnBlock> blocks = blocks(slide.body());
@@ -118,7 +135,8 @@ final class HymnSlides {
       }
     }
     keep(hymns, new PptHymn(runKey, runTitle, run));
-    return new Found(List.copyOf(hymns.values()), List.copyOf(withoutLyrics));
+    return new Found(
+        List.copyOf(hymns.values()), List.copyOf(withoutLyrics), List.copyOf(separate.values()));
   }
 
   private static void keep(Map<String, PptHymn> hymns, PptHymn run) {
@@ -131,10 +149,10 @@ final class HymnSlides {
   }
 
   /**
-   * One slide's blocks: an empty paragraph ends a block, and each line is as written but for the
-   * white space at its ends (M3).
+   * One slide's blocks, or a database hymn's: an empty paragraph or line ends a block, and each
+   * line is as written but for the white space at its ends (M3).
    */
-  private static List<HymnBlock> blocks(List<String> paragraphs) {
+  static List<HymnBlock> blocks(List<String> paragraphs) {
     String lines =
         paragraphs.stream()
             .flatMap(paragraph -> Arrays.stream(LINE_BREAK.split(paragraph, -1)))
@@ -143,7 +161,7 @@ final class HymnSlides {
     return HymnLyrics.blocks(lines);
   }
 
-  private static String withoutCounter(String title) {
+  static String withoutCounter(String title) {
     return COUNTER.matcher(title).replaceFirst("").strip();
   }
 

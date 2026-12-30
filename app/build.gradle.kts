@@ -93,6 +93,9 @@ tasks.register<JavaExec>("migrateHymns") {
     mainClass.set("autoppt.app.migration.MigrateHymnsMain")
     classpath = migration.runtimeClasspath
     javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+    // The SQLite driver creates a logger, so the app's log set-up runs; its file stays in the build
+    // folder, never in the app's own log folder.
+    systemProperty("autoppt.log.dir", layout.buildDirectory.dir("migration-logs").get().asFile.absolutePath)
     listOf("archive", "database", "out").forEach { name ->
         providers.gradleProperty(name).orNull?.let { path ->
             systemProperty("autoppt.migration.$name", rootProject.file(path).absolutePath)

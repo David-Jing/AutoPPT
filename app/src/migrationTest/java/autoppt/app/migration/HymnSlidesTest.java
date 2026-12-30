@@ -116,6 +116,33 @@ class HymnSlidesTest {
         .containsExactly(block("Amazing grace"), block("Twas grace"));
   }
 
+  @Test
+  void aFullWidthCounterCountsAsAPlainOne() throws IOException {
+    HymnSlides.Found found =
+        find(
+            slide("奇異恩典\uFF081/2\uFF09", "奇異恩典"),
+            slide("奇異恩典 \uFF08\uFF12\uFF0F\uFF12\uFF09", "何等甘甜"));
+
+    assertThat(found.hymns())
+        .containsExactly(
+            new HymnSlides.PptHymn("奇異恩典", "奇異恩典", List.of(block("奇異恩典"), block("何等甘甜"))));
+  }
+
+  @Test
+  void aTitleSungInTwoSeparatePlacesIsNamed() throws IOException {
+    HymnSlides.Found found =
+        find(
+            slide("AMAZING GRACE (1/2)", "Amazing grace"),
+            slide("BE THOU MY VISION (1/1)", "Be thou my vision"),
+            slide("Amazing Grace! (2/2)", "Twas grace"));
+
+    assertThat(found.titlesInSeparatePlaces()).containsExactly("Amazing Grace!");
+    assertThat(
+            find(slide("DOXOLOGY (1/2)", "Praise"), slide("DOXOLOGY (2/2)", "Amen"))
+                .titlesInSeparatePlaces())
+        .isEmpty();
+  }
+
   private HymnSlides.Found find(PptxFiles.SlideSpec... specs) throws IOException {
     List<HymnSlides.SlideText> slides = read(specs);
     return HymnSlides.find(slides, HymnSlides.countedTitles(slides));
