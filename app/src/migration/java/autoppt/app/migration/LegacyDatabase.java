@@ -9,20 +9,22 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
-import java.util.function.Predicate;
-import java.util.regex.Pattern;
 
 /**
  * The legacy {@code HymnDatabase.db}, a fallback for the hymns no PPT holds (FR8.5; functional-spec
- * M6). It is opened read only (security-design S7). Its table and column names are read from the
- * file itself: every table with a title column and a lyrics column gives its rows. When there is
- * none, or the file cannot be read, the report says so with what the file holds, and the run goes
- * on. Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 20.
+ * M6). It is opened read only (security-design S7). Its table {@code Hymn} has one row for each
+ * slide of a hymn: {@code HymnName}, {@code Version}, {@code Number} (the slide) and {@code
+ * Lyrics}. A hymn is a name's slides from its highest version, in slide order, one block each. When
+ * the file has no such table, or cannot be read, the report says so with what the file holds, and
+ * the run goes on. Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 20; changed
+ * 2026-12-30, Step 22 feedback 1: the database's real layout.
  */
 final class LegacyDatabase {
 
@@ -30,86 +32,105 @@ final class LegacyDatabase {
   record DatabaseHymn(String title, List<HymnBlock> blocks) {}
 
   /**
-   * The hymns to take from the database, the tables and columns they were read from, and what of
-   * the database could not be read.
+   * The hymns to take from the database, how many names its table holds (absent when the table was
+   * not read), and what of the database could not be read.
    */
-  record Contents(List<DatabaseHymn> hymns, List<String> tablesRead, List<String> couldNotRead) {}
+  record Contents(List<DatabaseHymn> hymns, OptionalInt hymnsRead, List<String> couldNotRead) {}
 
   private record Table(String name, List<String> columns) {}
 
-  /** Column names, lower-cased and with only their letters kept. */
-  private static final Set<String> TITLE_NAMES = Set.of("hymnname", "songname", "name");
+  private static final String TABLE = "Hymn";
 
-  private static final Set<String> LYRICS_NAMES = Set.of("content", "text", "words", "body");
+  private static final List<String> COLUMNS = List.of("hymnname", "version", "number", "lyrics");
 
-  private static final Pattern NOT_LETTERS = Pattern.compile("[^a-z]+");
+  /** Each name's slides from its highest version, in slide order. */
+  private static final String SLIDES =
+      "SELECT HymnName, Lyrics FROM Hymn AS slide WHERE Version ="
+          + " (SELECT max(Version) FROM Hymn WHERE HymnName IS slide.HymnName)"
+          + " ORDER BY HymnName, Number";
 
   private LegacyDatabase() {}
 
-  /**
-   * The database's hymns whose title, compared as M1 compares it, is not among the PPT hymns' keys.
-   * The same title with the same lyrics twice is one hymn.
-   */
+  /** The database's hymns whose title, compared as M1 compares it, is not among the PPT hymns'. */
   static Contents read(Path database, Set<String> pptKeys) {
     String name = database.getFileName().toString();
-    Set<DatabaseHymn> hymns = new LinkedHashSet<>();
-    List<String> tablesRead = new ArrayList<>();
+    List<DatabaseHymn> hymns = new ArrayList<>();
+    OptionalInt hymnsRead = OptionalInt.empty();
     List<String> couldNotRead = new ArrayList<>();
     String url = "jdbc:sqlite:" + database.toAbsolutePath().toUri().toASCIIString() + "?mode=ro";
     try (Connection connection = DriverManager.getConnection(url)) {
       List<Table> tables = tables(connection);
-      for (Table table : tables) {
-        Optional<String> title =
-            column(table, c -> c.contains("title")).or(() -> column(table, TITLE_NAMES::contains));
-        Optional<String> lyrics =
-            column(table, c -> c.contains("lyric")).or(() -> column(table, LYRICS_NAMES::contains));
-        if (title.isEmpty() || lyrics.isEmpty()) {
-          continue;
-        }
-        tablesRead.add(table.name() + " (" + title.get() + ", " + lyrics.get() + ")");
-        String query =
-            "SELECT "
-                + quoted(title.get())
-                + ", "
-                + quoted(lyrics.get())
-                + " FROM "
-                + quoted(table.name());
-        try (Statement statement = connection.createStatement();
-            ResultSet rows = statement.executeQuery(query)) {
-          for (int row = 1; rows.next(); row++) {
-            String where = name + ": table " + table.name() + ", row " + row;
-            add(hymns, couldNotRead, where, rows.getString(1), rows.getString(2), pptKeys);
-          }
-        }
-      }
-      if (tablesRead.isEmpty()) {
+      if (tables.stream().anyMatch(LegacyDatabase::holdsHymns)) {
+        Map<String, List<String>> slides = slides(connection);
+        hymnsRead = OptionalInt.of(slides.size());
+        String where = name + ": table " + TABLE;
+        slides.forEach((title, texts) -> add(hymns, couldNotRead, where, title, texts, pptKeys));
+      } else {
         couldNotRead.add(
-            name + ": no table with a title and lyrics was found. Tables: " + described(tables));
+            name
+                + ": no table Hymn with the columns HymnName, Version, Number and Lyrics was found."
+                + " Tables: "
+                + described(tables));
       }
     } catch (SQLException e) {
       couldNotRead.add(name + ": the database could not be read (" + e.getMessage() + ")");
     }
-    return new Contents(List.copyOf(hymns), List.copyOf(tablesRead), List.copyOf(couldNotRead));
+    return new Contents(List.copyOf(hymns), hymnsRead, List.copyOf(couldNotRead));
+  }
+
+  private static boolean holdsHymns(Table table) {
+    return table.name().equalsIgnoreCase(TABLE)
+        && table.columns().stream()
+            .map(column -> column.toLowerCase(Locale.ROOT))
+            .toList()
+            .containsAll(COLUMNS);
+  }
+
+  /** The slide texts of each name, in the names' order. */
+  private static Map<String, List<String>> slides(Connection connection) throws SQLException {
+    Map<String, List<String>> slides = new LinkedHashMap<>();
+    try (Statement statement = connection.createStatement();
+        ResultSet rows = statement.executeQuery(SLIDES)) {
+      while (rows.next()) {
+        slides
+            .computeIfAbsent(rows.getString(1), title -> new ArrayList<>())
+            .add(rows.getString(2));
+      }
+    }
+    return slides;
   }
 
   private static void add(
-      Set<DatabaseHymn> hymns,
+      List<DatabaseHymn> hymns,
       List<String> couldNotRead,
       String where,
       String title,
-      String lyrics,
+      List<String> slides,
       Set<String> pptKeys) {
     String key = title == null ? "" : HymnSlides.key(title);
     if (key.isEmpty()) {
-      couldNotRead.add(where + " has no title");
+      couldNotRead.add(where + ", a hymn with no title");
     } else if (!pptKeys.contains(key)) {
-      List<HymnBlock> blocks = HymnSlides.blocks(List.of(lyrics == null ? "" : lyrics));
+      List<HymnBlock> blocks =
+          slides.stream().map(LegacyDatabase::block).flatMap(Optional::stream).toList();
       if (blocks.isEmpty()) {
-        couldNotRead.add(where + " has no lyrics: " + TitleCase.of(title));
+        couldNotRead.add(where + ", no lyrics: " + TitleCase.of(title));
       } else {
         hymns.add(new DatabaseHymn(title.strip(), blocks));
       }
     }
+  }
+
+  /**
+   * One slide's text as one block, its lines trimmed as a PPT slide's are and any empty line
+   * dropped; nothing when the text shows nothing.
+   */
+  private static Optional<HymnBlock> block(String text) {
+    List<String> lines =
+        HymnSlides.blocks(List.of(text == null ? "" : text)).stream()
+            .flatMap(block -> block.lines().stream())
+            .toList();
+    return lines.isEmpty() ? Optional.empty() : Optional.of(new HymnBlock(lines));
   }
 
   private static List<Table> tables(Connection connection) throws SQLException {
@@ -138,17 +159,6 @@ final class LegacyDatabase {
       }
     }
     return tables;
-  }
-
-  private static Optional<String> column(Table table, Predicate<String> wanted) {
-    return table.columns().stream()
-        .filter(c -> wanted.test(NOT_LETTERS.matcher(c.toLowerCase(Locale.ROOT)).replaceAll("")))
-        .findFirst();
-  }
-
-  /** An SQL identifier, quoted: the names come from the file, so they are never taken as SQL. */
-  private static String quoted(String identifier) {
-    return '"' + identifier.replace("\"", "\"\"") + '"';
   }
 
   private static String described(List<Table> tables) {

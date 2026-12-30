@@ -256,6 +256,12 @@ class HymnEditorTest {
     SwingUtilities.invokeAndWait(() -> {});
   }
 
+  /** Presses New hymn on the Swing thread, and waits for what runs after it. */
+  private void pressNewHymn() throws Exception {
+    SwingUtilities.invokeAndWait(() -> button("hymn.new").doClick(0));
+    SwingUtilities.invokeAndWait(() -> {});
+  }
+
   /** Which of Discard, Save and Delete are on. */
   private List<Boolean> buttons() {
     return List.of(
@@ -279,7 +285,7 @@ class HymnEditorTest {
     assertThat(buttons()).containsExactly(false, false, false);
     assertThat(shown("hymn.edited")).isFalse();
     assertThat(shown("hymn.newerLyrics")).isFalse();
-    assertThat(entries()).containsExactly("Amazing Grace", "Blessed Assurance", "New hymn\u2026");
+    assertThat(entries()).containsExactly("Amazing Grace", "Blessed Assurance");
 
     model.chooseHymn(row, grace());
 
@@ -358,7 +364,7 @@ class HymnEditorTest {
     open();
     answers.typed = Optional.of(new HymnAsker.NewHymn("Love Incarnate", "Love divine"));
 
-    pick("New hymn\u2026");
+    pressNewHymn();
 
     assertThat(answers.asked).containsExactly("NEW 50");
     assertThat(search(combo()).getText()).isEqualTo("Love Incarnate");
@@ -415,15 +421,21 @@ class HymnEditorTest {
     answers.yes = false;
 
     pick("Blessed Assurance");
-    pick("New hymn\u2026");
+    pressNewHymn();
 
     assertThat(answers.asked)
         .containsExactly("CHOOSE_ANOTHER Amazing Grace", "CHOOSE_ANOTHER Amazing Grace");
     assertThat(search(combo()).getText()).isEqualTo("Amazing Grace");
     assertThat(lyrics().getText()).isEqualTo("My words");
-    assertThat(entries()).containsExactly("Amazing Grace", "Blessed Assurance", "New hymn\u2026");
+    assertThat(entries()).containsExactly("Amazing Grace", "Blessed Assurance");
 
     answers.yes = true;
+    pressNewHymn();
+
+    // The question, then the dialog, which is cancelled here.
+    assertThat(answers.asked).endsWith("CHOOSE_ANOTHER Amazing Grace", "NEW 50");
+    assertThat(lyrics().getText()).isEqualTo("My words");
+
     pick("Blessed Assurance");
 
     assertThat(search(combo()).getText()).isEqualTo("Blessed Assurance");
@@ -474,7 +486,7 @@ class HymnEditorTest {
           list.open = true;
         });
 
-    // Down to "New hymn\u2026", past every hymn, then up one.
+    // Down to the last hymn, and once more.
     SwingUtilities.invokeAndWait(
         () -> {
           list.down();
@@ -483,11 +495,10 @@ class HymnEditorTest {
         });
     SwingUtilities.invokeAndWait(() -> {});
 
-    assertThat(list.highlighted()).isEqualTo(2);
+    assertThat(list.highlighted()).isEqualTo(1);
     assertThat(answers.asked).isEmpty();
     assertThat(lyrics().getText()).isEqualTo("My words");
 
-    SwingUtilities.invokeAndWait(list::up);
     // Enter in the search field.
     SwingUtilities.invokeAndWait(() -> search(combo()).postActionEvent());
     SwingUtilities.invokeAndWait(() -> {});
@@ -530,6 +541,9 @@ class HymnEditorTest {
     assertThat(words("hymn.actionLine")).isEqualTo("Saving for everyone\u2026");
     assertThat(lyrics().isEnabled()).isFalse();
     assertThat(buttons()).containsExactly(false, false, false);
+    // Another hymn can be picked while a save runs, so New hymn stays on as the drop-down does.
+    assertThat(combo().isEnabled()).isTrue();
+    assertThat(button("hymn.new").isEnabled()).isTrue();
     assertThat(editor.afterProblem(ShareKind.SAVE)).isSameAs(lyrics());
 
     work.runHeld(TaskKind.HYMN_SHARE);
@@ -568,7 +582,7 @@ class HymnEditorTest {
 
     SwingUtilities.invokeAndWait(() -> typed.setText("Bless"));
     SwingUtilities.invokeAndWait(() -> {});
-    assertThat(entries()).containsExactly("Blessed Assurance", "New hymn\u2026");
+    assertThat(entries()).containsExactly("Blessed Assurance");
 
     Object name = typed.getInputMap(JComponent.WHEN_FOCUSED).get(UndoKeys.platform().undo());
     assertThat(name).isEqualTo("autoppt.undo");
@@ -586,17 +600,41 @@ class HymnEditorTest {
   @Test
   void hymnsThatArriveFillTheListAndTakeAwayTheNoHymnsNote() throws Exception {
     open();
-    assertThat(entries()).containsExactly("New hymn\u2026");
+    assertThat(entries()).isEmpty();
     assertThat(shown("hymn.none")).isTrue();
     assertThat(words("hymn.none"))
         .isEqualTo(
-            "No hymns yet. Open Settings and choose Check for updates, or choose New hymn\u2026 to"
-                + " add one.");
+            "No hymns yet. Open Settings and choose Check for updates, or choose \u2295 to add"
+                + " one.");
+    assertThat(button("hymn.new").isEnabled()).isTrue();
 
     library.withHymn(grace());
     model.checkForUpdates();
 
-    assertThat(entries()).containsExactly("Amazing Grace", "New hymn\u2026");
+    assertThat(entries()).containsExactly("Amazing Grace");
     assertThat(shown("hymn.none")).isFalse();
+  }
+
+  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 1.
+  @Test
+  void newHymnIsAButtonBesideTheDropDownThatEnterAlsoPresses() throws Exception {
+    openWithGrace();
+    JButton newHymn = button("hymn.new");
+
+    assertThat(newHymn.getText()).isEqualTo("\u2295");
+    assertThat(newHymn.getToolTipText()).isEqualTo("New hymn\u2026");
+    assertThat(newHymn.getAccessibleContext().getAccessibleName()).isEqualTo("New hymn\u2026");
+    assertThat(newHymn.isFocusable()).isTrue();
+    // In the drop-down's row, after it.
+    assertThat(newHymn.getParent().getComponents()).containsExactly(combo(), newHymn);
+
+    for (String key : List.of("pressed ENTER", "released ENTER")) {
+      Object action = newHymn.getInputMap().get(KeyStroke.getKeyStroke(key));
+      SwingUtilities.invokeAndWait(
+          () ->
+              newHymn.getActionMap().get(action).actionPerformed(new ActionEvent(newHymn, 0, "")));
+    }
+
+    assertThat(answers.asked).containsExactly("NEW 50");
   }
 }

@@ -1,5 +1,7 @@
 package autoppt.app.migration;
 
+import static autoppt.app.migration.SqliteFiles.HYMN_TABLE;
+import static autoppt.app.migration.SqliteFiles.slide;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.core.model.HymnBlock;
@@ -14,18 +16,20 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+/** Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 1. */
 class LegacyDatabaseTest {
 
   @TempDir Path temp;
 
   @Test
-  void aHymnOnlyInTheDatabaseIsTakenWithItsBlocks() throws Exception {
+  void aHymnIsItsSlidesInNumberOrderOneBlockEach() throws Exception {
     Path database =
         database(
-            "CREATE TABLE hymns (id INTEGER PRIMARY KEY, title TEXT, lyrics TEXT)",
-            "INSERT INTO hymns (title, lyrics) VALUES ('ROCK OF AGES',"
-                + " '  Rock of ages,  ' || char(13, 10) || 'cleft for me' || char(13, 10, 13, 10)"
-                + " || 'Let me hide')");
+            HYMN_TABLE,
+            slide("ROCK OF AGES", 1, 3, 4, "Third slide"),
+            slide("ROCK OF AGES", 1, 1, 4, "  Rock of ages,  \r\ncleft for me\r\n\r\nfor me\r\n"),
+            slide("ROCK OF AGES", 1, 4, 4, " \r\n "),
+            slide("ROCK OF AGES", 1, 2, 4, "Let me hide"));
 
     LegacyDatabase.Contents contents = LegacyDatabase.read(database, Set.of());
 
@@ -33,55 +37,92 @@ class LegacyDatabaseTest {
         .containsExactly(
             new LegacyDatabase.DatabaseHymn(
                 "ROCK OF AGES",
-                List.of(block("Rock of ages,", "cleft for me"), block("Let me hide"))));
-    assertThat(contents.tablesRead()).containsExactly("hymns (title, lyrics)");
+                List.of(
+                    block("Rock of ages,", "cleft for me", "for me"),
+                    block("Let me hide"),
+                    block("Third slide"))));
+    assertThat(contents.hymnsRead()).hasValue(1);
     assertThat(contents.couldNotRead()).isEmpty();
+  }
+
+  @Test
+  void aNameWithTwoVersionsTakesTheHighest() throws Exception {
+    Path database =
+        database(
+            HYMN_TABLE,
+            slide("BE STILL", 2, 1, 1, "New words"),
+            slide("BE STILL", 1, 1, 2, "Old words"),
+            slide("BE STILL", 1, 2, 2, "More old words"),
+            slide("ROCK OF AGES", 1, 1, 1, "Rock of ages"));
+
+    LegacyDatabase.Contents contents = LegacyDatabase.read(database, Set.of());
+
+    assertThat(contents.hymns())
+        .containsExactly(
+            new LegacyDatabase.DatabaseHymn("BE STILL", List.of(block("New words"))),
+            new LegacyDatabase.DatabaseHymn("ROCK OF AGES", List.of(block("Rock of ages"))));
+    assertThat(contents.hymnsRead()).hasValue(2);
   }
 
   @Test
   void aHymnThatAPptHoldsIsLeftOut() throws Exception {
     Path database =
         database(
-            "CREATE TABLE Song (Song_Name TEXT, Lyric TEXT)",
-            "INSERT INTO Song VALUES ('Amazing grace!', 'database words')",
-            "INSERT INTO Song VALUES ('Rock of Ages', 'Rock of ages')",
-            "INSERT INTO Song VALUES ('Rock of Ages', 'Rock of ages')");
+            HYMN_TABLE,
+            slide("AMAZING GRACE!", 1, 1, 1, "database words"),
+            slide("ROCK OF AGES", 1, 1, 1, "Rock of ages"));
 
     LegacyDatabase.Contents contents = LegacyDatabase.read(database, Set.of("amazinggrace"));
 
     assertThat(contents.hymns())
         .extracting(LegacyDatabase.DatabaseHymn::title)
-        .containsExactly("Rock of Ages");
+        .containsExactly("ROCK OF AGES");
+    assertThat(contents.hymnsRead()).hasValue(2);
   }
 
   @Test
-  void aRowWithoutATitleOrLyricsIsListed() throws Exception {
+  void aNameWithNoTitleOrNoLyricsIsListed() throws Exception {
     Path database =
         database(
-            "CREATE TABLE hymn (title TEXT, content TEXT)",
-            "INSERT INTO hymn VALUES (NULL, 'words')",
-            "INSERT INTO hymn VALUES ('BE STILL', NULL)");
+            HYMN_TABLE,
+            slide("...", 1, 1, 1, "words"),
+            slide("BE STILL", 1, 1, 2, ""),
+            slide("BE STILL", 1, 2, 2, "  "));
 
     LegacyDatabase.Contents contents = LegacyDatabase.read(database, Set.of());
 
     assertThat(contents.hymns()).isEmpty();
     assertThat(contents.couldNotRead())
         .containsExactly(
-            "HymnDatabase.db: table hymn, row 1 has no title",
-            "HymnDatabase.db: table hymn, row 2 has no lyrics: Be Still");
+            "HymnDatabase.db: table Hymn, a hymn with no title",
+            "HymnDatabase.db: table Hymn, no lyrics: Be Still");
   }
 
   @Test
-  void aDatabaseWithoutAHymnTableSaysWhatItHolds() throws Exception {
+  void aDatabaseWithoutTheHymnTableSaysWhatItHolds() throws Exception {
     Path database = database("CREATE TABLE settings (key TEXT, value TEXT)");
 
     LegacyDatabase.Contents contents = LegacyDatabase.read(database, Set.of());
 
     assertThat(contents.hymns()).isEmpty();
+    assertThat(contents.hymnsRead()).isEmpty();
     assertThat(contents.couldNotRead())
         .containsExactly(
-            "HymnDatabase.db: no table with a title and lyrics was found."
-                + " Tables: settings (key, value)");
+            "HymnDatabase.db: no table Hymn with the columns HymnName, Version, Number and Lyrics"
+                + " was found. Tables: settings (key, value)");
+  }
+
+  @Test
+  void aHymnTableWithoutOneOfTheColumnsSaysWhatItHolds() throws Exception {
+    Path database = database("CREATE TABLE Hymn (HymnName TEXT, Lyrics TEXT)");
+
+    LegacyDatabase.Contents contents = LegacyDatabase.read(database, Set.of());
+
+    assertThat(contents.hymnsRead()).isEmpty();
+    assertThat(contents.couldNotRead())
+        .containsExactly(
+            "HymnDatabase.db: no table Hymn with the columns HymnName, Version, Number and Lyrics"
+                + " was found. Tables: Hymn (HymnName, Lyrics)");
   }
 
   @Test
@@ -99,10 +140,7 @@ class LegacyDatabaseTest {
 
   @Test
   void theDatabaseFileStaysAsItWas() throws Exception {
-    Path database =
-        database(
-            "CREATE TABLE hymns (title TEXT, lyrics TEXT)",
-            "INSERT INTO hymns VALUES ('BE STILL', 'Be still my soul')");
+    Path database = database(HYMN_TABLE, slide("BE STILL", 1, 1, 1, "Be still my soul"));
     byte[] bytes = Files.readAllBytes(database);
     FileTime changed = Files.getLastModifiedTime(database);
 

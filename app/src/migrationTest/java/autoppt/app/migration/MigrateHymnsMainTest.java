@@ -29,9 +29,7 @@ class MigrateHymnsMainTest {
   @BeforeEach
   void createInputs() throws IOException, SQLException {
     archive = Files.createDirectory(temp.resolve("Sunday Service"));
-    database =
-        SqliteFiles.create(
-            temp.resolve("HymnDatabase.db"), "CREATE TABLE hymns (title TEXT, lyrics TEXT)");
+    database = SqliteFiles.create(temp.resolve("HymnDatabase.db"), SqliteFiles.HYMN_TABLE);
     out = temp.resolve("out");
   }
 
@@ -108,10 +106,11 @@ class MigrateHymnsMainTest {
     Files.delete(database);
     SqliteFiles.create(
         database,
-        "CREATE TABLE hymns (title TEXT, lyrics TEXT)",
-        "INSERT INTO hymns VALUES ('amazing grace', 'Database words')",
-        "INSERT INTO hymns VALUES ('BE STILL!', 'Be still')",
-        "INSERT INTO hymns VALUES ('ROCK OF AGES', 'Rock of ages')");
+        SqliteFiles.HYMN_TABLE,
+        SqliteFiles.slide("AMAZING GRACE", 1, 1, 1, "Database words"),
+        SqliteFiles.slide("BE STILL!", 1, 1, 1, "Be still"),
+        SqliteFiles.slide("ROCK OF AGES", 1, 2, 2, "Let me hide"),
+        SqliteFiles.slide("ROCK OF AGES", 1, 1, 2, "Rock of ages"));
     byte[] before = Files.readAllBytes(database);
     List<String> archiveBefore = tree(archive);
 
@@ -141,15 +140,39 @@ class MigrateHymnsMainTest {
             "- 2024.7.14\n",
             "- 2024.7.7/Worship.pptx: Amazing Grace\n")
         .doesNotContain("Not Read", "BE STILL!");
+    assertThat(out.resolve("hymns/rock-of-ages.md"))
+        .content()
+        .contains("title: \"Rock of Ages\"", "Rock of ages\n\nLet me hide\n");
     assertThat(lines())
         .contains(
-            "Database: read table hymns (title, lyrics)",
+            "Database: 3 hymns read from table Hymn",
             "Database: 1 hymn found in no PPT",
             "Written: 4 proposed hymn files and report.md in " + out);
     assertThat(Files.readAllBytes(database)).isEqualTo(before);
     assertThat(tree(archive)).isEqualTo(archiveBefore);
     assertThat(names(temp)).containsExactlyInAnyOrder("Sunday Service", "HymnDatabase.db", "out");
     assertThat(names(out)).containsExactly("hymns", "report.md");
+  }
+
+  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 1.
+  @Test
+  void aDatabaseWithoutTheHymnTableIsReportedAndThePptHymnsAreStillWritten()
+      throws IOException, SQLException {
+    PptxFiles.write(archive.resolve("2024.7.7/Worship.pptx"), slide("BE STILL (1/1)", "Be still"));
+    Files.delete(database);
+    SqliteFiles.create(database, "CREATE TABLE settings (key TEXT)");
+    String line =
+        "HymnDatabase.db: no table Hymn with the columns HymnName, Version, Number and Lyrics was"
+            + " found. Tables: settings (key)";
+
+    int code = MigrateHymnsMain.run(archive, database, out, console());
+
+    assertThat(code).isEqualTo(MigrateHymnsMain.DONE);
+    assertThat(names(out.resolve("hymns"))).containsExactly("be-still.md");
+    assertThat(out.resolve("report.md")).content().contains("- " + line + "\n");
+    assertThat(lines())
+        .contains(line, "Database: 0 hymns found in no PPT")
+        .noneMatch(printedLine -> printedLine.contains("read from table"));
   }
 
   /** Every file under the folder with when it was last changed. */

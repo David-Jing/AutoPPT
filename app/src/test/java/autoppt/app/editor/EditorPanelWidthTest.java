@@ -22,6 +22,8 @@ import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.hymns.ShareHymn;
 import autoppt.core.log.Redactor;
+import autoppt.core.model.Hymn;
+import autoppt.core.model.HymnBlock;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.model.RowId;
 import autoppt.core.settings.UserSettings;
@@ -199,6 +201,45 @@ class EditorPanelWidthTest {
     }
     Component row = discard.getParent();
     assertThat(delete.getY() + delete.getHeight()).isLessThanOrEqualTo(row.getHeight());
+  }
+
+  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 1.
+  @Test
+  void theHymnDropDownNarrowsAndNewHymnStaysBesideIt() {
+    library.withHymn(
+        new Hymn(
+            "long",
+            LONG,
+            "en",
+            List.of(),
+            List.of(new HymnBlock(List.of("La"))),
+            Optional.empty(),
+            Optional.empty(),
+            "sha"));
+    model.checkForUpdates();
+    JScrollPane editor = shown("hymn");
+    Component content = editor.getViewport().getView();
+    Component drop = find(editor, "hymn.choose");
+    Component add = find(editor, "hymn.new");
+    int wide = 0;
+    int button = 0;
+
+    for (int width : List.of(1000, 450, 300)) {
+      layOutAt(editor, width);
+
+      assertThat(content.getWidth()).isEqualTo(editor.getViewport().getWidth());
+      assertThat(add.getY()).isEqualTo(drop.getY());
+      assertThat(add.getX()).isEqualTo(drop.getX() + drop.getWidth() + 8);
+      assertThat(SwingUtilities.convertPoint(add, add.getWidth(), 0, content).x)
+          .isLessThanOrEqualTo(content.getWidth());
+      if (width == 1000) {
+        wide = drop.getWidth();
+        button = add.getWidth();
+      } else {
+        assertThat(drop.getWidth()).isPositive().isLessThan(wide);
+        assertThat(add.getWidth()).isEqualTo(button);
+      }
+    }
   }
 
   /** The editor panel's scroll pane, showing a new row of the type with a long text. */

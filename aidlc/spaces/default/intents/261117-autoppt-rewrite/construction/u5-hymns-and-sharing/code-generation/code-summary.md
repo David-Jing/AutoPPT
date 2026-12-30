@@ -20,7 +20,7 @@ Covers Steps 1 to 20 of `code-generation-plan.md`. Step 22 (the walk-through, th
 ### app
 
 - Main window: `MainWindowViewModel` handles editing, New hymn, Discard, Use my text, the question before choosing over changes, Save, Add and Delete for everyone, the action line and the problem dialogs. `TaskKind` gains `HYMN_SHARE` and `HYMN_RELOAD`.
-- Editor: `HymnEditor` replaces the read-only `HymnPicker` (deleted with its test), with `HymnAsker` and `WrapRow`.
+- Editor: `HymnEditor` replaces the read-only `HymnPicker` (deleted with its test), with `HymnAsker` and `WrapRow`. New hymn is the "⊕" button beside the drop-down (`hymn.new`, tooltip and accessible name "New hymn…"), not a drop-down entry (Step 22 feedback 1).
 - Dialogs: New hymn (and `NewHymnViewModel`), the hymn questions, the hymn problem, Reload progress and Reload failed.
 - Settings: Reload all hymns (`SettingsViewModel`, `HymnReloads`, `SettingsDialog`).
 - `AppModule` binds `HymnStorePort` to `HymnStore`. New lines in both `messages.properties`.
@@ -44,8 +44,8 @@ Source sets `app/src/migration` and `app/src/migrationTest`, the `migrationTest`
 
 - **Title case.** Words are split at spaces. The first Latin letter of a word is the capital unless a digit comes before it ("1st" stays "1st"). A hyphenated word is one word ("Spirit-filled"). "First" is the first word holding a letter or digit.
 - **Other titles.** The PPT spellings that still differ from the proposed title after title case.
-- **Database tables.** The real `HymnDatabase.db` was not available, so its schema is unverified. The tool reads every table that has a title column (a name containing "title", or `name`, `hymnname`, `songname`) and a lyrics column (a name containing "lyric", or `content`, `text`, `words`, `body`), and prints which it read. When none matches, the console and the report list the tables and columns found, and the PPT hymns are still written. Lyrics kept in a separate verse table would not be found.
-- **Database rows.** A row with no title or no lyrics is listed in the report. The same title with the same blocks twice gives one file.
+- **Database layout** (Step 22: the real schema, read by the orchestrator). The table `Hymn` has one row per slide: `HymnName`, `Version`, `Number`, `End`, `Lyrics`, `Comments`. One hymn per `HymnName`, from its highest `Version`, one block per row in `Number` order. The console prints `Database: <n> hymns read from table Hymn` (distinct names, including those also in a PPT). When there is no `Hymn` table with `HymnName`, `Version`, `Number` and `Lyrics`, the console and the report list the tables and columns found, and the PPT hymns are still written.
+- **Database rows.** A name with no title or no lyrics is listed in the report. An empty line inside one row's text is dropped, so the row stays one block.
 - **Report.** `report.md` has these sections, each "None." when empty: Hymns; Title variants merged; Possible duplicates (same first line); Blocks that differ between PPTs; PPTs and slides it could not read (database problems are listed here too); Folders with no PPT to read; Hymns split or repeated in one PPT.
 - **Log file.** The SQLite driver starts the app's logging, so `migrateHymns` points it at `app/build/migration-logs`, away from the app's own log folder.
 
@@ -73,7 +73,7 @@ Review `report.md` and `hymns/`, edit or delete as needed, then commit the files
 
 ## Test results
 
-Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-29: successful.
+Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-30, after Step 22 feedback 1 and the database layout: successful.
 
 | Module and task | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|
@@ -81,9 +81,9 @@ Final `./gradlew build --no-daemon --rerun-tasks` in the scratch copy, 2026-12-2
 | google `test` | 82 | 0 | 0 | 0 |
 | esv `test` | 26 | 0 | 0 | 0 |
 | library `test` | 52 | 0 | 0 | 0 |
-| app `test` | 425 | 0 | 0 | 0 |
-| app `migrationTest` | 40 | 0 | 0 | 0 |
-| Total | 1491 | 0 | 0 | 0 |
+| app `test` | 427 | 0 | 0 | 0 |
+| app `migrationTest` | 43 | 0 | 0 | 0 |
+| Total | 1496 | 0 | 0 | 0 |
 
 Core line coverage: 96.55% (3810 of 3946 lines).
 
@@ -104,6 +104,9 @@ Checked 2026-12-29 with `./gradlew :app:dependencies --configuration runtimeClas
 - No test run was made with the network blocked.
 
 ## Deviations from the plan and orchestrator rulings
+
+- **New hymn button (Step 22 feedback 1, David).** "New hymn…" is no longer the drop-down's last entry, as Step 16 planned; it is the "⊕" button beside the drop-down. "⊕" was kept because the button's font (FlatLaf's default, Helvetica Neue 13, in both themes on this Mac) can display it; Windows is not checked. The empty-library hint now says "or choose ⊕ to add one". A search that matches nothing closes the list.
+- **Database layout (Step 22).** The column guessing of Step 20 is replaced by the real `Hymn` table layout.
 
 - **422 on add.** Every 422 on an add is a conflict; contract C2 and C11 were changed to match (archived first).
 - **Arrow keys.** In the open hymn list they only move the highlight; Enter picks.

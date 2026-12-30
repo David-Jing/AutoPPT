@@ -13,6 +13,7 @@ import autoppt.core.service.HymnCopy;
 import autoppt.core.service.HymnRowState;
 import autoppt.core.service.LocalHymnEdit;
 import autoppt.core.service.RowSnapshot;
+import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.KeyboardFocusManager;
 import java.util.List;
@@ -28,19 +29,22 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 /**
  * The hymn editor (U5 frontend-components HymnEditor; mockup M3e), in place of U4's read-only
  * picker: "Choose a hymn", an editable drop-down of the shared hymns that filters as the user types
- * ({@link HymnSearch}) with "New hymn\u2026" as its last entry; the lyrics box, with "Only on this
- * computer" and the newer-version badge beside its label; the newer shared version, read only,
+ * ({@link HymnSearch}), with the "New hymn\u2026" button beside it; the lyrics box, with "Only on
+ * this computer" and the newer-version badge beside its label; the newer shared version, read only,
  * while the badge shows; Discard my changes, Save for everyone and Delete for everyone; and the
  * line under them. It holds no rules: it shows the row's state and tells the view model what was
  * chosen, after the question each button asks. Added 2026-12-30, u5-hymns-and-sharing
  * code-generation, Step 16; the drop-down is U4's (Added 2026-12-25, u4-service-builder
- * code-generation, Step 16, and its Step 20 changes).
+ * code-generation, Step 16, and its Step 20 changes). Changed 2026-12-30, u5-hymns-and-sharing
+ * code-generation, Step 22 feedback 1: New hymn moved from the drop-down's last entry to the
+ * button.
  */
 final class HymnEditor implements Editor {
 
@@ -52,11 +56,20 @@ final class HymnEditor implements Editor {
     }
   }
 
-  /** The drop-down's last entry, "New hymn\u2026". */
-  private record NewEntry(String label) {
+  /** The drop-down with its button at the right: the drop-down takes the width that is left. */
+  private static final class ChooseRow extends JPanel {
+    private static final long serialVersionUID = 1L;
+
+    ChooseRow(JComponent box, JComponent button) {
+      super(new BorderLayout(BUTTON_GAP, 0));
+      add(box, BorderLayout.CENTER);
+      add(button, BorderLayout.EAST);
+    }
+
+    /** As wide as the column, and no taller than its parts. */
     @Override
-    public String toString() {
-      return label;
+    public Dimension getMaximumSize() {
+      return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
     }
   }
 
@@ -95,7 +108,7 @@ final class HymnEditor implements Editor {
   private final JLabel heading = EditorParts.heading("editor.heading");
   private final DefaultComboBoxModel<Object> choices = new DefaultComboBoxModel<>();
   private final SearchBox combo = new SearchBox(choices);
-  private final NewEntry newEntry;
+  private final JButton newHymn;
 
   /** The combo box editor's text field; a theme switch replaces it. */
   private JTextField typed;
@@ -136,7 +149,6 @@ final class HymnEditor implements Editor {
     this.id = view.row().id();
     this.shown = view;
     this.titleMost = view.titleMaxLength();
-    this.newEntry = new NewEntry(text.get("hymn.new"));
 
     // In the open list the arrow and page keys only move the highlight; Enter or a click picks, so
     // a question is asked once. This is Swing's setting for every drop-down. The other way, the
@@ -145,10 +157,16 @@ final class HymnEditor implements Editor {
     UIManager.put("ComboBox.noActionOnKeyNavigation", Boolean.TRUE);
     combo.setName("hymn.choose");
     combo.setEditable(true);
-    combo.setMaximumSize(new Dimension(Integer.MAX_VALUE, combo.getPreferredSize().height));
     setUpSearch();
     combo.updated = this::setUpSearch;
     combo.addActionListener(event -> chosen());
+
+    newHymn =
+        EditorParts.symbolButton(
+            "hymn.new", text.get("hymn.newSymbol"), text.get("hymn.new"), this::newHymnPressed);
+    // Space presses a focused button already; Enter does too.
+    newHymn.getInputMap().put(KeyStroke.getKeyStroke("pressed ENTER"), "pressed");
+    newHymn.getInputMap().put(KeyStroke.getKeyStroke("released ENTER"), "released");
 
     mark.setName("hymn.edited");
     mark.setText(text.get("hymn.onlyHere"));
@@ -191,7 +209,11 @@ final class HymnEditor implements Editor {
     EditorParts.line(panel, heading);
     EditorParts.line(panel, warning);
     EditorParts.group(
-        panel, EditorParts.label(text.get("hymn.choose"), combo), noHymns, combo, gone);
+        panel,
+        EditorParts.label(text.get("hymn.choose"), combo),
+        noHymns,
+        new ChooseRow(combo, newHymn),
+        gone);
     EditorParts.group(
         panel,
         new WrapRow(MARK_GAP, lyricsLabel, mark, badge),
@@ -250,15 +272,13 @@ final class HymnEditor implements Editor {
         () -> {
           fill(HymnSearch.filter(model.hymns(), text));
           if (combo.isShowing() && typed.hasFocus()) {
-            combo.showPopup();
+            // With nothing found the list closes: Swing would show an empty box.
+            combo.setPopupVisible(choices.getSize() > 0);
           }
         });
   }
 
-  /**
-   * Puts the hymns in the drop-down, with "New hymn\u2026" last whatever was searched for, and
-   * keeps what is typed, so the search field's undo history stays.
-   */
+  /** Puts the hymns in the drop-down and keeps what is typed, so the field's undo history stays. */
   private void fill(List<Hymn> hymns) {
     filtering = true;
     try {
@@ -271,7 +291,6 @@ final class HymnEditor implements Editor {
             for (Hymn hymn : hymns) {
               choices.addElement(new Choice(hymn));
             }
-            choices.addElement(newEntry);
             choices.setSelectedItem(null);
             EditorParts.setQuietly(typed, text);
             typed.setCaretPosition(Math.min(caret, text.length()));
@@ -300,9 +319,6 @@ final class HymnEditor implements Editor {
                   }
                 });
           });
-    } else if (picked == newEntry) {
-      showRowTitle();
-      later(this::newHymnAsked);
     }
   }
 
@@ -333,15 +349,19 @@ final class HymnEditor implements Editor {
     SwingUtilities.invokeLater(() -> fill(model.hymns()));
   }
 
-  /** "New hymn\u2026": the question about unsaved changes first (R13), then the dialog. */
-  private void newHymnAsked() {
+  /**
+   * "New hymn\u2026": a search typed in the field is dropped, then the question about unsaved
+   * changes (R13), then the dialog. The focus comes back to the button (R18).
+   */
+  private void newHymnPressed() {
+    showRowTitle();
     Optional<String> unsaved = model.askNewHymn(id);
     if (unsaved.isPresent()
-        && !asker.confirm(combo, HymnAsker.Question.CHOOSE_ANOTHER, unsaved.get())) {
+        && !asker.confirm(newHymn, HymnAsker.Question.CHOOSE_ANOTHER, unsaved.get())) {
       return;
     }
     asker
-        .newHymn(combo, titleMost)
+        .newHymn(newHymn, titleMost)
         .ifPresent(added -> model.addNewHymn(id, added.title(), added.lyrics()));
   }
 

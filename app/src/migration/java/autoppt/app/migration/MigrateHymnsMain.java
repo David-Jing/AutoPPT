@@ -58,7 +58,10 @@ public final class MigrateHymnsMain {
             found.hymns().stream()
                 .map(hymn -> HymnSlides.key(hymn.title()))
                 .collect(Collectors.toSet()));
-    legacy.tablesRead().forEach(table -> console.println("Database: read table " + table));
+    legacy
+        .hymnsRead()
+        .ifPresent(
+            read -> console.println("Database: " + count(read, "hymn") + " read from table Hymn"));
     legacy.couldNotRead().forEach(console::println);
     console.println("Database: " + count(legacy.hymns().size(), "hymn") + " found in no PPT");
     List<ProposedFiles.Proposed> proposed =
