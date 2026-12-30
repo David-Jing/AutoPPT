@@ -56,7 +56,7 @@ Every U5 dialog sets its default button with `JRootPane.setDefaultButton` and it
 
 ### S9. Plain words (NFR18.1)
 
-Every U5 line is in `messages.properties`. The commit messages ("Update hymn: …", "Add hymn: …", "Delete hymn: …") are built in `ShareHymn` from fixed patterns and are not screen text. U4's existing word-search test covers the new strings.
+Every U5 line is in `messages.properties`. The commit messages ("Update hymn: …", "Add hymn: …", "Delete hymn: …") are built in `ShareHymn` from fixed patterns and are not screen text. U2's existing word-search test, `app/src/test/java/autoppt/app/ui/WordingTest.java`, covers the new strings (Changed 2026-12-30, u5-hymns-and-sharing infrastructure-design review-01: it said U4's).
 
 ## Threat considerations
 
