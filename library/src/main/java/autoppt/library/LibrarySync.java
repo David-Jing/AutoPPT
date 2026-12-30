@@ -10,6 +10,7 @@ import autoppt.core.model.LibraryFile;
 import autoppt.core.model.ProgressListener;
 import autoppt.core.model.RefreshResult;
 import autoppt.core.model.SkippedFile;
+import autoppt.core.model.Written;
 import autoppt.core.ports.LibrarySyncPort;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
@@ -698,6 +699,20 @@ public final class LibrarySync implements LibrarySyncPort {
       hymns = List.copyOf(read);
       return hymns;
     }
+  }
+
+  // TODO(Step 12): put the written bytes and SHA into the cache (U5 performance-design D4). Nothing
+  // calls this before then.
+  @Override
+  public void recordWritten(Written written) {
+    throw new UnsupportedOperationException("recordWritten is not built yet");
+  }
+
+  // TODO(Step 12): remove the path from the cache (U5 performance-design D4). Nothing calls this
+  // before then.
+  @Override
+  public void recordDeleted(String path) {
+    throw new UnsupportedOperationException("recordDeleted is not built yet");
   }
 
   @Override

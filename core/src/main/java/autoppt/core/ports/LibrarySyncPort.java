@@ -4,13 +4,16 @@ import autoppt.core.model.Hymn;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.model.ProgressListener;
 import autoppt.core.model.RefreshResult;
+import autoppt.core.model.Written;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Implemented in library (LibrarySync). Used by Startup, Configuration, ServiceBuilder and
- * SetupService. It never writes to the shared library. U5 adds the Reload all hymns steps and the
- * hymn-write bookkeeping when it builds them (changed 2026-12-06, simplification).
+ * Implemented in library (LibrarySync). Used by Startup, Configuration, ServiceBuilder,
+ * SetupService and the hymn actions. It never writes to the shared library. Reload all hymns is
+ * {@link #firstDownload}; {@link #recordWritten} and {@link #recordDeleted} change this computer's
+ * copy after a hymn was saved or deleted (changed 2026-12-29, u5-hymns-and-sharing
+ * code-generation).
  */
 public interface LibrarySyncPort {
   /**
@@ -22,8 +25,8 @@ public interface LibrarySyncPort {
   RefreshResult refresh() throws PortFailure;
 
   /**
-   * First full download (wizard step 4). Reports progress 0..1. Time limit 60 s (the NFR3 target
-   * stays 30 s). Uses the saved keys.
+   * First full download (wizard step 4). Reports progress 0..1. Each request has a 5-minute limit,
+   * as {@code FileService.LIMIT} is (the NFR3 target stays 30 s). Uses the saved keys.
    */
   void firstDownload(ProgressListener listener) throws PortFailure;
 
@@ -39,4 +42,13 @@ public interface LibrarySyncPort {
 
   /** Reads one file from the cache. No network. */
   Optional<LibraryFile> cachedFile(String path);
+
+  /**
+   * Puts a hymn file just saved or added into the cache: its exact bytes and new SHA, so the next
+   * {@link #cachedHymns()} reads the new version. No network (U5 performance-design D4).
+   */
+  void recordWritten(Written written);
+
+  /** Removes a hymn file just deleted from the cache. No network. */
+  void recordDeleted(String path);
 }
