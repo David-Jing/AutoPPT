@@ -1,22 +1,25 @@
 # Handover: AutoPPT rewrite, AI-DLC Construction
 
-Written 2026-12-28 for a fresh orchestrator and a fresh AI-DLC CLI session. Read this file and `docs/working-agreements.md` first; the working agreements are the standing rules and outrank this file where they differ. `README.md` has the project overview and commands.
+Written 2026-12-28, updated 2026-12-30, for a fresh orchestrator and a fresh AI-DLC CLI session. Read this file and `docs/working-agreements.md` first; the working agreements are the standing rules and outrank this file where they differ. `README.md` has the project overview and commands.
 
 ## Where things stand
 
+Updated 2026-12-30 at the end of the day.
+
 - Intent: `aidlc/spaces/default/intents/261117-autoppt-rewrite/` (scope `mvp`, Unit ownership solo, Construction mode "Review each checkpoint").
-- Units done and approved at their checkpoints: U1 spikes, U2 first slice, U3 layout, U4 service builder, U6 template check (approve U6 first if not yet recorded: see "First steps").
-- U6's checkpoint is approved ("Approve U6, no extra check", 2026-12-28).
-- Next, by AI-DLC: `aidlc engine orchestrate next` now points at **U7 u7-packaging, NFR Requirements** (packaging Units start there; it has no Functional Design). The bolt plan (`inception/delivery-planning/bolt-plan.md`) lists U5 (B6) before U7 (B7), but the engine picks by the dependency graph, and U7 depends only on U2. Ask David whether to follow the engine (U7 first) or jump to U5 through AI-DLC's jump route; do not re-route it yourself.
-- Remaining Units: **U5 u5-hymns-and-sharing** (ui, L: hymn editor, save, add, delete, Reload all hymns, newer-version badge, the one-time `HymnMigrator` tool) and **U7 u7-packaging** (release build, update-check screen, licences, first-run guide), then Build and Test, then the CI work.
-- Build at the last commit: `./gradlew build` green, 1,253 tests (core 736, app 376, google 82, library 31, esv 26), core line coverage about 96% (floor 80%).
+- Units done and approved at their checkpoints: U1, U2, U3, U4, U6, and U5 hymns and sharing ("Approve", 2026-12-30, b6bbfb6). U5 ran before U7 through an ordering edge `u7-packaging` depends on `u5-hymns-and-sharing` in `unit-of-work-dependency.md` (David: "U5 first").
+- **Now:** U7 u7-packaging. NFR Requirements is complete (review-02 READY). **NFR Design questions are written and wait for David's answers**: `construction/u7-packaging/nfr-design/nfr-design-questions.md` (Q1 "what your documents already answer", Q2 the line shown after Download; recommendation A for both). Then the summary confirmation, the NFR Design documents and review, then Infrastructure Design and Code Generation.
+- After U7: Build and Test, then the CI work.
+- CLI session: `sess_d481b78c-1a55-4778-b1d4-541d4fb7a121` (pass `--resume-id` on every call).
+- Build at the last code commit: `./gradlew build` green, 1,505 tests (core 866, app 435, app migrationTest 44, google 82, library 52, esv 26).
+- AutoPPTData: 171 migrated hymns (ab91e85) and a README (16f01c8), pushed. The migration is done and won't run again.
 - Repos: `/Users/david/Documents/AutoPPT` (app) and `/Users/david/Documents/AutoPPTData` (shared config and hymns; push to `origin main`). David pushes AutoPPT's `main` himself.
 
-## First steps for the new agent
+## First steps for the next session
 
-1. Ask David: U7 first (AI-DLC's pick) or U5 first (the bolt plan's order).
-2. For U7, have the new CLI session run `aidlc engine orchestrate next` and do U7's NFR Requirements up to its questions. For U5, report David's words with the jump route so AI-DLC moves to U5, then follow what it prints.
-3. Before U5's design questions, read U5 in `inception/units-generation/unit-of-work.md` and the U4 code it extends (`HymnPicker`, `LibrarySync`, `ServiceBuilder`). For U7, read U7 there and the release items in `team.md` Deployment.
+1. Bring David U7's NFR Design questions word for word with the recommendations (Q1 A, Q2 A), write his answers into the file, and resume the CLI session to the summary confirmation.
+2. Commit at each finished stage. The commit list is `git add -A -- core app google esv library gradle aidlc` (U5 added `library` and `gradle`).
+3. Small UI changes David asks for outside AI-DLC are made directly, built in a clean worktree and committed with no AI-DLC record, and no comment or commit message says they were outside AI-DLC.
 
 ## How the work runs
 
