@@ -51,9 +51,9 @@ import javax.swing.event.PopupMenuListener;
  * ({@link HymnSearch}), with the "New hymn\u2026" button beside it; the lyrics box; the newer
  * shared version, read only, while there is one; Discard my changes, Save for everyone and Delete
  * for everyone; and under them every message about the hymn, each on its own line: what the last
- * action did, "Only on this computer", the newer-version badge, the note that the hymn is gone from
- * the library and why it cannot be deleted. It holds no rules: it shows the row's state and tells
- * the view model what was chosen, after the question each button asks. Changed 2026-12-30,
+ * action did, "Not saved for everyone yet", the newer-version badge, the note that the hymn is gone
+ * from the library and why it cannot be deleted. It holds no rules: it shows the row's state and
+ * tells the view model what was chosen, after the question each button asks. Changed 2026-12-30,
  * u5-hymns-and-sharing code-generation, Step 22: the messages moved under the buttons from beside
  * the Lyrics label, under the drop-down and under Use my text. Added 2026-12-30,
  * u5-hymns-and-sharing code-generation, Step 16; the drop-down is U4's (Added 2026-12-25,
