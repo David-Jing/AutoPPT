@@ -1,0 +1,140 @@
+package autoppt.app.migration;
+
+import static autoppt.app.migration.PptxFiles.looseSlide;
+import static autoppt.app.migration.PptxFiles.slide;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import autoppt.core.model.HymnBlock;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import org.apache.poi.xslf.usermodel.XMLSlideShow;
+import org.apache.poi.xslf.usermodel.XSLFSlide;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class HymnSlidesTest {
+
+  @TempDir Path temp;
+
+  @Test
+  void aSlidesBodyGivesABlockForEachPartBetweenEmptyParagraphs() throws IOException {
+    HymnSlides.Found found =
+        find(
+            slide(
+                "LOVE INCARNATE (1/1)",
+                "  Love incarnate,  ",
+                "love divine\nfrom above (x2)\u00a0",
+                "",
+                "Praise His name"));
+
+    assertThat(found.hymns())
+        .containsExactly(
+            new HymnSlides.PptHymn(
+                "loveincarnate",
+                "LOVE INCARNATE",
+                List.of(
+                    block("Love incarnate,", "love divine", "from above (x2)"),
+                    block("Praise His name"))));
+  }
+
+  @Test
+  void aWrongCounterOnFiveSlidesStillGivesOneHymnWithEveryChorus() throws IOException {
+    HymnSlides.Found found =
+        find(
+            slide("HE WILL HOLD ME FAST (1/1)", "Verse one"),
+            slide("HE WILL HOLD ME FAST (1/1)", "Chorus"),
+            slide("He will hold me fast! (1/1)", "Verse two"),
+            slide("HE WILL HOLD ME FAST (1/1)", "Chorus"),
+            slide("HE WILL HOLD ME FAST ( 5 / 5 )", "Chorus"));
+
+    assertThat(found.hymns()).hasSize(1);
+    assertThat(found.hymns().get(0).title()).isEqualTo("HE WILL HOLD ME FAST");
+    assertThat(found.hymns().get(0).blocks())
+        .containsExactly(
+            block("Verse one"),
+            block("Chorus"),
+            block("Verse two"),
+            block("Chorus"),
+            block("Chorus"));
+  }
+
+  @Test
+  void twoHymnsOnAdjacentSlidesStayTwo() throws IOException {
+    HymnSlides.Found found =
+        find(
+            slide("WELCOME", "Please keep silent"),
+            slide("AMAZING GRACE (1/2)", "Amazing grace"),
+            slide("AMAZING GRACE (2/2)", "Twas grace"),
+            slide("BE THOU MY VISION (1/1)", "Be thou my vision"),
+            slide("SERMON", "Not a hymn"));
+
+    assertThat(found.hymns())
+        .extracting(HymnSlides.PptHymn::title)
+        .containsExactly("AMAZING GRACE", "BE THOU MY VISION");
+    assertThat(found.hymns().get(0).blocks())
+        .containsExactly(block("Amazing grace"), block("Twas grace"));
+  }
+
+  @Test
+  void aBareTitleIsAHymnOnlyWhenItHasACounterSomewhere() throws IOException {
+    List<HymnSlides.SlideText> slides =
+        read(slide("DOXOLOGY", "Praise God"), slide("BENEDICTION", "The Lord bless you"));
+
+    HymnSlides.Found found = HymnSlides.find(slides, Set.of("doxology"));
+
+    assertThat(found.hymns()).extracting(HymnSlides.PptHymn::title).containsExactly("DOXOLOGY");
+    assertThat(HymnSlides.countedTitles(slides)).isEmpty();
+  }
+
+  @Test
+  void aHymnSlideWithItsLyricsOutsideTheBodyIsListed() throws IOException {
+    HymnSlides.Found found =
+        find(
+            slide("AMAZING GRACE (1/2)", "Amazing grace"),
+            looseSlide("AMAZING GRACE (2/2)", "Twas grace"));
+
+    assertThat(found.slidesWithoutLyrics()).containsExactly(2);
+    assertThat(found.hymns().get(0).blocks()).containsExactly(block("Amazing grace"));
+  }
+
+  @Test
+  void aChorusSungAgainLaterDoesNotReplaceTheHymn() throws IOException {
+    HymnSlides.Found found =
+        find(
+            slide("AMAZING GRACE (1/2)", "Amazing grace"),
+            slide("AMAZING GRACE (2/2)", "Twas grace"),
+            slide("SERMON", "Not a hymn"),
+            slide("AMAZING GRACE (1/1)", "Twas grace"));
+
+    assertThat(found.hymns()).hasSize(1);
+    assertThat(found.hymns().get(0).blocks())
+        .containsExactly(block("Amazing grace"), block("Twas grace"));
+  }
+
+  private HymnSlides.Found find(PptxFiles.SlideSpec... specs) throws IOException {
+    List<HymnSlides.SlideText> slides = read(specs);
+    return HymnSlides.find(slides, HymnSlides.countedTitles(slides));
+  }
+
+  /** Builds the PPT and reads its slides back. */
+  private List<HymnSlides.SlideText> read(PptxFiles.SlideSpec... specs) throws IOException {
+    Path file = PptxFiles.write(temp.resolve("Regular.pptx"), specs);
+    List<HymnSlides.SlideText> slides = new ArrayList<>();
+    try (InputStream in = Files.newInputStream(file);
+        XMLSlideShow show = new XMLSlideShow(in)) {
+      for (XSLFSlide slide : show.getSlides()) {
+        slides.add(HymnSlides.read(slide, slides.size() + 1));
+      }
+    }
+    return slides;
+  }
+
+  private static HymnBlock block(String... lines) {
+    return new HymnBlock(List.of(lines));
+  }
+}
