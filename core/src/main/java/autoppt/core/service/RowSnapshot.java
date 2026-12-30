@@ -19,6 +19,8 @@ import java.util.Optional;
  * @param passage the passage field as typed (passage and reference-passage editors)
  * @param hymnId the chosen hymn's id (hymn editor)
  * @param hymnCopy the chosen hymn's title and blocks as last seen (R12)
+ * @param hymnEdit the hymn row's local edit or new hymn, not yet saved for everyone (U5 R1; added
+ *     2026-12-29, u5-hymns-and-sharing code-generation, Step 3)
  * @param items one Markdown text per item (text-blocks editor)
  * @param text one Markdown text (catechism body, quote)
  * @param source a quote's source
@@ -35,6 +37,7 @@ public record RowSnapshot(
     String passage,
     Optional<String> hymnId,
     Optional<HymnCopy> hymnCopy,
+    Optional<LocalHymnEdit> hymnEdit,
     List<String> items,
     String text,
     String source,
@@ -49,6 +52,7 @@ public record RowSnapshot(
     Objects.requireNonNull(passage, "passage");
     Objects.requireNonNull(hymnId, "hymnId");
     Objects.requireNonNull(hymnCopy, "hymnCopy");
+    Objects.requireNonNull(hymnEdit, "hymnEdit");
     items = List.copyOf(items);
     Objects.requireNonNull(text, "text");
     Objects.requireNonNull(source, "source");
@@ -64,6 +68,7 @@ public record RowSnapshot(
         type,
         title,
         "",
+        Optional.empty(),
         Optional.empty(),
         Optional.empty(),
         List.of(),
@@ -82,6 +87,7 @@ public record RowSnapshot(
         passage,
         hymnId,
         hymnCopy,
+        hymnEdit,
         items,
         text,
         source,
@@ -98,6 +104,7 @@ public record RowSnapshot(
         newPassage,
         hymnId,
         hymnCopy,
+        hymnEdit,
         items,
         text,
         source,
@@ -115,6 +122,25 @@ public record RowSnapshot(
         passage,
         Optional.of(newHymnId),
         Optional.of(newCopy),
+        hymnEdit,
+        items,
+        text,
+        source,
+        names,
+        speaker,
+        unknownKeys);
+  }
+
+  /** The row's local edit, or none (U5 R1; added 2026-12-29, Step 3). */
+  public RowSnapshot withHymnEdit(Optional<LocalHymnEdit> newEdit) {
+    return new RowSnapshot(
+        id,
+        type,
+        title,
+        passage,
+        hymnId,
+        hymnCopy,
+        newEdit,
         items,
         text,
         source,
@@ -131,6 +157,7 @@ public record RowSnapshot(
         passage,
         hymnId,
         hymnCopy,
+        hymnEdit,
         newItems,
         text,
         source,
@@ -147,6 +174,7 @@ public record RowSnapshot(
         passage,
         hymnId,
         hymnCopy,
+        hymnEdit,
         items,
         newText,
         source,
@@ -163,6 +191,7 @@ public record RowSnapshot(
         passage,
         hymnId,
         hymnCopy,
+        hymnEdit,
         items,
         text,
         newSource,
@@ -179,6 +208,7 @@ public record RowSnapshot(
         passage,
         hymnId,
         hymnCopy,
+        hymnEdit,
         items,
         text,
         source,
@@ -195,6 +225,7 @@ public record RowSnapshot(
         passage,
         hymnId,
         hymnCopy,
+        hymnEdit,
         items,
         text,
         source,

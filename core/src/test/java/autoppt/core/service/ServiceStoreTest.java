@@ -12,6 +12,7 @@ import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
 import autoppt.core.model.HymnBlock;
 import autoppt.core.model.RowId;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
@@ -84,6 +85,9 @@ class ServiceStoreTest {
                     List.of(
                         new HymnBlock(List.of("Amazing grace", "how sweet")),
                         new HymnBlock(List.of("I once was lost"))))),
+            Optional.of(
+                new LocalHymnEdit(
+                    "Amazing grace\n\nnew line", Optional.of("abc"), Optional.empty())),
             List.of("Item one", "Item two\nline two"),
             "Body",
             "Thomas",
@@ -478,6 +482,124 @@ class ServiceStoreTest {
       assertThat(listed.map(p -> p.getFileName().toString()))
           .noneMatch(name -> name.startsWith(PrivateFiles.TEMP_PREFIX));
     }
+  }
+
+  // A hymn row's local edit. (Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 3:
+  // written after the code, as the plan says for this step.)
+
+  private static LocalHymnEdit sharedEdit(String lyrics) {
+    return new LocalHymnEdit(lyrics, Optional.of("sha-1"), Optional.empty());
+  }
+
+  @Test
+  void anEditOfASharedHymnAndANewHymnAreSavedAndReadBack() throws IOException {
+    RowSnapshot shared =
+        RowSnapshot.empty(new RowId("r1"), "hymn", "")
+            .withHymn("amazing", new HymnCopy("Amazing Grace", List.of()))
+            .withHymnEdit(Optional.of(sharedEdit("  typed \n\n\nmore\n")));
+    RowSnapshot added =
+        RowSnapshot.empty(new RowId("r2"), "hymn", "")
+            .withHymnEdit(
+                Optional.of(new LocalHymnEdit("", Optional.empty(), Optional.of("A New Song"))));
+
+    store.save(service(Map.of(), shared, added));
+    ServiceSnapshot read = store.load().service().orElseThrow();
+
+    assertThat(read.rows()).containsExactly(shared, added);
+    var rows = new ObjectMapper().readTree(Files.readString(location.serviceFile())).get("rows");
+    assertThat(rows.get(0).get("settings").get("hymnEdit").properties())
+        .extracting(Map.Entry::getKey)
+        .containsExactly("lyrics", "basedOnSha");
+    assertThat(rows.get(1).get("settings").get("hymnEdit").properties())
+        .extracting(Map.Entry::getKey)
+        .containsExactly("lyrics", "title");
+    assertThat(lines).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "5",
+        "\"UNIQUE-TEXT\"",
+        "[\"UNIQUE-TEXT\"]",
+        "{}",
+        "{\"basedOnSha\": \"UNIQUE-TEXT\"}",
+        "{\"lyrics\": 5, \"basedOnSha\": \"UNIQUE-TEXT\"}",
+        "{\"lyrics\": \"UNIQUE-TEXT\"}",
+        "{\"lyrics\": \"UNIQUE-TEXT\", \"basedOnSha\": 5}",
+        "{\"lyrics\": \"UNIQUE-TEXT\", \"title\": []}"
+      })
+  void aMalformedEditIsDroppedAndLoggedByTheRowsPlaceAndKey(String edit) throws IOException {
+    writeRowWithSettings("{\"hymnEdit\": " + edit + "}");
+
+    RowSnapshot row = store.load().service().orElseThrow().rows().getFirst();
+
+    assertThat(row).isEqualTo(RowSnapshot.empty(new RowId("r1"), "hymn", ""));
+    assertThat(lines)
+        .containsExactly("WARN service value dropped file=service.json index=0 key=hymnEdit");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"\"UNIQUE-TITLE\"", "7"})
+  void aTitleBesideAVersionIsDroppedAndTheTypedLyricsStay(String title) throws IOException {
+    writeRowWithSettings(
+        "{\"hymnEdit\": {\"lyrics\": \"typed\", \"basedOnSha\": \"sha-1\", \"title\": "
+            + title
+            + "}}");
+
+    RowSnapshot row = store.load().service().orElseThrow().rows().getFirst();
+
+    assertThat(row.hymnEdit()).contains(sharedEdit("typed"));
+    assertThat(lines)
+        .containsExactly("WARN service value dropped file=service.json index=0 key=hymnEdit");
+  }
+
+  @Test
+  void keysInsideAnEditThatTheAppDoesNotKnowAreNotKept() throws IOException {
+    writeRowWithSettings(
+        "{\"hymnEdit\": {\"lyrics\": \"typed\", \"basedOnSha\": \"sha-1\", \"odd\": 1}}");
+
+    store.save(store.load().service().orElseThrow());
+
+    assertThat(Files.readString(location.serviceFile())).doesNotContain("odd");
+    assertThat(store.load().service().orElseThrow().rows().getFirst().hymnEdit())
+        .contains(sharedEdit("typed"));
+  }
+
+  @Test
+  void aRowSavedWithNoEditReadsAsBeforeAndGainsNoEditKey() throws IOException {
+    writeRowWithSettings(
+        "{\"hymnId\": \"amazing\", \"hymnCopy\": {\"title\": \"H\", \"blocks\": [[\"line\"]]},"
+            + " \"hymnEdit\": null}");
+
+    ServiceSnapshot read = store.load().service().orElseThrow();
+    store.save(read);
+
+    assertThat(read.rows())
+        .containsExactly(
+            RowSnapshot.empty(new RowId("r1"), "hymn", "")
+                .withHymn("amazing", new HymnCopy("H", List.of(new HymnBlock(List.of("line"))))));
+    assertThat(Files.readString(location.serviceFile())).doesNotContain("hymnEdit");
+    assertThat(lines).isEmpty();
+  }
+
+  @Test
+  void everyOtherChangeToARowKeepsItsEdit() {
+    Optional<LocalHymnEdit> edit = Optional.of(sharedEdit("typed"));
+    RowSnapshot row = RowSnapshot.empty(new RowId("r1"), "hymn", "").withHymnEdit(edit);
+
+    assertThat(
+            List.of(
+                row.withTitle("t"),
+                row.withPassage("p"),
+                row.withHymn("h", new HymnCopy("H", List.of())),
+                row.withItems(List.of("i")),
+                row.withText("x"),
+                row.withSource("s"),
+                row.withNames(Map.of("{A}", "Ann")),
+                row.withSpeaker("Lee")))
+        .allSatisfy(changed -> assertThat(changed.hymnEdit()).isEqualTo(edit));
+    assertThat(row.withHymnEdit(Optional.empty()).hymnEdit()).isEmpty();
   }
 
   @Test

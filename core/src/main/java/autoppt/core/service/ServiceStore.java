@@ -51,9 +51,19 @@ public class ServiceStore {
 
   private static final Set<String> ROW_KEYS = Set.of("id", "type", "settings");
   private static final Set<String> TOP_KEYS = Set.of("serviceDate", "rows");
+  // hymnEdit added 2026-12-29, u5-hymns-and-sharing code-generation, Step 3.
   private static final Set<String> SETTINGS_KEYS =
       Set.of(
-          "title", "passage", "hymnId", "hymnCopy", "items", "text", "source", "names", "speaker");
+          "title",
+          "passage",
+          "hymnId",
+          "hymnCopy",
+          "hymnEdit",
+          "items",
+          "text",
+          "source",
+          "names",
+          "speaker");
   private static final String SETTINGS = "settings";
   // The settings keys that hold text. (Changed 2026-12-26, u4-service-builder code-generation,
   // review-03.)
@@ -168,7 +178,8 @@ public class ServiceStore {
    * an object, an items or names entry that is not text, a hymnCopy block line that is not text,
    * and any value of the wrong type under a settings or hymnCopy key the app knows (everything
    * inside hymnCopy counts as hymnCopy). A missing key or a null value under those keys is not
-   * added. (Changed 2026-12-26, u4-service-builder code-generation, review-03.)
+   * added. (Changed 2026-12-26, u4-service-builder code-generation, review-03.) A hymnEdit is read
+   * as {@link #hymnEdit} says (added 2026-12-29, u5-hymns-and-sharing code-generation, Step 3).
    */
   private static Optional<RowSnapshot> row(JsonNode node, Set<String> dropped) {
     String id = text(node, "id");
@@ -186,6 +197,7 @@ public class ServiceStore {
       noteWrongType(settings.path(key), JsonNodeType.STRING, key, dropped);
     }
     noteWrongType(settings.path("hymnCopy"), JsonNodeType.OBJECT, "hymnCopy", dropped);
+    noteWrongType(settings.path("hymnEdit"), JsonNodeType.OBJECT, "hymnEdit", dropped);
     noteWrongType(settings.path("items"), JsonNodeType.ARRAY, "items", dropped);
     noteWrongType(settings.path("names"), JsonNodeType.OBJECT, "names", dropped);
     Map<String, Object> unknownKeys = unknown(node, ROW_KEYS);
@@ -202,6 +214,7 @@ public class ServiceStore {
             text(settings, "passage"),
             hymnId.isBlank() ? Optional.empty() : Optional.of(hymnId),
             hymnCopy(settings.path("hymnCopy"), dropped),
+            hymnEdit(settings.path("hymnEdit"), dropped),
             strings(settings.path("items"), "items", dropped),
             text(settings, "text"),
             text(settings, "source"),
@@ -226,6 +239,32 @@ public class ServiceStore {
       blocks.add(new HymnBlock(strings(block, "hymnCopy", dropped)));
     }
     return Optional.of(new HymnCopy(text(node, "title"), blocks));
+  }
+
+  /**
+   * The local edit, or none. An object with no lyrics text, or with neither a basedOnSha nor a
+   * title text, is dropped. With a basedOnSha the edit is of a shared hymn, so a title beside it is
+   * dropped and the typed lyrics stay. Keys inside it that the app does not know are not kept, as
+   * the object is the app's own data. Every drop adds hymnEdit to {@code dropped}. (Added
+   * 2026-12-29, u5-hymns-and-sharing code-generation, Step 3.)
+   */
+  private static Optional<LocalHymnEdit> hymnEdit(JsonNode node, Set<String> dropped) {
+    if (!node.isObject()) {
+      return Optional.empty();
+    }
+    noteWrongType(node.path("basedOnSha"), JsonNodeType.STRING, "hymnEdit", dropped);
+    noteWrongType(node.path("title"), JsonNodeType.STRING, "hymnEdit", dropped);
+    Optional<String> basedOnSha = optionalText(node, "basedOnSha");
+    Optional<String> title = optionalText(node, "title");
+    if (!node.path("lyrics").isTextual() || (basedOnSha.isEmpty() && title.isEmpty())) {
+      dropped.add("hymnEdit");
+      return Optional.empty();
+    }
+    if (basedOnSha.isPresent() && title.isPresent()) {
+      dropped.add("hymnEdit");
+      title = Optional.empty();
+    }
+    return Optional.of(new LocalHymnEdit(text(node, "lyrics"), basedOnSha, title));
   }
 
   /**
@@ -280,6 +319,11 @@ public class ServiceStore {
     return value.isTextual() ? value.asText() : "";
   }
 
+  private static Optional<String> optionalText(JsonNode node, String key) {
+    JsonNode value = node.path(key);
+    return value.isTextual() ? Optional.of(value.asText()) : Optional.empty();
+  }
+
   /** Every key of the object not in {@code known}, as plain Java values; a value may be null. */
   private static Map<String, Object> unknown(JsonNode node, Set<String> known) {
     Map<String, Object> unknown = new LinkedHashMap<>();
@@ -317,6 +361,7 @@ public class ServiceStore {
     settings.put("passage", row.passage());
     row.hymnId().ifPresent(id -> settings.put("hymnId", id));
     row.hymnCopy().ifPresent(copy -> settings.set("hymnCopy", write(copy)));
+    row.hymnEdit().ifPresent(edit -> settings.set("hymnEdit", write(edit)));
     row.items().forEach(settings.putArray("items")::add);
     settings.put("text", row.text());
     settings.put("source", row.source());
@@ -339,6 +384,15 @@ public class ServiceStore {
     for (HymnBlock block : copy.blocks()) {
       block.lines().forEach(blocks.addArray()::add);
     }
+    return node;
+  }
+
+  /** (Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 3.) */
+  private static ObjectNode write(LocalHymnEdit edit) {
+    ObjectNode node = JSON.createObjectNode();
+    node.put("lyrics", edit.lyrics());
+    edit.basedOnSha().ifPresent(sha -> node.put("basedOnSha", sha));
+    edit.title().ifPresent(title -> node.put("title", title));
     return node;
   }
 
