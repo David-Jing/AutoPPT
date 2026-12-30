@@ -23,6 +23,7 @@
     {"path": "app/src/main/java/autoppt/app/editor/HymnPicker.java"},
     {"path": "app/src/main/java/autoppt/app/editor/HymnSearch.java"},
     {"path": "app/src/main/java/autoppt/app/editor/WrapRow.java"},
+    {"path": "app/src/main/java/autoppt/app/main/MainWindow.java"},
     {"path": "app/src/main/java/autoppt/app/main/MainWindowViewModel.java"},
     {"path": "app/src/main/java/autoppt/app/settings/HymnReloads.java"},
     {"path": "app/src/main/java/autoppt/app/settings/SettingsViewModel.java"},

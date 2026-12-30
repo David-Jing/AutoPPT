@@ -1,6 +1,6 @@
 # Code Summary: u5-hymns-and-sharing
 
-Covers Steps 1 to 20 of `code-generation-plan.md` and the Step 22 changes so far. In Step 22 the migration is done (below); the walk-through and the demo are still open.
+Covers every step of `code-generation-plan.md` (63 of 63 tasks) and the Step 22 changes. In Step 22 the migration is done (below), and David finished the walk-through and the demo: "Everything looks good and seems to be working."
 
 ## What was built
 
@@ -110,10 +110,10 @@ The duplicates were merged by agents reviewing the proposed files, not by the to
 
 ## Tests written but not executed in this stage, and checks not made
 
-- The Step 22 walk-through: the developer does it by hand.
+- The Step 22 walk-through was done by David by hand, on screen ("Everything looks good and seems to be working."); it is not an automated test.
 - The real migration run is done (see "The migration run" below); it is not an automated test.
-- The demo and the check of a real PPT in Google Drive (NFR13.3): the developer's, by hand.
-- No Swing window was opened, so look, contrast (NFR8.2, AC18.4.2), real focus order and the screen reader are unchecked.
+- The demo and the check of a real PPT in Google Drive (NFR13.3): done by David by hand in Step 22.
+- No test opens a Swing window; look, contrast (NFR8.2, AC18.4.2) and real focus order were checked only in David's walk-through. No screen reader was used.
 - The Settings row and the reload dialogs have no headless layout test.
 - No call was made to the real shared library; `HymnStore` is tested against WireMock.
 - No test run was made with the network blocked.
@@ -123,8 +123,10 @@ The duplicates were merged by agents reviewing the proposed files, not by the to
 - **New hymn button (Step 22 feedback 1, David).** "New hymn…" is no longer the drop-down's last entry, as Step 16 planned; it is the "⊕" button beside the drop-down. Since Step 22 feedback 2 the button shows no text: it paints a filled disc in the theme's accent colour (`Component.accentColor`: `#2675BF` light, `#4B6EAF` dark; white plus at 4.80:1 and 5.06:1) with a white plus, square at the drop-down's height (23 px on this Mac, disc 19 px), so no font is needed on any system. The empty-library hint now says "or choose ⊕ to add one". A search that matches nothing closes the list.
 - **Database layout (Step 22).** The column guessing of Step 20 is replaced by the real `Hymn` table layout.
 - **Settings reset row (Step 22 feedback 3, David).** The Reload all hymns button reads "Reset all local hymn edits"; its hint moved into the tooltip "Downloads every hymn again from the shared library. Unsaved hymn changes are lost."; the dialogs and lines say "Reset all local hymn edits?", "Resetting local hymn edits", "⚠ Couldn't reset the hymns. Nothing was changed." and "✔ Every hymn now matches the shared library.". Check for updates' line and the reset line each keep a fixed two-line space (34 px here), so the reset row no longer moves; `SettingsDialogTest` (new) lays the rows out headless through `SettingsDialog.addHymnRows`. Internal names still say reload.
-- **Hymn messages in one place (Step 22 feedback 4, David).** Every hymn message sits under the three buttons, 4 px apart, in this order: the action line; "● Only on this computer"; "⚠ A newer shared version is available"; "This hymn is no longer in the shared library. Its lyrics are kept for this service."; "To delete this hymn, first choose Use my text on the newer version or Discard my changes.". The mark and the badge were beside the Lyrics label; the gone note was under the drop-down; the delete hint was in the newer-version panel. The mark and badge are now status lines that wrap (`StatusLine.showDot`). The row's warning line stays under the heading.
+- **Hymn messages in one place (Step 22 feedback 4, David).** Every hymn message sits under the three buttons, 4 px apart, in this order: the action line; "● Unsaved changes" (named "● Only on this computer" until feedback 5); "⚠ A newer shared version is available"; "This hymn is no longer in the shared library. Its lyrics are kept for this service."; "To delete this hymn, first choose Use my text on the newer version or Discard my changes.". The mark and the badge were beside the Lyrics label; the gone note was under the drop-down; the delete hint was in the newer-version panel. The mark and badge are now status lines that wrap (`StatusLine.showDot`). The row's warning line stays under the heading.
+- **Edit mark text (Step 22 feedback 5, David).** The mark reads "● Unsaved changes", where it read "● Only on this computer" (8eb2f7e tried "Not saved for everyone yet" first; 4b1ce1e settled on "Unsaved changes"). frontend-components.md and functional-spec.md were changed to match and marked Step 22 feedback 5. Build after it: core 866, google 82, esv 26, library 52, app `test` 435, app `migrationTest` 44 (1,505).
 - **Changed directly at David's request, outside AI-DLC (no AI-DLC record):**
+  - 4380803: the main window's passed-date message is one line under the date selector (`MainWindow.java`, listed in the source manifest).
   - c7a01f8: Settings' Check for updates shows its result beside the button, with a checkmark when hymns are up to date.
   - 42f58f6: Settings has no gap between Check for updates and Reset all local hymn edits; the reset success line reads "✔ Every hymn was reset.".
   - 764553a: opening the hymn drop-down shows every hymn; typing filters it.

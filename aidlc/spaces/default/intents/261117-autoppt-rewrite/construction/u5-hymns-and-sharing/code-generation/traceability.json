@@ -301,7 +301,7 @@
     {
       "id": "NFR5.1",
       "status": "N/A",
-      "target": "ease of use is checked by u4-service-builder on the finished app; U5 does not change it"
+      "target": "ease of use is checked by u4-service-builder's timing on the finished app; that timing is taken on a build that includes U5's hymn editor, since a Sunday with a hymn missing from the library goes through New hymn"
     },
     {
       "id": "NFR8.1",
