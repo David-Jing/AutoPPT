@@ -1227,7 +1227,7 @@ class MainWindowViewModelTest {
     // code-generation, Step 20 feedback 9).
     assertThat(view.warningLine()).isEqualTo("\u26a0 Type the sermon title and speaker.");
 
-    EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null);
+    EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null, null);
     panel.show(Optional.of(view), "");
     field(panel.component(), "editor.title").setText("The Light");
     field(panel.component(), "header.speaker").setText("Pastor Lee");
@@ -1330,6 +1330,7 @@ class MainWindowViewModelTest {
             model,
             new UiText(),
             new ScheduleRolesViewModel(work, template, monitor, new UiText()),
+            null,
             null,
             null);
     shown[0].show(model.editor(schedule), "");
@@ -1583,7 +1584,8 @@ class MainWindowViewModelTest {
             (parent, current) -> {
               filled.add(current);
               return answers.removeFirst();
-            });
+            },
+            null);
     panel.show(model.editor(row), "");
     JButton editAll = button(panel.component(), "text.pasteSeveral");
     assertThat(editAll.getText()).isEqualTo("Edit all\u2026");
@@ -1611,7 +1613,8 @@ class MainWindowViewModelTest {
     // An item with a blank line typed in its box stays one item when nothing is edited.
     model.setItems(row, List.of("Choir\n\nat 9"));
     EditorPanel panel =
-        new EditorPanel(model, new UiText(), null, null, (parent, current) -> Optional.of(current));
+        new EditorPanel(
+            model, new UiText(), null, null, (parent, current) -> Optional.of(current), null);
     panel.show(model.editor(row), "");
     int saves = store.saved().size();
     int told = states.size();
@@ -1638,7 +1641,7 @@ class MainWindowViewModelTest {
     model.setItems(row, List.of("Choir", "Lunch"));
     EditorPanel panel =
         new EditorPanel(
-            model, new UiText(), null, null, (parent, current) -> Optional.of("\n  \n\n"));
+            model, new UiText(), null, null, (parent, current) -> Optional.of("\n  \n\n"), null);
     panel.show(model.editor(row), "");
 
     button(panel.component(), "text.pasteSeveral").doClick(0);
@@ -1874,7 +1877,7 @@ class MainWindowViewModelTest {
     assertThat(model.state().rows().getFirst().warning()).isEmpty();
     ScheduleRolesViewModel roles =
         new ScheduleRolesViewModel(work, template, monitor, new UiText());
-    EditorPanel panel = new EditorPanel(model, new UiText(), roles, null, null);
+    EditorPanel panel = new EditorPanel(model, new UiText(), roles, null, null, null);
 
     panel.show(model.editor(new RowId("s")), "");
     SwingUtilities.invokeAndWait(() -> {});
@@ -1925,7 +1928,7 @@ class MainWindowViewModelTest {
       Themes.apply(Theme.LIGHT);
       MainWindowViewModel model = opened();
       RowId row = firstRow(model);
-      EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null);
+      EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null, null);
       panel.show(model.editor(row), "");
       JTextField title = field(panel.component(), "editor.title");
 
@@ -2148,6 +2151,7 @@ class MainWindowViewModelTest {
         model,
         new UiText(),
         new ScheduleRolesViewModel(work, slides, monitor, new UiText()),
+        null,
         null,
         null);
   }

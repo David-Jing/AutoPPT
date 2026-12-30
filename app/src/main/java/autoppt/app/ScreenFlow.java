@@ -5,6 +5,8 @@ import autoppt.app.cover.ConnectionCover;
 import autoppt.app.cover.CoverViewModel;
 import autoppt.app.dialogs.ConfirmDialog;
 import autoppt.app.dialogs.ErrorDialog;
+import autoppt.app.dialogs.HymnDialogs;
+import autoppt.app.dialogs.HymnProblemDialog;
 import autoppt.app.dialogs.LibraryDownloadDialog;
 import autoppt.app.dialogs.LinkAddressDialog;
 import autoppt.app.dialogs.PasteItemsDialog;
@@ -71,6 +73,7 @@ public final class ScreenFlow {
   private StartupScreen startupScreen;
   private WizardWindow wizardWindow;
   private MainWindow mainWindow;
+  private EditorPanel editors;
   private LibraryDownloadDialog download;
   private Window settingsWindow;
   private ConnectionCover coverView;
@@ -219,9 +222,14 @@ public final class ScreenFlow {
     // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: the editors
     // also get the "Edit all…" dialog (Changed 2026-12-26, u4-service-builder code-generation, Step
     // 20 feedback 15-20: it was "Paste several…").
-    EditorPanel editors =
+    editors =
         new EditorPanel(
-            main, text, scheduleRoles, new LinkAddressDialog(text), new PasteItemsDialog(text));
+            main,
+            text,
+            scheduleRoles,
+            new LinkAddressDialog(text),
+            new PasteItemsDialog(text),
+            new HymnDialogs(text));
     mainWindow =
         new MainWindow(
             main,
@@ -296,12 +304,14 @@ public final class ScreenFlow {
         ServiceRecoveredDialog.show(mainWindow.frame(), line, text);
       }
 
-      // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14. Nothing starts a hymn
-      // action until the hymn editor replaces the picker, so this is never called yet.
+      // Added 2026-12-30, u5-hymns-and-sharing code-generation, Steps 14 and 16.
       @Override
       public void showHymnProblem(MainWindowViewModel.HymnProblem problem) {
-        // TODO(Step 16): open Step 15's HymnProblemDialog.
-        throw new UnsupportedOperationException("the hymn problem dialog is not built yet");
+        boolean check = HymnProblemDialog.show(mainWindow.frame(), text, problem);
+        editors.focusAfterHymnProblem(problem.row(), problem.kind());
+        if (check) {
+          main.checkForUpdatesFromProblem();
+        }
       }
     };
   }

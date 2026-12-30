@@ -971,7 +971,7 @@ public final class MainWindowViewModel implements UpdateChecks {
     changed();
   }
 
-  /** The shared library's hymns, for the picker. */
+  /** The shared library's hymns, for the hymn editor's drop-down. */
   public List<Hymn> hymns() {
     return hymns;
   }

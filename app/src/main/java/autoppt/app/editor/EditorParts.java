@@ -140,8 +140,12 @@ public final class EditorParts {
     return field;
   }
 
-  /** A field whose length is limited to the type's most characters, counted as code points. */
-  static JTextField titleField(String name, OptionalInt most, Consumer<String> typed) {
+  /**
+   * A field whose length is limited to the type's most characters, counted as code points. Public
+   * for the New hymn dialog's title (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step
+   * 15).
+   */
+  public static JTextField titleField(String name, OptionalInt most, Consumer<String> typed) {
     JTextField field = field(name, typed);
     if (most.isPresent()) {
       ((AbstractDocument) field.getDocument()).setDocumentFilter(new Limit(most.getAsInt()));

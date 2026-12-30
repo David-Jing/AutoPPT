@@ -177,16 +177,43 @@ class EditorPanelWidthTest {
     }
   }
 
+  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 16.
+  @Test
+  void theHymnEditorsMarkAndButtonsGoOnToMoreLinesWhenTheEditorIsNarrow() {
+    JScrollPane editor = shown("hymn");
+
+    layOutAt(editor, 1000);
+    Component discard = find(editor, "hymn.discard");
+    Component delete = find(editor, "hymn.delete");
+    assertThat(delete.getY()).isEqualTo(discard.getY());
+
+    layOutAt(editor, 300);
+    Component content = editor.getViewport().getView();
+    assertThat(delete.getY()).isGreaterThan(discard.getY() + discard.getHeight());
+    for (String name :
+        List.of("hymn.edited", "hymn.discard", "hymn.save", "hymn.delete", "hymn.lyrics")) {
+      Component part = find(editor, name);
+      assertThat(SwingUtilities.convertPoint(part, part.getWidth(), 0, content).x)
+          .as(name)
+          .isLessThanOrEqualTo(content.getWidth());
+    }
+    Component row = discard.getParent();
+    assertThat(delete.getY() + delete.getHeight()).isLessThanOrEqualTo(row.getHeight());
+  }
+
   /** The editor panel's scroll pane, showing a new row of the type with a long text. */
   private JScrollPane shown(String type) {
     model.add(type);
     RowId row = model.state().selected().orElseThrow();
     if (type.equals("announcements")) {
       model.setItems(row, List.of(LONG, "Lunch"));
-    } else if (!type.equals("hymn")) {
+    } else if (type.equals("hymn")) {
+      // A new hymn, so the box, the mark and the buttons are on (U5 Step 16).
+      model.addNewHymn(row, "Grace", LONG);
+    } else {
       model.setText(row, LONG);
     }
-    EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null);
+    EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null, null);
     panel.show(model.editor(row), "");
     return panel.component();
   }

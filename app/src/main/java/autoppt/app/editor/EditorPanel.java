@@ -6,6 +6,7 @@ import autoppt.app.ui.Panels;
 import autoppt.app.ui.UiText;
 import autoppt.app.ui.WidthFollowingPanel;
 import autoppt.core.config.EditorKind;
+import autoppt.core.hymns.ShareKind;
 import autoppt.core.model.RowId;
 import java.awt.BorderLayout;
 import java.util.Optional;
@@ -33,6 +34,7 @@ public final class EditorPanel {
   private final ScheduleRolesViewModel roles;
   private final AddressAsker link;
   private final PasteAsker paste;
+  private final HymnAsker hymns;
   private final TextWarning warnings;
   private final JPanel holder = new WidthFollowingPanel(new BorderLayout());
   private final JScrollPane scroll = new JScrollPane(holder);
@@ -51,19 +53,22 @@ public final class EditorPanel {
   /**
    * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: {@code paste}
    * asks for the text of "Edit all…" (Changed 2026-12-26, u4-service-builder code-generation, Step
-   * 20 feedback 15-20: it was "Paste several…").
+   * 20 feedback 15-20: it was "Paste several…"). {@code hymns} asks the hymn editor's questions
+   * (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 16).
    */
   public EditorPanel(
       MainWindowViewModel model,
       UiText text,
       ScheduleRolesViewModel roles,
       AddressAsker link,
-      PasteAsker paste) {
+      PasteAsker paste,
+      HymnAsker hymns) {
     this.model = model;
     this.text = text;
     this.roles = roles;
     this.link = link;
     this.paste = paste;
+    this.hymns = hymns;
     this.warnings = new TextWarning(text);
     scroll.setName("main.editorPanel");
     scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -118,6 +123,17 @@ public final class EditorPanel {
     }
   }
 
+  /**
+   * After the "Hymn not saved" or "Hymn not deleted" dialog: the focus goes back to the button that
+   * started the action in this row, or to the lyrics box; nothing when another row is shown (U5
+   * R18). Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 16.
+   */
+  public void focusAfterHymnProblem(RowId row, ShareKind kind) {
+    if (editor instanceof HymnEditor hymn && row.equals(shownRow)) {
+      hymn.afterProblem(kind).requestFocusInWindow();
+    }
+  }
+
   private Editor build(EditorView view) {
     if (view.typeGone()) {
       return new GoneTypeNote(model, text, view);
@@ -127,7 +143,7 @@ public final class EditorPanel {
     }
     return switch (view.kind().get()) {
       case PASSAGE, REFERENCE_PASSAGE -> new PassageEditor(model, text, view);
-      case HYMN -> new HymnPicker(model, text, view);
+      case HYMN -> new HymnEditor(model, text, hymns, view);
       case TEXT_BLOCKS -> new TextEditor(model, text, warnings, link, paste, view);
       case CATECHISM -> new CatechismEditor(model, text, warnings, link, view);
       case QUOTE -> new QuoteEditor(model, text, warnings, link, view);

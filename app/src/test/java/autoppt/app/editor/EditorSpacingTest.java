@@ -188,8 +188,9 @@ class EditorSpacingTest {
     assertGaps("next-week-schedule", "", 12, 12, 4);
     // Heading; Title label, field, note; the line of text.
     assertGaps("chinese-monthly-scripture", "", 12, 4, 4, 12);
-    // Heading; "Choose a hymn" label, field; Lyrics label, box.
-    assertGaps("hymn", "", 12, 4, 12, 4);
+    // Heading; "Choose a hymn" label, field; Lyrics label, box, hint; the buttons (Changed
+    // 2026-12-30, u5-hymns-and-sharing code-generation, Step 16).
+    assertGaps("hymn", "", 12, 4, 12, 4, 4, 12);
     // Heading; the line of text.
     assertGaps("doxology", "", 12);
   }
@@ -206,7 +207,7 @@ class EditorSpacingTest {
     assertGaps("worship-header", WARNING, 12, 12, 4, 4, 12);
     assertGaps("next-week-schedule", WARNING, 12, 12, 12, 4);
     assertGaps("chinese-monthly-scripture", WARNING, 12, 12, 4, 4, 12);
-    assertGaps("hymn", WARNING, 12, 12, 4, 12, 4);
+    assertGaps("hymn", WARNING, 12, 12, 4, 12, 4, 4, 12);
     assertGaps("doxology", WARNING, 12, 12);
   }
 
@@ -255,7 +256,8 @@ class EditorSpacingTest {
   void theGoneHymnNoteIsFourUnderTheHymnField() {
     RowId row = added("hymn");
 
-    assertThat(gaps(column(shown(view(row, false, true, ""))))).containsExactly(12, 4, 4, 12, 4);
+    assertThat(gaps(column(shown(view(row, false, true, "")))))
+        .containsExactly(12, 4, 4, 12, 4, 4, 12);
   }
 
   @Test
@@ -322,7 +324,7 @@ class EditorSpacingTest {
   /** The editor panel's scroll pane showing the view, laid out. */
   private JScrollPane shown(EditorView view) {
     ScheduleRolesViewModel roles = new ScheduleRolesViewModel(work, slides, monitor, new UiText());
-    EditorPanel panel = new EditorPanel(model, new UiText(), roles, null, null);
+    EditorPanel panel = new EditorPanel(model, new UiText(), roles, null, null, null);
     panel.show(Optional.of(view), "");
     layOutAt(panel.component());
     return panel.component();

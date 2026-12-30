@@ -1,0 +1,531 @@
+package autoppt.app.editor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import autoppt.app.RecordingAuth;
+import autoppt.app.connection.ConnectionMonitor;
+import autoppt.app.main.MainWindowViewModel;
+import autoppt.app.run.ProgressViewModel;
+import autoppt.app.run.RunFactory;
+import autoppt.app.ui.UiText;
+import autoppt.app.ui.UndoKeys;
+import autoppt.app.work.CallingThreadBackgroundWork;
+import autoppt.app.work.TaskKind;
+import autoppt.core.config.Configuration;
+import autoppt.core.errors.ErrorModel;
+import autoppt.core.fakes.FakeBibleSource;
+import autoppt.core.fakes.FakeConnectivityProbe;
+import autoppt.core.fakes.FakeGoogleAuth;
+import autoppt.core.fakes.FakeHymnStore;
+import autoppt.core.fakes.FakeLibrarySync;
+import autoppt.core.fakes.FakeServiceStore;
+import autoppt.core.files.AppDataLocation;
+import autoppt.core.files.PlatformPermissions;
+import autoppt.core.files.PrivateFiles;
+import autoppt.core.hymns.ShareHymn;
+import autoppt.core.hymns.ShareKind;
+import autoppt.core.log.Redactor;
+import autoppt.core.model.Hymn;
+import autoppt.core.model.HymnBlock;
+import autoppt.core.model.LibraryFile;
+import autoppt.core.model.RowId;
+import autoppt.core.settings.UserSettings;
+import autoppt.core.settings.UserSettings.Theme;
+import autoppt.core.settings.UserSettings.WindowBounds;
+import autoppt.core.testing.ConfigFiles;
+import autoppt.core.time.MonotonicClock;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.KeyboardFocusManager;
+import java.awt.event.ActionEvent;
+import java.net.URI;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import javax.swing.Action;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * The hymn editor against the fakes, with no window. Added 2026-12-30, u5-hymns-and-sharing
+ * code-generation, Step 16; written after the code. The theme switch and the arriving hymns are
+ * U4's picker tests, moved here.
+ */
+class HymnEditorTest {
+
+  private static final String HYMN_TYPES =
+      ConfigFiles.TYPES
+          + "  - key: hymn\n    name: \"Hymn\"\n    tag: \"autoppt:hymn-background\"\n"
+          + "    layoutKind: hymn\n    editor: hymn\n    titleMaxLength: 50\n"
+          + "    titleSmallScale: 0.8\n";
+
+  private static final String WARNING = "Type the lyrics.";
+
+  @TempDir Path dir;
+
+  private final CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
+  private final FakeLibrarySync library = ConfigFiles.libraryWithConfig(new FakeLibrarySync());
+  private final FakeHymnStore store = new FakeHymnStore().withHymn("a", "sha");
+
+  /** Answers the editor's questions and keeps what was asked. */
+  private static final class Answers implements HymnAsker {
+    private final List<String> asked = new ArrayList<>();
+    private boolean yes = true;
+    private Optional<NewHymn> typed = Optional.empty();
+
+    @Override
+    public boolean confirm(Component opener, Question question, String title) {
+      asked.add(question + " " + title);
+      return yes;
+    }
+
+    @Override
+    public Optional<NewHymn> newHymn(Component opener, OptionalInt titleMost) {
+      asked.add("NEW " + titleMost.orElse(0));
+      return typed;
+    }
+  }
+
+  private final Answers answers = new Answers();
+  private MainWindowViewModel model;
+  private RowId row;
+  private HymnEditor editor;
+
+  private static Hymn hymn(String id, String title, String sha, String... lines) {
+    return new Hymn(
+        id,
+        title,
+        "en",
+        List.of(),
+        List.of(new HymnBlock(List.of(lines))),
+        Optional.empty(),
+        Optional.empty(),
+        sha);
+  }
+
+  private static Hymn grace() {
+    return hymn("a", "Amazing Grace", "sha", "Amazing grace", "How sweet the sound");
+  }
+
+  private static Hymn assurance() {
+    return hymn("b", "Blessed Assurance", "sha-b", "Blessed assurance");
+  }
+
+  /** The main window's view model with a selected hymn row, whose editor follows it. */
+  private void open() throws Exception {
+    library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-hymn", 1, HYMN_TYPES));
+    AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT"));
+    PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
+    files.createFolders();
+    ConnectionMonitor monitor =
+        new ConnectionMonitor(new FakeConnectivityProbe(), work, duration -> {}, System::nanoTime);
+    RunFactory runs =
+        snapshot -> {
+          throw new AssertionError("no run is made in these tests");
+        };
+    model =
+        new MainWindowViewModel(
+            work,
+            new FakeServiceStore(),
+            new UserSettings(location, files),
+            library,
+            new Configuration(library),
+            new FakeBibleSource(),
+            monitor,
+            runs,
+            new RecordingAuth(new FakeGoogleAuth()),
+            new ShareHymn(store, library, MonotonicClock.system()),
+            new ErrorModel("1.0.0", new Redactor()),
+            new UiText());
+    model.open(
+        new MainWindowViewModel.Listener() {
+          @Override
+          public void changed(MainWindowViewModel.State state) {
+            refresh();
+          }
+
+          @Override
+          public void showError(ErrorModel.Problem problem, String supportText) {}
+
+          @Override
+          public void openProgress(ProgressViewModel progress) {}
+
+          @Override
+          public void openLink(URI link) {}
+
+          @Override
+          public void openSignInAgain() {}
+
+          @Override
+          public void place(Theme theme, Optional<WindowBounds> bounds) {}
+
+          @Override
+          public void showServiceRecovered(String line) {}
+
+          @Override
+          public void showHymnProblem(MainWindowViewModel.HymnProblem problem) {}
+        },
+        new Configuration(library).load(),
+        Optional.empty());
+    model.add("hymn");
+    row = model.state().selected().orElseThrow();
+    editor = new HymnEditor(model, new UiText(), answers, model.editor(row).orElseThrow());
+  }
+
+  /** As the window does on a change: the editor shows the row as it is now. */
+  private void refresh() {
+    if (editor != null) {
+      model.editor(row).ifPresent(editor::update);
+    }
+  }
+
+  private void openWithGrace() throws Exception {
+    library.withHymn(grace()).withHymn(assurance());
+    open();
+    model.chooseHymn(row, grace());
+  }
+
+  private static Component find(Container container, String name) {
+    for (Component child : container.getComponents()) {
+      if (name.equals(child.getName())) {
+        return child;
+      }
+      if (child instanceof Container inner) {
+        Component deeper = find(inner, name);
+        if (deeper != null) {
+          return deeper;
+        }
+      }
+    }
+    return null;
+  }
+
+  private <T extends Component> T part(Class<T> kind, String name) {
+    return kind.cast(find(editor.component(), name));
+  }
+
+  /** Whether the part and everything holding it, up to the editor's panel, is visible. */
+  private boolean shown(String name) {
+    Component part = find(editor.component(), name);
+    for (Component at = part; at != null && at != editor.component(); at = at.getParent()) {
+      if (!at.isVisible()) {
+        return false;
+      }
+    }
+    return part != null;
+  }
+
+  private JTextArea lyrics() {
+    return part(JTextArea.class, "hymn.lyrics");
+  }
+
+  private JButton button(String name) {
+    return part(JButton.class, name);
+  }
+
+  private JComboBox<?> combo() {
+    return part(JComboBox.class, "hymn.choose");
+  }
+
+  private static JTextField search(JComboBox<?> combo) {
+    return (JTextField) combo.getEditor().getEditorComponent();
+  }
+
+  private List<String> entries() {
+    List<String> entries = new ArrayList<>();
+    for (int i = 0; i < combo().getItemCount(); i++) {
+      entries.add(combo().getItemAt(i).toString());
+    }
+    return entries;
+  }
+
+  /** Picks the entry in the drop-down, and waits for what runs after the pick. */
+  private void pick(String entry) throws Exception {
+    SwingUtilities.invokeAndWait(() -> combo().setSelectedIndex(entries().indexOf(entry)));
+    SwingUtilities.invokeAndWait(() -> {});
+  }
+
+  /** Which of Discard, Save and Delete are on. */
+  private List<Boolean> buttons() {
+    return List.of(
+        button("hymn.discard").isEnabled(),
+        button("hymn.save").isEnabled(),
+        button("hymn.delete").isEnabled());
+  }
+
+  private String words(String name) {
+    return part(JTextArea.class, name).getText();
+  }
+
+  @Test
+  void aRowWithNoHymnThenASharedOneThenOneWithNothingToShow() throws Exception {
+    library.withHymn(grace()).withHymn(assurance());
+    open();
+
+    assertThat(words("editor.warning")).isEqualTo("Choose a hymn");
+    assertThat(lyrics().getText()).isEmpty();
+    assertThat(lyrics().isEnabled()).isFalse();
+    assertThat(buttons()).containsExactly(false, false, false);
+    assertThat(shown("hymn.edited")).isFalse();
+    assertThat(shown("hymn.newerLyrics")).isFalse();
+    assertThat(entries()).containsExactly("Amazing Grace", "Blessed Assurance", "New hymn\u2026");
+
+    model.chooseHymn(row, grace());
+
+    assertThat(search(combo()).getText()).isEqualTo("Amazing Grace");
+    assertThat(lyrics().getText()).isEqualTo("Amazing grace\nHow sweet the sound");
+    assertThat(lyrics().isEnabled()).isTrue();
+    assertThat(shown("hymn.edited")).isFalse();
+    assertThat(buttons()).containsExactly(false, false, true);
+    assertThat(words("hymn.lyricsHint")).isEqualTo("Leave a blank line between parts.");
+
+    lyrics().setText("  \n ");
+
+    assertThat(words("editor.warning")).isEqualTo(WARNING);
+    assertThat(buttons()).containsExactly(true, false, true);
+  }
+
+  @Test
+  void anEditShowsTheMarkAndTypingItBackLeavesTheBoxAsTyped() throws Exception {
+    openWithGrace();
+
+    lyrics().append("!");
+
+    assertThat(shown("hymn.edited")).isTrue();
+    assertThat(part(JLabel.class, "hymn.edited").getText()).isEqualTo("Only on this computer");
+    assertThat(part(JLabel.class, "hymn.edited").getIcon()).isNotNull();
+    assertThat(shown("hymn.newer")).isFalse();
+    assertThat(buttons()).containsExactly(true, true, true);
+
+    // The same blocks as the shared version, but not the same text.
+    String back = "\nAmazing grace \nHow sweet the sound\n\n";
+    lyrics().setText(back);
+    lyrics().setCaretPosition(3);
+    refresh();
+
+    assertThat(shown("hymn.edited")).isFalse();
+    assertThat(buttons()).containsExactly(false, false, true);
+    assertThat(lyrics().getText()).isEqualTo(back);
+    assertThat(lyrics().getCaretPosition()).isEqualTo(3);
+  }
+
+  @Test
+  void aNewerVersionShowsUnderTheEditUntilMyTextIsUsedOnIt() throws Exception {
+    openWithGrace();
+    lyrics().setText("My words");
+    library.recordDeleted("hymns/a.md");
+    library.withHymn(hymn("a", "Amazing Grace", "sha2", "Their words"));
+
+    model.checkForUpdates();
+
+    assertThat(shown("hymn.newer")).isTrue();
+    assertThat(part(JLabel.class, "hymn.newer").getText())
+        .isEqualTo("A newer shared version is available");
+    assertThat(lyrics().getText()).isEqualTo("My words");
+    assertThat(words("hymn.newerLyrics")).isEqualTo("Their words");
+    assertThat(part(JTextArea.class, "hymn.newerLyrics").isEditable()).isFalse();
+    assertThat(shown("hymn.useMyTextOnNewer")).isTrue();
+    assertThat(words("hymn.deleteHint"))
+        .isEqualTo(
+            "To delete this hymn, first choose Use my text on the newer version or Discard my"
+                + " changes.");
+    assertThat(buttons()).containsExactly(true, true, false);
+
+    button("hymn.useMyTextOnNewer").doClick(0);
+
+    assertThat(shown("hymn.newer")).isFalse();
+    assertThat(shown("hymn.newerLyrics")).isFalse();
+    assertThat(shown("hymn.deleteHint")).isFalse();
+    assertThat(lyrics().getText()).isEqualTo("My words");
+    assertThat(buttons()).containsExactly(true, true, true);
+  }
+
+  @Test
+  void aNewHymnAsksThenIsAddedForEveryoneAndCanBeDeleted() throws Exception {
+    library.withHymn(assurance());
+    library.onWritten(hymn("love-incarnate", "Love Incarnate", "sha1", "Love divine"));
+    open();
+    answers.typed = Optional.of(new HymnAsker.NewHymn("Love Incarnate", "Love divine"));
+
+    pick("New hymn\u2026");
+
+    assertThat(answers.asked).containsExactly("NEW 50");
+    assertThat(search(combo()).getText()).isEqualTo("Love Incarnate");
+    assertThat(lyrics().getText()).isEqualTo("Love divine");
+    assertThat(shown("hymn.edited")).isTrue();
+    assertThat(buttons()).containsExactly(true, true, false);
+
+    button("hymn.save").doClick(0);
+
+    assertThat(answers.asked).endsWith("SAVE Love Incarnate");
+    assertThat(store.calls()).extracting(FakeHymnStore.Call::kind).containsExactly("create");
+    assertThat(words("hymn.actionLine")).isEqualTo("Saved for everyone.");
+    assertThat(shown("hymn.edited")).isFalse();
+
+    button("hymn.delete").doClick(0);
+
+    assertThat(answers.asked).endsWith("DELETE Love Incarnate");
+    assertThat(shown("hymn.gone")).isTrue();
+  }
+
+  @Test
+  void eachButtonActsOnlyWhenItsQuestionIsConfirmed() throws Exception {
+    openWithGrace();
+    lyrics().setText("My words");
+    answers.yes = false;
+
+    button("hymn.discard").doClick(0);
+    button("hymn.save").doClick(0);
+    button("hymn.delete").doClick(0);
+
+    assertThat(answers.asked)
+        .containsExactly(
+            "DISCARD_EDIT Amazing Grace", "SAVE Amazing Grace", "DELETE Amazing Grace");
+    assertThat(store.calls()).isEmpty();
+    assertThat(lyrics().getText()).isEqualTo("My words");
+
+    answers.yes = true;
+    button("hymn.discard").doClick(0);
+
+    assertThat(lyrics().getText()).isEqualTo("Amazing grace\nHow sweet the sound");
+    assertThat(shown("hymn.edited")).isFalse();
+
+    model.addNewHymn(row, "Mine", "La");
+    button("hymn.discard").doClick(0);
+
+    assertThat(answers.asked).endsWith("DISCARD_NEW Mine");
+    assertThat(lyrics().getText()).isEmpty();
+  }
+
+  @Test
+  void anotherHymnOrNewHymnOverAnEditAsksFirstAndCancelKeepsTheRow() throws Exception {
+    openWithGrace();
+    lyrics().setText("My words");
+    answers.yes = false;
+
+    pick("Blessed Assurance");
+    pick("New hymn\u2026");
+
+    assertThat(answers.asked)
+        .containsExactly("CHOOSE_ANOTHER Amazing Grace", "CHOOSE_ANOTHER Amazing Grace");
+    assertThat(search(combo()).getText()).isEqualTo("Amazing Grace");
+    assertThat(lyrics().getText()).isEqualTo("My words");
+    assertThat(entries()).containsExactly("Amazing Grace", "Blessed Assurance", "New hymn\u2026");
+
+    answers.yes = true;
+    pick("Blessed Assurance");
+
+    assertThat(search(combo()).getText()).isEqualTo("Blessed Assurance");
+    assertThat(lyrics().getText()).isEqualTo("Blessed assurance");
+    assertThat(shown("hymn.edited")).isFalse();
+  }
+
+  @Test
+  void aHymnGoneFromTheLibraryCanStillBeTypedInButNotSavedOrDeleted() throws Exception {
+    openWithGrace();
+    library.recordDeleted("hymns/a.md");
+
+    model.checkForUpdates();
+
+    assertThat(shown("hymn.gone")).isTrue();
+    assertThat(lyrics().isEnabled()).isTrue();
+    assertThat(buttons()).containsExactly(false, false, false);
+
+    lyrics().setText("Kept here");
+
+    assertThat(shown("hymn.gone")).isTrue();
+    assertThat(shown("hymn.edited")).isTrue();
+    assertThat(shown("hymn.newer")).isFalse();
+    assertThat(buttons()).containsExactly(true, false, false);
+    assertThat(editor.afterProblem(ShareKind.DELETE)).isSameAs(lyrics());
+  }
+
+  @Test
+  void whileASaveRunsTheBoxAndTheButtonsAreOff() throws Exception {
+    library.onWritten(hymn("a", "Amazing Grace", "sha1", "My words"));
+    openWithGrace();
+    lyrics().setText("My words");
+    assertThat(editor.afterProblem(ShareKind.SAVE)).isSameAs(button("hymn.save"));
+    work.hold(TaskKind.HYMN_SHARE);
+
+    button("hymn.save").doClick(0);
+
+    assertThat(words("hymn.actionLine")).isEqualTo("Saving for everyone\u2026");
+    assertThat(lyrics().isEnabled()).isFalse();
+    assertThat(buttons()).containsExactly(false, false, false);
+    assertThat(editor.afterProblem(ShareKind.SAVE)).isSameAs(lyrics());
+
+    work.runHeld(TaskKind.HYMN_SHARE);
+
+    assertThat(words("hymn.actionLine")).isEqualTo("Saved for everyone.");
+    assertThat(lyrics().isEnabled()).isTrue();
+    assertThat(lyrics().getText()).isEqualTo("My words");
+    assertThat(buttons()).containsExactly(false, false, true);
+  }
+
+  @Test
+  void tabMovesTheFocusInBothBoxes() throws Exception {
+    openWithGrace();
+
+    for (String name : List.of("hymn.lyrics", "hymn.newerLyrics")) {
+      assertThat(
+              part(JTextArea.class, name)
+                  .getFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS))
+          .as(name)
+          .contains(KeyStroke.getKeyStroke("pressed TAB"));
+    }
+  }
+
+  @Test
+  void theNewSearchFieldOfAThemeSwitchKeepsTheTitleTheSearchAndItsUndo() throws Exception {
+    openWithGrace();
+    JTextField before = search(combo());
+
+    // As a theme switch does.
+    combo().updateUI();
+
+    JTextField typed = search(combo());
+    assertThat(typed).isNotSameAs(before);
+    assertThat(typed.getName()).isEqualTo("hymn.search");
+    assertThat(typed.getText()).isEqualTo("Amazing Grace");
+
+    SwingUtilities.invokeAndWait(() -> typed.setText("Bless"));
+    SwingUtilities.invokeAndWait(() -> {});
+    assertThat(entries()).containsExactly("Blessed Assurance", "New hymn\u2026");
+
+    Object name = typed.getInputMap(JComponent.WHEN_FOCUSED).get(UndoKeys.platform().undo());
+    assertThat(name).isEqualTo("autoppt.undo");
+    Action undo = typed.getActionMap().get(name);
+    assertThat(undo.isEnabled()).isTrue();
+    SwingUtilities.invokeAndWait(() -> undo.actionPerformed(new ActionEvent(typed, 0, "")));
+    // The search the undo starts runs on the Swing thread, so the text is read there once it is
+    // done.
+    SwingUtilities.invokeAndWait(() -> {});
+    String[] text = new String[1];
+    SwingUtilities.invokeAndWait(() -> text[0] = typed.getText());
+    assertThat(text[0]).isEqualTo("Amazing Grace");
+  }
+
+  @Test
+  void hymnsThatArriveFillTheListAndTakeAwayTheNoHymnsNote() throws Exception {
+    open();
+    assertThat(entries()).containsExactly("New hymn\u2026");
+    assertThat(shown("hymn.none")).isTrue();
+
+    library.withHymn(grace());
+    model.checkForUpdates();
+
+    assertThat(entries()).containsExactly("Amazing Grace", "New hymn\u2026");
+    assertThat(shown("hymn.none")).isFalse();
+  }
+}
