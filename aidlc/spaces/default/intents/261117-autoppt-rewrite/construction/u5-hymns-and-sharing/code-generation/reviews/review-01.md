@@ -1,0 +1,29 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-30T02:56:16Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Minor | core/src/main/java/autoppt/core/service/ServiceBuilder.java:91 and :574 (editedFirst), library/src/main/java/autoppt/library/HymnStore.java:147 (put) and :190 (failure) | An edit made while its hymn was gone from the library is based on the empty version text. If the hymn comes back (restored by the developer or added again with the same id), the row shows the newer-version badge and Save for everyone stays on. A save then sends `"sha": ""`, which the shared library answers as a create of an existing file (422). On a save a 422 is not a conflict, so the operator gets "Couldn't save the hymn for everyone" instead of the "Someone else saved this hymn first" guidance of R10. The typed text is kept, so nothing is lost. | Either keep Save for everyone off while the edit's version is unknown and the badge shows (the operator first chooses Use my text on the newer version), or send no request and return a refusal when the version is unknown. | New |
+| R-02 | Minor | library/src/main/java/autoppt/library/LibrarySync.java:486-490 (firstDownload), app/src/main/java/autoppt/app/settings/SettingsViewModel.java:261-264 | Reload all hymns swaps the new copy in (applyFull) before `blocking.throwIfAny()` runs. When a configuration file in the download is too new or unreadable with no readable old copy, the reload reports a failure, keeps every hymn edit and shows "Reload failed", but this computer's copy has already been replaced. R15 says a failure leaves the copy and every edit as they were. Rare: it needs a broken or too-new configuration file in the shared library. | Note this case in the code summary's deviations, or treat a blocking configuration after the swap as a reload that worked with a configuration problem (clear the edits, keep the configuration in use, as the unreadable-configuration ruling already does). | New |
+| R-03 | Minor | library/src/main/java/autoppt/library/HymnStore.java:162-167 (path) against library/src/main/java/autoppt/library/LibraryPaths.java:17-18 | The reader accepts hymn files whose id has capitals, underscores or dots (`hymns/Amazing_Grace.md`), but every save or delete of such a hymn is refused before any request (`HYMN_ID_INVALID`, kind Unexpected) and the operator sees only "Couldn't save the hymn for everyone". Contract C6 says ids are lowercase slugs, and the migration only makes valid ids, so this only affects a hand-written file. | Add a line to the code summary or the developer's checklist that hand-written hymn files must use lowercase-hyphen ids, or have the library refresh log such files, so the developer can find them. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u5-hymns-and-sharing/code-generation/traceability.json:302-305 (NFR5.1) | `N/A` for NFR1.1 is right: U5 changes only which lyrics a hymn row hands the run (R4), not how slides are made. `N/A` for NFR5.1 is defensible, but NFR5 (requirements.md line 193) times an operator's first full Sunday build, and a Sunday with a hymn missing from the library now goes through U5's New hymn and lyrics box. The target says U4 checks it on the finished app, and nothing in U5 says that timing is taken on a build that includes U5. | Keep `N/A`, but say in the target that the U4 timing must be taken on a build that includes U5's hymn editor (for example "checked by u4-service-builder's timing on the finished app, which includes U5's hymn editor"). | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| `./gradlew :app:migrationTest --no-daemon` (cwd /Users/david/Documents/AutoPPT-u3-scratch) | BUILD SUCCESSFUL in 2s; every task UP-TO-DATE, including `:app:compileMigrationJava` and `:app:migrationTest` | Gradle judged the scratch copy's sources and test inputs unchanged since its last green run, so the tests were not executed again by this review. This agrees with the reported 40 migration tests passing, but is not a fresh run. |
+| `./gradlew --stop` | No Gradle daemons are running | Clean. |
+| core, library and app unit-test commands from unit-test-instructions.md | Not run | Kept within the turn budget; the orchestrator's last clean-worktree build reports core 866, google 82, esv 26, library 52, app test 425, app migrationTest 40, all passing. Not confirmed by this review. |
+| Code read against functional-spec R1 to R16 and M1 to M8 | No normal-path defect found | Checked: save sends the edit's `basedOnSha` (ShareHymn.save, ServiceBuilder.shareRequest); after a success the copy is updated at once (LibrarySync.recordWritten) and the view model re-matches every row from the fresh copy (MainWindowViewModel.hymnShared), so a second save of the same hymn sends the new version; the lyrics box and buttons are off while the row's action runs, so no typed text is dropped by applyShare; refusals and failures keep the edit; 409 and add-422 map to Conflict, delete-404 to success; Reload clears edits only after a reload that worked; HymnFileWriter output parses back through HymnFile (same block rule, fences, UTF-8, LF); migration title case, counter pattern (including full-width), newest-wins and the database fallback match M1 to M7. |
+
+### Summary
+
+No correctness bug on the normal path was found: the save/add/delete flow, the version it sends, the local copy update, the row's edit lifecycle and the migration match the functional spec and contracts. The four Minor findings are rare-path wording or documentation points; NFR1.1 `N/A` is right, and NFR5.1 `N/A` is acceptable with a clearer target.
