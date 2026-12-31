@@ -1,0 +1,40 @@
+{
+  "stage": "nfr-design",
+  "unit": "u7-packaging",
+  "upstream_ids": [
+    "NFR2.1",
+    "NFR4.1",
+    "NFR17.1",
+    "NFR4.2",
+    "NFR8.1",
+    "NFR9.1",
+    "NFR10.1",
+    "NFR13.1",
+    "NFR11.1",
+    "NFR13.2",
+    "NFR13.3",
+    "NFR15.1",
+    "NFR16.1",
+    "NFR17.2",
+    "NFR17.3",
+    "NFR18.1"
+  ],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "S1 short whole-call limit inside ReleaseChecker, start-up thread only; S7 Startup TimedOut test" },
+    { "id": "NFR4.1", "status": "OK", "target": "S5 three build jobs, jpackage app image, one AutoPPT folder per zip, zip names via the S2 zip rule" },
+    { "id": "NFR17.1", "status": "OK", "target": "S5 tag check, build first, draft release; S8 release check list" },
+    { "id": "NFR4.2", "status": "OK", "target": "S5 ad-hoc codesign and codesign --verify before ditto" },
+    { "id": "NFR8.1", "status": "OK", "target": "S4 keys (Enter presses Continue, Space the focused button, Escape means Continue) and theme colours" },
+    { "id": "NFR9.1", "status": "OK", "target": "S1 headers with no key or personal data; S3 one log line" },
+    { "id": "NFR10.1", "status": "OK", "target": "S1 one address; S2 link prefix, zip rule and single returned link; S4 Download opens only that link" },
+    { "id": "NFR13.1", "status": "OK", "target": "S7 core tests written first: version comparison and zip rule" },
+    { "id": "NFR11.1", "status": "OK", "target": "S4 nothing written in the app folder; S8 replace one installed copy and find the service kept" },
+    { "id": "NFR13.2", "status": "OK", "target": "S7 ReleaseChecker three WireMock tests, Startup and screen view-model tests, no deadline test" },
+    { "id": "NFR13.3", "status": "OK", "target": "S8 one real PPT made with the zip about to be published" },
+    { "id": "NFR15.1", "status": "OK", "target": "S5 app image from the runtime classpath and bundled fonts only; checkBundledFonts stays" },
+    { "id": "NFR16.1", "status": "OK", "target": "S6 dependency-license-report list and allowed-licence check in ./gradlew build" },
+    { "id": "NFR17.2", "status": "OK", "target": "S5 contents: write on the draft-release job only, pinned actions, gh release create" },
+    { "id": "NFR17.3", "status": "OK", "target": "S5 build version 1.0.0 written into the app, AppInfo reads it" },
+    { "id": "NFR18.1", "status": "OK", "target": "S4 message-file text with the next-step line; S5 one Read me first.txt per computer" }
+  ]
+}
