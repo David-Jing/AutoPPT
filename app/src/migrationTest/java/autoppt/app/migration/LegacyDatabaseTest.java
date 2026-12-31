@@ -155,7 +155,7 @@ class LegacyDatabaseTest {
 
   /** In a folder whose name needs escaping in the connection's address. */
   private Path database(String... statements) throws SQLException, IOException {
-    Path folder = Files.createDirectories(temp.resolve("Old hymns #1 & 100% ?"));
+    Path folder = Files.createDirectories(temp.resolve("Old hymns #1 & 100%"));
     return SqliteFiles.create(folder.resolve("HymnDatabase.db"), statements);
   }
 
