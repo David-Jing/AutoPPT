@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -15,7 +17,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The wording guard (security-design S8, functional-spec R12, FR15.7, NFR18): no UI text says
- * "GitHub", "repo", "commit", "API", "token" or "deck", as whole words in any case.
+ * "GitHub", "repo", "commit", "API", "token" or "deck", as whole words in any case. It also reads
+ * the three release guides (Changed 2026-12-31, u7-packaging code-generation, Step 9).
  */
 @U2
 class WordingTest {
@@ -56,6 +59,29 @@ class WordingTest {
 
     assertThat(core).containsKey("run.notFound");
     assertThat(forbidden(core)).isEmpty();
+  }
+
+  // The three "Read me first.txt" guides of the release zips (NFR18.1). Added 2026-12-31,
+  // u7-packaging code-generation, Step 9. Tests run in the app folder, where the guides are.
+
+  private static final Path GUIDES = Path.of("src/release/guides");
+  private static final List<String> COMPUTERS = List.of("windows-x64", "macos-arm64", "macos-x64");
+
+  @Test
+  void eachComputerHasAGuide() {
+    for (String computer : COMPUTERS) {
+      assertThat(GUIDES.resolve(computer + ".txt")).isRegularFile();
+    }
+  }
+
+  @Test
+  void theGuidesHaveNoForbiddenWord() throws IOException {
+    for (String computer : COMPUTERS) {
+      String guide = Files.readString(GUIDES.resolve(computer + ".txt"), StandardCharsets.UTF_8);
+
+      assertThat(guide).as(computer).contains("AutoPPT");
+      assertThat(FORBIDDEN.matcher(guide).find()).as(computer).isFalse();
+    }
   }
 
   @Test

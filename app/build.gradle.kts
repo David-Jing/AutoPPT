@@ -1,5 +1,6 @@
 plugins {
     application
+    alias(libs.plugins.license.report)
 }
 
 // The one-time hymn migration, for the developer only (u5-hymns-and-sharing cicd-pipeline.md, "How
@@ -48,6 +49,50 @@ application {
     mainClass.set("autoppt.app.Main")
     // No heap dumps or core dumps on a crash: they could hold secrets (S7, NFR9.7a).
     applicationDefaultJvmArgs = listOf("-XX:-HeapDumpOnOutOfMemoryError", "-XX:-CreateCoredumpOnCrash")
+}
+
+// The app reads its version from autoppt/app/version.properties, filled in here from the one
+// version in gradle.properties (u7-packaging code-generation, Step 7). `-Pversion=<x.y.z>` changes
+// it for one build or run.
+val appVersion = project.version.toString()
+
+val versionResources = layout.buildDirectory.dir("generated/version-resources")
+val versionFile = tasks.register<WriteProperties>("versionFile") {
+    destinationFile.set(versionResources.map { it.file("autoppt/app/version.properties") })
+    property("version", appVersion)
+}
+sourceSets.named("main") {
+    resources.srcDir(versionResources)
+}
+tasks.named("processResources") {
+    dependsOn(versionFile)
+}
+
+// The licence list and check (u7-packaging code-generation, Step 8; NFR16.1, NFR16.2). Only the
+// libraries the app runs with are checked; AutoPPT's own modules are left out. Every library must
+// declare at least one licence in src/release/allowed-licences.json, after the plugin's standard
+// renaming of licence names. The list, licences.txt, goes into each release zip.
+licenseReport {
+    configurations = arrayOf("runtimeClasspath")
+    allowedLicensesFile = layout.projectDirectory.file("src/release/allowed-licences.json").asFile
+    filters = arrayOf<com.github.jk1.license.filter.DependencyFilter>(
+        com.github.jk1.license.filter.LicenseBundleNormalizer(),
+    )
+    renderers = arrayOf<com.github.jk1.license.render.ReportRenderer>(
+        com.github.jk1.license.render.TextReportRenderer("licences.txt"),
+    )
+}
+
+// The plugin's tasks keep the Gradle project, which the configuration cache cannot store, so a
+// build that runs them goes without that cache.
+listOf("generateLicenseReport", "checkLicensePreparation", "checkLicense").forEach { name ->
+    tasks.named(name) {
+        notCompatibleWithConfigurationCache("the licence report plugin keeps the Gradle project")
+    }
+}
+
+tasks.named("check") {
+    dependsOn("checkLicense")
 }
 
 tasks.named<JavaExec>("run") {
@@ -119,4 +164,127 @@ tasks.withType<Test>().configureEach {
     // Tests log into the build folder, never into the user's app-data folder, and build no window.
     systemProperty("autoppt.log.dir", layout.buildDirectory.dir("test-logs").get().asFile.absolutePath)
     systemProperty("java.awt.headless", "true")
+    // AppInfoTest checks the app reads the build's version (u7-packaging, Step 7).
+    systemProperty("autoppt.test.buildVersion", appVersion)
+}
+
+// The release zip for this computer: ./gradlew :app:packageRelease (u7-packaging code-generation,
+// Step 9; NFR4.1, NFR4.2, NFR15.1). Not part of `build`. It makes the app with jpackage from the
+// Java 21 toolchain, adds this computer's "Read me first.txt", licences.txt and the Java runtime's
+// legal folder beside it, signs and checks the Mac app (the free ad-hoc signature), and zips the
+// one AutoPPT folder into build/release/. The computer names match core's Platform.
+val releaseOsName = providers.systemProperty("os.name").get()
+val releaseOsArch = providers.systemProperty("os.arch").get()
+val releaseX64 = releaseOsArch == "amd64" || releaseOsArch == "x86_64"
+val releaseOnMac = releaseOsName.startsWith("Mac")
+val releasePlatform: String? = when {
+    releaseOsName.startsWith("Windows") && releaseX64 -> "windows-x64"
+    releaseOnMac && releaseOsArch == "aarch64" -> "macos-arm64"
+    releaseOnMac && releaseX64 -> "macos-x64"
+    else -> null
+}
+
+if (releasePlatform == null) {
+    tasks.register("packageRelease") {
+        group = "distribution"
+        description = "Makes this computer's release zip."
+        val message = "A release zip can only be made on Windows x64 or a Mac, not on $releaseOsName $releaseOsArch."
+        doFirst { throw GradleException(message) }
+    }
+} else {
+    val releaseDir = layout.buildDirectory.dir("release")
+    val imageDir = layout.buildDirectory.dir("release/image")
+    val appFolder = layout.buildDirectory.dir("release/image/AutoPPT")
+    val zipName = "AutoPPT-$appVersion-$releasePlatform.zip"
+    val jdkHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath }
+
+    val releaseClean = tasks.register<Delete>("releaseClean") {
+        delete(releaseDir)
+    }
+
+    // On Windows jpackage makes image/AutoPPT/AutoPPT.exe; on a Mac, image/AutoPPT/AutoPPT.app.
+    val releaseImage = tasks.register<Exec>("releaseImage") {
+        dependsOn(releaseClean, tasks.named("installDist"))
+        val jpackage = jdkHome.get().file(if (releaseOnMac) "bin/jpackage" else "bin/jpackage.exe")
+        commandLine(
+            jpackage.asFile.absolutePath,
+            "--type", "app-image",
+            "--name", "AutoPPT",
+            "--app-version", appVersion,
+            "--input", layout.buildDirectory.dir("install/app/lib").get().asFile.absolutePath,
+            "--main-jar", tasks.jar.get().archiveFileName.get(),
+            "--main-class", "autoppt.app.Main",
+            // No heap dumps or core dumps on a crash, as applicationDefaultJvmArgs (S7, NFR9.7a).
+            "--java-options", "-XX:-HeapDumpOnOutOfMemoryError",
+            "--java-options", "-XX:-CreateCoredumpOnCrash",
+            "--dest", (if (releaseOnMac) appFolder else imageDir).get().asFile.absolutePath,
+        )
+    }
+
+    var beforeFiles: TaskProvider<*> = releaseImage
+    if (releaseOnMac) {
+        val macApp = appFolder.get().file("AutoPPT.app").asFile.absolutePath
+        val releaseSign = tasks.register<Exec>("releaseSign") {
+            dependsOn(releaseImage)
+            commandLine("codesign", "--force", "--deep", "--sign", "-", macApp)
+        }
+        // Fails the task when the signature does not hold (NFR4.2).
+        beforeFiles = tasks.register<Exec>("releaseVerify") {
+            dependsOn(releaseSign)
+            commandLine("codesign", "--verify", "--deep", "--strict", macApp)
+        }
+    }
+
+    // The files beside the app go to their own folder first: a Copy into the folder jpackage wrote
+    // would have Gradle clear that folder, app included, before copying.
+    val extraDir = layout.buildDirectory.dir("release/extra")
+    val releaseFiles = tasks.register<Copy>("releaseFiles") {
+        dependsOn(beforeFiles, tasks.named("generateLicenseReport"))
+        into(extraDir)
+        from("src/release/guides/$releasePlatform.txt") {
+            rename(".*", "Read me first.txt")
+        }
+        from(layout.buildDirectory.file("reports/dependency-license/licences.txt"))
+        from(jdkHome.map { it.dir("legal") }) {
+            into("legal")
+        }
+    }
+
+    val releaseZip = if (releaseOnMac) {
+        // ditto keeps the Mac app's links and its signature as they are, and leaves out the Mac's
+        // extended file attributes, which would show as "._" files on other computers.
+        val noAttributes = arrayOf("--norsrc", "--noextattr", "--noqtn")
+        val releaseMerge = tasks.register<Exec>("releaseMerge") {
+            dependsOn(releaseFiles)
+            commandLine(
+                "ditto", *noAttributes,
+                extraDir.get().asFile.absolutePath,
+                appFolder.get().asFile.absolutePath,
+            )
+        }
+        tasks.register<Exec>("releaseZip") {
+            dependsOn(releaseMerge)
+            commandLine(
+                "ditto", "-c", "-k", "--keepParent", *noAttributes,
+                appFolder.get().asFile.absolutePath,
+                releaseDir.get().file(zipName).asFile.absolutePath,
+            )
+        }
+    } else {
+        tasks.register<Zip>("releaseZip") {
+            dependsOn(releaseFiles)
+            from(imageDir)
+            from(extraDir) {
+                into("AutoPPT")
+            }
+            destinationDirectory.set(releaseDir)
+            archiveFileName.set(zipName)
+        }
+    }
+
+    tasks.register("packageRelease") {
+        group = "distribution"
+        description = "Makes this computer's release zip in build/release."
+        dependsOn(releaseZip)
+    }
 }

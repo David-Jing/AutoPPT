@@ -1,0 +1,24 @@
+AutoPPT for Mac (Intel chip)
+============================
+
+Put AutoPPT in place
+--------------------
+1. Double-click the downloaded zip file if it is not open yet. You get an "AutoPPT" folder.
+2. Open the "AutoPPT" folder and drag "AutoPPT" into your Applications folder.
+
+The first time you open it
+--------------------------
+Your Mac may say it cannot check AutoPPT, because AutoPPT is not from a known developer.
+1. Double-click AutoPPT in your Applications folder. When the message shows, click "Done".
+2. Open System Settings, then "Privacy & Security".
+3. Scroll down to the message about AutoPPT and click "Open Anyway".
+4. Enter your password if asked, then click "Open Anyway" again.
+Your Mac remembers this, so you only do it once for each new version.
+
+Update to a new version
+-----------------------
+1. Quit AutoPPT.
+2. Open the new zip file as above.
+3. Drag the new "AutoPPT" into your Applications folder and choose "Replace".
+4. Open AutoPPT. The first time, do the "Open Anyway" steps again.
+Your settings and the service you are working on are kept.

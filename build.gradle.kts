@@ -16,8 +16,8 @@ subprojects {
     apply(plugin = "jacoco")
     apply(plugin = "com.diffplug.spotless")
 
+    // The version comes from gradle.properties (u7-packaging code-generation, Step 7).
     group = "autoppt"
-    version = "0.1.0"
 
     extensions.configure<JavaPluginExtension> {
         toolchain {

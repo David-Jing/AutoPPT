@@ -2,6 +2,7 @@ package autoppt.app.startup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import autoppt.app.AppInfo;
 import autoppt.app.log.LogCapture;
 import autoppt.app.startup.StartupViewModel.Phase;
 import autoppt.app.ui.UiText;
@@ -103,7 +104,7 @@ class StartupViewModelTest {
         .containsExactly(
             Phase.CHECKING_CONNECTION, Phase.CHECKING_UPDATES, Phase.GETTING_READY, Phase.DONE);
     assertThat(states.get(0).message()).isEqualTo("Checking your internet connection\u2026");
-    assertThat(states.get(0).version()).isEqualTo("Version 0.1.0");
+    assertThat(states.get(0).version()).isEqualTo("Version " + AppInfo.VERSION);
     assertThat(states.get(0).tryAgainShown()).isFalse();
     assertThat(opened).containsExactly("main window");
     assertThat(mainNotes).isEmpty();
