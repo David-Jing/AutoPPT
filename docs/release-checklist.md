@@ -1,0 +1,64 @@
+# Release check list
+
+Work through this for every release, before you publish it. The release workflow
+(`.github/workflows/release.yml`) only makes a **draft**; no operator's app sees a release until
+you publish it by hand (security-design S8, NFR13.3, NFR17.1).
+
+## 1. Set the version
+
+1. In `gradle.properties`, set `version=` to the new version: raise the last number for fixes and
+   the middle one for new features. The first release is `1.0.0`.
+2. Commit it to `main` and wait for the Build workflow to pass on all three computers.
+
+## 2. Before the first release only
+
+1. Run `./gradlew :app:packageRelease` on the Mac, unzip
+   `app/build/release/AutoPPT-<version>-macos-arm64.zip` into a new folder, follow its
+   "Read me first.txt", open the app and check that the start-up screen shows the version.
+2. Read the `check-tag` job of `release.yml`: the tag must be `v` followed by the `version=` line
+   of `gradle.properties`, or the workflow stops before any zip is made.
+3. Read the permissions of `release.yml`: `contents: read` at the top, and `contents: write` on the
+   `draft-release` job only, so only that job can write.
+
+## 3. Make the draft
+
+1. Push the tag: `git tag v<version>` then `git push origin v<version>`.
+2. Wait for the Release workflow to finish. The draft release must hold exactly three zips:
+   `AutoPPT-<version>-windows-x64.zip`, `AutoPPT-<version>-macos-arm64.zip` and
+   `AutoPPT-<version>-macos-x64.zip`.
+
+If a job fails, no draft is made. Fix the cause, delete the tag (`git push origin :v<version>`
+and `git tag -d v<version>`), and start again from step 1 or 3.
+
+## 4. Check each zip on its kind of computer
+
+For each of the three zips:
+
+- [ ] It unzips to one `AutoPPT` folder holding the app, `Read me first.txt` and `licences.txt`.
+- [ ] The app opens after the first-open steps of its `Read me first.txt`.
+- [ ] The start-up screen shows the new version.
+- [ ] The app's font folder holds only TeX Gyre Adventor and its licence.
+- [ ] Replace one installed copy with it, as `Read me first.txt` says, and find the service and
+      the settings kept.
+
+## 5. Check the app
+
+- [ ] Make one real PPT in Google Drive with a zip about to be published.
+- [ ] The Build workflow's `WordingTest` passed: it searches the message files and the three
+      `Read me first.txt` guides for words operators must not see.
+- [ ] From the second release: start the previous version. While the release is a draft, it shows
+      no new-version screen. Check this now, before publishing.
+
+## 6. Publish
+
+1. Publish the draft by hand on the release page.
+2. See the new-version screen: from the second release, start the previous version again; for the
+   first release, run `./gradlew :app:run -Pversion=0.9.0` in the project. Press Download and see
+   the browser download this computer's zip, then Continue. Check the screen by keyboard alone
+   (Tab, Space, Enter, Escape) and its contrast in the light and the dark theme.
+
+## Rollback
+
+Mark an earlier release as the latest on the release page, or delete the bad release. The app reads
+only the latest published release. An operator who already updated puts the earlier zip in place
+of the app by hand; the settings and the service are kept.

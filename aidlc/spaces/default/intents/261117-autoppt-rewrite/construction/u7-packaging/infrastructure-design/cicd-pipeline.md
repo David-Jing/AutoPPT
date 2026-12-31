@@ -17,7 +17,7 @@ On every push and pull request to `main`, and by hand, `build.yml` runs `./gradl
 | Tests | U7's tests (below) | Fails on any failure |
 | Coverage | 80% line coverage on `core`, which now holds the version and zip rules and `Startup`'s change | Fails below 80% (NFR13.1) |
 | Font check | `checkBundledFonts`; U7 adds no font | Fails on a new font file (NFR15.1) |
-| Licence check | Every library on `:app`'s runtime classpath has a licence on the allowed list (Apache 2.0, MIT, BSD, EPL, Public Domain, GUST; any one of several counts); writes `licences.txt` | Fails on any other licence (NFR16.1) |
+| Licence check | Every library on `:app`'s runtime classpath has a licence on the allowed list (Apache 2.0, MIT, BSD, EPL, Public Domain; any one of several counts); writes `licences.txt`. The bundled font's GUST licence is not on the list: the font is not a library, so the check never sees it, and `checkBundledFonts` covers it (Changed 2026-12-31, u7-packaging code-generation, Step 11) | Fails on any other licence (NFR16.1) |
 
 ## U7's tests on the runners
 
@@ -32,15 +32,15 @@ On every push and pull request to `main`, and by hand, `build.yml` runs `./gradl
 
 | Order | Job | Runs on | What it does | Gate |
 |---|---|---|---|---|
-| 1 | Check tag | `macos-15` | Reads the build's `version` and compares `v` + version with the tag | Stops the whole workflow before any zip when they differ (NFR17.1) |
+| 1 | Check tag | `macos-15` | After a checkout only (no Java or Gradle), reads the `version=` line of `gradle.properties` with a shell command and compares `v` + version with the tag (Changed 2026-12-31, u7-packaging code-generation, Step 11) | Stops the whole workflow before any zip when they differ (NFR17.1) |
 | 2 | Build, three in parallel | `windows-2025`, `macos-15`, `macos-15-intel`, each after job 1 | `./gradlew build`, then the packaging task: `jpackage --type app-image`, the files added beside the app (that computer's "Read me first.txt", `licences.txt`, the Java runtime's licence folder), on macOS `codesign --force --deep --sign -` then `codesign --verify`, then the zip (`ditto -c -k --keepParent` on macOS, a Gradle `Zip` task on Windows) into `app/build/release/`; the zip is uploaded as a workflow artifact kept 1 day | Any failed step fails the job and no draft is created (NFR4.1, NFR4.2, NFR15.1) |
-| 3 | Draft release | `macos-15`, after all build jobs | Downloads the three zips and runs `gh release create <tag> --draft --title "AutoPPT x.y.z"` with the three files, using the workflow's built-in token; the only job with `permissions: contents: write` | NFR17.1, NFR17.2 |
+| 3 | Draft release | `macos-15`, after all build jobs | Downloads the three zips and runs `gh release create <tag> --draft --title "AutoPPT x.y.z" --repo "$GITHUB_REPOSITORY"` with the three files, with `GH_TOKEN` set from the workflow's built-in token; it needs no checkout (Changed 2026-12-31, u7-packaging code-generation, Step 11); the only job with `permissions: contents: write` | NFR17.1, NFR17.2 |
 
 The check-tag job uses `macos-15` (not `ubuntu-latest`) so the workflow uses only the pinned runner images the project already relies on.
 
 ## Deployment and environment promotion
 
-1. The developer sets `version` in the root `build.gradle.kts` (1.0.0 for the first release; NFR17.3), commits it to `main` and waits for `build.yml` to pass.
+1. The developer sets `version` in `gradle.properties` (1.0.0 for the first release; NFR17.3; Changed 2026-12-31, u7-packaging code-generation, Step 11), commits it to `main` and waits for `build.yml` to pass.
 2. The developer pushes the tag `v` + that version.
 3. `release.yml` makes the draft release.
 4. The developer works through `docs/release-checklist.md` with the three zips (monitoring-design.md).
@@ -58,7 +58,7 @@ None beyond the workflow's built-in token, which only the draft-release job can 
 
 ## Verification command
 
-The recorded Construction Verification Command, `./gradlew build`, is the same command `build.yml` and each release build job run first, so U7's checkpoint check and CI agree. The release workflow itself is checked by its first real run, as the release check list says.
+The recorded Construction Verification Command, `./gradlew build`, is the same command `build.yml` and each release build job run first, so U7's checkpoint check and CI agree. The release workflow itself is checked before its first real run by the developer's hand run of `./gradlew :app:packageRelease` on the Mac, opening the zip, and two reads in the release check list: the tag check (the tag must be `v` and the `version=` line of `gradle.properties`) and the permissions (only the draft-release job can write). Its first real run then checks the rest (Changed 2026-12-31, u7-packaging code-generation, Step 11).
 
 ## Sources
 
@@ -68,5 +68,5 @@ The recorded Construction Verification Command, `./gradlew build`, is the same c
 
 ## Assumptions & Open Questions
 
-- [assumption] The pinned commits for `actions/download-artifact` and the license-report plugin version are chosen in Code Generation, as the other pins were.
+- [assumption] The pinned commits for `actions/download-artifact` and the license-report plugin version are chosen in Code Generation, as the other pins were: `actions/download-artifact` v8.0.2 at commit `9000827ccba6bdab643e8b6fd33ac0654aef8333`, and the license-report plugin 3.1.6 (Changed 2026-12-31, u7-packaging code-generation, Step 11).
 - None otherwise.

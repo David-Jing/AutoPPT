@@ -17,7 +17,10 @@
     "NFR17.2",
     "NFR17.3",
     "NFR13.2",
-    "NFR13.3"
+    "NFR13.3",
+    "NFR14.1",
+    "NFR15.2",
+    "NFR16.2"
   ],
   "coverage": [
     { "id": "NFR2.1", "status": "OK", "target": "infrastructure-specification: shared start-up time-limit constant in core used by the probe and ReleaseChecker" },
@@ -33,8 +36,11 @@
     { "id": "NFR16.1", "status": "OK", "target": "cicd-pipeline: licence check stage in ./gradlew build writing licences.txt" },
     { "id": "NFR17.1", "status": "OK", "target": "cicd-pipeline: check-tag job, build first, draft release, publish by hand" },
     { "id": "NFR17.2", "status": "OK", "target": "cicd-pipeline: contents: write on the draft-release job only, pinned actions, built-in token" },
-    { "id": "NFR17.3", "status": "OK", "target": "cicd-pipeline deployment step 1: version set in build.gradle.kts, 1.0.0 first" },
+    { "id": "NFR17.3", "status": "OK", "target": "cicd-pipeline deployment step 1: version set in gradle.properties, 1.0.0 first (Changed 2026-12-31, u7-packaging code-generation, Step 11)" },
     { "id": "NFR13.2", "status": "OK", "target": "cicd-pipeline: ReleaseChecker WireMock tests, Startup and view-model tests, no real service in CI" },
-    { "id": "NFR13.3", "status": "OK", "target": "monitoring-design: release check list, one real PPT with the zip about to be published" }
+    { "id": "NFR13.3", "status": "OK", "target": "monitoring-design: release check list, one real PPT with the zip about to be published" },
+    { "id": "NFR14.1", "status": "OK", "target": "cicd-pipeline stages: Compile, Spotless in ./gradlew build, in build.yml and each release build job (Changed 2026-12-31, u7-packaging code-generation, Step 11)" },
+    { "id": "NFR15.2", "status": "OK", "target": "cicd-pipeline stages: Font check; the app image holds only the bundled fonts (Changed 2026-12-31, u7-packaging code-generation, Step 11)" },
+    { "id": "NFR16.2", "status": "OK", "target": "cicd-pipeline release tools: jpackage, codesign, ditto, gh and the pinned free actions; no paid tool (Changed 2026-12-31, u7-packaging code-generation, Step 11)" }
   ]
 }

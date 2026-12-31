@@ -1,0 +1,40 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u7-packaging",
+  "upstream_ids": [
+    "NFR2.1",
+    "NFR18.1",
+    "NFR9.1",
+    "NFR10.1",
+    "NFR13.1",
+    "NFR8.1",
+    "NFR11.1",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR15.1",
+    "NFR16.1",
+    "NFR17.1",
+    "NFR17.2",
+    "NFR17.3",
+    "NFR13.2",
+    "NFR13.3"
+  ],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "infrastructure-specification: shared start-up time-limit constant in core used by the probe and ReleaseChecker" },
+    { "id": "NFR18.1", "status": "OK", "target": "monitoring-design: check list text search of message files and the three Read me first.txt; cicd-pipeline: WordingTest covers the new keys" },
+    { "id": "NFR9.1", "status": "OK", "target": "monitoring-design: one local log line per update check through U2's redacting logger" },
+    { "id": "NFR10.1", "status": "OK", "target": "infrastructure-specification: outbound only, one latest-release address and the release download links" },
+    { "id": "NFR13.1", "status": "OK", "target": "cicd-pipeline: core tests run in ./gradlew build with the 80% floor" },
+    { "id": "NFR8.1", "status": "N/A", "target": "the screen's keys and contrast need no infrastructure; they are checked by hand in the release check list" },
+    { "id": "NFR11.1", "status": "OK", "target": "cicd-pipeline rollback: replacing the app folder keeps settings and service; check list step" },
+    { "id": "NFR4.1", "status": "OK", "target": "cicd-pipeline: three build jobs on windows-2025, macos-15, macos-15-intel, one zip each" },
+    { "id": "NFR4.2", "status": "OK", "target": "cicd-pipeline: ad-hoc codesign and codesign --verify in the macOS build jobs" },
+    { "id": "NFR15.1", "status": "OK", "target": "cicd-pipeline: checkBundledFonts in ./gradlew build; monitoring-design: font folder check per zip" },
+    { "id": "NFR16.1", "status": "OK", "target": "cicd-pipeline: licence check stage in ./gradlew build writing licences.txt" },
+    { "id": "NFR17.1", "status": "OK", "target": "cicd-pipeline: check-tag job, build first, draft release, publish by hand" },
+    { "id": "NFR17.2", "status": "OK", "target": "cicd-pipeline: contents: write on the draft-release job only, pinned actions, built-in token" },
+    { "id": "NFR17.3", "status": "OK", "target": "cicd-pipeline deployment step 1: version set in build.gradle.kts, 1.0.0 first" },
+    { "id": "NFR13.2", "status": "OK", "target": "cicd-pipeline: ReleaseChecker WireMock tests, Startup and view-model tests, no real service in CI" },
+    { "id": "NFR13.3", "status": "OK", "target": "monitoring-design: release check list, one real PPT with the zip about to be published" }
+  ]
+}
