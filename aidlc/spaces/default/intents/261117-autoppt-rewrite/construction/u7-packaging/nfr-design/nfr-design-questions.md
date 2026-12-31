@@ -26,7 +26,7 @@ A. All correct
 B. Some need changing (say which and how)
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Product owner] What does the "new version" screen say once Download is pressed?
 
@@ -35,5 +35,18 @@ Download opens this computer's zip in the web browser, and the screen stays open
 A. After Download is pressed, one more line shows under the message: "The new version is downloading in your web browser. To update, quit AutoPPT and follow Read me first.txt in the new download." Download stays on, so it can be pressed again. (Recommended: one short line tells the operator the next step at the moment they need it.)
 B. No extra line: the screen stays as M0c draws it, and the guide in the zip covers updating.
 X. Other (please specify)
+
+[Answer]: A
+
+## Consolidated Summary Confirmation
+
+- Q1 (A): all five settled points stand: the update check is one request with no key to AutoPPT's public latest-release address, with a 5-second limit for the whole call inside `ReleaseChecker`, off the Swing thread, and start-up adds no limit and stays silent on any failure; `ReleaseChecker` keeps only links that start with AutoPPT's release download address and picks this computer's zip with `core`'s zip rule, and the app never downloads, unpacks or replaces anything itself; a pushed tag that matches the build's version builds and tests on the three build machines, makes one zip each with the licence list and "Read me first.txt", and only the last job, which creates the draft release, may write releases, with every action pinned; nothing of the operator's is in the app folder, so replacing it keeps the service and settings; the screen and the three guides never say "GitHub", "repo", "commit", "API", "token" or "deck".
+- Q2 (A): after Download is pressed, one more line shows under the message on the "new version" screen: "The new version is downloading in your web browser. To update, quit AutoPPT and follow Read me first.txt in the new download." Download stays on, so it can be pressed again.
+- The "Decided without asking" list at the top of this file stands as written: start-up reports a new release as one more next screen and Continue carries on from where it stopped; the screen shows at every start while a newer release exists; on the screen Enter presses Continue (the default), Space the focused button, Tab moves between the two and Escape means Continue; `ReleaseChecker` returns nothing, or the version with only this computer's checked link; its log line is checked in its three tests; each Mac zip holds a folder `AutoPPT` with `AutoPPT.app` and "Read me first.txt", recorded as a departure from high-level-design F11; the Intel job and zip leave the release build when the `macos-15-intel` build machine is retired; the release check list lives in `docs/release-checklist.md`; no new security component.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
 
 [Answer]:
