@@ -96,19 +96,19 @@ Low-level choices this plan makes within the approved design (the orchestrator d
 
 ### Step 1: One shared start-up time limit, test-after (NFR2.1; security-design S1; David: no hard 5-second limit; infrastructure-specification "Shared Infrastructure")
 
-- [ ] New `autoppt.core.startup.StartupTimeLimit` with one constant, `SHORT_CALL`, set to the value the connection check uses today (`HttpsConnectivityProbe.TIMEOUT`, 5 s), documented as the one short whole-call limit of the start-up network calls (the connection check and the update check), never the shared library's download limit. `HttpsConnectivityProbe` uses it in place of its own `TIMEOUT`, which is removed.
-- [ ] `ReleaseCheckerPort`'s comment says the shared short limit and that the answer is empty when the latest release is not newer or has no zip for this computer, with failures thrown as `PortFailure`. Archive `inception/contract-design/contract-summary.md` first and add the no-zip case to its `ReleaseCheckerPort` comment, marked (Changed <date>, u7-packaging code-generation, Step 1).
-- [ ] Tests after: the existing `HttpsConnectivityProbeTest` stays green with the shared constant; no new test for a constant.
+- [x] New `autoppt.core.startup.StartupTimeLimit` with one constant, `SHORT_CALL`, set to the value the connection check uses today (`HttpsConnectivityProbe.TIMEOUT`, 5 s), documented as the one short whole-call limit of the start-up network calls (the connection check and the update check), never the shared library's download limit. `HttpsConnectivityProbe` uses it in place of its own `TIMEOUT`, which is removed.
+- [x] `ReleaseCheckerPort`'s comment says the shared short limit and that the answer is empty when the latest release is not newer or has no zip for this computer, with failures thrown as `PortFailure`. Archive `inception/contract-design/contract-summary.md` first and add the no-zip case to its `ReleaseCheckerPort` comment, marked (Changed <date>, u7-packaging code-generation, Step 1).
+- [x] Tests after: the existing `HttpsConnectivityProbeTest` stays green with the shared constant; no new test for a constant.
 
 ### Step 2: This computer's zip name, test-first (NFR4.1, NFR10.1; security-design S2 item 3; FR16.4)
 
-- [ ] Tests first in new `autoppt.core.update.PlatformTest`: `Platform.of(osName, osArch)` gives `windows-x64` for Windows with `amd64` or `x86_64`, `macos-arm64` for Mac OS X with `aarch64`, `macos-x64` for Mac OS X with `x86_64`, and none for anything else (Linux, 32-bit Windows); `zipName(version)` gives `AutoPPT-1.0.0-windows-x64.zip` and the two Mac names. `Platform.current()` reads the two system properties. About 6 tests.
-- [ ] Then the code: `Platform` as an enum of the three computers with its file suffix, and the lookup.
+- [x] Tests first in new `autoppt.core.update.PlatformTest`: `Platform.of(osName, osArch)` gives `windows-x64` for Windows with `amd64` or `x86_64`, `macos-arm64` for Mac OS X with `aarch64`, `macos-x64` for Mac OS X with `x86_64`, and none for anything else (Linux, 32-bit Windows); `zipName(version)` gives `AutoPPT-1.0.0-windows-x64.zip` and the two Mac names. `Platform.current()` reads the two system properties. About 6 tests.
+- [x] Then the code: `Platform` as an enum of the three computers with its file suffix, and the lookup.
 
 ### Step 3: The release choice, test-first (FR16.3, FR16.5; NFR10.1, NFR13.1; security-design S2)
 
-- [ ] Tests first in new `autoppt.core.update.ReleaseChoiceTest`: `ReleaseChoice.choose(current, tag, assets, platform, linkPrefix)`, where `assets` maps file name to link. A higher major, minor or patch with this computer's zip under the prefix gives `Newer` with a `ReleaseInfo` holding only that one link; the same version and an older one give `NotNewer`; a newer release whose zip for this computer is missing, or whose link does not start with the prefix, gives `NoZip`; no platform (an unknown computer) gives `NoZip`; a tag that is not a version (`latest`, `1.0`) gives `BadTag`; `v1.2.3` and `1.2.3` both read as 1.2.3. About 8 tests.
-- [ ] Then the code: `ReleaseChoice` with its sealed outcome (`Newer`, `NotNewer`, `NoZip`, `BadTag`), using `Version.parse` and `Version.compareTo` as they are.
+- [x] Tests first in new `autoppt.core.update.ReleaseChoiceTest`: `ReleaseChoice.choose(current, tag, assets, platform, linkPrefix)`, where `assets` maps file name to link. A higher major, minor or patch with this computer's zip under the prefix gives `Newer` with a `ReleaseInfo` holding only that one link; the same version and an older one give `NotNewer`; a newer release whose zip for this computer is missing, or whose link does not start with the prefix, gives `NoZip`; no platform (an unknown computer) gives `NoZip`; a tag that is not a version (`latest`, `1.0`) gives `BadTag`; `v1.2.3` and `1.2.3` both read as 1.2.3. About 8 tests.
+- [x] Then the code: `ReleaseChoice` with its sealed outcome (`Newer`, `NotNewer`, `NoZip`, `BadTag`), using `Version.parse` and `Version.compareTo` as they are.
 
 ### Step 4: `ReleaseChecker` replaces U2's fake, test-after (FR16.3, FR16.5; NFR9.1, NFR10.1, NFR13.2; security-design S1 to S3)
 

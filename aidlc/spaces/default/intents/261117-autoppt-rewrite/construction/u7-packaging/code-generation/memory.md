@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2026-12-31: Steps 1 to 3 built. `ReleaseChoice` is itself the sealed interface, with `choose` as its static method. A newer release's one link is keyed by `Platform.id()` (for example `macos-arm64`). `ConnectivityProbe`'s comment also named 5 s, so it now names the shared limit too. The red run for Steps 2 and 3 was the compile failure of the new tests. The green build had core 881, app 435, migrationTest 44, google 82, library 52 and esv 26 tests.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations

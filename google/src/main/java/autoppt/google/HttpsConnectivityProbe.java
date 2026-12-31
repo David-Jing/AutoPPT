@@ -1,6 +1,7 @@
 package autoppt.google;
 
 import autoppt.core.ports.ConnectivityProbe;
+import autoppt.core.startup.StartupTimeLimit;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.net.http.HttpClient;
@@ -18,16 +19,18 @@ import org.slf4j.event.Level;
 
 /**
  * The internet check (contract C1, functional-spec R5): one HTTPS request to a Google endpoint that
- * answers 204 with no body, within 5 s. Anything else is "not connected": no answer, a timeout, a
- * blocked network, and a captive portal, which answers the request itself with a page or a
- * redirect. Redirects are not followed. It never throws. The 5 s is the connect timeout, the
- * request timeout and a whole-call limit ({@code sendAsync(...).get(timeout)}), so the answer
- * always comes within 5 s (FR1.2; Changed 2026-12-06, simplification).
+ * answers 204 with no body, within the start-up short limit. Anything else is "not connected": no
+ * answer, a timeout, a blocked network, and a captive portal, which answers the request itself with
+ * a page or a redirect. Redirects are not followed. It never throws. {@link
+ * StartupTimeLimit#SHORT_CALL} is the connect timeout, the request timeout and a whole-call limit
+ * ({@code sendAsync(...).get(limit)}), so the answer always comes within it (FR1.2; Changed
+ * 2026-12-06, simplification; Changed 2026-12-31, u7-packaging code-generation, Step 1: the limit
+ * is the one shared with the update check).
  */
 public final class HttpsConnectivityProbe implements ConnectivityProbe {
 
-  /** The probe's connect and request timeout (FR1.2, NFR2.5). */
-  static final Duration TIMEOUT = Duration.ofSeconds(5);
+  /** The probe's connect, request and whole-call limit (FR1.2, NFR2.1). */
+  private static final Duration LIMIT = StartupTimeLimit.SHORT_CALL;
 
   private static final Logger LOG = LoggerFactory.getLogger(HttpsConnectivityProbe.class);
 
@@ -41,7 +44,7 @@ public final class HttpsConnectivityProbe implements ConnectivityProbe {
         HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .version(HttpClient.Version.HTTP_1_1)
-            .connectTimeout(TIMEOUT)
+            .connectTimeout(LIMIT)
             .build();
   }
 
@@ -55,13 +58,13 @@ public final class HttpsConnectivityProbe implements ConnectivityProbe {
   @Override
   public boolean isConnected() {
     long start = System.nanoTime();
-    HttpRequest request = HttpRequest.newBuilder(endpoints.connectivity()).timeout(TIMEOUT).build();
+    HttpRequest request = HttpRequest.newBuilder(endpoints.connectivity()).timeout(LIMIT).build();
     CompletableFuture<HttpResponse<Void>> future =
         client.sendAsync(request, HttpResponse.BodyHandlers.discarding());
     try {
       int status;
       try {
-        status = future.get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS).statusCode();
+        status = future.get(LIMIT.toMillis(), TimeUnit.MILLISECONDS).statusCode();
       } catch (ExecutionException e) {
         throw e.getCause() instanceof IOException io ? io : new IOException(e.getCause());
       } catch (TimeoutException e) {

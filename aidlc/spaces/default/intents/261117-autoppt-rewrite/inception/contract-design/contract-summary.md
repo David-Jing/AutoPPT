@@ -130,7 +130,9 @@ public interface ReleaseCheckerPort {
   /** One request to the public latest-release endpoint, with a short time limit,
    *  the same as the other start-up network calls (FR16.3; Changed 2026-12-31,
    *  u7-packaging nfr-design, David: no hard 5-second limit).
-   *  Empty when the latest published release is not newer than currentVersion.
+   *  Empty when the latest published release is not newer than currentVersion,
+   *  or when it has no zip for this computer (Changed 2026-12-31,
+   *  u7-packaging code-generation, Step 1).
    *  On any failure, including a timeout, the caller stays silent (FR16.5).
    *  (Changed 2026-12-06, simplification.) */
   Optional<ReleaseInfo> newerThan(Version currentVersion) throws PortFailure;
