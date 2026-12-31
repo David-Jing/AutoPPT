@@ -29,4 +29,16 @@ A. All correct
 B. Some need changing (say which and how)
 X. Other (please specify)
 
+[Answer]: A (answered by the orchestrator under David's standing delegation, 2026-12-31)
+
+## Consolidated Summary Confirmation
+
+- Q1 A (answered by the orchestrator under David's standing delegation): one new release workflow and no change to `build.yml`; a pushed tag that matches the build's version builds and tests on the three build machines CI already uses (Windows x64, macOS Apple Silicon, macOS Intel), makes one zip each and puts them in a draft release, with only that last job allowed to write releases and every action pinned; the zips live on AutoPPT's free public release page, with no cloud, no installer and no paid signing; operators reach only the public latest-release address and the zip on the release page, with no sign-in; monitoring is one line per update check in the app's local log, with nothing sent anywhere; before each release the developer works through `docs/release-checklist.md` and publishes the draft by hand; rollback is marking an earlier release as latest or deleting the bad one.
+- The "Decided without asking" list at the top of this file stands as written: the connection check's short limit becomes one shared constant in `core` that the update check also uses, never the 5-minute download limit, with no number or setting of its own; `release.yml` runs only on a `v*.*.*` tag, checks the tag first, builds on the three machines and creates the draft release "AutoPPT x.y.z" with `gh release create --draft`, passing the zips between jobs as files kept 1 day; one packaging task in `app` writes the app image and zip to `app/build/release/`, and `./gradlew build` makes no zips; the licence check runs in every `./gradlew build`; no new secret, only the workflow's built-in token, and `build.yml` keeps `contents: read`; a release tag that is not a version logs `result=failed` with `code=RELEASE_TAG_INVALID`; the release check list also checks each zip's font folder, the licence list in each zip and the forbidden words in the message files and the three guides; Code Generation updates the `ReleaseCheckerPort` comments; old releases are kept for rollback.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
 [Answer]:
