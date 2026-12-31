@@ -6,6 +6,7 @@
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
+- 2026-12-31 Review-01 READY with five Minor findings, not applied after the READY receipt; carry into the Code Generation plan: the draft-release job needs GH_TOKEN and --repo (or a checkout); the check-tag job must name which version it reads (version sits in subprojects, root version unspecified) and needs checkout plus Java and Gradle set-up; run the packaging task by hand once before the first tag; add the first-release reads of the tag check and the workflow permissions to the check list and align cicd-pipeline's sentence; add NFR14.1, NFR15.2, NFR16.2 to traceability. First review request was refused because traceability.json had no recorded write (written in the same batch); re-saved, then accepted.
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
