@@ -16,7 +16,7 @@ Unit U7 (kind `packaging`). For a `packaging` Unit this stage writes the securit
 
 ## Q1. What your documents already answer
 
-1. **The update check.** One request with no key to AutoPPT's public latest-release address, with a 5-second limit for the whole call inside `ReleaseChecker`; start-up adds no limit of its own and stays silent on any failure. It runs off the Swing thread, as all start-up work does. Source: security NFR2.1, NFR9.1, NFR10.1; contract time limits.
+1. **The update check.** One request with no key to AutoPPT's public latest-release address, with a short limit for the whole call inside `ReleaseChecker`, so start-up never waits long on it; the limit is the same as U2's other start-up network calls use, with no number of its own and no setting, and no test waits it out (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit). Start-up adds no limit of its own and stays silent on any failure or time-out. It runs off the Swing thread, as all start-up work does. Source: security NFR2.1, NFR9.1, NFR10.1; contract time limits.
 2. **Only AutoPPT's own zip.** `ReleaseChecker` keeps only links that start with AutoPPT's release download address and uses `core`'s zip rule to pick this computer's zip by its name. The app never downloads, unpacks or replaces anything itself. Source: security NFR10.1, NFR13.1.
 3. **The release build.** A pushed tag that matches the build's version builds and tests on the three build machines, makes one zip each with the licence list and "Read me first.txt", and only the last job, which creates the draft release, may write releases; every action stays pinned. Source: security NFR4.1, NFR16.1, NFR17.1, NFR17.2.
 4. **Settings kept on update.** Nothing of the operator's is in the app folder, so replacing it keeps the service and settings. Source: security NFR11.1.
@@ -40,8 +40,9 @@ X. Other (please specify)
 
 ## Consolidated Summary Confirmation
 
-- Q1 (A): all five settled points stand: the update check is one request with no key to AutoPPT's public latest-release address, with a 5-second limit for the whole call inside `ReleaseChecker`, off the Swing thread, and start-up adds no limit and stays silent on any failure; `ReleaseChecker` keeps only links that start with AutoPPT's release download address and picks this computer's zip with `core`'s zip rule, and the app never downloads, unpacks or replaces anything itself; a pushed tag that matches the build's version builds and tests on the three build machines, makes one zip each with the licence list and "Read me first.txt", and only the last job, which creates the draft release, may write releases, with every action pinned; nothing of the operator's is in the app folder, so replacing it keeps the service and settings; the screen and the three guides never say "GitHub", "repo", "commit", "API", "token" or "deck".
+- Q1 (A, with your change below): all five settled points stand: the update check is one request with no key to AutoPPT's public latest-release address, off the Swing thread, with a short limit for the whole call inside `ReleaseChecker` so start-up never waits long on it; the limit is the same as U2's other start-up network calls use, with no number of its own and no setting, and no test waits it out; start-up adds no limit and stays silent on any failure or time-out; `ReleaseChecker` keeps only links that start with AutoPPT's release download address and picks this computer's zip with `core`'s zip rule, and the app never downloads, unpacks or replaces anything itself; a pushed tag that matches the build's version builds and tests on the three build machines, makes one zip each with the licence list and "Read me first.txt", and only the last job, which creates the draft release, may write releases, with every action pinned; nothing of the operator's is in the app folder, so replacing it keeps the service and settings; the screen and the three guides never say "GitHub", "repo", "commit", "API", "token" or "deck".
 - Q2 (A): after Download is pressed, one more line shows under the message on the "new version" screen: "The new version is downloading in your web browser. To update, quit AutoPPT and follow Read me first.txt in the new download." Download stays on, so it can be pressed again.
+- Your change ("The 5-second limit should not be a hard requirements"): the fixed 5-second number is no longer a requirement anywhere. FR16.3, AC16.2.3, high-level-design F11, the contract's time limits and `ReleaseCheckerPort`, components, the mockups, the scope documents and U7's NFR Requirements now say "a short time limit, the same as the other start-up network calls"; each was archived first and marked.
 - The "Decided without asking" list at the top of this file stands as written: start-up reports a new release as one more next screen and Continue carries on from where it stopped; the screen shows at every start while a newer release exists; on the screen Enter presses Continue (the default), Space the focused button, Tab moves between the two and Escape means Continue; `ReleaseChecker` returns nothing, or the version with only this computer's checked link; its log line is checked in its three tests; each Mac zip holds a folder `AutoPPT` with `AutoPPT.app` and "Read me first.txt", recorded as a departure from high-level-design F11; the Intel job and zip leave the release build when the `macos-15-intel` build machine is retired; the release check list lives in `docs/release-checklist.md`; no new security component.
 
 Does this all look correct before I generate the artifact?
@@ -50,3 +51,9 @@ Does this all look correct before I generate the artifact?
 - Request changes
 
 [Answer]:
+
+## Requested Changes Feedback
+
+What should change?
+
+[Answer]: The 5-second limit should not be a hard requirements

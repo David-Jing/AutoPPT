@@ -105,7 +105,7 @@ Text fallback: when the connection is lost while the app is open, the window is 
 | Situation | What the operator sees | Screen | Source |
 |-----------|-----------------------|--------|--------|
 | A new version is available | Not an error: the start-up screen shows "A new version of AutoPPT is available (x.y.z)" with Download (opens the zip for this computer in the browser) and Continue; Continue is the default and Escape means Continue | S0c | Q8, Q9 |
-| The version check fails or times out | Silent: no message, and start-up carries on after the same 5-second timeout | S0a | Q9 |
+| The version check fails or times out | Silent: no message, and start-up carries on after the check's short time limit, the same as the other start-up network calls (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit) | S0a | Q9 |
 | No connection at start-up | "You're not connected to the internet. Connect, then choose Try again." with Try again and Quit; nothing else opens | S0b | Q7 |
 | Connection lost while open | The window is covered by the same message; typed work stays; a running action reports Problem "The internet connection was lost"; the cover closes when the connection returns | S2d, S4, S5 | Q7 |
 | A row cannot be made | A warning on the row with a plain reason; the rest of the run continues | S2a, S4 | Q3 |

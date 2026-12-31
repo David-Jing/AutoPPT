@@ -127,7 +127,9 @@ public interface LibrarySyncPort {
 
 /** Implemented in library (ReleaseChecker). U2 owns the signature, U7 builds the implementation. */
 public interface ReleaseCheckerPort {
-  /** One request to the public latest-release endpoint. Timeout 5 s (FR16.3).
+  /** One request to the public latest-release endpoint, with a short time limit,
+   *  the same as the other start-up network calls (FR16.3; Changed 2026-12-31,
+   *  u7-packaging nfr-design, David: no hard 5-second limit).
    *  Empty when the latest published release is not newer than currentVersion.
    *  On any failure, including a timeout, the caller stays silent (FR16.5).
    *  (Changed 2026-12-06, simplification.) */
@@ -238,7 +240,7 @@ Timeouts, plain constants (Changed 2026-12-06, standard HTTP transports). They e
 |---|---|---|
 | Every network request | connect 10 s | |
 | `ConnectivityProbe.isConnected` | 5 s, whole call | FR1.2 |
-| `ReleaseCheckerPort.newerThan` | 5 s | FR16.3 |
+| `ReleaseCheckerPort.newerThan` | short, whole call: the same limit as the other start-up network calls, with no number of its own | FR16.3 (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit) |
 | `BibleSource.passage`, `BibleSource.checkKey` | 10 s, whole call | working value |
 | `LibrarySyncPort.checkToken` | 5 s, whole call | one small request that only validates the connection (Changed 2026-12-06, overrides item 18) |
 | `LibrarySyncPort.refresh` | 5 minutes for each request (commit, listing and blobs), whole call | a weak connection or a large repository can be slow; no whole-refresh time target (Changed 2026-12-06, standard HTTP transports) |
@@ -714,7 +716,7 @@ Pinned limits (FR5.11): 500 verses per query or half a book, 5,000 queries a day
 
 ## Assumptions & Open Questions
 
-- [assumption] The timeouts are plain working values: connect 10 s; 5 s for the probe and the update check (FR1.2, FR16.3); 10 s for an ESV call and the key check; 5 s for the library token check; a 30 s read timeout for Google calls; 5 minutes for every other library request (commit, listing, each file, archive); and 5 minutes of waiting on the user for sign-in. They exist only so a dead connection does not wait forever, and Construction may change them. (Changed 2026-12-06, per-file refresh kept.)
+- [assumption] The timeouts are plain working values: connect 10 s; 5 s for the probe (FR1.2); the update check's short limit is the same as the other start-up network calls, with no number of its own (FR16.3; Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit); 10 s for an ESV call and the key check; 5 s for the library token check; a 30 s read timeout for Google calls; 5 minutes for every other library request (commit, listing, each file, archive); and 5 minutes of waiting on the user for sign-in. They exist only so a dead connection does not wait forever, and Construction may change them. (Changed 2026-12-06, per-file refresh kept.)
 - [assumption] `copyTemplate` is never retried (developer's decision, R-13). FR12.8's one retry is about making a row, and a copy has no row (Changed 2026-12-06, simplification). So a rate limit or a 5xx on the copy stops the run, and the operator presses Make slides again. The orphan-copy cleanup at the end of every FINISHED run covers a copy that a lost reply left behind. A FINISHED run is one where every row was attempted and `markFinished` succeeded.
 - [assumption] Reload all hymns (U5) uses the same archive download and the same timeouts as `LibrarySyncPort.firstDownload`; U5 adds its port methods, and the hymn-write bookkeeping, when it builds them (Changed 2026-12-06, per-file refresh kept).
 - [assumption] The port method names and types are working names that Functional Design and Construction refine. A change to a signature is a U2 change (ownership rules).

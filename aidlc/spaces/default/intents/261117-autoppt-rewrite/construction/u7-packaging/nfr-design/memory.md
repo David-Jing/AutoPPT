@@ -6,6 +6,7 @@
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
+- 2026-12-31 David at the summary confirmation: The 5-second limit should not be a hard requirements. The fixed number was removed from FR16.3, AC16.2.3, HLD F11, contract-summary (ReleaseCheckerPort comment, time-limits row, assumption), components ReleaseChecker, interaction-spec M0 behaviour, wireframes S0c, user-flow error paths, scope-document F11, intent-backlog row 7 and U7 NFR Requirements (NFR2.1, tech-stack update-check row); now a short limit, the same as the other start-up network calls, no number or setting of its own. Archived in archive/2026-12-31-u7-packaging-nfr-design-no-hard-5-second-limit/. Left as history: question and answer files, review records, U2's own design records, and the ReleaseCheckerPort.java comment (Code Generation).
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs

@@ -222,7 +222,7 @@ Behaviour: the check runs in the main window, not in Settings, so closing Settin
 
 States: checking (the three status lines in order); no connection (M0b); new version available (M0c); library not available (M0d).
 
-Behaviour: the version check uses a 5-second timeout, and a failure carries on silently. The whole start-up should finish within 10 seconds when every check answers normally (NFR2). Download opens the browser and the screen stays open. The screen uses the saved theme, light when none is saved (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+Behaviour: the version check has a short time limit, the same as the other start-up network calls, and a failure or reaching that limit carries on silently (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit). The whole start-up should finish within 10 seconds when every check answers normally (NFR2). Download opens the browser and the screen stays open. The screen uses the saved theme, light when none is saved (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
 
 ### Wizard step
 

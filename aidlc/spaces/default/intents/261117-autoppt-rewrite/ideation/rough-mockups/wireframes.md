@@ -86,7 +86,7 @@ The internet check is a short request with a 5-second timeout, and while the app
 
 - During "Checking for updates…" the app makes one request to GitHub's public latest-release endpoint for AutoPPT and compares the release's version with its own. If the release is newer, the start-up screen stops here with "A new version of AutoPPT is available (x.y.z)", where x.y.z is the new version, for example 1.1.0 (Q8; design document F11).
 - Only the latest published release counts, because GitHub's latest-release endpoint already leaves out drafts and pre-releases. "Newer" means a higher major.minor.patch version (Q9; design document F11).
-- This request uses the same 5-second timeout as the connection check. On a failure or a timeout, or when the release is not newer, this screen does not appear, and start-up carries on silently with no message (Q9).
+- This request has a short time limit, the same as the app's other start-up network calls, so start-up never waits long on it (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit). On a failure or reaching that limit, or when the release is not newer, this screen does not appear, and start-up carries on silently with no message (Q9).
 - Download opens the zip for this computer (Windows x64, macOS Apple Silicon or macOS Intel) in the web browser. The screen stays open after Download is chosen, so the user can still choose Continue (Q8). Continue carries on to the next start-up step. The screen waits for the user to choose.
 - The app never downloads or replaces itself (Q8; design document F11).
 - Decided (Q9): Continue is the default button, and Escape means Continue.

@@ -60,7 +60,7 @@ components:
     entities: []
   - name: ReleaseChecker
     summary: "Finds out whether a newer app version has been published."
-    behaviour: "One unauthenticated request to the public latest-release endpoint with a 5-second timeout. Only the latest published release counts; newer means a higher major.minor.patch (FR16.3). A failure, timeout or non-newer release is silent (FR16.5). It never downloads or replaces the app."
+    behaviour: "One unauthenticated request to the public latest-release endpoint with a short time limit, the same as the other start-up network calls (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit). Only the latest published release counts; newer means a higher major.minor.patch (FR16.3). A failure, timeout or non-newer release is silent (FR16.5). It never downloads or replaces the app."
     responsibilities:
       - "The update check and version comparison"
     depends_on: []

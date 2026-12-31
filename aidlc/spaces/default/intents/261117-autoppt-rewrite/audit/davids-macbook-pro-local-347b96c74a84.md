@@ -144893,3 +144893,275 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Question Shows**: sha256:dee6371649c0ec85914d25aab811f2872c7caad0e66815dbaad890f1b8739b56
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-12-31T03:55:41Z
+**Event**: HUMAN_TURN
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Origin**: person
+**Source**: typed
+**Message Id**: 6f089db5
+**Open Questions**: 07f6e387
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md","entries":{"Decided without asking (say if any should change)":"8acb5ca44e11213e","Q1":"9d05d22d6916d355","Q2":"ef0e84592a69d939","Consolidated Summary Confirmation":"a17d8e811bdcf0ea"}}
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:55:49Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md
+**Context**: construction > u7-packaging > nfr-design > nfr-design-questions.md
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-31T03:55:49Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: nfr-design
+**Details**: Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md
+**Questions SHA-256**: 189f728a2de11ab2c894ef854e9407f0b149cbe5be4db895a4aec014f7f341ef
+**Hash Scope**: confirmed-content-v2
+**Feedback**: The 5-second limit should not be a hard requirements
+**Unit**: u7-packaging
+**Message Id**: 6f089db5
+**Message Ids**: b94f6129,6f089db5
+**Person Reply**: Conversation language: English.\n\nNew day; this session resumes. State: HEAD b1f0cbf. U7 u7-packaging NFR Design questions are answered. David's reply: "done". His answers in nfr-design-questions.md: Q1 A, Q2 A.\n\nRecord the answers as AI-DLC requires and continue to the summary confirmation. STOP there; do not confirm it. Report the summary confirmation word for word and the files changed. Don't commit. If anything waits more than 10 minutes, stop and report it.\nConversation language: English.\n\nDavid's reply to the U7 NFR Design summary confirmation, verbatim: "The 5-second limit should not be a hard requirements"\n\nThis is Request changes. Record it as AI-DLC requires ('Request changes: The 5-second limit should not be a hard requirements').\n\nOrchestrator reading (low-level, under David's delegation): drop the fixed 5-second number as a requirement everywhere it appears. The requirement becomes: the update check has a short time limit so start-up never waits long on it, and on any failure or time-out start-up carries on silently. The code uses the same time limits as the app's other start-up network calls (U2's HTTP set-up), with no number of its own and no new setting. No test waits out a limit (unchanged).\n\nDo:\n1. Find every place the 5-second limit is stated: FR16.3 / AC in inception requirements.md and stories.md if there, high-level-design F11, contract-summary time limits, U7 nfr-requirements security-requirements.md / tech-stack-decisions.md, and the U7 nfr-design questions file's Q1 item 1 and the summary bullet. Archive each file first and mark each change (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit). Remove the old wording rather than striking it. Per David's rule, update an approved stage's documents to match a new decision.\n2. Rewrite the summary confirmation to match, with a blank [Answer]:, and re-show it.\n\nSTOP at the re-shown summary confirmation; do not confirm it. Report the new summary word for word, every file changed (full paths), and what each old line said. Don't commit. If anything waits more than 10 minutes, stop and report it.
+**Git Name**: David Jing
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:03Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/requirements-analysis/requirements.md
+**Context**: inception > requirements-analysis > requirements.md
+**Summary Authorization Id**: bcf3a4e77308eecb84e2a423f3b9b64084b6388b9ecac31ad10a184f206b0f41
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:05Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/user-stories/stories.md
+**Context**: inception > user-stories > stories.md
+**Summary Authorization Id**: 4ce976c1b9e18cbc455c6cb86f67e8e47c63b7bbc4ec55b017a56b91e9dfdc4e
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:09Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: cebdab165e6b226aacf8bf641da135b281bd59b2a122d12fdc239bfad0859aef
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:11Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: cebdab165e6b226aacf8bf641da135b281bd59b2a122d12fdc239bfad0859aef
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:13Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: cebdab165e6b226aacf8bf641da135b281bd59b2a122d12fdc239bfad0859aef
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:15Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/domain-design/components.md
+**Context**: inception > domain-design > components.md
+**Summary Authorization Id**: fba5a62009d000708ae3a5eb712be405fbf4b8c78f5b20c8dcd1508bb1f249df
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:16Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/inception/refined-mockups/interaction-spec.md
+**Context**: inception > refined-mockups > interaction-spec.md
+**Summary Authorization Id**: 0958fa1c18fa2578949f105d55fe37aa2c12934f26d133f0f018525f0d84ea6b
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:18Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/ideation/rough-mockups/wireframes.md
+**Context**: ideation > rough-mockups > wireframes.md
+**Summary Authorization Id**: ee736cdbcf33d82544b972e08f9d0e9ed34f87613ad13557bc15ecb796f4686a
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:20Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/ideation/rough-mockups/user-flow.md
+**Context**: ideation > rough-mockups > user-flow.md
+**Summary Authorization Id**: ee736cdbcf33d82544b972e08f9d0e9ed34f87613ad13557bc15ecb796f4686a
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:22Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/ideation/scope-definition/scope-document.md
+**Context**: ideation > scope-definition > scope-document.md
+**Summary Authorization Id**: cebb00be6db659018f7680a6067fdedabb17ecbea7cdfa04e799544b5b294c64
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:25Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/ideation/scope-definition/intent-backlog.md
+**Context**: ideation > scope-definition > intent-backlog.md
+**Summary Authorization Id**: cebb00be6db659018f7680a6067fdedabb17ecbea7cdfa04e799544b5b294c64
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-31T03:57:26Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-requirements/security-requirements.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:27Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-requirements/security-requirements.md
+**Context**: construction > u7-packaging > nfr-requirements > security-requirements.md
+**Summary Authorization Id**: 54f1be698639e84aeb044bc53a9fcebe71e2e8809e3ea4d99c478176bba9a688
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-31T03:57:28Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-requirements/tech-stack-decisions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:30Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-requirements/tech-stack-decisions.md
+**Context**: construction > u7-packaging > nfr-requirements > tech-stack-decisions.md
+**Summary Authorization Id**: 54f1be698639e84aeb044bc53a9fcebe71e2e8809e3ea4d99c478176bba9a688
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:42Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md
+**Context**: construction > u7-packaging > nfr-design > nfr-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:44Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md
+**Context**: construction > u7-packaging > nfr-design > nfr-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:46Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md
+**Context**: construction > u7-packaging > nfr-design > nfr-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:57:48Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md
+**Context**: construction > u7-packaging > nfr-design > nfr-design-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-31T03:57:48Z
+**Event**: DECISION_RECORDED
+**Stage**: nfr-design
+**Decision**: Does this all look correct?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md
+**Unit**: u7-packaging
+**Question Id**: fbc15f74
+**Question Type**: summary-confirmation
+**Question Chat**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Question Shows**: sha256:fb86d797acc3f75833cb141d430476837841e998142ae68723bdd71cf8c951c0
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-31T03:58:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/memory.md
+**Context**: construction > u7-packaging > nfr-design > memory.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-31T03:58:01Z
+**Event**: DECISION_RECORDED
+**Stage**: nfr-design
+**Decision**: Does this all look correct?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/u7-packaging/nfr-design/nfr-design-questions.md
+**Unit**: u7-packaging
+**Question Id**: 5acb8c4b
+**Question Type**: summary-confirmation
+**Question Chat**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Question Shows**: sha256:fb86d797acc3f75833cb141d430476837841e998142ae68723bdd71cf8c951c0
+
+---

@@ -375,7 +375,7 @@ As an Operator, I want to unzip the app once and double-click it, so that I need
 As an Operator, I want to be told when a newer version exists, so that I can get it. Priority: Must Have. Requirements: FR16.3, FR16.4, FR16.5.
 - AC16.2.1 Given the latest published release has a higher major.minor.patch version, When the app starts, Then it shows "A new version of AutoPPT is available (x.y.z)" with Download and Continue, Continue is the default and Escape means Continue.
 - AC16.2.2 Given I choose Download, When my browser opens the zip for my computer, Then the screen stays open so I can still choose Continue.
-- AC16.2.3 Given the check fails or times out after 5 seconds, or the release is not newer, When the app starts, Then it carries on silently, and the app never downloads or replaces itself.
+- AC16.2.3 Given the check fails or reaches its short time limit, or the release is not newer (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit), When the app starts, Then it carries on silently, and the app never downloads or replaces itself.
 
 ## Group 17: Spikes and first slice (FR17)
 
