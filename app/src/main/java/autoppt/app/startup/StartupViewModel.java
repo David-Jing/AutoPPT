@@ -6,6 +6,7 @@ import autoppt.app.work.BackgroundWork;
 import autoppt.app.work.BackgroundWork.TaskListener;
 import autoppt.app.work.TaskKind;
 import autoppt.core.config.ConfigurationSnapshot;
+import autoppt.core.model.ReleaseInfo;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.startup.Startup;
 import autoppt.core.startup.StartupListener;
@@ -14,6 +15,7 @@ import autoppt.core.startup.StartupResult;
 import autoppt.core.startup.StartupStatus;
 import autoppt.core.time.Sleeper;
 import jakarta.inject.Inject;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
@@ -36,6 +38,8 @@ public final class StartupViewModel {
     GETTING_READY,
     LIBRARY_NOT_AVAILABLE,
     UPDATE_REQUIRED,
+    /** A newer release is published: Download and Continue (M0c; added 2026-12-31, U7 Step 6). */
+    NEW_VERSION,
     /** The next screen was opened. */
     DONE
   }
@@ -44,6 +48,8 @@ public final class StartupViewModel {
    * What the screen shows.
    *
    * @param progress the download's fraction, 0 to 1; shown only while downloading
+   * @param downloadAndContinueShown the new-version screen's buttons (added 2026-12-31, U7 Step 6)
+   * @param nextStep the line under the message after Download; empty until then
    */
   public record State(
       Phase phase,
@@ -52,11 +58,14 @@ public final class StartupViewModel {
       double progress,
       boolean tryAgainShown,
       boolean quitShown,
-      boolean escapeQuits) {
+      boolean escapeQuits,
+      boolean downloadAndContinueShown,
+      String nextStep) {
     public State {
       Objects.requireNonNull(phase, "phase");
       Objects.requireNonNull(version, "version");
       Objects.requireNonNull(message, "message");
+      Objects.requireNonNull(nextStep, "nextStep");
     }
   }
 
@@ -72,6 +81,9 @@ public final class StartupViewModel {
      * Changed 2026-12-25, u4-service-builder code-generation, Step 18: was the slice window).
      */
     void openMainWindow(ConfigurationSnapshot configuration, List<String> notes);
+
+    /** Download was chosen: open the new version's link in the browser (added 2026-12-31). */
+    void openLink(URI link);
 
     /** Quit was chosen, or Escape on a screen where it quits. */
     void quit();
@@ -92,6 +104,12 @@ public final class StartupViewModel {
   /** True when the LNA shown came from {@link StartupResult.LibraryNotAvailable}. */
   private boolean downloadFailed;
 
+  /** The newer release the new-version screen shows; null on any other screen. */
+  private ReleaseInfo newRelease;
+
+  /** True once Download was pressed on the new-version screen. */
+  private boolean downloadPressed;
+
   @Inject
   public StartupViewModel(Startup startup, BackgroundWork work, Sleeper sleeper, UiText text) {
     this.startup = startup;
@@ -105,6 +123,7 @@ public final class StartupViewModel {
     boolean tryAgain = phase == Phase.NO_CONNECTION || phase == Phase.LIBRARY_NOT_AVAILABLE;
     boolean quit = tryAgain || phase == Phase.UPDATE_REQUIRED;
     boolean escapeQuits = phase == Phase.LIBRARY_NOT_AVAILABLE || phase == Phase.UPDATE_REQUIRED;
+    boolean newVersion = phase == Phase.NEW_VERSION;
     return new State(
         phase,
         text.get("startup.version", AppInfo.VERSION),
@@ -112,7 +131,9 @@ public final class StartupViewModel {
         progress,
         tryAgain,
         quit,
-        escapeQuits);
+        escapeQuits,
+        newVersion,
+        newVersion && downloadPressed ? text.get("startup.downloading") : "");
   }
 
   /** Runs start-up from the connection check (W1 step 2). */
@@ -139,23 +160,62 @@ public final class StartupViewModel {
     listener.quit();
   }
 
-  /** Escape: quits on LNA and UR, does nothing elsewhere (M0, interaction-spec). */
+  /**
+   * Escape: quits on LNA and UR, means Continue on the new-version screen, and does nothing
+   * elsewhere (M0, M0c; Changed 2026-12-31, u7-packaging code-generation, Step 6).
+   */
   public void escape() {
-    if (state().escapeQuits()) {
+    if (phase == Phase.NEW_VERSION) {
+      continueStartup();
+    } else if (state().escapeQuits()) {
       listener.quit();
     }
   }
 
+  /**
+   * Download on the new-version screen: opens the release's link in the browser, shows the
+   * next-step line and keeps the screen; it can be pressed again (Q2 A). Added 2026-12-31,
+   * u7-packaging code-generation, Step 6.
+   */
+  public void download() {
+    if (phase != Phase.NEW_VERSION) {
+      return;
+    }
+    newRelease.downloadUrls().values().stream().findFirst().ifPresent(listener::openLink);
+    downloadPressed = true;
+    listener.changed(state());
+  }
+
+  /** Continue on the new-version screen: start-up carries on from after the update check. */
+  public void continueStartup() {
+    if (phase == Phase.NEW_VERSION) {
+      runStartup(Run.AFTER_NEW_VERSION);
+    }
+  }
+
+  /** Which part of start-up a task runs. */
+  private enum Run {
+    FROM_START,
+    RETRY_DOWNLOAD,
+    AFTER_NEW_VERSION
+  }
+
   private void runStartup(boolean retryDownload) {
+    runStartup(retryDownload ? Run.RETRY_DOWNLOAD : Run.FROM_START);
+  }
+
+  private void runStartup(Run run) {
     if (work.isRunning(TaskKind.STARTUP)) {
       return;
     }
     // Shown before the task starts: its own status lines and its end come after this.
-    if (retryDownload) {
-      progress = 0;
-      show(Phase.DOWNLOADING, text.get("startup.checkingUpdates"));
-    } else {
-      show(Phase.CHECKING_CONNECTION, text.get("startup.checkingConnection"));
+    switch (run) {
+      case RETRY_DOWNLOAD -> {
+        progress = 0;
+        show(Phase.DOWNLOADING, text.get("startup.checkingUpdates"));
+      }
+      case AFTER_NEW_VERSION -> show(Phase.CHECKING_UPDATES, text.get("startup.checkingUpdates"));
+      case FROM_START -> show(Phase.CHECKING_CONNECTION, text.get("startup.checkingConnection"));
     }
     work.run(
         TaskKind.STARTUP,
@@ -172,7 +232,11 @@ public final class StartupViewModel {
                   context.toUi(() -> showProgress(fraction));
                 }
               };
-          return retryDownload ? startup.retryDownload(toUi) : startup.run(toUi);
+          return switch (run) {
+            case FROM_START -> startup.run(toUi);
+            case RETRY_DOWNLOAD -> startup.retryDownload(toUi);
+            case AFTER_NEW_VERSION -> startup.continueAfterNewVersion(toUi);
+          };
         },
         new TaskListener<StartupResult>() {
           @Override
@@ -223,6 +287,11 @@ public final class StartupViewModel {
       case StartupResult.LibraryNotAvailable lna -> {
         downloadFailed = true;
         show(Phase.LIBRARY_NOT_AVAILABLE, libraryMessage(lna.kind()));
+      }
+      case StartupResult.NewVersion newVersion -> {
+        newRelease = newVersion.release();
+        downloadPressed = false;
+        show(Phase.NEW_VERSION, text.get("startup.newVersion", newRelease.version()));
       }
       case StartupResult.Ready ready -> {
         show(Phase.DONE, message);

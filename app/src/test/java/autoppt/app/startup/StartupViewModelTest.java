@@ -19,6 +19,7 @@ import autoppt.core.startup.SavedData;
 import autoppt.core.startup.Startup;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -34,12 +35,13 @@ class StartupViewModelTest {
   private List<String> mainNotes;
   private SavedData saved = new SavedData(true, true, true, true);
   private boolean savedReadFailsOnce;
+  private final ScriptedReleaseChecker releases = new ScriptedReleaseChecker();
 
   private final StartupViewModel model =
       new StartupViewModel(
           new Startup(
               probe,
-              new ScriptedReleaseChecker(),
+              releases,
               library,
               () -> {
                 if (savedReadFailsOnce) {
@@ -70,6 +72,11 @@ class StartupViewModelTest {
         public void openMainWindow(ConfigurationSnapshot configuration, List<String> notes) {
           opened.add("main window");
           mainNotes = notes;
+        }
+
+        @Override
+        public void openLink(URI link) {
+          opened.add("open " + link);
         }
 
         @Override
@@ -234,6 +241,69 @@ class StartupViewModelTest {
     assertThat(probe.calls()).isEqualTo(2);
     assertThat(opened).containsExactly("wizard 2");
     assertThat(library.calls()).isEmpty();
+  }
+
+  // The new-version screen (M0c, FR16.4, NFR8.1, Q2 A). Added 2026-12-31, u7-packaging
+  // code-generation, Step 6.
+
+  private static final Version NEWER = new Version(0, 2, 0);
+
+  @Test
+  void aNewerReleaseShowsTheNewVersionScreenWithItsVersion() {
+    releases.latest(NEWER);
+
+    model.start(listener);
+
+    assertThat(last().phase()).isEqualTo(Phase.NEW_VERSION);
+    assertThat(last().message()).isEqualTo("A new version of AutoPPT is available (0.2.0)");
+    assertThat(last().downloadAndContinueShown()).isTrue();
+    assertThat(last().tryAgainShown()).isFalse();
+    assertThat(last().quitShown()).isFalse();
+    assertThat(last().nextStep()).isEmpty();
+    assertThat(opened).isEmpty();
+    assertThat(library.calls()).isEmpty();
+  }
+
+  @Test
+  void downloadOpensTheLinkShowsTheNextStepLineAndKeepsTheScreen() {
+    releases.latest(NEWER);
+    model.start(listener);
+
+    model.download();
+
+    assertThat(opened).containsExactly("open " + ScriptedReleaseChecker.link(NEWER));
+    assertThat(last().phase()).isEqualTo(Phase.NEW_VERSION);
+    assertThat(last().downloadAndContinueShown()).isTrue();
+    assertThat(last().nextStep())
+        .isEqualTo(
+            "The new version is downloading in your web browser. To update, quit AutoPPT and"
+                + " follow Read me first.txt in the new download.");
+
+    model.download();
+    assertThat(opened).hasSize(2);
+  }
+
+  @Test
+  void continueGoesOnToTheMainWindow() {
+    releases.latest(NEWER);
+    model.start(listener);
+
+    model.continueStartup();
+
+    assertThat(opened).containsExactly("main window");
+    assertThat(library.calls()).containsExactly("refresh");
+    assertThat(releases.calls()).isEqualTo(1);
+  }
+
+  @Test
+  void escapeOnTheNewVersionScreenMeansContinue() {
+    releases.latest(NEWER);
+    model.start(listener);
+
+    model.escape();
+
+    assertThat(opened).containsExactly("main window");
+    assertThat(last().phase()).isEqualTo(Phase.DONE);
   }
 
   @Test

@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2026-12-31: Steps 4 to 6 built. A tag that is not a version is thrown as `Malformed` with code `RELEASE_TAG_INVALID`, so the port's rule (empty only for not newer or no zip) holds. `ReleaseChecker` takes a log sink in its test constructor, as `HymnStore` does. The scripted checker's link is always the Apple Silicon one. Continue shows "Checking for updates…" while the library refresh runs. The new-version screen's Download opens the link through a new `openLink` on the start-up listener, which `ScreenFlow` sends to `Desktops.browse`. Green build: core 885, app 439, migrationTest 44, google 82, library 53, esv 26.
 - 2026-12-31: Steps 1 to 3 built. `ReleaseChoice` is itself the sealed interface, with `choose` as its static method. A newer release's one link is keyed by `Platform.id()` (for example `macos-arm64`). `ConnectivityProbe`'s comment also named 5 s, so it now names the shared limit too. The red run for Steps 2 and 3 was the compile failure of the new tests. The green build had core 881, app 435, migrationTest 44, google 82, library 52 and esv 26 tests.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 

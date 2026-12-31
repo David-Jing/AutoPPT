@@ -141,6 +141,11 @@ public final class ScreenFlow {
           }
 
           @Override
+          public void openLink(URI link) {
+            Desktops.browse(link);
+          }
+
+          @Override
           public void quit() {
             ScreenFlow.this.quit();
           }

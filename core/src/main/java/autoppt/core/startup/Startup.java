@@ -2,6 +2,7 @@ package autoppt.core.startup;
 
 import autoppt.core.config.Configuration;
 import autoppt.core.model.RefreshResult;
+import autoppt.core.model.ReleaseInfo;
 import autoppt.core.model.Version;
 import autoppt.core.ports.ConnectivityProbe;
 import autoppt.core.ports.LibrarySyncPort;
@@ -10,18 +11,20 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.ReleaseCheckerPort;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Runs start-up as one linear flow (functional-spec SM1, W1 steps 2 to 7; changed 2026-12-06,
- * simplification: no step timings or budgets): the connection check, the update check, the wizard
- * if setup data is missing, otherwise the library refresh (or the full download when the cache is
- * not complete or the refresh asks for it), then reading the configuration. Each step shows its
- * status. A failed refresh, or a failed full download over a complete cache, opens with the old
- * cache and a note; a failed download with no cache shows the library-not-available screen, whose
- * Try again runs {@link #retryDownload}. The single-copy lock and loading the saved keys come
- * before, in Main.
+ * simplification: no step timings or budgets): the connection check, the update check (which stops
+ * at the new-version screen when a newer release is published; Changed 2026-12-31, u7-packaging
+ * code-generation, Step 5), the wizard if setup data is missing, otherwise the library refresh (or
+ * the full download when the cache is not complete or the refresh asks for it), then reading the
+ * configuration. Each step shows its status. A failed refresh, or a failed full download over a
+ * complete cache, opens with the old cache and a note; a failed download with no cache shows the
+ * library-not-available screen, whose Try again runs {@link #retryDownload}. The single-copy lock
+ * and loading the saved keys come before, in Main.
  */
 public final class Startup {
 
@@ -59,7 +62,24 @@ public final class Startup {
       return new StartupResult.NoConnection();
     }
     listener.status(StartupStatus.CHECKING_UPDATES);
-    checkForUpdate();
+    Optional<ReleaseInfo> newer = checkForUpdate();
+    if (newer.isPresent()) {
+      return new StartupResult.NewVersion(newer.get());
+    }
+    return afterUpdateCheck(listener);
+  }
+
+  /**
+   * The new-version screen's Continue: runs the rest of start-up from after the update check (the
+   * saved data, then the wizard or the library refresh and the main window), as {@link
+   * #retryDownload} does for Try again. Nothing else of start-up runs while that screen shows.
+   * Added 2026-12-31, u7-packaging code-generation, Step 5.
+   */
+  public synchronized StartupResult continueAfterNewVersion(StartupListener listener) {
+    return afterUpdateCheck(listener);
+  }
+
+  private StartupResult afterUpdateCheck(StartupListener listener) {
     SavedData data = saved.read();
     int missing = data.firstMissingStep();
     if (missing > 0) {
@@ -95,12 +115,13 @@ public final class Startup {
     return downloadThenReady(listener);
   }
 
-  private void checkForUpdate() {
+  /** A newer published release with this computer's zip, or empty (FR16.3, FR16.4). */
+  private Optional<ReleaseInfo> checkForUpdate() {
     try {
-      // U2's checker is a fake; the new-version screen is U7's (R4).
-      releases.newerThan(currentVersion);
+      return releases.newerThan(currentVersion);
     } catch (PortFailure | RuntimeException ignored) {
       // A failed update check is silent (FR16.5).
+      return Optional.empty();
     }
   }
 

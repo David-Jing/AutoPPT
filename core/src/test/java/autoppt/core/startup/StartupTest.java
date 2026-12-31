@@ -8,12 +8,14 @@ import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.fakes.ScriptedReleaseChecker;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.model.RefreshResult;
+import autoppt.core.model.ReleaseInfo;
 import autoppt.core.model.Version;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.testing.ConfigFiles;
 import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @U2
@@ -145,6 +147,59 @@ class StartupTest {
             StartupStatus.DOWNLOADING,
             StartupStatus.GETTING_READY);
     assertThat(progress).containsExactly(0.5, 1.0);
+  }
+
+  // The new-version screen (FR16.4, FR16.5). Added 2026-12-31, U7 code-generation, Step 5.
+
+  @Test
+  void aNewerReleaseStopsAtTheNewVersionScreenBeforeTheLibrary() {
+    Version newer = new Version(0, 2, 0);
+    releases.latest(newer);
+
+    ReleaseInfo release =
+        new ReleaseInfo(newer, Map.of("macos-arm64", ScriptedReleaseChecker.link(newer)));
+
+    assertThat(run()).isEqualTo(new StartupResult.NewVersion(release));
+    assertThat(statuses)
+        .containsExactly(StartupStatus.CHECKING_CONNECTION, StartupStatus.CHECKING_UPDATES);
+    assertThat(library.calls()).isEmpty();
+  }
+
+  @Test
+  void continueAfterTheNewVersionScreenRefreshesTheLibraryAndGetsReady() {
+    releases.latest(new Version(0, 2, 0));
+    Startup startup = startup();
+    startup.run(statuses::add);
+
+    StartupResult result = startup.continueAfterNewVersion(statuses::add);
+
+    assertThat(result).isInstanceOf(StartupResult.Ready.class);
+    assertThat(library.calls()).containsExactly("refresh");
+    assertThat(releases.calls()).isEqualTo(1);
+  }
+
+  @Test
+  void continueAfterTheNewVersionScreenOpensTheWizardWhenSetupDataIsMissing() {
+    releases.latest(new Version(0, 2, 0));
+    saved = new SavedData(true, false, false, true);
+    Startup startup = startup();
+    startup.run(statuses::add);
+
+    assertThat(startup.continueAfterNewVersion(statuses::add))
+        .isEqualTo(new StartupResult.Wizard(2));
+    assertThat(library.calls()).isEmpty();
+  }
+
+  @Test
+  void aTimedOutUpdateCheckCarriesOnSilently() {
+    releases.latest(new Version(0, 2, 0));
+    releases.failures().failNext(Kind.TimedOut);
+
+    StartupResult result = run();
+
+    assertThat(result).isInstanceOf(StartupResult.Ready.class);
+    assertThat(((StartupResult.Ready) result).notes()).isEmpty();
+    assertThat(library.calls()).containsExactly("refresh");
   }
 
   @Test

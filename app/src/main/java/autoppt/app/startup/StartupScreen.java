@@ -26,7 +26,10 @@ import javax.swing.WindowConstants;
  * the default button with the focus in NC and LNA; Quit is the default in UR. Escape does nothing
  * in NC and quits in LNA and UR; closing the window always quits. Built and used on the Swing
  * thread only; it shows what {@link StartupViewModel} says, a ⚠ or ✔ as a colour icon. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. The new-version screen (M0c)
+ * shows Download and Continue, Continue the default button with the focus, Escape meaning Continue,
+ * and the next-step line under the message after Download (Changed 2026-12-31, u7-packaging
+ * code-generation, Step 6).
  */
 public final class StartupScreen {
 
@@ -35,8 +38,11 @@ public final class StartupScreen {
   private final JLabel version = new JLabel();
   private final StatusLine status = new StatusLine("startup.status");
   private final JProgressBar progress = new JProgressBar(0, 100);
+  private final StatusLine nextStep = new StatusLine("startup.nextStep");
   private final JButton tryAgain;
   private final JButton quit;
+  private final JButton download;
+  private final JButton continueButton;
 
   public StartupScreen(StartupViewModel model, UiText text) {
     this.model = model;
@@ -56,6 +62,13 @@ public final class StartupScreen {
     quit = new JButton(text.get("button.quit"));
     quit.setName("startup.quit");
     quit.addActionListener(event -> model.quit());
+    // The new-version screen (M0c; added 2026-12-31, u7-packaging code-generation, Step 6).
+    download = new JButton(text.get("button.download"));
+    download.setName("startup.download");
+    download.addActionListener(event -> model.download());
+    continueButton = new JButton(text.get("button.continue"));
+    continueButton.setName("startup.continue");
+    continueButton.addActionListener(event -> model.continueStartup());
     progress.setName("startup.progress");
     progress.setStringPainted(true);
     progress.setFocusable(false);
@@ -66,6 +79,7 @@ public final class StartupScreen {
     version.setAlignmentX(0.5f);
     status.setAlignmentX(0.5f);
     progress.setAlignmentX(0.5f);
+    nextStep.setAlignmentX(0.5f);
 
     JPanel middle = new JPanel();
     middle.setLayout(new BoxLayout(middle, BoxLayout.Y_AXIS));
@@ -75,15 +89,19 @@ public final class StartupScreen {
     middle.add(Box.createVerticalStrut(16));
     middle.add(status);
     middle.add(Box.createVerticalStrut(8));
+    middle.add(nextStep);
     middle.add(progress);
 
     JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 8));
+    buttons.add(download);
+    buttons.add(continueButton);
     buttons.add(tryAgain);
     buttons.add(quit);
 
     frame.getContentPane().add(middle, BorderLayout.CENTER);
     frame.getContentPane().add(buttons, BorderLayout.SOUTH);
-    frame.setFocusTraversalPolicy(new OrderedFocus(List.of(tryAgain, quit)));
+    frame.setFocusTraversalPolicy(
+        new OrderedFocus(List.of(download, continueButton, tryAgain, quit)));
     OrderedFocus.onEscape(frame.getRootPane(), model::escape);
     frame.setSize(new Dimension(420, 240));
     frame.setResizable(false);
@@ -105,9 +123,18 @@ public final class StartupScreen {
     boolean downloading = state.phase() == StartupViewModel.Phase.DOWNLOADING;
     progress.setVisible(downloading);
     progress.setValue((int) Math.round(state.progress() * 100));
+    nextStep.show(state.nextStep());
     tryAgain.setVisible(state.tryAgainShown());
     quit.setVisible(state.quitShown());
-    if (state.tryAgainShown()) {
+    download.setVisible(state.downloadAndContinueShown());
+    continueButton.setVisible(state.downloadAndContinueShown());
+    if (state.downloadAndContinueShown()) {
+      // Continue is the default button with the focus, so Enter presses it (M0c, NFR8.1).
+      frame.getRootPane().setDefaultButton(continueButton);
+      if (!download.isFocusOwner()) {
+        continueButton.requestFocusInWindow();
+      }
+    } else if (state.tryAgainShown()) {
       frame.getRootPane().setDefaultButton(tryAgain);
       tryAgain.requestFocusInWindow();
     } else if (state.quitShown()) {

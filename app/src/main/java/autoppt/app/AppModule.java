@@ -49,10 +49,10 @@ import autoppt.google.HttpsConnectivityProbe;
 import autoppt.google.SlideWriter;
 import autoppt.google.SlidesCleaner;
 import autoppt.google.TemplateReader;
-import autoppt.library.FakeReleaseChecker;
 import autoppt.library.HymnStore;
 import autoppt.library.LibraryEndpoints;
 import autoppt.library.LibrarySync;
+import autoppt.library.ReleaseChecker;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
@@ -138,7 +138,7 @@ public final class AppModule extends AbstractModule {
     // The hymn actions' writes (U5; Added 2026-12-30, u5-hymns-and-sharing Step 11). ShareHymn
     // and ReloadAllHymns are injected as they are.
     bind(HymnStorePort.class).to(HymnStore.class).in(Singleton.class);
-    bind(ReleaseCheckerPort.class).to(FakeReleaseChecker.class);
+    bind(ReleaseCheckerPort.class).to(ReleaseChecker.class);
 
     bind(BackgroundWork.class).to(VirtualThreadBackgroundWork.class);
 

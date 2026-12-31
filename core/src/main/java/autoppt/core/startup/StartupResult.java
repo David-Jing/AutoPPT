@@ -1,6 +1,7 @@
 package autoppt.core.startup;
 
 import autoppt.core.config.ConfigurationSnapshot;
+import autoppt.core.model.ReleaseInfo;
 import autoppt.core.ports.PortFailure;
 import java.util.List;
 import java.util.Objects;
@@ -27,6 +28,16 @@ public sealed interface StartupResult {
   record LibraryNotAvailable(PortFailure.Kind kind) implements StartupResult {
     public LibraryNotAvailable {
       Objects.requireNonNull(kind, "kind");
+    }
+  }
+
+  /**
+   * A newer release is published: the new-version screen, with Download and Continue (FR16.4).
+   * Added 2026-12-31, u7-packaging code-generation, Step 5.
+   */
+  record NewVersion(ReleaseInfo release) implements StartupResult {
+    public NewVersion {
+      Objects.requireNonNull(release, "release");
     }
   }
 
