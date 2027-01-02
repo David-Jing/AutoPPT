@@ -20,8 +20,8 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### The legacy app is a reference, not a specification
 
-- **Decision:** the layout rules in the docs and the intended look of the reference PPTs define the right result. The legacy code's heuristics (pagination, line splitting, lyric clean-up) may be replaced.
-- **Why:** the new app adds slide types the legacy app never had, and the reference PPTs contain manual mistakes that should not be copied.
+- **Decision:** the layout rules in the docs and the intended look of the reference PPTs define the right result. The legacy code's heuristics (pagination, line splitting, lyric clean-up) may be replaced. The legacy app is `https://github.com/David-Jing/AutoPPTMaker`, driven by its `SlideInputs.ini`. The reference PPTs are the 27 September and 4 October 2026 services (58 and 60 slides), which also gave the default slide order in `presets/normal.yaml`.
+- **Why:** the new app adds slide types the legacy app never had, and the reference PPTs contain manual mistakes that should not be copied: the 4 October PPT has no Spiritual Wisdom slide, and its hymn titles read "(1/1)" across five slides.
 - **Rules out:** changing a layout rule just to match legacy output, or copying a mistake from a reference PPT.
 
 ### One template, built fresh every week
@@ -32,9 +32,15 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### No preview and no slide editing in the app
 
-- **Decision:** after Make slides, the PPT opens in the browser for checking. The app has no preview, no slide editor and no presenter mode.
-- **Why:** Google Slides already does all of this well, and building it again adds a lot of code for no gain.
-- **Rules out:** a preview pane or in-app slide editing.
+- **Decision:** after Make slides, the PPT opens in the browser for checking. The app has no preview, no slide editor and no presenter mode. The passage editor shows no passage text after a check.
+- **Why:** Google Slides already does all of this well, and building it again adds a lot of code for no gain. A passage preview would clutter the editor, and some passages are very long.
+- **Rules out:** a preview pane, a passage text preview under the Passage field, or in-app slide editing.
+
+### Text boxes show their Markdown marks
+
+- **Decision:** the text boxes of the text-blocks, catechism and quote editors are plain text areas that show the CommonMark marks as typed. The Bold, Italic, list and Link buttons only write marks. Pasted text goes in as it is.
+- **Why:** the box holds exactly what is saved, pasting stays simple, and it is the least code.
+- **Rules out:** a styled editor (such as a `JTextPane`) that hides the marks and converts them on save, rich-text paste clean-up, or a live preview.
 
 ### Use Google Slides' own features where they fit
 
@@ -124,9 +130,9 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### No hidden settings, no fallbacks
 
-- **Decision:** every value a slide type needs is a required setting in AutoPPTData, with no default in the code. A setting is required only for the slide types it applies to. A missing one stops Make slides before anything is written, with "A setting is missing from the shared library. Ask the developer." The log names the file, slide type and key. Fixed numbers buried in layout rules become settings, and a value that may differ between slide types is set on each slide type.
+- **Decision:** every value a slide type needs is a required setting in AutoPPTData, with no default in the code. A setting is required only for the slide types it applies to. A missing one stops Make slides before anything is written, with "A setting is missing from the shared library. Ask the developer." The log names the file, slide type and key. Fixed numbers buried in layout rules become settings, and a value that may differ between slide types is set on each slide type. A behaviour that differs between slide types is named in `slide-types.yaml`: by the type's `editor` or `layoutKind`, or by a per-type setting such as `numberedItems`, `passageTag` or `hasTitle`.
 - **Why:** David wants every value that shapes a slide to be visible and tunable, and a silent default hides mistakes.
-- **Rules out:** `getOrDefault`-style fallbacks, constants for layout values, or one global setting where slide types may differ. New required keys reach AutoPPTData before or with the app that needs them.
+- **Rules out:** `getOrDefault`-style fallbacks, constants for layout values, or one global setting where slide types may differ. Code that checks a slide-type key or a tag to change behaviour (for example spotting `supplications`, or the Sermon by its tag); a new per-type difference gets a new editor value or setting. New required keys reach AutoPPTData before or with the app that needs them.
 
 ### Shared file versions
 
@@ -140,13 +146,13 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 - **Decision:** Java 21, Gradle 9 with the Kotlin DSL, Swing with FlatLaf, and Google Guice 7 with constructor injection only. `core` uses only `jakarta.inject` annotations.
 - **Why:** David knows this stack well and it runs on both platforms. Java 21 rather than a later LTS because Guice 7 runs on it with no warnings or workarounds; on JDK 25 Guava and Guice print `sun.misc.Unsafe` warnings. Moving to a later Java waits for a Guice release that supports it; the fallback is Dagger 2 with the same module boundaries.
-- **Rules out:** a web UI toolkit, JavaFX, field or method injection, method interception, or a Java upgrade ahead of Guice.
+- **Rules out:** a web UI toolkit, JavaFX, field or method injection, method interception, or a Java upgrade ahead of Guice. A date-picker library: Swing's `JSpinner` needs no new dependency.
 
 ### Release zip layout
 
 - **Decision:** a release holds one zip per computer: `AutoPPT-<version>-windows-x64.zip`, `AutoPPT-<version>-macos-arm64.zip` and `AutoPPT-<version>-macos-x64.zip`. Each unpacks to one `AutoPPT` folder holding only the app and that computer's `README.txt`. `licences.txt` sits inside the app. The zips are made by `./gradlew :app:packageRelease` from a `jpackage` app image.
 - **Why:** an operator sees two things, the app and the guide. The guide travels with the zip because the Download button opens only the zip, never a web page. Settings and secrets live in the computer's app-data folder, so replacing the app keeps them.
-- **Rules out:** extra files beside the app, or settings stored next to the app. The Intel zip is still built, though no operator uses an Intel Mac.
+- **Rules out:** extra files beside the app, or settings stored next to the app. A packaging plugin, since `jpackage` already makes the app image. Trimming the bundled Java with `jlink` for now: the default runtime works, and trimming only saves size at the cost of a module list to keep up to date. The Intel zip is still built, though no operator uses an Intel Mac.
 
 ### Free ad-hoc Mac signature, no paid signing
 
@@ -157,8 +163,8 @@ David, the developer, decides scope and priority alone. A change to any decision
 ### The update check
 
 - **Decision:** at start-up, under "Checking for updates…", the app makes one request with no key to AutoPPT's public latest-release address on GitHub. Only the latest published release counts, and "newer" means a higher major.minor.patch. The call shares the short start-up time limit `StartupTimeLimit.SHORT_CALL` with the connection check. A failure, a timeout or a release that is not newer shows nothing. A newer release shows "A new version of AutoPPT is available (x.y.z)" with Download and Continue. Download opens this computer's zip in the browser. The app never downloads, unpacks or replaces itself.
-- **Why:** start-up must never wait long on an optional check. Drafts and pre-releases are invisible to that address, so David checks a release before anyone sees it. A self-updater needs signing and file replacement the app cannot safely do.
-- **Rules out:** a separate time-limit number or a setting for the check, an error shown on failure, a self-updater, or links outside AutoPPT's own release downloads.
+- **Why:** start-up must never wait long on an optional check. Drafts and pre-releases are invisible to that address, so David checks a release before anyone sees it. A self-updater needs signing and file replacement the app cannot safely do. The check and Download send no key, so they need AutoPPT's repository and releases to stay public.
+- **Rules out:** a separate time-limit number or a setting for the check, an error shown on failure, a self-updater, or links outside AutoPPT's own release downloads. Making the AutoPPT repository or its releases private: every app's check would then fail without a word.
 
 ### Releases are drafts published by hand
 
@@ -170,7 +176,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 - **Decision:** every module has a Gradle lock file and the build fails on an unlocked change. `:app:checkLicense` fails on a runtime library whose licence is not in `app/src/release/allowed-licences.json`. Only TeX Gyre Adventor and its licence are bundled as fonts, checked by `:core:checkBundledFonts`. GitHub Actions are pinned to commit hashes; Dependabot moves the pins weekly. A `dependency-submission` job sends the libraries to GitHub's dependency graph on each push to `main`, so Dependabot security alerts can see them. The alerts arrive by e-mail and block nothing. Dependabot security update pull requests stay off.
 - **Why:** builds stay reproducible, every shipped library stays free to use, and a library upgrade is always a deliberate change to the version catalogue and lock files.
-- **Rules out:** floating versions, unpinned actions, a paid or copyleft-incompatible library, a font the app does not need, or automatic library upgrades.
+- **Rules out:** floating versions, unpinned actions, a paid or copyleft-incompatible library, a font the app does not need, or automatic library upgrades. A third-party action for creating the release: the runner's own `gh` does it, so no outside code gets write access. A hand-kept licence list, which goes stale with each library update.
 
 ### No branch protection
 
@@ -215,6 +221,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 - **Decision:** the app measures text with AWT using fonts bundled with it, so it knows where lines wrap and how many fit on a slide. The template may use only fonts the app can measure; Century Gothic is measured with TeX Gyre Adventor. Slides are split into the fewest pages, then balanced as evenly as possible, and a reference or source line never starts a slide on its own when a line of text can go with it.
 - **Why:** slides must not overflow or look lopsided, with no touch-up needed in most weeks.
 - **Rules out:** fonts in the template that the app cannot measure, or a fixed lines-per-slide count.
+- **Also:** if tuning `lineHeight` and `widthScale` cannot make TeX Gyre Adventor match what Slides renders for Century Gothic, the plan is to move the template's placeholder boxes to a free Google Fonts family close to it (such as Questrial or Didact Gothic) and bundle that font's own files to measure with, rather than adding padding or a fixed lines-per-slide count.
 
 ### Hymn text is written as sung
 
@@ -224,7 +231,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### Hymn storage and "first save wins"
 
-- **Decision:** each hymn is one Markdown file `hymns/<id>.md` in AutoPPTData. Saves, adds and deletes go through GitHub's contents interface with the SHA the edit was based on, so the first save wins and a later save based on an older copy is refused. A refused edit is kept beside the newer shared version; after Check for updates the user can choose Use my text on the newer version or Discard my changes. A successful save drops the local edit. Unsaved edits are kept with the service. The app writes only under `hymns/`. Reset all local hymn edits, in Settings, downloads every hymn again and drops every unsaved edit only when the whole download succeeds.
+- **Decision:** each hymn is one Markdown file `hymns/<id>.md` in AutoPPTData. Saves, adds and deletes go through GitHub's contents interface with the SHA the edit was based on, so the first save wins and a later save based on an older copy is refused. A refused edit is kept beside the newer shared version; after Check for updates the user can choose Use my text on the newer version or Discard my changes. A successful save drops the local edit. Delete for everyone is off while a newer shared version shows, because it would send the edit's older SHA and always be refused; Save stays on, and its refusal leads to Use my text. Unsaved edits are kept with the service. The app writes only under `hymns/`. Reset all local hymn edits, in Settings, downloads every hymn again and drops every unsaved edit only when the whole download succeeds.
 - **Why:** a handful of trusted editors rarely clash, and a clear refusal is easy to explain. Merging is not worth building.
 - **Rules out:** sending the cache's current SHA, moving the base SHA forward on refresh, silent overwrites, merging concurrent edits, or restoring older hymn versions in the app.
 
@@ -311,9 +318,11 @@ David, the developer, decides scope and priority alone. A change to any decision
 - **Log-failure paths in Make slides.** Two paths in `MakeSlidesRun` that run only when writing a log line throws are left as they are on purpose.
 - **Blank line that only just fits.** On the next real run, check one Bible passage slide and one Spiritual Wisdom slide where the blank line above the reference or source line only just fits; the line must stay inside the box.
 - **Network capture.** No capture has confirmed that a start-up and one Make slides run reach only Google, GitHub and ESV. Adapter tests check the addresses.
-- **Contrast.** Apart from a few measured colours (the muted greys, the accent and the ⊕ button), the service builder and hymn screens have not been measured for 4.5:1 contrast, and none of them in the dark theme. The start-up, setup and error screens were checked in the light theme, and the new-version screen in both themes.
-- **Intel Mac zip.** The Intel zip is built but has never been opened on an Intel Mac, so its first open, version display and update in place are untested.
-- **Developer-only checks.** The template check has not been run against the real template or beside an open AutoPPT. GitHub's real answer to two saves of one hymn (first save wins) has been tested only against a fake.
-- **Hand checks not ticked.** Importing a real setup file by drag and drop and by Browse, several failure cases (a failure after the copy, a slow template, a full Drive, no template access, an expired sign-in, an interrupted first download) and a full Windows pass are covered by automated tests but not by hand.
-- **After launch.** The 10-minute goal is checked by timing one operator's first full build. The legacy app is retired after operators have used AutoPPT for 4 consecutive Sundays with no touch-up needed.
-- **One slide type known by its tag.** The Opening Passage has no `{Title}`, and the code knows this from the tag `autoppt:opening-passage` rather than from a setting. This is the one exception to "no hidden settings". A `hasTitle` setting in `slide-types.yaml` would remove it, if the tag ever needs to change.
+- **Contrast.** Apart from a few measured colours (the muted greys, the accent and the ⊕ button), the service builder and hymn screens have not been measured for 4.5:1 contrast, and none of them in the dark theme. The start-up, setup and error screens were checked in the light theme, and the new-version screen in both themes. Whole screens are checked by hand, not by a test, because the FlatLaf themes meet 4.5:1 for normal text; only the app's own colours need measuring.
+- **ESV "too long" wording.** The ESV's reply for a query over 500 verses or half a book is recognised by its wording ("500 verses", or "half" and "book"), which has not been checked against the real service. If the wording differs, a too-long passage is reported as not found.
+- **Accepted text-box edge cases.** A whole numbered list typed into one Supplications item, or a sub-bullet indented 4 or more spaces under a typed number, is not tidied. Bold or Italic with nothing selected writes `****`, which shows the won't-show warning until words are typed. Fill-in blanks such as `Name: ______` give the plain-text warning. David accepted all of these.
+- **Reset after a disk error mid-swap.** If a disk error stops the file swap part way through Reset all local hymn edits, the cache is left not complete and may have no hymns until the next full download, while the reset still says nothing was changed. Left as is: it needs a disk failure during the swap.
+- **Intel Mac zip.** The Intel zip is built but has never been opened on an Intel Mac, so its first open, version display and update in place are untested. GitHub plans to retire its Intel Mac build machine (`macos-15-intel`) in August 2027; decide then whether to drop the Intel zip. Intel Macs then simply get no new-version prompt.
+- **Developer-only checks.** The template check has not been run against the real template or beside an open AutoPPT. GitHub's real answer to two saves of one hymn (first save wins) has been tested only against a fake. That Slides draws a box with no anchoring set at the top is assumed, not confirmed in Google's documentation.
+- **A new hymn whose save timed out but went through.** The computer doesn't learn the new file, so the next Save for everyone is refused as "someone else added a hymn with this title first". If the operator then saves it as a separate hymn, the library holds two copies of their hymn (`<id>` and `<id>-2`). Accepted: it needs a slow connection at the wrong moment, and the extra copy can be deleted in the app.
+- **A replaced Google client loses track of old PPTs.** The app finds its own PPTs by a Drive property only the same Google client can read, so after a new client in the setup file, earlier PPTs and unfinished copies are no longer cleaned up. Accepted: the client is rarely replaced, and `docs/google-setup.md` tells operators to delete old PPTs by hand once.

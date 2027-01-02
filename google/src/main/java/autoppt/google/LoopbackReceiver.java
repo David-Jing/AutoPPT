@@ -41,6 +41,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   <li>{@code /done} says the window can be closed, with {@code no-store}, {@code no-referrer} and
  *       a {@code default-src 'none'} policy, and echoes no query text.
  * </ul>
+ *
+ * <p>Not the OAuth library's Jetty receiver: only a server of our own can enforce these rules (the
+ * constant-time state check, the Host check, one answer only, the 303 to {@code /done}), and it
+ * needs no Jetty.
  */
 final class LoopbackReceiver {
 

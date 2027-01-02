@@ -385,7 +385,7 @@ public final class MakeSlidesRun {
         throw stop(failure.kind(), attempt).because(failure);
       }
       if (failure.kind() == Kind.TimedOut) {
-        // Not a template that is not shared: the generic message, with Try again (item 21).
+        // Not a template that is not shared: the generic message, with Try again.
         throw new Stop(Kind.TimedOut, List.of(Messages.get("run.couldNotMake")), true)
             .because(failure);
       }

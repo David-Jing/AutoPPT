@@ -23,10 +23,11 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
 /**
- * The passage editor: the warning under the heading, a Title for a {@code passage} row that has one
- * (not the Opening Passage), the Passage field with its {@code ?} help button, and the note for the
- * Opening Passage or a reference-titled passage. The field is checked when it loses focus. No
- * passage text is shown.
+ * The passage editor: the warning under the heading, a Title for a {@code passage} row whose type
+ * has one, the Passage field with its {@code ?} help button, and the note for a passage with no
+ * title (the Opening Passage) or a reference-titled passage. The field is checked when it loses
+ * focus. No passage text is shown: a long passage would fill the panel, and the PPT is checked in
+ * Google Slides.
  */
 final class PassageEditor implements Editor {
 
@@ -94,7 +95,7 @@ final class PassageEditor implements Editor {
   }
 
   private static Optional<String> note(EditorView view, UiText text) {
-    if (view.openingPassage()) {
+    if (view.untitledPassage()) {
       return Optional.of(text.get("passage.openingNote"));
     }
     if (view.kind().equals(Optional.of(EditorKind.REFERENCE_PASSAGE))) {

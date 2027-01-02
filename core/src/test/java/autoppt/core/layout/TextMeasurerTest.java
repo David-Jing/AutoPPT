@@ -54,7 +54,7 @@ class TextMeasurerTest {
   }
 
   @Test
-  void aWordIsBrokenOnlyBetweenCodePoints() {
+  void aWordIsNeverBrokenInsideASurrogatePair() {
     String word = "\uD83D\uDE00".repeat(12);
 
     List<TextMeasurer.Line> lines = measurer.wrapLines(TextMeasurer.BUNDLED_FAMILY, word, 28, 40);
@@ -65,6 +65,24 @@ class TextMeasurerTest {
       assertThat(Character.isHighSurrogate(line.text().charAt(line.text().length() - 1))).isFalse();
     }
     assertThat(TextMeasurer.join(lines)).isEqualTo(word);
+  }
+
+  @Test
+  void aWordIsNeverBrokenInsideALetterMadeOfSeveralCodePoints() {
+    // "e" with a combining acute accent, and a family emoji joined with zero-width joiners.
+    String accented = "e\u0301".repeat(12);
+    String family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67".repeat(6);
+
+    for (String word : List.of(accented, family)) {
+      List<TextMeasurer.Line> lines = measurer.wrapLines(TextMeasurer.BUNDLED_FAMILY, word, 28, 40);
+
+      assertThat(lines).hasSizeGreaterThan(1);
+      for (TextMeasurer.Line line : lines) {
+        assertThat(line.text()).doesNotStartWith("\u0301").doesNotStartWith("\u200D");
+        assertThat(line.text()).doesNotEndWith("\u200D");
+      }
+      assertThat(TextMeasurer.join(lines)).isEqualTo(word);
+    }
   }
 
   @Test

@@ -48,7 +48,8 @@ class EditorKindTest {
         OptionalInt.empty(),
         OptionalDouble.empty(),
         Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(true));
   }
 
   @ParameterizedTest

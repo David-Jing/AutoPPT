@@ -184,7 +184,12 @@ public final class TemplateChecker {
     }
   }
 
-  /** A title box that says nothing about its anchoring is drawn at the top. */
+  /**
+   * The hymn title box must be anchored at the top: a 2-line title moves the top of {@code {Text}}
+   * down by one line, which is right only when the second title line grows downward. Anchored
+   * lower, it would grow up over the slide's edge. A title box that says nothing about its
+   * anchoring is drawn at the top.
+   */
   private static void checkHymnTitles(List<TemplateSlide> slides, List<Problem> problems) {
     for (int number : slidesWith(slides, HYMN_BACKGROUND)) {
       slides

@@ -30,7 +30,8 @@ import javax.swing.WindowConstants;
  *
  * <p>It is application modal and belongs to the dialog showing on top of the window, so it can be
  * used while Settings or another modal dialog is open, and it takes the theme in use each time it
- * shows.
+ * shows. It is a dialog of its own, not the frame's glass pane: a glass pane covers only its frame,
+ * so an open dialog such as Settings or the progress dialog would stay uncovered.
  */
 public final class ConnectionCover {
 

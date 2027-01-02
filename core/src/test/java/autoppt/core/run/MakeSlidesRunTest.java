@@ -126,7 +126,8 @@ class MakeSlidesRunTest {
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
         Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(true));
   }
 
   /** The sermon type: the header on title-text 13, then the passage on {@code passageTag}. */
@@ -141,7 +142,8 @@ class MakeSlidesRunTest {
         OptionalInt.of(120),
         OptionalDouble.of(0.8),
         Optional.empty(),
-        Optional.of(passageTag));
+        Optional.of(passageTag),
+        Optional.of(true));
   }
 
   /** One slide type of each layout kind. */
@@ -1745,7 +1747,8 @@ class MakeSlidesRunTest {
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
         Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(true));
   }
 
   @Test
@@ -1919,7 +1922,8 @@ class MakeSlidesRunTest {
         OptionalInt.of(50),
         OptionalDouble.of(0.8),
         "text-blocks".equals(editor) ? Optional.of(false) : Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(true));
   }
 
   /** The types whose rows need something typed, with their editors, and a passage type. */
@@ -2024,7 +2028,8 @@ class MakeSlidesRunTest {
             OptionalInt.of(50),
             OptionalDouble.of(0.8),
             Optional.of(true),
-            Optional.empty());
+            Optional.empty(),
+            Optional.of(true));
     ConfigurationSnapshot config = config(LAYOUT_VALUES, List.of(numbered));
     ServiceBuilder builder =
         new ServiceBuilder(
@@ -2168,7 +2173,8 @@ class MakeSlidesRunTest {
             OptionalInt.of(50),
             OptionalDouble.of(0.8),
             Optional.empty(),
-            Optional.empty());
+            Optional.empty(),
+            Optional.of(true));
 
     newRun(slides, bible, slides, config(LAYOUT_VALUES, List.of(unnumbered)), this::keep)
         .run(request(typed("e", "announcements", "Title", "", "", Map.of(), List.of())), listener);

@@ -331,7 +331,10 @@ public final class EsvClient implements BibleSource {
     }
   }
 
-  /** The service's message for a query over 500 verses or half a book. */
+  /**
+   * The service's message for a query over 500 verses or half a book. The wording has not been
+   * checked against the real service; if it differs, a too-long passage is reported as not found.
+   */
   static boolean saysTooLarge(String detail) {
     String text = detail.toLowerCase(Locale.ROOT);
     return text.contains("500 verses") || (text.contains("half") && text.contains("book"));

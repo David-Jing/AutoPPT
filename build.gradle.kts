@@ -58,14 +58,7 @@ subprojects {
     }
 
     tasks.withType<Test>().configureEach {
-        useJUnitPlatform {
-            // `./gradlew test -PincludeTags=<tag>` runs only tests with that JUnit tag.
-            val tags = providers.gradleProperty("includeTags").orNull
-            if (!tags.isNullOrBlank()) {
-                includeTags(*tags.split(",").map { it.trim() }.toTypedArray())
-            }
-        }
-        failOnNoDiscoveredTests = false
+        useJUnitPlatform()
         finalizedBy(tasks.named("jacocoTestReport"))
     }
 

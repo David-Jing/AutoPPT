@@ -236,6 +236,8 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
       throw new PortFailure(Kind.Unexpected, "SLIDES_FINISH_COPY_NOT_READY");
     }
     List<Request> requests = new ArrayList<>();
+    // One slide per request: a request naming several slides must list them in their current
+    // order in the presentation.
     for (int i = 0; i < orderedSlides.size(); i++) {
       requests.add(
           new Request()

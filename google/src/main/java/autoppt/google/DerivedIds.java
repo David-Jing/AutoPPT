@@ -9,10 +9,13 @@ import java.util.regex.Pattern;
 
 /**
  * The object id of each new element of a row: derived from the source element id, the row id and
- * the slide's position in the row, so a retry finds the ids of an earlier attempt. Every id is 5 to
- * 50 characters and matches {@code [a-zA-Z0-9_][a-zA-Z0-9_-:]*}. The row id is always written as a
- * stable hash, because it may hold any character; a source id that is long or holds other
- * characters is shortened by a stable hash too.
+ * the slide's position in the row. {@code duplicateObject} is given these ids so the later requests
+ * in the same batch can name the new slide and shapes. The same row always gets the same ids, so a
+ * retry of a batch that already went through fails with {@code _400_ID_NOT_UNIQUE} rather than
+ * making the slides twice. Every id is 5 to 50 characters and matches {@code
+ * [a-zA-Z0-9_][a-zA-Z0-9_-:]*}. The row id is always written as a stable hash, because it may hold
+ * any character; a source id that is long or holds other characters is shortened by a stable hash
+ * too.
  */
 final class DerivedIds {
 

@@ -189,6 +189,8 @@ public final class HymnStore implements HymnStorePort {
   private PortFailure failure(ShareKind kind, HttpResponse<byte[]> reply) {
     int status = reply.statusCode();
     String code = code(kind) + "_" + status;
+    // A 422 on an add is GitHub refusing to create a file that already exists: someone added
+    // that id first.
     if (status == 409 || (status == 422 && kind == ShareKind.ADD)) {
       return new PortFailure(Kind.Conflict, code);
     }

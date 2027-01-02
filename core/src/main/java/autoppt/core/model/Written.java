@@ -5,7 +5,9 @@ import java.util.Objects;
 
 /**
  * A file just written to the shared library: the exact bytes sent and the version the shared
- * library returned, so this computer's copy can take them without a request.
+ * library returned, so this computer's copy can take them without a request. The bytes must be
+ * exactly those sent: the cache checks each file against its Git blob SHA, and one mismatch makes
+ * the whole cache count as not complete.
  *
  * @param path the path in the library, for example "hymns/amazing-grace.md"
  * @param content the bytes sent; copied in and out

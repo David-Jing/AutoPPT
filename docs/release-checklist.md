@@ -7,7 +7,8 @@ you publish it by hand.
 ## 1. Set the version
 
 1. In `gradle.properties`, set `version=` to the new version: raise the last number for fixes and
-   the middle one for new features.
+   the middle one for new features. The first number must be 1 or more: jpackage won't make a Mac
+   app whose version starts with 0. `-Pversion=0.9.0` is for `:app:run` only.
 2. Commit it to `main` and wait for the Build workflow to pass on all three computers.
 
 ## 2. Only when the packaging or the release workflow changed
@@ -44,7 +45,9 @@ For each of the three zips:
 
 ## 5. Check the app
 
-- [ ] Make one real PPT in Google Drive with a zip about to be published.
+- [ ] Make one real PPT in Google Drive with a zip about to be published. If the layout or the
+      layout settings changed, use the sample in
+      [Check on real slides](layout-calibration.md#check-on-real-slides-after-a-layout-change).
 - [ ] The Build workflow's `WordingTest` passed: it searches the message files and the three
       `README.txt` guides for words operators must not see.
 - [ ] Start the previous version. While the release is a draft, it shows

@@ -127,6 +127,9 @@ public final class PassageLayout {
       if (ChapterReferences.crossesBooks(piece.parsedRanges())) {
         throw LayoutException.crossesBooks();
       }
+      // For a verse it leaves out, ESV returns the verses around it, never an empty reply
+      // ("Matthew 18:11" gives 18:10 and 18:12). So a piece is left out when none of the
+      // returned verses lies inside the ranges ESV parsed the query as.
       if (piece.verses().stream()
           .noneMatch(v -> ChapterReferences.inside(v, piece.parsedRanges()))) {
         throw LayoutException.esvOmits(piece.reference());

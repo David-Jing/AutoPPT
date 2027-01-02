@@ -76,7 +76,7 @@ class HymnEditorTest {
   private static final String HYMN_TYPES =
       ConfigFiles.TYPES
           + "  - key: hymn\n    name: \"Hymn\"\n    tag: \"autoppt:hymn-background\"\n"
-          + "    layoutKind: hymn\n    editor: hymn\n    titleMaxLength: 50\n"
+          + "    layoutKind: hymn\n    editor: hymn\n    titleMaxLength: 50\n    hasTitle: true\n"
           + "    titleSmallScale: 0.8\n";
 
   private static final String WARNING = "Type the lyrics.";

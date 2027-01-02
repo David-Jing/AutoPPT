@@ -60,7 +60,7 @@ Every operator copies the template into their own Drive each week, so each of th
 2. On each template file, leave **"Viewers and commenters can see the option to download, print, and copy"** turned on (under **Share → settings**). If it is off, the copy fails and the operator sees that the template can't be used.
 3. **Edit the template on a copy**, never on the version in use:
    1. Make a copy of the current template.
-   2. Edit the copy and run `./gradlew :app:checkTemplate -PtemplateId=<copy id>` on it until it passes, then make one PPT from the copy and look at it.
+   2. Edit the copy and run `./gradlew :app:checkTemplate -PtemplateId=<copy id>` on it until it passes, then make one PPT from the copy and look at it. The check compares the template with this computer's copy of the shared library as last synced and downloads nothing; after pushing a configuration change, open AutoPPT or choose Check for updates first, or add `-PdevConfigDir=../AutoPPTData/config`.
    3. **Check the new copy is inside the shared template folder.** A Drive copy does not keep the original's sharing; it only gets the sharing of the folder it sits in. A copy left in "My Drive" outside that folder would stop every operator's run.
    4. Only then put the new copy's id in place of the old one in `config/app.yaml` in `AutoPPTData` (the template's `presentationId` in the `templates` list; `id` is only the template's name in the configuration and is used when `presentationId` is left out), and commit it there.
 4. Keep the older versions in the folder until the new one has been used on a Sunday, so you can swap the id back if something is wrong.
@@ -96,3 +96,4 @@ The setup file holds the Google client id and secret, the ESV key, the shared-li
 - Hand it over in person or through an encrypted channel, never by plain e-mail.
 - The app offers to delete it after loading it. Encourage operators to accept.
 - When you replace any value, make a new setup file and give it to every operator. They load it through **Settings → Replace setup file**.
+- If you replace the Google client (its id and secret), AutoPPT can no longer find the PPTs it made with the old client: the app marks its files with a Drive property only the same client can read. Last week's PPT and any unfinished copies then stay in Drive. Ask each operator to delete their old AutoPPT PPTs by hand once; after that, clean-up works as before.

@@ -51,7 +51,9 @@ public final class AutoPptLogConfigurator extends ContextAwareBase implements Co
   /**
    * The log files' base name instead of {@code autoppt}: the active file is {@code <base>.log}, the
    * older ones {@code <base>.%i.log}. Only letters, digits and hyphens count, so it never names a
-   * path; anything else is ignored. Set by the {@code checkTemplate} task alone.
+   * path; anything else is ignored. Set by the {@code checkTemplate} task alone. Check template
+   * runs beside the app, so it needs its own file: sharing one would interleave lines, and its
+   * rollover would rename the app's files.
    */
   public static final String LOG_FILE_NAME_PROPERTY = "autoppt.log.fileName";
 

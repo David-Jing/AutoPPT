@@ -24,6 +24,9 @@ import javax.swing.UIManager;
  * too narrow for both, only the setting is cut, never the name; and the setting is a muted grey
  * from the theme except on the selected row. The setting is cut at 20 characters. The cut and the
  * grey are in {@link SettingText}, which the progress dialog uses too.
+ *
+ * <p>The {@code ▶} marks the selected row as well as the selection colours, so the selection does
+ * not depend on colour alone.
  */
 final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView> {
 

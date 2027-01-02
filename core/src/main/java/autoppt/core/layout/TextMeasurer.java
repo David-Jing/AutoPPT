@@ -7,8 +7,10 @@ import java.awt.font.LineMetrics;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -24,6 +26,8 @@ public final class TextMeasurer {
   /** The bold face, under its own family name. */
   public static final String BUNDLED_BOLD_FAMILY = "TeX Gyre Adventor Bold";
 
+  // Fixed: no screen transform, anti-aliased, fractional widths. Line breaks must not depend on
+  // the computer's screen or system, so never measure through a window's Graphics.
   private static final FontRenderContext CONTEXT = new FontRenderContext(null, true, true);
 
   private final Map<String, Font> fonts;
@@ -68,7 +72,7 @@ public final class TextMeasurer {
 
   /**
    * The lines of the text wrapped at spaces within the width. A word wider than the width is broken
-   * inside the word, only between code points, and the line before the break is marked.
+   * inside the word, only between graphemes, and the line before the break is marked.
    */
   public List<Line> wrapLines(String family, String text, double sizePt, double widthPt) {
     Font font = font(family, sizePt);
@@ -109,17 +113,27 @@ public final class TextMeasurer {
     return out.toString();
   }
 
-  /** Breaks the word at code-point boundaries; each full part is a mid-word line. */
+  /**
+   * Breaks the word between graphemes (what a reader sees as one letter, such as an accented letter
+   * or a joined emoji); each full part is a mid-word line.
+   */
   private static String breakLongWord(Font font, String word, double widthPt, List<Line> lines) {
     String rest = word;
-    while (!fits(font, rest, widthPt) && rest.codePointCount(0, rest.length()) > 1) {
-      int end = rest.offsetByCodePoints(0, 1);
-      while (end < rest.length()) {
-        int next = rest.offsetByCodePoints(end, 1);
+    while (!fits(font, rest, widthPt)) {
+      BreakIterator letters = BreakIterator.getCharacterInstance(Locale.ROOT);
+      letters.setText(rest);
+      int end = letters.next();
+      if (end == BreakIterator.DONE || end >= rest.length()) {
+        break;
+      }
+      for (int next = letters.next(); next != BreakIterator.DONE; next = letters.next()) {
         if (!fits(font, rest.substring(0, next), widthPt)) {
           break;
         }
         end = next;
+      }
+      if (end >= rest.length()) {
+        break;
       }
       lines.add(new Line(rest.substring(0, end), true));
       rest = rest.substring(end);

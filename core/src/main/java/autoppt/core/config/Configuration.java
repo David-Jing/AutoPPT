@@ -112,7 +112,8 @@ public final class Configuration {
                 optionalWholeNumber(node, "titleMaxLength"),
                 optionalScale(node, "titleSmallScale"),
                 optionalBoolean(node, "numberedItems"),
-                optionalText(node, "passageTag")));
+                optionalText(node, "passageTag"),
+                optionalBoolean(node, "hasTitle")));
       } catch (IllegalArgumentException e) {
         throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE", e);
       }

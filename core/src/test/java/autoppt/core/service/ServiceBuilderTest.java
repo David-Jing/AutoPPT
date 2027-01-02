@@ -67,7 +67,9 @@ class ServiceBuilderTest {
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
         "text-blocks".equals(editor) ? Optional.of(false) : Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        // As in the shared library: the Opening Passage alone has no title.
+        Optional.of(!"opening-passage".equals(key)));
   }
 
   private static final List<SlideType> TYPES =
@@ -393,7 +395,8 @@ class ServiceBuilderTest {
         OptionalInt.of(120),
         OptionalDouble.of(0.8),
         Optional.empty(),
-        Optional.of("autoppt:title-text 4"));
+        Optional.of("autoppt:title-text 4"),
+        Optional.of(true));
   }
 
   private ServiceBuilder listBuilder() {
@@ -659,7 +662,8 @@ class ServiceBuilderTest {
         OptionalInt.empty(),
         OptionalDouble.of(0.8),
         Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(true));
   }
 
   private static SlideType unnumbered() {
@@ -673,7 +677,8 @@ class ServiceBuilderTest {
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
         Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(true));
   }
 
   private ServiceBuilder builderWith(List<SlideType> types) {
@@ -738,6 +743,41 @@ class ServiceBuilderTest {
     assertThat(builder.warning(titled)).contains(TYPE_GONE);
   }
 
+  private static SlideType passage(String key, Optional<Boolean> hasTitle) {
+    return new SlideType(
+        key,
+        Optional.of(key),
+        List.of("autoppt:title-text 2"),
+        "passage",
+        Optional.of("passage"),
+        Optional.empty(),
+        OptionalInt.of(40),
+        OptionalDouble.of(0.8),
+        Optional.empty(),
+        Optional.empty(),
+        hasTitle);
+  }
+
+  @Test
+  void aPassageTypeHasATitleFieldExactlyWhenItsHasTitleIsTrue() {
+    ServiceBuilder builder =
+        builderWith(
+            List.of(
+                passage("titled", Optional.of(true)),
+                passage("untitled", Optional.of(false)),
+                passage("unknown", Optional.empty())));
+    RowId titled = builder.add("titled", Optional.empty());
+    RowId untitled = builder.add("untitled", Optional.empty());
+    RowId unknown = builder.add("unknown", Optional.empty());
+
+    assertThat(builder.hasTitleField(row(builder, titled))).isTrue();
+    assertThat(builder.hasTitleField(row(builder, untitled))).isFalse();
+    assertThat(builder.hasTitleField(row(builder, unknown))).isFalse();
+    // A missing hasTitle is a missing setting the editor reads.
+    assertThat(builder.warning(row(builder, unknown))).contains(SETTING_MISSING);
+    assertThat(builder.warning(row(builder, untitled))).isNotEqualTo(Optional.of(SETTING_MISSING));
+  }
+
   @Test
   void aTypeLackingASettingTheEditorReadsWarnsThatASettingIsMissing() {
     ServiceBuilder builder = builderWith(List.of(TYPES.get(6), noMaxLength(), unnumbered()));
@@ -780,7 +820,8 @@ class ServiceBuilderTest {
             OptionalInt.of(40),
             OptionalDouble.of(0.8),
             Optional.empty(),
-            Optional.empty());
+            Optional.empty(),
+            Optional.of(true));
     ServiceBuilder builder = builderWith(List.of(namelessHymn));
     RowId hymnRow = builder.add("hymn", Optional.empty());
 
@@ -984,7 +1025,8 @@ class ServiceBuilderTest {
         OptionalInt.of(40),
         OptionalDouble.of(0.8),
         Optional.ofNullable(numbered),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(true));
   }
 
   private ServiceBuilder runBuilder() {

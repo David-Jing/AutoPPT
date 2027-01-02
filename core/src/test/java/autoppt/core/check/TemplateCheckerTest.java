@@ -659,7 +659,8 @@ class TemplateCheckerTest {
         t.titleMaxLength(),
         titleSmallScale,
         t.numberedItems(),
-        t.passageTag());
+        t.passageTag(),
+        Optional.of(true));
   }
 
   private static TemplateSlide slide(String tag, Placeholder... placeholders) {

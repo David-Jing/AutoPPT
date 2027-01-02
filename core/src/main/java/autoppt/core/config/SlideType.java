@@ -25,6 +25,9 @@ import java.util.OptionalInt;
  * @param passageTag for the sermon type: the tag of its passage slides, after its {@code tag}
  *     slide. Optional when read; {@link SettingsCheck} reports it missing for a type whose editor
  *     or layout kind is sermon
+ * @param hasTitle true when the type's slide has a {Title} and its row a Title field, false when
+ *     not (the Opening Passage). Optional when read; {@link SettingsCheck} reports it missing for
+ *     every type whose layout kind is not static or schedule
  */
 public record SlideType(
     String key,
@@ -36,7 +39,8 @@ public record SlideType(
     OptionalInt titleMaxLength,
     OptionalDouble titleSmallScale,
     Optional<Boolean> numberedItems,
-    Optional<String> passageTag) {
+    Optional<String> passageTag,
+    Optional<Boolean> hasTitle) {
 
   public SlideType {
     Objects.requireNonNull(key, "key");
@@ -59,11 +63,19 @@ public record SlideType(
     }
     Objects.requireNonNull(numberedItems, "numberedItems");
     Objects.requireNonNull(passageTag, "passageTag");
+    Objects.requireNonNull(hasTitle, "hasTitle");
   }
 
   /** The type's editor kind; empty when it has no editor or one the app does not know. */
   public Optional<EditorKind> editorKind() {
     return editor.flatMap(EditorKind::of);
+  }
+
+  /** Whether the type's layout kind is known and not static or schedule, so it needs hasTitle. */
+  public boolean needsHasTitle() {
+    return LayoutKind.of(layoutKind)
+        .filter(kind -> kind != LayoutKind.STATIC && kind != LayoutKind.SCHEDULE)
+        .isPresent();
   }
 
   /** Whether the type's editor is text-blocks, so it needs {@code numberedItems}. */

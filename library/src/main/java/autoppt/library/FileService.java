@@ -33,7 +33,10 @@ final class FileService {
 
   private static final Logger LOG = LoggerFactory.getLogger(FileService.class);
 
-  /** What a 404 means for a call. */
+  /**
+   * What a 404 means for a call. GitHub answers 404, not 403, when a token cannot see a private
+   * repository, so on the listing, the archive and the token check it means the key was refused.
+   */
   enum Missing {
     /** On the private repository listing, the archive and the token check. */
     KEY_REJECTED,

@@ -1,6 +1,6 @@
 # Calibrating the layout
 
-This page is for the developer. It explains how to try layout values on your own computer before you commit them to `AutoPPTData`, and what each value in `layout.yaml` and `fonts.yaml` does.
+This page is for the developer. It explains how to try layout values on your own computer before you commit them to `AutoPPTData`, what each value in `layout.yaml` and `fonts.yaml` and each title value in `slide-types.yaml` does, and how to check a layout change on real slides.
 
 ## Try values without a commit
 
@@ -19,7 +19,7 @@ From the AutoPPT project folder:
 - If the folder or one of the five files is missing, cannot be read or is not valid, the app shows a message naming the folder and the file, and exits. For a file that is not valid the message ends with the reason code, for example `(CONFIG_FIELD_MISSING)` or `(CONFIG_BAD_FONTS)`.
 - Only the Gradle `run` and `checkTemplate` tasks pass the folder to the app, as the JVM property `autoppt.dev.configDir`. The packaged app never sets it.
 
-When the values look right on real slides, commit the files in `AutoPPTData`, and copy `layout.yaml` and `fonts.yaml` to `core/src/test/resources/autopptdata/config/` in this project so the two copies stay byte-identical (`AutoPptDataFilesTest` reads the test copy).
+When the values look right on real slides, commit the files in `AutoPPTData`, and copy each changed file to `core/src/test/resources/autopptdata/config/` in this project so the two copies stay byte-identical (`AutoPptDataFilesTest` reads the test copy).
 
 A good way to check a value: make a PPT with a long passage, such as Psalm 119:1-24, open it in Google Slides, and look at the last line of each slide. A line that runs past the box or a large empty space at the bottom both tell you which value to change.
 
@@ -54,4 +54,24 @@ The app can't measure text with the template's own font (Century Gothic isn't bu
 | `metrics.<font>.lineHeight` | Required for every font under `fonts`. The height of one line as a multiple of the font size, before the paragraph line spacing; it replaces the measurement font's own line height. TeX Gyre Adventor measures 0.92 (a 30 pt line is 27.7 pt); Century Gothic is about 1.23. Raise it when slides hold fewer lines than counted. Above 0 and at most 5. Tuned: 1.23 for regular and bold. |
 | `metrics.<font>.widthScale` | Required for every font under `fonts`. Multiplies the measured width of the text, so the app wraps lines where Google Slides does. Raise it above 1.0 when Slides wraps a line earlier than the app expected. Above 0 and at most 5. Tuned: 1.0. |
 
+These values were tuned on Bible passage slides (Century Gothic Bold, 30 pt); the regular weight uses the same values. If a hymn or an announcement overflows, check it with its own longest sample before changing a value that passages rely on.
+
 How the numbers combine for one line of the v3 passage slide (30 pt bold, 105% line spacing, `lineHeight` 1.23): 30 × 1.23 × 1.05 = 38.7 pt per line. The box is 306.3 pt high, so with `safetyMargin` 0 all of it is counted: 7 lines, or fewer when the gaps between verses are counted.
+
+## slide-types.yaml title values
+
+Each slide type with a `{Title}` has its own two title values, because the template's `{Title}` boxes differ in size (for example 72, 45 and 40 pt).
+
+| Value | What it does |
+|---|---|
+| `titleSmallScale` | A title too long for one line is written on 2 lines at its `{Title}` box's template size times this, rounded down to a whole point. 0.8 turns 72 pt into 57, 45 into 36 and 40 into 32. Spiritual Wisdom uses 1.0, so its 2-line title keeps the template size. The sermon's own title is never made smaller; its value is for the titles of its passage slides. |
+| `titleMaxLength` | The most characters the editor accepts in the title, the hymn counter not counted. Set it so the widest capitals still fit on 2 lines at the small size in that type's `{Title}` box. The values other than the sermon's 120 are working values. |
+
+## Check on real slides after a layout change
+
+Make one PPT with these rows, open it in Google Slides and look at each slide:
+
+- A Bible Passage row `Psalm 119:9-10; Psalm 119:97-104`. Every verse's first word and its wrapped lines start at one place, with 1-, 2- and 3-digit verse numbers. Each piece ends with its reference line ("—Psalm 119:9–10"), right-aligned and never alone on a slide. The slides of one chapter hold about the same number of lines.
+- An Announcements item with a numbered list "9." and "10.", where item 10 wraps. The two numbers line up, and the wrapped line sits under the item's first word.
+- A Spiritual Wisdom row with a source. The source line is last and right-aligned.
+- A title long enough to need 2 lines. It is written at the small size.

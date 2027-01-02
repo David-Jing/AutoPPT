@@ -173,6 +173,8 @@ public final class CheckTemplateMain {
     TemplateReaderPort reader = injector.getInstance(TemplateReaderPort.class);
     TemplateInfo template;
     boolean viewersMayCopy;
+    // Not checkAccess: it throws AccessDenied when this account may not copy the template, so the
+    // check would stop with the not-shared line before it could report that viewers may not copy.
     try {
       template = reader.read(templateId);
       viewersMayCopy = reader.viewersMayCopy(templateId);

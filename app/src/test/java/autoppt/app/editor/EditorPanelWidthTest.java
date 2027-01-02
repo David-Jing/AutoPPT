@@ -56,16 +56,16 @@ class EditorPanelWidthTest {
       ConfigFiles.TYPES
           + "  - key: announcements\n    name: \"Announcements\"\n"
           + "    tag: \"autoppt:title-text 2\"\n    layoutKind: text-blocks\n"
-          + "    editor: text-blocks\n    titleMaxLength: 50\n    titleSmallScale: 0.8\n"
+          + "    editor: text-blocks\n    titleMaxLength: 50\n    hasTitle: true\n    titleSmallScale: 0.8\n"
           + "    numberedItems: false\n"
           + "  - key: catechism\n    name: \"Catechism\"\n"
           + "    tag: \"autoppt:title-text 4\"\n    layoutKind: text-blocks\n"
-          + "    editor: catechism\n    titleMaxLength: 40\n    titleSmallScale: 0.8\n"
+          + "    editor: catechism\n    titleMaxLength: 40\n    hasTitle: true\n    titleSmallScale: 0.8\n"
           + "  - key: spiritual-wisdom\n    name: \"Spiritual Wisdom\"\n"
           + "    tag: \"autoppt:title-text 2\"\n    layoutKind: quote\n"
-          + "    editor: quote\n    titleMaxLength: 40\n    titleSmallScale: 1.0\n"
+          + "    editor: quote\n    titleMaxLength: 40\n    hasTitle: true\n    titleSmallScale: 1.0\n"
           + "  - key: hymn\n    name: \"Hymn\"\n    tag: \"autoppt:hymn-background\"\n"
-          + "    layoutKind: hymn\n    editor: hymn\n    titleMaxLength: 50\n"
+          + "    layoutKind: hymn\n    editor: hymn\n    titleMaxLength: 50\n    hasTitle: true\n"
           + "    titleSmallScale: 0.8\n";
 
   /** Each type with a text box, and that box's name. */
@@ -202,7 +202,7 @@ class EditorPanelWidthTest {
             false,
             from.titleField(),
             from.titleMaxLength(),
-            from.openingPassage(),
+            from.untitledPassage(),
             from.numberedItems(),
             true,
             "",

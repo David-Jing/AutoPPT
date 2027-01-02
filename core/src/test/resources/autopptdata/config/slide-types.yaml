@@ -6,6 +6,8 @@
 # The key is the identity of a type. Presets and the service file store the key.
 # Several types may share one layout tag. A static type that spans several template slides
 # lists its tags in order under "tags"; every other type has one "tag".
+# Every type whose layoutKind is not static or schedule has hasTitle: true when its slide has a
+# {Title} and the row a Title field, false when not (the Opening Passage).
 # Every type with a {Title} has titleMaxLength: the most characters its title may have (the
 # hymn counter not counted). Every one of them also has titleSmallScale: a
 # title too long for one line is written on 2 lines at its {Title} box's size times this,
@@ -25,12 +27,14 @@ types:
     tag: "autoppt:opening-passage"
     layoutKind: passage
     editor: passage
+    hasTitle: false # its template slide has no {Title}
     defaultTitle: null
   - key: bible-passage
     name: "Bible Passage"
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
+    hasTitle: true
     defaultTitle: null # each preset row gives its own title
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -40,6 +44,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
+    hasTitle: true
     defaultTitle: "Monthly Scripture"
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -50,6 +55,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
+    hasTitle: true
     defaultTitle: "Bible Verse Memorization"
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -60,6 +66,7 @@ types:
     tag: "autoppt:title-text 4"
     layoutKind: reference-passage
     editor: reference-passage
+    hasTitle: true
     defaultTitle: null
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -70,6 +77,7 @@ types:
     tag: "autoppt:title-text 5"
     layoutKind: passage
     editor: passage
+    hasTitle: true
     defaultTitle: "Prayer of Confession"
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -78,6 +86,7 @@ types:
     tag: "autoppt:offering"
     layoutKind: passage
     editor: passage
+    hasTitle: true
     defaultTitle: "Offering" # the template's Offering slide has a {Title} placeholder
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -86,6 +95,7 @@ types:
     tag: "autoppt:title-text 1"
     layoutKind: header
     editor: header
+    hasTitle: true
     defaultTitle: "Sunday Service"
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -94,6 +104,7 @@ types:
     tag: "autoppt:title-text 1"
     layoutKind: header
     editor: header
+    hasTitle: true
     defaultTitle: "Worship"
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -108,6 +119,7 @@ types:
     passageTag: "autoppt:title-text 4"
     layoutKind: sermon
     editor: sermon
+    hasTitle: true
     defaultTitle: null
     titleMaxLength: 120
     titleSmallScale: 0.8
@@ -116,6 +128,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: text-blocks
     editor: text-blocks
+    hasTitle: true
     defaultTitle: "Announcements"
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -125,6 +138,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: text-blocks
     editor: text-blocks
+    hasTitle: true
     defaultTitle: "Supplications"
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -134,6 +148,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: text-blocks
     editor: catechism # one title and one body, no items
+    hasTitle: true
     defaultTitle: null # each preset row gives its own title
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -142,6 +157,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: quote
     editor: quote
+    hasTitle: true
     defaultTitle: "Spiritual Wisdom and Profound Sayings"
     titleMaxLength: 50
     titleSmallScale: 1.0 # a 2-line title keeps the template size
@@ -150,6 +166,7 @@ types:
     tag: "autoppt:title-text 2"
     layoutKind: title-only
     editor: title-only
+    hasTitle: true
     defaultTitle: "本月金句"
     titleMaxLength: 50
     titleSmallScale: 0.8
@@ -158,6 +175,7 @@ types:
     tag: "autoppt:hymn-background" # the pool, the one tag that may repeat in the template
     layoutKind: hymn
     editor: hymn
+    hasTitle: true
     defaultTitle: null
     titleMaxLength: 50
     titleSmallScale: 0.8

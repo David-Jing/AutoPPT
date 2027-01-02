@@ -34,7 +34,8 @@ class SettingsCheckTest {
    * One type of each layout kind; every titleMaxLength and name line is different so one can be
    * removed. The Catechism is laid out as text blocks but has its own editor, so it needs no
    * numberedItems. The sermon type has a passageTag, and the reference-titled passage is Call to
-   * Worship.
+   * Worship. Every type but the static and schedule ones has hasTitle, false for the Opening
+   * Passage alone.
    */
   private static final String TYPES =
       """
@@ -44,22 +45,26 @@ class SettingsCheckTest {
           name: "Opening Passage"
           tag: "autoppt:opening-passage"
           layoutKind: passage
+          hasTitle: false
         - key: bible-passage
           name: "Bible Passage"
           tag: "autoppt:title-text 2"
           layoutKind: passage
+          hasTitle: true
           titleMaxLength: 31
           titleSmallScale: 0.81
         - key: call-to-worship
           name: "Call to Worship"
           tag: "autoppt:title-text 4"
           layoutKind: reference-passage
+          hasTitle: true
           titleMaxLength: 32
           titleSmallScale: 0.82
         - key: worship-header
           name: "Worship Header"
           tag: "autoppt:title-text 1"
           layoutKind: header
+          hasTitle: true
           titleMaxLength: 33
           titleSmallScale: 0.83
         - key: sermon
@@ -67,6 +72,7 @@ class SettingsCheckTest {
           tag: "autoppt:title-text 13"
           passageTag: "autoppt:title-text 4"
           layoutKind: sermon
+          hasTitle: true
           editor: sermon
           titleMaxLength: 120
           titleSmallScale: 0.79
@@ -74,6 +80,7 @@ class SettingsCheckTest {
           name: "Announcements"
           tag: "autoppt:title-text 3"
           layoutKind: text-blocks
+          hasTitle: true
           editor: text-blocks
           titleMaxLength: 34
           titleSmallScale: 0.84
@@ -82,6 +89,7 @@ class SettingsCheckTest {
           name: "Catechism"
           tag: "autoppt:title-text 4"
           layoutKind: text-blocks
+          hasTitle: true
           editor: catechism
           titleMaxLength: 38
           titleSmallScale: 0.88
@@ -89,18 +97,21 @@ class SettingsCheckTest {
           name: "Spiritual Wisdom"
           tag: "autoppt:title-text 5"
           layoutKind: quote
+          hasTitle: true
           titleMaxLength: 35
           titleSmallScale: 0.85
         - key: chinese-monthly-scripture
           name: "Chinese Monthly Scripture"
           tag: "autoppt:title-text 2"
           layoutKind: title-only
+          hasTitle: true
           titleMaxLength: 36
           titleSmallScale: 0.86
         - key: hymn
           name: "Hymn"
           tag: "autoppt:hymn-background"
           layoutKind: hymn
+          hasTitle: true
           titleMaxLength: 37
           titleSmallScale: 0.87
         - key: next-week-schedule
@@ -222,6 +233,9 @@ class SettingsCheckTest {
             verseNumberGaps("call-to-worship"),
             verseNumberGaps("sermon"),
             Stream.of(
+                required("bible-passage", TYPES_FILE, "hasTitle", "hasTitle: true"),
+                required("opening-passage", TYPES_FILE, "hasTitle", "hasTitle: false"),
+                required("worship-header", TYPES_FILE, "hasTitle", "hasTitle: true"),
                 required("bible-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 31"),
                 required("bible-passage", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.81"),
                 required("bible-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
@@ -411,6 +425,28 @@ class SettingsCheckTest {
 
     assertThat(SettingsCheck.missing(config, service(config, "hymn", "hymn")))
         .containsExactly(new Missing(LAYOUT_FILE, "hymn", "blockGap"));
+  }
+
+  @Test
+  void staticAndScheduleTypesNeedNoHasTitle() throws PortFailure {
+    ConfigurationSnapshot config = config();
+
+    assertThat(config.slideType("lords-prayer").orElseThrow().hasTitle()).isEmpty();
+    assertThat(config.slideType("next-week-schedule").orElseThrow().hasTitle()).isEmpty();
+    assertThat(SettingsCheck.missing(config, service(config, "lords-prayer", "next-week-schedule")))
+        .isEmpty();
+  }
+
+  @Test
+  void aPassageWithATitleNeedsTheTitleValuesWhateverItsTag() throws PortFailure {
+    Map<String, String> files = files();
+    files.put(TYPES_FILE, TYPES.replace("hasTitle: false", "hasTitle: true"));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(SettingsCheck.missing(config, service(config, "opening-passage")))
+        .contains(
+            new Missing(TYPES_FILE, "opening-passage", "titleMaxLength"),
+            new Missing(TYPES_FILE, "opening-passage", "titleSmallScale"));
   }
 
   @Test

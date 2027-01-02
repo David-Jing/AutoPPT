@@ -9,14 +9,12 @@ import java.util.Optional;
  * setting that type needs, and nothing else, must be present. It neither logs nor stops the run;
  * {@code MakeSlidesRun} calls it once, before any slide is made, and stops on anything it returns.
  *
- * <p>One fact comes from the template, which this check does not read, so it reads it from the
- * slide type's tag, the configuration's only sign of the template slide it uses: the Opening
- * Passage's slide ("autoppt:opening-passage") has no {Title}. Every other type of a kind but static
- * and schedule has a {Title}. The fonts a box uses are also in the template, so each font value is
- * needed for every font fonts.yaml maps, and only where it is used: a kind whose body text is paged
- * needs the height values (safetyMargin, lineHeight) and the width values (sideInset, widthScale);
- * a type whose title is measured, every type that needs titleSmallScale, needs the width values.
- * Every type also needs its name, and a type whose editor is text-blocks its numberedItems.
+ * <p>Every type of a kind but static and schedule needs hasTitle, and writes a {Title} when it is
+ * true. The fonts a box uses are also in the template, so each font value is needed for every font
+ * fonts.yaml maps, and only where it is used: a kind whose body text is paged needs the height
+ * values (safetyMargin, lineHeight) and the width values (sideInset, widthScale); a type whose
+ * title is measured, every type that needs titleSmallScale, needs the width values. Every type also
+ * needs its name, and a type whose editor is text-blocks its numberedItems.
  *
  * <p>The sermon makes a header slide, whose title is never written small, then passage slides like
  * a reference-titled passage, whose reference titles are measured. So it needs titleSmallScale, the
@@ -28,9 +26,6 @@ import java.util.Optional;
  * the one its verse numbers ask for.
  */
 public final class SettingsCheck {
-
-  /** The tag of the Opening Passage's slide, which has no {Title} placeholder. */
-  public static final String OPENING_PASSAGE_TAG = "autoppt:opening-passage";
 
   /**
    * One setting the service needs that is not there: the file (as {@link Configuration} names it),
@@ -65,6 +60,9 @@ public final class SettingsCheck {
       boolean sermon = type.hasSermonEditor() || kind.filter(LayoutKind.SERMON::equals).isPresent();
       if (sermon && type.passageTag().isEmpty()) {
         missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "passageTag"));
+      }
+      if (type.needsHasTitle() && type.hasTitle().isEmpty()) {
+        missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "hasTitle"));
       }
       if (kind.isEmpty()) {
         missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), type.layoutKind()));
@@ -132,11 +130,11 @@ public final class SettingsCheck {
     }
   }
 
-  /** Every kind but static and schedule writes a {Title}, except the Opening Passage's slide. */
+  /** A kind but static and schedule writes a {Title} when the type's hasTitle is true. */
   private static boolean hasTitle(SlideType type, LayoutKind kind) {
     return kind != LayoutKind.STATIC
         && kind != LayoutKind.SCHEDULE
-        && !type.tags().contains(OPENING_PASSAGE_TAG);
+        && type.hasTitle().orElse(false);
   }
 
   /**

@@ -383,6 +383,19 @@ class AutoPptDataFilesTest {
   }
 
   @Test
+  void theOpeningPassageAloneHasNoTitleAndStaticAndScheduleTypesSayNothing() throws PortFailure {
+    ConfigurationSnapshot config = load();
+
+    for (SlideType type : config.slideTypes()) {
+      if (!type.needsHasTitle()) {
+        assertThat(type.hasTitle()).as(type.key()).isEmpty();
+      } else {
+        assertThat(type.hasTitle()).as(type.key()).contains(!type.key().equals("opening-passage"));
+      }
+    }
+  }
+
+  @Test
   void everyTypeWithATitleButTheSermonAllows50Characters() throws PortFailure {
     ConfigurationSnapshot config = load();
 

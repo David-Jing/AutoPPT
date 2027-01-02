@@ -1120,7 +1120,7 @@ class MainWindowViewModelTest {
     assertThat(editor.typeGone()).isFalse();
     assertThat(editor.titleField()).isTrue();
     assertThat(editor.titleMaxLength()).hasValue(40);
-    assertThat(editor.openingPassage()).isFalse();
+    assertThat(editor.untitledPassage()).isFalse();
     assertThat(editor.warningLine()).isEqualTo("\u26a0 Choose a passage");
     assertThat(editor.scheduleDateLine())
         .isEqualTo("Date: Sunday 4 Oct 2026 (set from the service date)");
@@ -1161,7 +1161,7 @@ class MainWindowViewModelTest {
       ConfigFiles.TYPES
           + "  - key: sermon\n    name: \"Sermon\"\n    tag: \"autoppt:title-text 13\"\n"
           + "    passageTag: \"autoppt:title-text 4\"\n    layoutKind: sermon\n"
-          + "    editor: sermon\n    titleMaxLength: 120\n    titleSmallScale: 0.8\n";
+          + "    editor: sermon\n    titleMaxLength: 120\n    hasTitle: true\n    titleSmallScale: 0.8\n";
 
   @Test
   void theSermonsEditorHasItsTitleSpeakerAndPassageAndTheRowShowsItsTitle() throws Exception {
@@ -1198,7 +1198,31 @@ class MainWindowViewModelTest {
       ConfigFiles.TYPES
           + "  - key: chinese-monthly-scripture\n    name: \"Chinese Monthly Scripture\"\n"
           + "    tag: \"autoppt:title-text 2\"\n    layoutKind: title-only\n"
-          + "    editor: title-only\n    titleMaxLength: 35\n    titleSmallScale: 0.85\n";
+          + "    editor: title-only\n    titleMaxLength: 35\n    hasTitle: true\n"
+          + "    titleSmallScale: 0.85\n";
+
+  /** A bible passage (the preset's row) and a passage type with no title. */
+  private static final String UNTITLED_TYPES =
+      ConfigFiles.TYPES
+          + "  - key: opening-passage\n    name: \"Opening Passage\"\n"
+          + "    tag: \"autoppt:opening-passage\"\n    layoutKind: passage\n"
+          + "    editor: passage\n    hasTitle: false\n";
+
+  @Test
+  void aPassageTypeWithNoTitleHasNoTitleFieldAndItsOwnNote() throws Exception {
+    library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-untitled", 1, UNTITLED_TYPES));
+    config = new Configuration(library).load();
+    MainWindowViewModel model = opened();
+    model.add("opening-passage");
+    RowId opening = model.state().selected().orElseThrow();
+
+    EditorView editor = model.editor(opening).orElseThrow();
+
+    assertThat(editor.kind()).contains(EditorKind.PASSAGE);
+    assertThat(editor.titleField()).isFalse();
+    assertThat(editor.untitledPassage()).isTrue();
+    assertThat(model.editor(firstRow(model)).orElseThrow().untitledPassage()).isFalse();
+  }
 
   @Test
   void theChineseRowHasNoSettingInTheProgressDialogOrTheSupportText() throws Exception {
@@ -1492,7 +1516,7 @@ class MainWindowViewModelTest {
       ConfigFiles.TYPES
           + "  - key: announcements\n    name: \"Announcements\"\n"
           + "    tag: \"autoppt:title-text 2\"\n    layoutKind: text-blocks\n"
-          + "    editor: text-blocks\n    titleMaxLength: 50\n    titleSmallScale: 0.8\n"
+          + "    editor: text-blocks\n    titleMaxLength: 50\n    hasTitle: true\n    titleSmallScale: 0.8\n"
           + "    numberedItems: false\n";
 
   @Test
@@ -2056,7 +2080,7 @@ class MainWindowViewModelTest {
         + layoutKind
         + "\n    editor: "
         + editor
-        + "\n    titleMaxLength: 50\n    titleSmallScale: 0.8\n";
+        + "\n    titleMaxLength: 50\n    hasTitle: true\n    titleSmallScale: 0.8\n";
   }
 
   private static final String NO_TITLE = "Leave empty for no title on the slides.";

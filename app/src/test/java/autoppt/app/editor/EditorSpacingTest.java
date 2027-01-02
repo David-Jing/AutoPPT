@@ -99,7 +99,7 @@ class EditorSpacingTest {
         + layoutKind
         + "\n    editor: "
         + editor
-        + "\n    titleMaxLength: 50\n    titleSmallScale: 0.8\n";
+        + "\n    titleMaxLength: 50\n    hasTitle: true\n    titleSmallScale: 0.8\n";
   }
 
   /** The main window's view model, with the types above and one hymn. */
@@ -281,7 +281,7 @@ class EditorSpacingTest {
             false,
             from.titleField(),
             from.titleMaxLength(),
-            from.openingPassage(),
+            from.untitledPassage(),
             from.numberedItems(),
             true,
             "",
@@ -348,7 +348,7 @@ class EditorSpacingTest {
         typeGone,
         from.titleField(),
         from.titleMaxLength(),
-        from.openingPassage(),
+        from.untitledPassage(),
         from.numberedItems(),
         hymnGone,
         warning,

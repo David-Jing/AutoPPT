@@ -15,7 +15,8 @@ import java.util.stream.Collectors;
  * Writes one hymn file in the format {@link HymnFile} reads: front matter between two {@code ---}
  * lines, with the keys this app knows first and every other key after them as it was read, then the
  * blocks with one blank line between them. UTF-8 with no byte-order mark, {@code \n} line ends
- * only, one newline at the end.
+ * only, one newline at the end. String values are written in double quotes and YAML comments are
+ * not kept, so a hand-edited file's first save shows quoting changes and loses its comments.
  */
 public final class HymnFileWriter {
 

@@ -66,19 +66,18 @@ class OlderConfigurationTest {
   }
 
   @Test
-  void theSettingsCheckReportsEveryMissingNameAndTheMissingNumberedItems() throws PortFailure {
+  void theSettingsCheckReportsEveryMissingNameNumberedItemsAndHasTitle() throws PortFailure {
     ConfigurationSnapshot config = load();
 
     List<Missing> expected = new ArrayList<>();
     for (SlideType type : config.slideTypes()) {
       expected.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "name"));
-      // In this older file sermon-header's editor and layout kind are header, so it is an ordinary
-      // header here, whose measured title needs titleSmallScale.
-      if (type.key().equals("sermon-header")) {
-        expected.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleSmallScale"));
-      }
       if (type.editor().filter("text-blocks"::equals).isPresent()) {
         expected.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "numberedItems"));
+      }
+      // The older file has no hasTitle, so no type asks for its title values either.
+      if (!type.layoutKind().equals("static") && !type.layoutKind().equals("schedule")) {
+        expected.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "hasTitle"));
       }
     }
 

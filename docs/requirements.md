@@ -38,8 +38,8 @@ it in, removes the unused template slides and opens the result in the browser.
   made in Drive, and the run says "A setting is missing from the shared library. Ask the
   developer." The log names the file, the slide type and the missing key.
 - A setting that no slide type in the service uses may be missing; the PPT is still made.
-- A setting an editor reads (a type's `name`, the `titleMaxLength` of a titled type, the
-  `numberedItems` of a `text-blocks` type) shows the same message as a row warning, so Make slides
+- A setting an editor reads (a type's `name`, its `hasTitle`, the `titleMaxLength` of a titled
+  type, the `numberedItems` of a `text-blocks` type) shows the same message as a row warning, so Make slides
   stays off until the developer fixes it.
 - The app opens with an older configuration that lacks a newly added setting; only Make slides
   refuses. When a new app version needs a new setting, the developer adds it to `AutoPPTData` first.
@@ -52,10 +52,14 @@ it in, removes the unused template slides and opens the result in the browser.
   "PPT" or "slides".
 - The app's words are: "shared library", "Check for updates", "Save for everyone", "Delete for
   everyone", "Discard my changes", "Setup file", "Sign in with Google", "Slide" and "Slide type".
+  They replace the technical words: "Check for updates", not pull or sync; "Save for everyone",
+  not commit or push; "Discard my changes", not revert; "Sign in with Google", not OAuth; "Setup
+  file", not key file; "Copy details for support", not stack trace.
 - Messages say what happened and what to do, in one or two short sentences. A failure the operator
   cannot fix says "Ask the developer…" or "contact the developer".
 - The build's `WordingTest` searches the message files and the three `README.txt` guides for the
-  forbidden words.
+  forbidden words. It catches only GitHub, repo, commit, API, token and deck, so the other
+  technical words above are checked by eye.
 - Only the developer's Check template may name tags, placeholders and files.
 - Every screen text is in a resource file, so another language can be added later. There is no
   language selector.
@@ -73,6 +77,10 @@ it in, removes the unused template slides and opens the result in the browser.
   accessible name ("Warning", "Done", "Problem").
 - Every field has a visible label. A disabled control's reason is visible text where it matters
   (the row's ⚠ line explains why Make slides is off; its tooltip says "Fix the rows marked ⚠ first.").
+- A tooltip only adds to what the screen shows, because the keyboard cannot reach it. Text the
+  operator needs is a visible label or line, or sits behind a button such as the passage `?`. The
+  one exception is Make slides' "Add something to make first.". Text cut with "…" keeps its start
+  on screen and is whole in its tooltip and accessible name.
 - When a dialog closes, the focus goes back to the control that opened it.
 - Tab in a multi-line text box moves the focus on and never types a tab. Enter in such a box is a
   new line.
@@ -243,9 +251,12 @@ onto the main screen. No editor or dialog scrolls sideways.
 
 - + Add slide lists every slide type in `slide-types.yaml` that has a `name`, with the static types in
   a "Static slide" submenu. Any type can be added
-  more than once. Remove, or the Delete key, removes a row from this service only.
+  more than once. Remove, or the Delete key, removes a row from this service only, at once and
+  with no question; undo brings it back.
 - Rows are reordered by drag and drop, with Move up and Move down, or with Alt+Up and Alt+Down.
   Arrow keys move the selection, and Enter moves the focus into the editor.
+- The selected row shows `▶` at its left as well as the list's selection colours, so the
+  selection is never shown by colour alone.
 - A row shows its slide type's `name`, never the typed title. At the right, right aligned and in a
   muted grey, it shows its main setting: the passage as typed, the hymn's title, the number of
   items that have text ("(5)"), the first line of a catechism, the header or sermon title, and so
@@ -294,16 +305,17 @@ warnings. Hymn saves, deletes, discards and a successful reset clear the undo hi
 - The bottom bar's sign-in status is a painted dot and a line: green "Signed in with Google", amber
   "No internet connection" while the connection is lost, red "Sign in again needed" after a run
   stopped because sign-in expired, until signing in works again. Amber wins while offline. The dot
-  is read as "Signed in", "Offline" or "Sign in needed". It never shows the account's address and
-  is not a Tab stop.
+  is read as "Signed in", "Offline" or "Sign in needed". It is not a Tab stop. It never shows the
+  account's address: the app asks Google only for Slides and Drive access, so it does not know
+  the address, and showing it would need another scope and a new consent screen.
 - The one note at the left stays on one line, cut with "…" and shown whole in its tooltip.
 
 ## Slide types and their editors
 
 The app knows a slide type by its `layoutKind` and `editor` in `slide-types.yaml`, and finds its
-template slide by its `tag`. One exception: the Opening Passage's slide has no `{Title}`, and the
-code knows this from its tag, `autoppt:opening-passage`; renaming that tag changes the type's
-behaviour. These are the types the shared library defines today:
+template slide by its `tag`. Every type whose layout kind is not `static` or `schedule` has
+`hasTitle`: `true` when its slide has a `{Title}` and its row a Title field, `false` when not (the
+Opening Passage). These are the types the shared library defines today:
 
 | Slide type | Layout kind / editor | What the operator types | What the slides show |
 |---|---|---|---|
@@ -339,6 +351,8 @@ behaviour. These are the types the shared library defines today:
 
 ### Passages
 
+- The editor shows no fetched passage text, only its warning line: a long passage would fill the
+  panel, and the PPT is checked in Google Slides.
 - The passage field takes ESV references. Pieces are separated by a semicolon only, and each piece
   is sent to ESV as one query; the app does not parse references itself.
 - A `?` button beside the field (a button, so the keyboard reaches it) opens a pop-up of what works
@@ -424,7 +438,9 @@ behaviour. These are the types the shared library defines today:
   that a list whose numbers are all the same counts up from it (1, 1, 1 gives 1, 2, 3). Numbering
   carries on across slides.
 - A Catechism body or a quote that shows nothing (only `****` or `---`) counts as empty.
-- Very long words, emoji, combining marks and right-to-left text do not break the layout.
+- Very long words, emoji, combining marks and right-to-left text do not break the layout. A word
+  too wide for a line is broken inside the word, but never inside one visible letter (an accented
+  letter or a joined emoji stays whole).
 - Nothing typed here is stored centrally, and Google Sheets is not used.
 
 ### Next Week's Schedule
@@ -487,6 +503,9 @@ standing in for Century Gothic; `docs/layout-calibration.md` covers the values.
   version on screen), never the one in the cache now. If someone else changed the hymn first, it is
   refused with a "Hymn not saved" or "Hymn not deleted" dialog whose default is Check for updates.
   The typed text always stays in the row. Nothing is retried.
+- A save that timed out (30 seconds) may still have reached the shared library. The next save is
+  then refused; after Check for updates the newer version is the operator's own text, and Use my
+  text on the newer version clears the edit, because equal lyrics leave nothing to save.
 - After Check for updates brings a newer version of a hymn the row has edited, the row shows "⚠ A
   newer shared version is available", the newer lyrics read only, and **Use my text on the newer
   version**, which keeps the typed text and bases it on the newer version so the next save replaces
@@ -504,9 +523,11 @@ standing in for Century Gothic; `docs/layout-calibration.md` covers the values.
   Settings. The button is off while a check runs, and the result shows next to it: "✔ Hymns are up
   to date.", the newer-version note, the new-setup-file message, "The internet connection was
   lost" or "Couldn't check for hymn updates".
-- The check runs for the main window, so closing Settings does not stop it, and its result waits
-  for the next time Settings opens. When the full download is needed, its progress shows over
-  Settings.
+- The check runs for the main window, so closing Settings does not stop it. Each time Settings
+  opens, the result line is empty, or says "Checking for updates…" while a check still runs; a
+  result shows only if the check ends while that Settings window is open. When the full download
+  is needed, its progress shows over Settings while Settings is open, otherwise over the main
+  window.
 - A check that works clears the bottom bar's "Couldn't check for hymn updates" note.
 - Hymn rows with no local edit follow the new shared versions. A local edit is kept.
 
@@ -605,7 +626,7 @@ close it.
 | Your name | Saved when Settings closes; later hymn saves use it. Has its own undo. |
 | Theme: Light or Dark | Applies to every window at once and is saved. The start-up screen and the wizard use it from the next launch. |
 | Check for updates | See [Check for updates](#check-for-updates). |
-| Reset all local hymn edits | Asks "Replace every hymn on this computer with the shared version? Changes you haven't saved for everyone will be lost." (Cancel is the default). Then downloads the whole library into a temporary copy under a blocking progress dialog. Only when every hymn has arrived does it replace the local copy and drop every local edit and unsaved new hymn in the service. On failure nothing changes: "Couldn't reset the hymns. Nothing was changed." It never changes the shared library. |
+| Reset all local hymn edits | Asks "Replace every hymn on this computer with the shared version? Changes you haven't saved for everyone will be lost." (Cancel is the default). Then downloads the whole library into a temporary copy under a blocking progress dialog. Only when every hymn has arrived does it replace the local copy and drop every local edit and unsaved new hymn in the service. On failure the service and its edits are kept: "Couldn't reset the hymns. Nothing was changed." A disk failure part way through replacing the local copy leaves it counted as not complete, so the next start runs the full download. It never changes the shared library. |
 | Replace setup file | A file chooser, then the step 1 checks; the result shows in its own dialog. |
 | Sign out of Google | Removes the refresh token, then opens the sign-in step at once. |
 | "AutoPPT x.y.z" | The app version, also on the start-up screen and in the support details. |
@@ -677,14 +698,17 @@ These run from Gradle on the developer's computer and are never in the operators
 
 `./gradlew :app:checkTemplate -PtemplateId=<id>` compares a template with the configuration and
 reports every problem in one run. It uses the app's saved sign-in ("Open AutoPPT and sign in
-first.") and changes nothing. It fails when:
+first.") and changes nothing. Without `-PdevConfigDir` it compares with this computer's copy of
+the shared library as last synced and downloads nothing, so after pushing a configuration change,
+open AutoPPT or choose Check for updates first. It fails when:
 
 - a tag a slide type uses is on no slide, or is on more than one slide (except the hymn-background
   pool), or is repeated in one slide's notes;
 - there is no hymn background;
 - a tagged slide lacks a placeholder its layout kind needs, or the template does not give a
   placeholder's box size or font;
-- a hymn background's `{Title}` box is not anchored at the top (an unset alignment counts as top);
+- a hymn background's `{Title}` box is not anchored at the top (an unset alignment counts as top),
+  because a 2-line title must grow down into the room the layout keeps for it;
 - a font used in a placeholder box has no measurement font in `fonts.yaml`, or the measurement font
   is not one the app bundles (fonts in fixed static text are not checked);
 - a setting is missing or a layout kind is unknown;

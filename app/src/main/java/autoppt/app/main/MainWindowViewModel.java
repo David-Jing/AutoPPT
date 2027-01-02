@@ -15,7 +15,6 @@ import autoppt.app.work.TaskKind;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.config.EditorKind;
-import autoppt.core.config.SettingsCheck;
 import autoppt.core.config.SlideType;
 import autoppt.core.config.TemplateRef;
 import autoppt.core.errors.ErrorModel;
@@ -982,7 +981,8 @@ public final class MainWindowViewModel implements UpdateChecks, HymnResets {
         type.isEmpty(),
         builder.hasTitleField(row),
         type.map(SlideType::titleMaxLength).orElse(OptionalInt.empty()),
-        type.filter(t -> t.tags().contains(SettingsCheck.OPENING_PASSAGE_TAG)).isPresent(),
+        kind.equals(Optional.of(EditorKind.PASSAGE))
+            && type.flatMap(SlideType::hasTitle).equals(Optional.of(false)),
         type.flatMap(SlideType::numberedItems).orElse(false),
         hymn && builder.isHymnGone(row),
         builder.warning(row).map(warning -> text.get("editor.warning", warning)).orElse(""),
@@ -1209,7 +1209,10 @@ public final class MainWindowViewModel implements UpdateChecks, HymnResets {
 
   // Passage checks.
 
-  /** A passage field lost focus: its text is checked, one check at a time. */
+  /**
+   * A passage field lost focus: its text is checked, one check at a time. One at a time, with only
+   * the latest text per row waiting, keeps the editor's calls well inside ESV's 60 a minute.
+   */
   public void passageFieldLeft(RowId row) {
     if (refused()) {
       return;

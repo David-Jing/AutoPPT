@@ -24,6 +24,9 @@ import org.slf4j.LoggerFactory;
  * (for example {@code KeyRejected}) ends the call with that kind before anything is sent. Every
  * request has the ordinary timeouts below; there is no whole-call deadline. The library's own
  * retries and redirects are off: the run decides what to retry.
+ *
+ * <p>{@code NetHttpTransport} has no {@code PATCH}, so Drive {@code files.update} goes as {@code
+ * POST} with {@code X-HTTP-Method-Override: PATCH}, which Google accepts. Fakes must match that.
  */
 public final class GoogleClients {
 

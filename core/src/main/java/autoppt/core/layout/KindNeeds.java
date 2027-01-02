@@ -59,10 +59,12 @@ public record KindNeeds(List<Need> placeholders, boolean scheduleRole) {
 
   private static KindNeeds of(LayoutKind kind, SlideType type, String tag) {
     return switch (kind) {
+      // With hasTitle missing, which SettingsCheck reports, only {Text} is asked for, so the
+      // template check does not also report a {Title} problem that is really the missing setting.
       case PASSAGE ->
-          SettingsCheck.OPENING_PASSAGE_TAG.equals(tag)
-              ? new KindNeeds(List.of(MEASURED_TEXT), false)
-              : BOTH_MEASURED;
+          type.hasTitle().orElse(false)
+              ? BOTH_MEASURED
+              : new KindNeeds(List.of(MEASURED_TEXT), false);
       case REFERENCE_PASSAGE, HYMN, TEXT_BLOCKS, QUOTE -> BOTH_MEASURED;
       case HEADER, TITLE_ONLY -> TEXT_NOT_MEASURED;
       // The Sermon Header on the type's tag, the reference-titled passage slides on passageTag.

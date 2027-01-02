@@ -27,7 +27,8 @@ application {
 
 // The app reads its version from autoppt/app/version.properties, filled in here from the one
 // version in gradle.properties. `-Pversion=<x.y.z>` changes
-// it for one build or run.
+// it for one build or run. The version file has its own WriteProperties task because filling
+// the version in through processResources broke the configuration cache.
 val appVersion = project.version.toString()
 
 val versionResources = layout.buildDirectory.dir("generated/version-resources")
@@ -157,6 +158,8 @@ if (releasePlatform == null) {
             jpackage.asFile.absolutePath,
             "--type", "app-image",
             "--name", "AutoPPT",
+            // On a Mac jpackage refuses a version whose first number is 0, so -Pversion=0.x
+            // works for :app:run but not here.
             "--app-version", appVersion,
             "--input", inputDir.get().asFile.absolutePath,
             "--main-jar", tasks.jar.get().archiveFileName.get(),

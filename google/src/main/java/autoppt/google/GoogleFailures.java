@@ -20,7 +20,11 @@ import java.util.zip.ZipException;
  */
 final class GoogleFailures {
 
-  /** The 403 reasons for a token without the needed scope, matched exactly. */
+  /**
+   * The 403 reasons for a token without the needed scope, matched exactly. They are {@code
+   * SignInExpired}, so the operator signs in again and allows all access, rather than seeing the
+   * share-the-template message.
+   */
   static final Set<String> INSUFFICIENT_SCOPE =
       Set.of("ACCESS_TOKEN_SCOPE_INSUFFICIENT", "insufficientPermissions");
 

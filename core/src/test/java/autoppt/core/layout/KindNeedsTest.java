@@ -2,7 +2,6 @@ package autoppt.core.layout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import autoppt.core.config.SettingsCheck;
 import autoppt.core.config.SlideType;
 import autoppt.core.layout.KindNeeds.Need;
 import java.util.List;
@@ -25,12 +24,18 @@ class KindNeedsTest {
   private static final String SHARED_TAG = "autoppt:title-text 2";
   private static final String SERMON_TAG = "autoppt:title-text 13";
   private static final String PASSAGE_TAG = "autoppt:title-text 4";
+  private static final String OPENING_TAG = "autoppt:opening-passage";
 
   private static SlideType type(String layoutKind, String... tags) {
     return type(layoutKind, Optional.empty(), tags);
   }
 
   private static SlideType type(String layoutKind, Optional<String> passageTag, String... tags) {
+    return type(layoutKind, passageTag, Optional.of(true), tags);
+  }
+
+  private static SlideType type(
+      String layoutKind, Optional<String> passageTag, Optional<Boolean> hasTitle, String... tags) {
     return new SlideType(
         layoutKind,
         Optional.empty(),
@@ -41,7 +46,8 @@ class KindNeedsTest {
         OptionalInt.empty(),
         OptionalDouble.empty(),
         Optional.empty(),
-        passageTag);
+        passageTag,
+        hasTitle);
   }
 
   private static KindNeeds needs(String layoutKind, String tag) {
@@ -59,11 +65,29 @@ class KindNeedsTest {
   }
 
   @Test
-  void theOpeningPassageSlideNeedsOnlyAMeasuredText() {
-    KindNeeds needs = needs("passage", SettingsCheck.OPENING_PASSAGE_TAG);
+  void aPassageWithNoTitleNeedsOnlyAMeasuredText() {
+    SlideType opening = type("passage", Optional.empty(), Optional.of(false), OPENING_TAG);
+
+    KindNeeds needs = KindNeeds.of(opening, OPENING_TAG);
 
     assertThat(needs.placeholders()).containsExactly(MEASURED_TEXT);
     assertThat(needs.scheduleRole()).isFalse();
+  }
+
+  @Test
+  void aPassageWithATitleNeedsATitleWhateverItsTag() {
+    SlideType titled = type("passage", Optional.empty(), Optional.of(true), OPENING_TAG);
+
+    assertThat(KindNeeds.of(titled, OPENING_TAG).placeholders())
+        .containsExactly(MEASURED_TITLE, MEASURED_TEXT);
+  }
+
+  @Test
+  void aPassageWithHasTitleMissingNeedsOnlyAMeasuredText() {
+    // SettingsCheck reports the missing hasTitle; the template check asks for no {Title}.
+    SlideType unknown = type("passage", Optional.empty(), Optional.empty(), SHARED_TAG);
+
+    assertThat(KindNeeds.of(unknown, SHARED_TAG).placeholders()).containsExactly(MEASURED_TEXT);
   }
 
   @Test

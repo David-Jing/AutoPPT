@@ -406,29 +406,34 @@ class LoggingTest {
       schemaVersion: 1
       types:
         - {key: bible-passage, name: "Bible Passage", tag: "autoppt:title-text 2", \
-      layoutKind: passage, editor: passage, titleMaxLength: 40, titleSmallScale: 0.8}
+      layoutKind: passage, editor: passage, titleMaxLength: 40, \
+      hasTitle: true, titleSmallScale: 0.8}
         - {key: call-to-worship, name: "Call to Worship", tag: "autoppt:title-text 2", \
       layoutKind: reference-passage, editor: reference-passage, titleMaxLength: 40, \
+      hasTitle: true, \
       titleSmallScale: 0.8}
         - {key: hymn, name: "Hymn", tag: "autoppt:hymn-background", layoutKind: hymn, \
-      editor: hymn, titleMaxLength: 40, titleSmallScale: 0.8}
+      editor: hymn, titleMaxLength: 40, hasTitle: true, titleSmallScale: 0.8}
         - {key: announcements, name: "Announcements", tag: "autoppt:title-text 2", \
-      layoutKind: text-blocks, editor: text-blocks, titleMaxLength: 40, titleSmallScale: 0.8, \
+      layoutKind: text-blocks, editor: text-blocks, titleMaxLength: 40, \
+      hasTitle: true, titleSmallScale: 0.8, \
       numberedItems: false}
         - {key: catechism, name: "Catechism", tag: "autoppt:title-text 4", \
-      layoutKind: text-blocks, editor: catechism, titleMaxLength: 40, titleSmallScale: 0.8}
+      layoutKind: text-blocks, editor: catechism, titleMaxLength: 40, \
+      hasTitle: true, titleSmallScale: 0.8}
         - {key: spiritual-wisdom, name: "Spiritual Wisdom", tag: "autoppt:title-text 2", \
-      layoutKind: quote, editor: quote, titleMaxLength: 40, titleSmallScale: 1.0}
+      layoutKind: quote, editor: quote, titleMaxLength: 40, hasTitle: true, titleSmallScale: 1.0}
         - {key: next-week-schedule, name: "Next Week's Schedule", tag: "autoppt:schedule", \
       layoutKind: schedule, editor: schedule}
         - {key: worship-header, name: "Worship Header", tag: "autoppt:title-text 1", \
-      layoutKind: header, editor: header, titleMaxLength: 40, titleSmallScale: 0.8}
+      layoutKind: header, editor: header, titleMaxLength: 40, hasTitle: true, titleSmallScale: 0.8}
         - {key: sermon, name: "Sermon", tag: "autoppt:title-text 13", \
       passageTag: "autoppt:title-text 4", layoutKind: sermon, editor: sermon, titleMaxLength: 120, \
+      hasTitle: true, \
       titleSmallScale: 0.8}
         - {key: chinese-monthly-scripture, name: "Chinese Monthly Scripture", \
       tag: "autoppt:title-text 2", layoutKind: title-only, editor: title-only, \
-      titleMaxLength: 40, titleSmallScale: 0.8}
+      titleMaxLength: 40, hasTitle: true, titleSmallScale: 0.8}
         - {key: doxology, name: "Doxology", tag: "autoppt:static doxology", layoutKind: static}
       """;
 

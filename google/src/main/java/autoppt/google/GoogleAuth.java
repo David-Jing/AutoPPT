@@ -49,6 +49,7 @@ import org.slf4j.LoggerFactory;
  * #cancelSignIn()}, and after 5 minutes. After the exchange the granted {@code scope} is split on
  * spaces and each full scope address must be a member, compared exactly; a missing one saves
  * nothing and gives {@code MISSING_ACCESS}. The refresh token is saved only on {@code SIGNED_IN}.
+ * Check template relies on this: it runs beside the app and must write no file.
  *
  * <p>Token endpoint errors {@code invalid_client}, {@code unauthorized_client} and {@code
  * deleted_client} are {@code KeyRejected}, at the exchange and at a refresh; {@code invalid_grant}

@@ -13,7 +13,7 @@ public final class ConfigFiles {
   public static final String TYPES =
       "schemaVersion: 1\ntypes:\n  - key: bible-passage\n    name: \"Bible Passage\"\n"
           + "    tag: \"autoppt:title-text 2\"\n"
-          + "    layoutKind: passage\n    editor: passage\n    titleMaxLength: 40\n"
+          + "    layoutKind: passage\n    editor: passage\n    titleMaxLength: 40\n    hasTitle: true\n"
           + "    titleSmallScale: 0.8\n";
   public static final String NORMAL = "schemaVersion: 1\nrows:\n  - type: bible-passage\n";
 

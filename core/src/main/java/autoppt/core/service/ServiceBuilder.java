@@ -6,7 +6,6 @@ import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.config.EditorKind;
 import autoppt.core.config.LayoutKind;
 import autoppt.core.config.PresetRow;
-import autoppt.core.config.SettingsCheck;
 import autoppt.core.config.SlideType;
 import autoppt.core.dates.ServiceDate;
 import autoppt.core.dates.ServiceDates;
@@ -57,7 +56,7 @@ public final class ServiceBuilder {
 
   private static final Logger LOG = LoggerFactory.getLogger(ServiceBuilder.class);
 
-  /** The editors whose rows have a Title field; the Opening Passage is the one exception. */
+  /** The editors whose rows may have a Title field, when the type's hasTitle is true. */
   private static final Set<EditorKind> TITLED =
       Set.of(
           EditorKind.PASSAGE,
@@ -186,7 +185,10 @@ public final class ServiceBuilder {
     serviceDate = date;
   }
 
-  /** Whether the date is before today in the computer's time zone, for the past-date line. */
+  /**
+   * Whether the date is before today in the computer's time zone, for the past-date line. A passed
+   * date is never moved by itself, so nothing changes behind the operator's back.
+   */
   public boolean dateHasPassed() {
     return serviceDate.isBefore(LocalDate.now(clock));
   }
@@ -222,8 +224,9 @@ public final class ServiceBuilder {
 
   /**
    * Takes the row out at once, with no question, and returns the row to select next: the one now in
-   * its place, else the one before it, else none. The row's passage checks are kept, so that undo
-   * brings its warning back with it.
+   * its place, else the one before it, else none. It does not ask because asking on every Remove
+   * would slow normal editing, and undo brings the row back. The row's passage checks are kept, so
+   * that undo brings its warning back with it.
    */
   public Optional<RowId> remove(RowId id) {
     int at = indexOf(id);
@@ -390,6 +393,8 @@ public final class ServiceBuilder {
             && (newHymn || inLibrary)
             && hymnOf(row).map(ServiceBuilder::showsLyrics).orElse(false)
             && !actionRunning;
+    // Off while a newer version shows: the delete would send the edit's older version and always
+    // be refused. Save stays on; its refusal leads to Use my text.
     boolean canDelete = inLibrary && newer.isEmpty() && !actionRunning;
     return new HymnRowState(changes, newHymn, isHymnGone(row), newer, canSave, unsaved, canDelete);
   }
@@ -946,18 +951,19 @@ public final class ServiceBuilder {
     return title.substring(0, title.offsetByCodePoints(0, most));
   }
 
-  /** A Title field for these editors, except the Opening Passage, known by its tag. */
+  /** A Title field for these editors when the type's hasTitle is true. */
   private static boolean hasTitleField(SlideType type) {
     boolean titled = type.editorKind().map(TITLED::contains).orElse(false);
-    return titled && !type.tags().contains(SettingsCheck.OPENING_PASSAGE_TAG);
+    return titled && type.hasTitle().orElse(false);
   }
 
   /**
-   * The type has no name, a type with a Title field has no titleMaxLength, or a type whose editor
-   * is text-blocks has no numberedItems.
+   * The type has no name, a type that needs hasTitle has none, a type with a Title field has no
+   * titleMaxLength, or a type whose editor is text-blocks has no numberedItems.
    */
   private static boolean lacksASetting(SlideType type) {
     return type.name().isEmpty()
+        || (type.needsHasTitle() && type.hasTitle().isEmpty())
         || (hasTitleField(type) && type.titleMaxLength().isEmpty())
         || (type.hasTextBlocksEditor() && type.numberedItems().isEmpty());
   }

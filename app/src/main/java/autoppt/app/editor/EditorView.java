@@ -16,7 +16,8 @@ import java.util.OptionalInt;
  * @param typeGone the row's slide type is no longer in the shared library
  * @param titleField the row has a Title field
  * @param titleMaxLength the most characters of the title, when the type sets one
- * @param openingPassage the row is the Opening Passage, which has its own note under the field
+ * @param untitledPassage the row's editor is passage and its type has no title (the Opening
+ *     Passage), so it has its own note under the field
  * @param numberedItems the app numbers the items, so the boxes have no Numbered list button
  * @param hymnGone the chosen hymn is no longer in the shared library; its copy is shown
  * @param warningLine "⚠ " and the row's warning; empty when it has none
@@ -35,7 +36,7 @@ public record EditorView(
     boolean typeGone,
     boolean titleField,
     OptionalInt titleMaxLength,
-    boolean openingPassage,
+    boolean untitledPassage,
     boolean numberedItems,
     boolean hymnGone,
     String warningLine,
