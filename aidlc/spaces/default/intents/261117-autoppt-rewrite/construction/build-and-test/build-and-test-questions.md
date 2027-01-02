@@ -15,7 +15,7 @@ B. No operator uses an Intel Mac: record it as not checked and keep building the
 C. No operator uses an Intel Mac: stop building the Intel zip from the next release
 X. Other (please specify)
 
-[Answer]:
+[Answer]: B
 
 ## Q2. [Developer] Keyboard and contrast by hand
 
@@ -26,7 +26,7 @@ B. The walk-throughs count as the keyboard check; record contrast as not measure
 C. The walk-throughs count as both checks
 X. Other (please specify)
 
-[Answer]:
+[Answer]: B (the new-version screen was also checked by keyboard alone and in both themes in the U7 walk-through on 2027-01-01)
 
 ## Q3. [Developer] "Tests pass with the network blocked"
 
@@ -36,7 +36,7 @@ A. I search the test code for any real service address and record that search as
 B. You turn Wi-Fi off and run `./gradlew build --offline --no-daemon` once in the scratch copy, and tell me the result
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q4. [Developer] Checks that can only happen after launch
 
@@ -46,7 +46,7 @@ A. Record them as "after launch", not checked in this stage; you check them as t
 B. Add a short "after launch" section to `docs/release-checklist.md` listing the three, so they are not forgotten
 X. Other (please specify)
 
-[Answer]:
+[Answer]: X. No need to do post-launch checks here
 
 ## Q5. [Developer] One-off developer checks with no recorded run
 
@@ -59,4 +59,4 @@ A. Record them as not checked: they are developer-only or rare, and the automate
 B. I'll run the template check once on the real template, with AutoPPT open, and tell you the result; record the other two as not checked
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
