@@ -17,7 +17,7 @@ public interface HymnAsker {
     DISCARD_NEW,
     DELETE,
     CHOOSE_ANOTHER,
-    RELOAD_ALL
+    RESET_ALL
   }
 
   /** What Add hymn gives back: the title without spaces at its ends, and the lyrics as typed. */

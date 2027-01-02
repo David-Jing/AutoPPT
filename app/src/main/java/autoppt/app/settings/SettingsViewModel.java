@@ -9,7 +9,7 @@ import autoppt.app.work.TaskKind;
 import autoppt.core.config.Configuration;
 import autoppt.core.config.ConfigurationSnapshot;
 import autoppt.core.errors.ErrorModel;
-import autoppt.core.hymns.ReloadAllHymns;
+import autoppt.core.hymns.ResetHymnEdits;
 import autoppt.core.model.Hymn;
 import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.LibrarySyncPort;
@@ -35,9 +35,9 @@ import org.slf4j.LoggerFactory;
  * SETTINGS_SAVE} at a time, and a change while one runs gets one more save right after it, with the
  * latest values.
  *
- * <p>"Reset all local hymn edits": after the question, {@link ReloadAllHymns} runs as {@code
- * HYMN_RELOAD}; when every file has arrived, the configuration and the hymns are read in the same
- * task and given to the main window through {@link HymnReloads}.
+ * <p>"Reset all local hymn edits": after the question, {@link ResetHymnEdits} runs as {@code
+ * HYMN_RESET}; when every file has arrived, the configuration and the hymns are read in the same
+ * task and given to the main window through {@link HymnResets}.
  */
 public final class SettingsViewModel {
 
@@ -49,11 +49,11 @@ public final class SettingsViewModel {
    * @param loaded the saved settings have been read; until then the controls are off
    * @param name the name field as typed
    * @param busy a setup file is being checked or the sign-out runs, so those buttons are off
-   * @param reloadEnabled "Reset all local hymn edits" may be chosen: off while it runs, while a
+   * @param resetEnabled "Reset all local hymn edits" may be chosen: off while it runs, while a
    *     check for updates runs and while a save or delete for everyone runs
-   * @param reloading the reload runs, so its progress dialog shows and Check for updates is off
-   * @param reloadProgress the download's progress, from 0 to 1
-   * @param reloadLine the line next to the button; empty each time Settings opens
+   * @param resetting the reset runs, so its progress dialog shows and Check for updates is off
+   * @param resetProgress the download's progress, from 0 to 1
+   * @param resetLine the line next to the button; empty each time Settings opens
    */
   public record State(
       boolean loaded,
@@ -62,10 +62,10 @@ public final class SettingsViewModel {
       Theme theme,
       boolean busy,
       String versionLine,
-      boolean reloadEnabled,
-      boolean reloading,
-      double reloadProgress,
-      String reloadLine) {}
+      boolean resetEnabled,
+      boolean resetting,
+      double resetProgress,
+      String resetLine) {}
 
   /** The dialog and the main window, told on the Swing thread. */
   public interface Listener {
@@ -87,10 +87,10 @@ public final class SettingsViewModel {
     void showError(ErrorModel.Problem problem, String supportText);
 
     /** Asks "Reset all local hymn edits?" and waits; true when the operator confirms. */
-    boolean confirmReload();
+    boolean confirmReset();
 
     /** The download failed and nothing was changed: say so. */
-    void showReloadFailed();
+    void showResetFailed();
   }
 
   /** What is written to settings.json; the name only when one was chosen at close. */
@@ -106,14 +106,14 @@ public final class SettingsViewModel {
   private final ConnectionMonitor monitor;
   private final ErrorModel errors;
   private final UiText text;
-  private final ReloadAllHymns reload;
+  private final ResetHymnEdits reset;
   private final LibrarySyncPort library;
   private final Configuration configuration;
-  private final HymnReloads mainWindow;
+  private final HymnResets mainWindow;
 
-  private boolean reloading;
-  private double reloadProgress;
-  private String reloadLine = "";
+  private boolean resetting;
+  private double resetProgress;
+  private String resetLine = "";
 
   private Listener listener;
   private boolean loaded;
@@ -134,10 +134,10 @@ public final class SettingsViewModel {
       ConnectionMonitor monitor,
       ErrorModel errors,
       UiText text,
-      ReloadAllHymns reload,
+      ResetHymnEdits reset,
       LibrarySyncPort library,
       Configuration configuration,
-      HymnReloads mainWindow) {
+      HymnResets mainWindow) {
     this.work = work;
     this.settings = settings;
     this.setup = setup;
@@ -145,7 +145,7 @@ public final class SettingsViewModel {
     this.monitor = monitor;
     this.errors = errors;
     this.text = text;
-    this.reload = reload;
+    this.reset = reset;
     this.library = library;
     this.configuration = configuration;
     this.mainWindow = mainWindow;
@@ -155,8 +155,8 @@ public final class SettingsViewModel {
   public void open(Listener viewListener) {
     listener = Objects.requireNonNull(viewListener, "listener");
     loaded = false;
-    reloadLine = "";
-    mainWindow.watchReloadBlocked(this::changed);
+    resetLine = "";
+    mainWindow.watchResetBlocked(this::changed);
     changed();
     work.run(
         TaskKind.LOAD,
@@ -191,10 +191,10 @@ public final class SettingsViewModel {
         theme,
         busy,
         text.get("settings.version", AppInfo.VERSION),
-        loaded && !reloading && !mainWindow.reloadBlocked(),
-        reloading,
-        reloadProgress,
-        reloadLine);
+        loaded && !resetting && !mainWindow.resetBlocked(),
+        resetting,
+        resetProgress,
+        resetLine);
   }
 
   /** "Delete last week's slides when I make new ones" is saved when it changes. */
@@ -235,7 +235,7 @@ public final class SettingsViewModel {
       nameToSave = Optional.of(typed);
       save();
     }
-    mainWindow.stopWatchingReloadBlocked();
+    mainWindow.stopWatchingResetBlocked();
     listener.close();
   }
 
@@ -244,45 +244,45 @@ public final class SettingsViewModel {
    * Nothing happens while the button is off or after Cancel. When every file has arrived, every
    * hymn edit is cleared and the line says so; a download that fails changes nothing.
    */
-  public void reloadAllHymns() {
-    if (!state().reloadEnabled() || !listener.confirmReload()) {
+  public void resetHymnEdits() {
+    if (!state().resetEnabled() || !listener.confirmReset()) {
       return;
     }
-    reloading = true;
-    reloadProgress = 0;
-    reloadLine = "";
+    resetting = true;
+    resetProgress = 0;
+    resetLine = "";
     changed();
     boolean started =
         work.run(
-            TaskKind.HYMN_RELOAD,
+            TaskKind.HYMN_RESET,
             context -> {
-              ReloadAllHymns.Result result =
-                  reload.run(progress -> context.toUi(() -> reloadStep(progress)));
-              if (result instanceof ReloadAllHymns.Result.Failed) {
-                return new Reload(result, Optional.empty(), List.of());
+              ResetHymnEdits.Result result =
+                  reset.run(progress -> context.toUi(() -> resetStep(progress)));
+              if (result instanceof ResetHymnEdits.Result.Failed) {
+                return new Reset(result, Optional.empty(), List.of());
               }
-              return new Reload(result, readConfiguration(), library.cachedHymns());
+              return new Reset(result, readConfiguration(), library.cachedHymns());
             },
-            new TaskListener<Reload>() {
+            new TaskListener<Reset>() {
               @Override
-              public void succeeded(Reload done) {
-                reloadEnded(done);
+              public void succeeded(Reset done) {
+                resetEnded(done);
               }
 
               @Override
               public void failed(PortFailure failure) {
-                reloadFailed(failure.kind());
+                resetFailed(failure.kind());
               }
             });
     if (!started) {
-      reloading = false;
+      resetting = false;
       changed();
     }
   }
 
-  /** What the reload left behind, read off the Swing thread. */
-  private record Reload(
-      ReloadAllHymns.Result result,
+  /** What the reset left behind, read off the Swing thread. */
+  private record Reset(
+      ResetHymnEdits.Result result,
       Optional<ConfigurationSnapshot> configuration,
       List<Hymn> hymns) {}
 
@@ -294,35 +294,35 @@ public final class SettingsViewModel {
     try {
       return Optional.of(configuration.load());
     } catch (PortFailure failure) {
-      LOG.warn("configuration not read after reload {}", failure.code());
+      LOG.warn("configuration not read after reset {}", failure.code());
       return Optional.empty();
     }
   }
 
-  private void reloadStep(double progress) {
-    reloadProgress = progress;
+  private void resetStep(double progress) {
+    resetProgress = progress;
     changed();
   }
 
-  private void reloadEnded(Reload done) {
-    if (done.result() instanceof ReloadAllHymns.Result.Failed failed) {
-      reloadFailed(failed.kind());
+  private void resetEnded(Reset done) {
+    if (done.result() instanceof ResetHymnEdits.Result.Failed failed) {
+      resetFailed(failed.kind());
       return;
     }
-    mainWindow.hymnsReloaded(done.configuration(), done.hymns());
-    reloading = false;
-    reloadLine = text.get("settings.reloaded");
+    mainWindow.hymnsReset(done.configuration(), done.hymns());
+    resetting = false;
+    resetLine = text.get("settings.resetDone");
     changed();
   }
 
-  private void reloadFailed(Kind kind) {
-    reloading = false;
+  private void resetFailed(Kind kind) {
+    resetting = false;
     // Closes the progress dialog before the message opens.
     changed();
     if (kind == Kind.ConnectionLost) {
       monitor.reportLost();
     }
-    listener.showReloadFailed();
+    listener.showResetFailed();
   }
 
   /**

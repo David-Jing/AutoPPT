@@ -15,22 +15,22 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 /** The download behind "Reset all local hymn edits". */
-class ReloadAllHymnsTest {
+class ResetHymnEditsTest {
 
   private final FakeLibrarySync library = new FakeLibrarySync();
   private final AtomicLong reads = new AtomicLong();
   private final List<String> lines = new ArrayList<>();
-  private final ReloadAllHymns reload =
-      new ReloadAllHymns(
+  private final ResetHymnEdits reset =
+      new ResetHymnEdits(
           library,
           () -> reads.getAndIncrement() * 6_400_000_000L,
           (level, line) -> lines.add(level + " " + line));
 
   @Test
-  void aReloadDownloadsTheWholeLibraryOnceAndReturnsReloaded() {
-    ReloadAllHymns.Result result = reload.run(ProgressListener.none());
+  void aResetDownloadsTheWholeLibraryOnceAndReturnsReset() {
+    ResetHymnEdits.Result result = reset.run(ProgressListener.none());
 
-    assertThat(result).isEqualTo(new ReloadAllHymns.Result.Reloaded());
+    assertThat(result).isEqualTo(new ResetHymnEdits.Result.Reset());
     assertThat(library.calls()).containsExactly("firstDownload");
   }
 
@@ -38,7 +38,7 @@ class ReloadAllHymnsTest {
   void theDownloadsProgressReachesTheListener() {
     List<Double> progress = new ArrayList<>();
 
-    reload.run(progress::add);
+    reset.run(progress::add);
 
     assertThat(progress).containsExactly(0.5, 1.0);
   }
@@ -48,27 +48,27 @@ class ReloadAllHymnsTest {
   void anyFailureReturnsFailedWithItsKindAndIsNotRetried(PortFailure.Kind kind) {
     library.downloadFailures().failNext(kind);
 
-    ReloadAllHymns.Result result = reload.run(ProgressListener.none());
+    ResetHymnEdits.Result result = reset.run(ProgressListener.none());
 
-    assertThat(result).isEqualTo(new ReloadAllHymns.Result.Failed(kind));
+    assertThat(result).isEqualTo(new ResetHymnEdits.Result.Failed(kind));
     assertThat(library.calls()).containsExactly("firstDownload");
   }
 
   @Test
-  void eachReloadWritesOneLineWithItsResultAndSeconds() {
-    reload.run(ProgressListener.none());
+  void eachResetWritesOneLineWithItsResultAndSeconds() {
+    reset.run(ProgressListener.none());
     library.downloadFailures().failNext(PortFailure.Kind.ConnectionLost);
-    reload.run(ProgressListener.none());
+    reset.run(ProgressListener.none());
 
     assertThat(lines)
         .containsExactly(
-            "INFO action=reload result=reloaded seconds=6",
-            "INFO action=reload result=ConnectionLost seconds=6");
+            "INFO action=reset result=reset seconds=6",
+            "INFO action=reset result=ConnectionLost seconds=6");
   }
 
   @Test
   void itIsGivenNothingThatWritesToTheSharedLibraryOrClearsAnEdit() {
-    assertThat(ReloadAllHymns.class.getDeclaredConstructors())
+    assertThat(ResetHymnEdits.class.getDeclaredConstructors())
         .isNotEmpty()
         .allSatisfy(
             constructor ->

@@ -3,7 +3,7 @@ package autoppt.app;
 import autoppt.app.editor.ScheduleRolesViewModel;
 import autoppt.app.main.MainWindowViewModel;
 import autoppt.app.run.RunFactory;
-import autoppt.app.settings.HymnReloads;
+import autoppt.app.settings.HymnResets;
 import autoppt.app.settings.SettingsViewModel;
 import autoppt.app.startup.AppSavedDataReader;
 import autoppt.app.work.BackgroundWork;
@@ -134,7 +134,7 @@ public final class AppModule extends AbstractModule {
     bind(BibleSource.class).to(EsvClient.class);
     bind(LibrarySync.class).in(Singleton.class);
     bind(LibrarySyncPort.class).to(LibrarySync.class);
-    // The hymn actions' writes. ShareHymn and ReloadAllHymns are injected as they are.
+    // The hymn actions' writes. ShareHymn and ResetHymnEdits are injected as they are.
     bind(HymnStorePort.class).to(HymnStore.class).in(Singleton.class);
     bind(ReleaseCheckerPort.class).to(ReleaseChecker.class);
 
@@ -144,7 +144,7 @@ public final class AppModule extends AbstractModule {
     // dialog's state and the schedule roles, which are read once per session.
     bind(MainWindowViewModel.class).in(Singleton.class);
     // Settings' "Reset all local hymn edits" clears the main window's hymn edits.
-    bind(HymnReloads.class).to(MainWindowViewModel.class);
+    bind(HymnResets.class).to(MainWindowViewModel.class);
     bind(SettingsViewModel.class).in(Singleton.class);
     bind(ScheduleRolesViewModel.class).in(Singleton.class);
   }

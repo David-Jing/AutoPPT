@@ -17,7 +17,7 @@ import javax.swing.SwingUtilities;
  * the close button do nothing; it closes by itself when the download ends. It follows Settings'
  * state, as {@link LibraryDownloadDialog} follows the main window's.
  */
-final class ReloadProgressDialog {
+final class ResetProgressDialog {
 
   private static final int STEPS = 1000;
 
@@ -26,15 +26,15 @@ final class ReloadProgressDialog {
   private final JProgressBar bar = new JProgressBar(0, STEPS);
   private JDialog dialog;
 
-  ReloadProgressDialog(Window owner, UiText text) {
+  ResetProgressDialog(Window owner, UiText text) {
     this.owner = owner;
     this.text = text;
-    bar.setName("reloadProgress.bar");
+    bar.setName("resetProgress.bar");
   }
 
-  /** Shows, moves or closes the dialog as the reload goes. Swing thread only. */
-  void update(boolean reloading, double progress) {
-    if (!reloading) {
+  /** Shows, moves or closes the dialog as the reset goes. Swing thread only. */
+  void update(boolean resetting, double progress) {
+    if (!resetting) {
       if (dialog != null) {
         dialog.dispose();
         dialog = null;
@@ -45,7 +45,7 @@ final class ReloadProgressDialog {
     if (dialog != null) {
       return;
     }
-    dialog = Dialogs.modal(owner, "reloadProgress", text.get("reload.title"), () -> {});
+    dialog = Dialogs.modal(owner, "resetProgress", text.get("hymnReset.title"), () -> {});
     fill(dialog.getRootPane(), text, bar);
     Dialogs.place(dialog, null, new Dimension(440, 200));
     JDialog opening = dialog;
@@ -60,17 +60,17 @@ final class ReloadProgressDialog {
 
   /** Builds the words, the bar and the Close button, off, with no default and no Escape. */
   static JButton fill(JRootPane root, UiText text, JProgressBar bar) {
-    // The bar is kept from one reload to the next, and a theme switch does not reach it between.
+    // The bar is kept from one reset to the next, and a theme switch does not reach it between.
     bar.updateUI();
-    JLabel message = new JLabel(text.get("reload.downloading"));
-    message.setName("reloadProgress.text");
+    JLabel message = new JLabel(text.get("hymnReset.downloading"));
+    message.setName("resetProgress.text");
     JPanel content = new JPanel(new BorderLayout(0, 8));
     JPanel words = new JPanel(new BorderLayout(0, 8));
     words.add(message, BorderLayout.NORTH);
     words.add(bar, BorderLayout.CENTER);
     // At the top, so the bar keeps its own height.
     content.add(words, BorderLayout.NORTH);
-    JButton close = Dialogs.button("reloadProgress.close", text.get("button.close"), () -> {});
+    JButton close = Dialogs.button("resetProgress.close", text.get("button.close"), () -> {});
     close.setEnabled(false);
     Dialogs.fill(root, content, Dialogs.buttons(close), null, null);
     return close;

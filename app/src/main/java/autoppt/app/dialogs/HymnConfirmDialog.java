@@ -72,7 +72,7 @@ final class HymnConfirmDialog {
           case DISCARD_EDIT, DISCARD_NEW -> "hymn.ask.discardTitle";
           case DELETE -> "hymn.ask.deleteTitle";
           case CHOOSE_ANOTHER -> "hymn.ask.chooseAnotherTitle";
-          case RELOAD_ALL -> "hymn.ask.reloadTitle";
+          case RESET_ALL -> "hymn.ask.resetTitle";
         });
   }
 
@@ -84,7 +84,7 @@ final class HymnConfirmDialog {
           case DISCARD_NEW -> "hymn.ask.discardNew";
           case DELETE -> "hymn.ask.delete";
           case CHOOSE_ANOTHER -> "hymn.ask.chooseAnother";
-          case RELOAD_ALL -> "hymn.ask.reload";
+          case RESET_ALL -> "hymn.ask.reset";
         };
     return text.get(key, title);
   }
@@ -96,7 +96,7 @@ final class HymnConfirmDialog {
           case DISCARD_EDIT, DISCARD_NEW -> "hymn.discard";
           case DELETE -> "hymn.delete";
           case CHOOSE_ANOTHER -> "hymn.chooseAnother";
-          case RELOAD_ALL -> "hymn.reloadAll";
+          case RESET_ALL -> "hymn.resetAll";
         });
   }
 }

@@ -36,7 +36,7 @@ import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.FailingPrivateFiles;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
-import autoppt.core.hymns.ReloadAllHymns;
+import autoppt.core.hymns.ResetHymnEdits;
 import autoppt.core.hymns.ShareHymn;
 import autoppt.core.hymns.ShareKind;
 import autoppt.core.layout.HymnLayout;
@@ -2676,7 +2676,7 @@ class MainWindowViewModelTest {
             monitor,
             new ErrorModel("1.0.0", new Redactor()),
             new UiText(),
-            new ReloadAllHymns(library, MonotonicClock.system()),
+            new ResetHymnEdits(library, MonotonicClock.system()),
             library,
             new Configuration(library),
             main);
@@ -2701,20 +2701,20 @@ class MainWindowViewModelTest {
           public void showError(ErrorModel.Problem problem, String supportText) {}
 
           @Override
-          public boolean confirmReload() {
+          public boolean confirmReset() {
             return true;
           }
 
           @Override
-          public void showReloadFailed() {
-            events.add("reload failed");
+          public void showResetFailed() {
+            events.add("reset failed");
           }
         });
     return screen;
   }
 
   @Test
-  void aReloadThatWorksClearsEveryEditAndNothingCanBeUndone() throws Exception {
+  void aResetThatWorksClearsEveryEditAndNothingCanBeUndone() throws Exception {
     MainWindowViewModel model = openedWithAmazingGrace();
     RowId edited = selectedRow(model);
     model.editHymnLyrics(edited, "My words");
@@ -2724,9 +2724,9 @@ class MainWindowViewModelTest {
     libraryGets(hymn("amazing", "Amazing Grace", "sha2", "Their words"));
     SettingsViewModel screen = settingsOver(model);
 
-    screen.reloadAllHymns();
+    screen.resetHymnEdits();
 
-    assertThat(screen.state().reloadLine()).isEqualTo("\u2714 Every hymn was reset.");
+    assertThat(screen.state().resetLine()).isEqualTo("\u2714 Every hymn was reset.");
     assertThat(savedEdit(edited)).isEmpty();
     assertThat(lyricsCopy(model, edited)).containsExactly("Their words");
     assertThat(hymnState(model, edited).hasChanges()).isFalse();
@@ -2740,7 +2740,7 @@ class MainWindowViewModelTest {
   }
 
   @Test
-  void aFailedReloadLeavesEveryEditAndHymnAsTheyWere() throws Exception {
+  void aFailedResetLeavesEveryEditAndHymnAsTheyWere() throws Exception {
     MainWindowViewModel model = openedWithAmazingGrace();
     RowId row = selectedRow(model);
     model.editHymnLyrics(row, "My words");
@@ -2749,10 +2749,10 @@ class MainWindowViewModelTest {
     library.downloadFailures().failNext(Kind.ServerBusy);
     SettingsViewModel screen = settingsOver(model);
 
-    screen.reloadAllHymns();
+    screen.resetHymnEdits();
 
-    assertThat(events).containsExactly("reload failed");
-    assertThat(screen.state().reloadLine()).isEmpty();
+    assertThat(events).containsExactly("reset failed");
+    assertThat(screen.state().resetLine()).isEmpty();
     assertThat(model.row(row)).contains(before);
     assertThat(model.hymns()).isEqualTo(hymns);
     model.undo();
@@ -2760,25 +2760,25 @@ class MainWindowViewModelTest {
   }
 
   @Test
-  void reloadAndCheckForUpdatesAndAHymnActionNeverRunTogether() throws Exception {
+  void resetAndCheckForUpdatesAndAHymnActionNeverRunTogether() throws Exception {
     MainWindowViewModel model = openedWithAmazingGrace();
     RowId row = selectedRow(model);
     model.editHymnLyrics(row, "My words");
     library.onWritten(hymn("amazing", "Amazing Grace", "sha1", "My words"));
     SettingsViewModel screen = settingsOver(model);
-    work.hold(TaskKind.CHECK_FOR_UPDATES).hold(TaskKind.HYMN_SHARE).hold(TaskKind.HYMN_RELOAD);
+    work.hold(TaskKind.CHECK_FOR_UPDATES).hold(TaskKind.HYMN_SHARE).hold(TaskKind.HYMN_RESET);
 
     model.checkForUpdates();
-    assertThat(screen.state().reloadEnabled()).isFalse();
+    assertThat(screen.state().resetEnabled()).isFalse();
     work.runHeld(TaskKind.CHECK_FOR_UPDATES);
-    assertThat(screen.state().reloadEnabled()).isTrue();
+    assertThat(screen.state().resetEnabled()).isTrue();
 
     model.shareHymn(row, ShareKind.SAVE);
-    assertThat(screen.state().reloadEnabled()).isFalse();
+    assertThat(screen.state().resetEnabled()).isFalse();
     work.runHeld(TaskKind.HYMN_SHARE);
-    assertThat(screen.state().reloadEnabled()).isTrue();
+    assertThat(screen.state().resetEnabled()).isTrue();
 
-    screen.reloadAllHymns();
+    screen.resetHymnEdits();
     model.checkForUpdates();
     assertThat(work.heldCount(TaskKind.CHECK_FOR_UPDATES)).isZero();
     assertThat(model.updateStatus().running()).isFalse();

@@ -18,7 +18,7 @@ import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.FailingPrivateFiles;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
-import autoppt.core.hymns.ReloadAllHymns;
+import autoppt.core.hymns.ResetHymnEdits;
 import autoppt.core.log.Redactor;
 import autoppt.core.model.Hymn;
 import autoppt.core.ports.PortFailure.Kind;
@@ -64,7 +64,7 @@ class SettingsViewModelTest {
   // "Reset all local hymn edits".
   private final MainWindowStandIn mainWindow = new MainWindowStandIn();
   private final List<SettingsViewModel.State> states = new ArrayList<>();
-  private boolean confirmReload = true;
+  private boolean confirmReset = true;
   private SettingsViewModel.Listener view;
   private UserSettings settings;
   private FailingPrivateFiles disk;
@@ -102,7 +102,7 @@ class SettingsViewModelTest {
             monitor,
             new ErrorModel("1.0.0", new Redactor()),
             new UiText(),
-            new ReloadAllHymns(library, MonotonicClock.system()),
+            new ResetHymnEdits(library, MonotonicClock.system()),
             library,
             new Configuration(library),
             mainWindow);
@@ -114,14 +114,14 @@ class SettingsViewModelTest {
           }
 
           @Override
-          public boolean confirmReload() {
-            events.add("confirm reload");
-            return confirmReload;
+          public boolean confirmReset() {
+            events.add("confirm reset");
+            return confirmReset;
           }
 
           @Override
-          public void showReloadFailed() {
-            events.add("reload failed");
+          public void showResetFailed() {
+            events.add("reset failed");
           }
 
           @Override
@@ -157,10 +157,10 @@ class SettingsViewModelTest {
    * The main window as "Reset all local hymn edits" sees it: whether it blocks, and what it was
    * given.
    */
-  private static final class MainWindowStandIn implements HymnReloads {
+  private static final class MainWindowStandIn implements HymnResets {
     private boolean blocked;
     private Runnable watcher = () -> {};
-    private final List<List<String>> reloaded = new ArrayList<>();
+    private final List<List<String>> reset = new ArrayList<>();
 
     /** A check or a hymn action starts or ends. */
     void block(boolean on) {
@@ -169,28 +169,28 @@ class SettingsViewModelTest {
     }
 
     @Override
-    public boolean reloadBlocked() {
+    public boolean resetBlocked() {
       return blocked;
     }
 
     @Override
-    public void watchReloadBlocked(Runnable changed) {
+    public void watchResetBlocked(Runnable changed) {
       watcher = changed;
     }
 
     @Override
-    public void stopWatchingReloadBlocked() {
+    public void stopWatchingResetBlocked() {
       watcher = () -> {};
     }
 
     @Override
-    public void hymnsReloaded(Optional<ConfigurationSnapshot> configuration, List<Hymn> hymns) {
+    public void hymnsReset(Optional<ConfigurationSnapshot> configuration, List<Hymn> hymns) {
       assertThat(configuration).isPresent();
-      reloaded.add(hymns.stream().map(Hymn::hymnId).toList());
+      reset.add(hymns.stream().map(Hymn::hymnId).toList());
     }
   }
 
-  private static final String RELOADED = "\u2714 Every hymn was reset.";
+  private static final String RESET_DONE = "\u2714 Every hymn was reset.";
 
   private List<String> downloads() {
     return library.calls().stream().filter("firstDownload"::equals).toList();
@@ -323,7 +323,7 @@ class SettingsViewModelTest {
   // "Reset all local hymn edits".
 
   @Test
-  void aReloadThatWorksHandsOverTheNewHymnsAndSaysSoUntilSettingsOpensAgain() {
+  void aResetThatWorksHandsOverTheNewHymnsAndSaysSoUntilSettingsOpensAgain() {
     library.withHymn(
         new Hymn(
             "a",
@@ -334,85 +334,85 @@ class SettingsViewModelTest {
             Optional.empty(),
             Optional.empty(),
             "sha"));
-    assertThat(model.state().reloadEnabled()).isTrue();
-    assertThat(model.state().reloadLine()).isEmpty();
+    assertThat(model.state().resetEnabled()).isTrue();
+    assertThat(model.state().resetLine()).isEmpty();
 
-    model.reloadAllHymns();
+    model.resetHymnEdits();
 
-    assertThat(events).containsExactly("confirm reload");
+    assertThat(events).containsExactly("confirm reset");
     assertThat(downloads()).hasSize(1);
-    assertThat(mainWindow.reloaded).containsExactly(List.of("a"));
+    assertThat(mainWindow.reset).containsExactly(List.of("a"));
     assertThat(states)
-        .extracting(SettingsViewModel.State::reloadProgress)
+        .extracting(SettingsViewModel.State::resetProgress)
         .containsSubsequence(0.0, 0.5, 1.0);
-    assertThat(model.state().reloading()).isFalse();
-    assertThat(model.state().reloadEnabled()).isTrue();
-    assertThat(model.state().reloadLine()).isEqualTo(RELOADED);
+    assertThat(model.state().resetting()).isFalse();
+    assertThat(model.state().resetEnabled()).isTrue();
+    assertThat(model.state().resetLine()).isEqualTo(RESET_DONE);
 
     model.close();
     model.open(view);
 
-    assertThat(model.state().reloadLine()).isEmpty();
+    assertThat(model.state().resetLine()).isEmpty();
   }
 
   @Test
-  void aFailedReloadHandsOverNothingAndSaysSoAndALostConnectionShowsTheCover() {
+  void aFailedResetHandsOverNothingAndSaysSoAndALostConnectionShowsTheCover() {
     library.downloadFailures().failNext(Kind.ServerBusy);
-    model.reloadAllHymns();
+    model.resetHymnEdits();
     assertThat(covers).isEmpty();
     library.downloadFailures().failNext(Kind.ConnectionLost);
 
-    model.reloadAllHymns();
+    model.resetHymnEdits();
 
     assertThat(events)
-        .containsExactly("confirm reload", "reload failed", "confirm reload", "reload failed");
+        .containsExactly("confirm reset", "reset failed", "confirm reset", "reset failed");
     assertThat(covers).containsExactly("cover");
-    assertThat(mainWindow.reloaded).isEmpty();
-    assertThat(model.state().reloading()).isFalse();
-    assertThat(model.state().reloadEnabled()).isTrue();
-    assertThat(model.state().reloadLine()).isEmpty();
+    assertThat(mainWindow.reset).isEmpty();
+    assertThat(model.state().resetting()).isFalse();
+    assertThat(model.state().resetEnabled()).isTrue();
+    assertThat(model.state().resetLine()).isEmpty();
   }
 
   @Test
   void cancelDownloadsNothing() {
-    confirmReload = false;
+    confirmReset = false;
 
-    model.reloadAllHymns();
+    model.resetHymnEdits();
 
-    assertThat(events).containsExactly("confirm reload");
+    assertThat(events).containsExactly("confirm reset");
     assertThat(downloads()).isEmpty();
-    assertThat(mainWindow.reloaded).isEmpty();
-    assertThat(model.state().reloading()).isFalse();
+    assertThat(mainWindow.reset).isEmpty();
+    assertThat(model.state().resetting()).isFalse();
   }
 
   @Test
   void theButtonIsOffWhileACheckOrAHymnActionRunsAndFollowsItsEnd() {
     mainWindow.block(true);
 
-    assertThat(states.getLast().reloadEnabled()).isFalse();
-    model.reloadAllHymns();
+    assertThat(states.getLast().resetEnabled()).isFalse();
+    model.resetHymnEdits();
     assertThat(events).isEmpty();
     assertThat(downloads()).isEmpty();
 
     mainWindow.block(false);
-    assertThat(states.getLast().reloadEnabled()).isTrue();
+    assertThat(states.getLast().resetEnabled()).isTrue();
   }
 
   @Test
-  void whileAReloadRunsItIsShownAsRunningAndCannotBeStartedAgain() {
-    work.hold(TaskKind.HYMN_RELOAD);
+  void whileAResetRunsItIsShownAsRunningAndCannotBeStartedAgain() {
+    work.hold(TaskKind.HYMN_RESET);
 
-    model.reloadAllHymns();
-    model.reloadAllHymns();
+    model.resetHymnEdits();
+    model.resetHymnEdits();
 
-    assertThat(events).containsExactly("confirm reload");
-    assertThat(states.getLast().reloading()).isTrue();
-    assertThat(states.getLast().reloadEnabled()).isFalse();
-    assertThat(work.heldCount(TaskKind.HYMN_RELOAD)).isEqualTo(1);
+    assertThat(events).containsExactly("confirm reset");
+    assertThat(states.getLast().resetting()).isTrue();
+    assertThat(states.getLast().resetEnabled()).isFalse();
+    assertThat(work.heldCount(TaskKind.HYMN_RESET)).isEqualTo(1);
 
-    work.runHeld(TaskKind.HYMN_RELOAD);
+    work.runHeld(TaskKind.HYMN_RESET);
 
-    assertThat(states.getLast().reloading()).isFalse();
-    assertThat(states.getLast().reloadLine()).isEqualTo(RELOADED);
+    assertThat(states.getLast().resetting()).isFalse();
+    assertThat(states.getLast().resetLine()).isEqualTo(RESET_DONE);
   }
 }

@@ -104,7 +104,7 @@ class HymnDialogsTest {
             + " anyway?",
         "Choose another hymn");
     assertQuestion(
-        Question.RELOAD_ALL,
+        Question.RESET_ALL,
         "Reset all local hymn edits?",
         "Replace every hymn on this computer with the shared version? Changes you haven't saved for"
             + " everyone will be lost.",
@@ -190,28 +190,28 @@ class HymnDialogsTest {
   }
 
   @Test
-  void theReloadProgressHasCloseOffAndNoDefaultOrEscape() {
+  void theResetProgressHasCloseOffAndNoDefaultOrEscape() {
     JRootPane root = new JRootPane();
 
-    JButton close = ReloadProgressDialog.fill(root, text, new JProgressBar());
+    JButton close = ResetProgressDialog.fill(root, text, new JProgressBar());
 
     assertThat(close.isEnabled()).isFalse();
     assertThat(root.getDefaultButton()).isNull();
     assertThat(root.getActionMap().get("autoppt.escape")).isNull();
-    assertThat(((JLabel) find(root.getContentPane(), "reloadProgress.text")).getText())
+    assertThat(((JLabel) find(root.getContentPane(), "resetProgress.text")).getText())
         .isEqualTo("Downloading every hymn from the shared library\u2026");
   }
 
   @Test
-  void theReloadFailureHasOkAsTheDefaultAndEscapeCloses() {
+  void theResetFailureHasOkAsTheDefaultAndEscapeCloses() {
     JRootPane root = new JRootPane();
 
-    JButton ok = ReloadFailedDialog.fill(root, text, () -> done.add("close"));
+    JButton ok = ResetFailedDialog.fill(root, text, () -> done.add("close"));
 
-    assertThat(words(root, "reloadFailed.text"))
+    assertThat(words(root, "resetFailed.text"))
         .isEqualTo("Couldn't reset the hymns. Nothing was changed.");
-    assertThat(text.get("hymn.reloadAll")).isEqualTo("Reset all local hymn edits");
-    assertThat(text.get("reload.title")).isEqualTo("Resetting local hymn edits");
+    assertThat(text.get("hymn.resetAll")).isEqualTo("Reset all local hymn edits");
+    assertThat(text.get("hymnReset.title")).isEqualTo("Resetting local hymn edits");
     assertThat(root.getDefaultButton()).isSameAs(ok);
     assertThat(ok.getText()).isEqualTo("OK");
     escape(root);

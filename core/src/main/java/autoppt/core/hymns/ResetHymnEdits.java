@@ -14,20 +14,20 @@ import org.slf4j.event.Level;
  * The download behind Settings' "Reset all local hymn edits". It runs off the Swing thread,
  * downloads the whole shared library again into this computer's copy, and writes one log line. It
  * never writes to the shared library, and it clears no hymn edit: the caller clears them after
- * {@link Result.Reloaded}, on the Swing thread.
+ * {@link Result.Reset}, on the Swing thread.
  */
-public final class ReloadAllHymns {
+public final class ResetHymnEdits {
 
-  /** How a reload ended. */
+  /** How a reset ended. */
   public sealed interface Result {
     /** Every file arrived and this computer's copy was replaced. */
-    record Reloaded() implements Result {}
+    record Reset() implements Result {}
 
     /** The download failed, so this computer's copy is as it was. */
     record Failed(PortFailure.Kind kind) implements Result {}
   }
 
-  private static final Logger LOG = LoggerFactory.getLogger(ReloadAllHymns.class);
+  private static final Logger LOG = LoggerFactory.getLogger(ResetHymnEdits.class);
   private static final long NANOS_PER_SECOND = 1_000_000_000L;
 
   private final LibrarySyncPort library;
@@ -35,12 +35,12 @@ public final class ReloadAllHymns {
   private final BiConsumer<Level, String> log;
 
   @Inject
-  public ReloadAllHymns(LibrarySyncPort library, MonotonicClock clock) {
+  public ResetHymnEdits(LibrarySyncPort library, MonotonicClock clock) {
     this(library, clock, (level, line) -> LOG.atLevel(level).log("{}", line));
   }
 
   /** For tests: a sink for the log lines of their own. */
-  ReloadAllHymns(LibrarySyncPort library, MonotonicClock clock, BiConsumer<Level, String> log) {
+  ResetHymnEdits(LibrarySyncPort library, MonotonicClock clock, BiConsumer<Level, String> log) {
     this.library = library;
     this.clock = clock;
     this.log = log;
@@ -57,14 +57,14 @@ public final class ReloadAllHymns {
     String ended;
     try {
       library.firstDownload(listener);
-      result = new Result.Reloaded();
-      ended = "reloaded";
+      result = new Result.Reset();
+      ended = "reset";
     } catch (PortFailure failure) {
       result = new Result.Failed(failure.kind());
       ended = failure.kind().name();
     }
     long seconds = (clock.nanoTime() - start) / NANOS_PER_SECOND;
-    log.accept(Level.INFO, "action=reload result=" + ended + " seconds=" + seconds);
+    log.accept(Level.INFO, "action=reset result=" + ended + " seconds=" + seconds);
     return result;
   }
 }

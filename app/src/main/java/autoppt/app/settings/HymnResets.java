@@ -9,16 +9,16 @@ import java.util.Optional;
  * What "Reset all local hymn edits" in Settings asks of the main window, whose view model holds the
  * service. Swing thread only.
  */
-public interface HymnReloads {
+public interface HymnResets {
 
-  /** A check for updates, or a save or delete for everyone, runs, so no reload may start. */
-  boolean reloadBlocked();
+  /** A check for updates, or a save or delete for everyone, runs, so no reset may start. */
+  boolean resetBlocked();
 
-  /** Runs the watcher each time {@link #reloadBlocked} may have changed; replaces any earlier. */
-  void watchReloadBlocked(Runnable watcher);
+  /** Runs the watcher each time {@link #resetBlocked} may have changed; replaces any earlier. */
+  void watchResetBlocked(Runnable watcher);
 
   /** No watcher is run from now on. */
-  void stopWatchingReloadBlocked();
+  void stopWatchingResetBlocked();
 
   /**
    * Every file of the shared library arrived and replaced this computer's copy: every hymn edit is
@@ -29,5 +29,5 @@ public interface HymnReloads {
    *     in use stays
    * @param hymns the hymns of the new copy
    */
-  void hymnsReloaded(Optional<ConfigurationSnapshot> configuration, List<Hymn> hymns);
+  void hymnsReset(Optional<ConfigurationSnapshot> configuration, List<Hymn> hymns);
 }

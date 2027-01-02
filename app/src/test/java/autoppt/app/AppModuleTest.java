@@ -14,7 +14,7 @@ import autoppt.core.errors.ErrorModel;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
-import autoppt.core.hymns.ReloadAllHymns;
+import autoppt.core.hymns.ResetHymnEdits;
 import autoppt.core.hymns.ShareHymn;
 import autoppt.core.log.Redactor;
 import autoppt.core.ports.GoogleAuthPort;
@@ -75,7 +75,7 @@ class AppModuleTest {
     // The hymn actions can be built.
     assertThat(injector.getInstance(HymnStorePort.class)).isInstanceOf(HymnStore.class);
     assertThat(injector.getInstance(ShareHymn.class)).isNotNull();
-    assertThat(injector.getInstance(ReloadAllHymns.class)).isNotNull();
+    assertThat(injector.getInstance(ResetHymnEdits.class)).isNotNull();
   }
 
   @Test

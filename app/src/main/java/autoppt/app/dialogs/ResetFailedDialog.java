@@ -9,15 +9,15 @@ import javax.swing.JDialog;
 import javax.swing.JRootPane;
 
 /** "Couldn't reset the hymns. Nothing was changed.": OK is the default, and Escape closes it. */
-final class ReloadFailedDialog {
+final class ResetFailedDialog {
 
-  private ReloadFailedDialog() {}
+  private ResetFailedDialog() {}
 
   /** Shows the message and waits. Swing thread only. */
   static void show(Window owner, UiText text) {
     JDialog[] holder = new JDialog[1];
     Runnable close = () -> holder[0].dispose();
-    JDialog dialog = Dialogs.modal(owner, "reloadFailed", text.get("hymn.reloadAll"), close);
+    JDialog dialog = Dialogs.modal(owner, "resetFailed", text.get("hymn.resetAll"), close);
     holder[0] = dialog;
     JButton ok = fill(dialog.getRootPane(), text, close);
     Dialogs.place(dialog, ok, new Dimension(440, 160));
@@ -26,9 +26,9 @@ final class ReloadFailedDialog {
 
   /** Builds the message and OK in the root pane, and returns OK, the default. */
   static JButton fill(JRootPane root, UiText text, Runnable close) {
-    StatusLine message = new StatusLine("reloadFailed.text");
-    message.show(text.get("reload.failed"));
-    JButton ok = Dialogs.button("reloadFailed.ok", text.get("button.ok"), close);
+    StatusLine message = new StatusLine("resetFailed.text");
+    message.show(text.get("hymnReset.failed"));
+    JButton ok = Dialogs.button("resetFailed.ok", text.get("button.ok"), close);
     Dialogs.fill(root, message, Dialogs.buttons(ok), ok, close);
     return ok;
   }

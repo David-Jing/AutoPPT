@@ -40,16 +40,16 @@ class SettingsDialogTest {
     Themes.apply(Theme.LIGHT);
     column = new JPanel();
     column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
-    reset = new JButton(text.get("hymn.reloadAll"));
+    reset = new JButton(text.get("hymn.resetAll"));
     checkLine = new StatusLine("settings.updateLine");
-    resetLine = new StatusLine("settings.reloadResult");
+    resetLine = new StatusLine("settings.resetResult");
     SettingsDialog.addHymnRows(
         column,
         new JButton(text.get("settings.checkForUpdates")),
         checkLine,
         reset,
         resetLine,
-        text.get("settings.reloadHint"));
+        text.get("settings.resetHint"));
     column.setSize(WIDTH, 400);
     layOut();
   }
@@ -111,7 +111,7 @@ class SettingsDialogTest {
 
   @Test
   void nothingMovesWhenTheResetLineShowsNextToItsButton() {
-    assertNothingMoves(resetLine, List.of("settings.reloaded"));
+    assertNothingMoves(resetLine, List.of("settings.resetDone"));
   }
 
   @Test

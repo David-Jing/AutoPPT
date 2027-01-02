@@ -66,7 +66,7 @@ Paths below are under `<module>/src/main/java/autoppt/<module>/`.
 | `setup` | `SetupService` checks a setup file (ESV key and library token) and saves its keys. |
 | `secrets` | `SecretStore`/`FileSecretStore` own `secrets.json`. `SetupKeys` (five values) and `Secrets` (plus the Google refresh token). |
 | `settings` | `UserSettings` owns `settings.json`. |
-| `hymns` | `ShareHymn` (Save for everyone, Add hymn, Delete for everyone), `ReloadAllHymns`, `HymnLyrics` (split typed lyrics into blocks), `HymnIds`. |
+| `hymns` | `ShareHymn` (Save for everyone, Add hymn, Delete for everyone), `ResetHymnEdits`, `HymnLyrics` (split typed lyrics into blocks), `HymnIds`. |
 | `check` | `TemplateChecker` compares template and configuration; `CheckReport`, `Problem`, `Notice`. |
 | `model` | The records that cross ports: `TemplateInfo`, `TemplateSlide`, `Placeholder`, `Passage`, `Verse`, `Hymn`, `PlannedRow`, `PlannedSlide`, `StyledRange`, `SlidesFile`, `ReleaseInfo`, `Version` and others. |
 | `files` | `AppDataLocation` (the app-data folder and its file names), `PrivateFiles` (owner-only folders, atomic writes), `PlatformPermissions`. |
@@ -100,7 +100,7 @@ Paths below are under `<module>/src/main/java/autoppt/<module>/`.
 | `main` | `MainWindowViewModel` (the only caller of `ServiceBuilder`), `MainWindow`, `SlideList`, `RowRenderer`, `UndoHistory`, `WindowPlace`. |
 | `editor` | `EditorPanel` picks one editor per row by `EditorKind`: `PassageEditor`, `SermonEditor`, `HymnEditor`, `TextEditor`, `CatechismEditor`, `QuoteEditor`, `ScheduleEditor`, `HeaderEditor`, `TitleOnlyEditor`, `StaticNote`, `GoneTypeNote`. `EditorView` is what the view model says to show. Helpers: `TextBox`, `TextMarkers`, `TextWarning`, `Items`, `PastedItems`, `HymnSearch`, `ScheduleRolesViewModel`. |
 | `run` | `RunFactory` (the interface that makes a `MakeSlidesRun` per run; its `@Provides` method in `AppModule` wires the layouts), `ToUi` (moves run events to the UI thread), `ProgressViewModel`, `ProgressLines`. |
-| `settings` | `SettingsViewModel`, `UpdateChecks`, `HymnReloads`. |
+| `settings` | `SettingsViewModel`, `UpdateChecks`, `HymnResets`. |
 | `connection`, `cover` | `ConnectionMonitor` (5-second probe loop), `CoverViewModel`, `ConnectionCover` (modal layer when offline). |
 | `dialogs` | Every dialog (`ErrorDialog`, `ProgressDialog`, `SettingsDialog`, hymn dialogs, download dialogs, confirmations). `Dialogs` holds what they share. |
 | `error` | `ErrorViewModel`. |
@@ -262,7 +262,7 @@ The shared library is a GitHub repository (owner and name from the setup file's 
 - **Swap:** when every file has arrived, the marker is renamed to `complete.json.swapping`, staged files are moved in, a new marker is written, and the `.swapping` file is deleted. A start that finds `.swapping`, no marker, or a file whose SHA does not match the marker treats the cache as not complete.
 - **Timeouts:** 10 s to connect, then a whole-call limit: 5 minutes for listings and downloads, 5 s for the token check.
 - **Hymn files** (`hymns/<id>.md`, read by `HymnFile`, written by `HymnFileWriter`): YAML front matter between `---` lines (`schemaVersion`, `id`, `title`, `language`, `aliases`, optional `updated` and `updatedBy`; unknown keys are kept in order and written back), then the lyrics in sung order, blocks separated by blank lines. UTF-8, BOM and CRLF tolerated. A bad or too-new hymn is skipped and reported; the rest load.
-- **Writes** (`HymnStore`): one `PUT` or `DELETE` on `hymns/<id>.md`, with no retry. First save wins: the request sends the SHA it was based on, and a stale one is `Conflict`. After a write, `ShareHymn` records the returned file in the local cache through `LibrarySyncPort`, so no refetch is needed. `ReloadAllHymns` runs a full download and the caller clears every local hymn edit on success.
+- **Writes** (`HymnStore`): one `PUT` or `DELETE` on `hymns/<id>.md`, with no retry. First save wins: the request sends the SHA it was based on, and a stale one is `Conflict`. After a write, `ShareHymn` records the returned file in the local cache through `LibrarySyncPort`, so no refetch is needed. `ResetHymnEdits` runs a full download and the caller clears every local hymn edit on success.
 
 ## Data on disk
 
@@ -343,4 +343,3 @@ A developer-only command: `./gradlew :app:checkTemplate -PtemplateId=<id> [-Pdev
 - **A new layout or editor kind** touches every switch on `LayoutKind` or `EditorKind`: `MakeSlidesRun`, `SimpleSlideLayout`, `PassageLayout`, `TextBlockLayout`, `KindNeeds`, `SettingsCheck`, `TemplateChecker`, `ServiceBuilder`, `MissingContent`, `EditorPanel`, `EditorView`, `PassageEditor` and `MainWindowViewModel`.
 - **UI wording** lives in the two `messages.properties` files (`core` for the run's messages, `app` for the screens and the template check). They are read with `MessageFormat`, so an apostrophe is written `''`. Some messages are also quoted in tests (for example "Couldn't make the slides" in `MakeSlidesRunTest`, `ProgressViewModelTest` and `MainWindowViewModelTest`), so search the tests when changing a message.
 - **Release notes.** The release workflow creates the draft with a title only, and `ReleaseInfo` has no notes field; the new-version screen shows only the version.
-- **Naming.** The Settings action "Reset all local hymn edits" is `ReloadAllHymns` in the code (with `HymnReloads`, `ReloadProgressDialog` and the `reload.*` message keys), because it downloads every hymn again.

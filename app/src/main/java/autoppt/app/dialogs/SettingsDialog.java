@@ -69,11 +69,11 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   private final JButton checkForUpdates;
   private final StatusLine updateLine = new StatusLine("settings.updateLine");
   private final JLabel version = new JLabel();
-  private final JButton reloadHymns;
-  private final StatusLine reloadResult = new StatusLine("settings.reloadResult");
-  private final ReloadProgressDialog reloadProgress;
+  private final JButton resetHymns;
+  private final StatusLine resetResult = new StatusLine("settings.resetResult");
+  private final ResetProgressDialog resetProgress;
   private boolean checkingUpdates;
-  private boolean reloading;
+  private boolean resetting;
   private boolean rendering;
 
   public SettingsDialog(
@@ -118,9 +118,9 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
             "settings.checkForUpdates",
             text.get("settings.checkForUpdates"),
             updates::checkForUpdates);
-    reloadHymns =
-        Dialogs.button("settings.reloadHymns", text.get("hymn.reloadAll"), model::reloadAllHymns);
-    reloadProgress = new ReloadProgressDialog(dialog, text);
+    resetHymns =
+        Dialogs.button("settings.resetHymns", text.get("hymn.resetAll"), model::resetHymnEdits);
+    resetProgress = new ResetProgressDialog(dialog, text);
     version.setName("settings.version");
     JButton close = Dialogs.button("settings.close", text.get("button.close"), model::close);
 
@@ -137,9 +137,9 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
         content,
         checkForUpdates,
         updateLine,
-        reloadHymns,
-        reloadResult,
-        text.get("settings.reloadHint"));
+        resetHymns,
+        resetResult,
+        text.get("settings.resetHint"));
     JPanel bottom = new JPanel(new BorderLayout());
     bottom.add(new JSeparator(), BorderLayout.NORTH);
     bottom.add(version, BorderLayout.WEST);
@@ -224,23 +224,23 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
 
   private void showUpdate(UpdateChecks.Status status) {
     checkingUpdates = status.running();
-    checkForUpdates.setEnabled(!checkingUpdates && !reloading);
+    checkForUpdates.setEnabled(!checkingUpdates && !resetting);
     updateLine.show(status.line());
   }
 
   /**
-   * The reload's button, line and progress dialog. When the reload ends, the focus goes back to the
+   * The reset's button, line and progress dialog. When the reset ends, the focus goes back to the
    * button; Check for updates is off while it runs.
    */
-  private void showReload(SettingsViewModel.State state) {
-    boolean ended = reloading && !state.reloading();
-    reloading = state.reloading();
-    reloadHymns.setEnabled(state.reloadEnabled());
-    reloadResult.show(state.reloadLine());
-    checkForUpdates.setEnabled(!checkingUpdates && !reloading);
-    reloadProgress.update(state.reloading(), state.reloadProgress());
+  private void showReset(SettingsViewModel.State state) {
+    boolean ended = resetting && !state.resetting();
+    resetting = state.resetting();
+    resetHymns.setEnabled(state.resetEnabled());
+    resetResult.show(state.resetLine());
+    checkForUpdates.setEnabled(!checkingUpdates && !resetting);
+    resetProgress.update(state.resetting(), state.resetProgress());
     if (ended) {
-      reloadHymns.requestFocusInWindow();
+      resetHymns.requestFocusInWindow();
     }
   }
 
@@ -279,21 +279,21 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
       dark.setEnabled(state.loaded());
       replaceSetup.setEnabled(state.loaded() && !state.busy());
       signOut.setEnabled(state.loaded() && !state.busy());
-      showReload(state);
+      showReset(state);
     } finally {
       rendering = false;
     }
   }
 
   @Override
-  public boolean confirmReload() {
-    return HymnConfirmDialog.ask(reloadHymns, text, Question.RELOAD_ALL, "");
+  public boolean confirmReset() {
+    return HymnConfirmDialog.ask(resetHymns, text, Question.RESET_ALL, "");
   }
 
   @Override
-  public void showReloadFailed() {
-    ReloadFailedDialog.show(dialog, text);
-    reloadHymns.requestFocusInWindow();
+  public void showResetFailed() {
+    ResetFailedDialog.show(dialog, text);
+    resetHymns.requestFocusInWindow();
   }
 
   @Override

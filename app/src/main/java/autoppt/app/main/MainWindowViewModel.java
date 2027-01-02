@@ -5,7 +5,7 @@ import autoppt.app.editor.EditorView;
 import autoppt.app.run.ProgressViewModel;
 import autoppt.app.run.RunFactory;
 import autoppt.app.run.ToUi;
-import autoppt.app.settings.HymnReloads;
+import autoppt.app.settings.HymnResets;
 import autoppt.app.settings.UpdateChecks;
 import autoppt.app.ui.Dates;
 import autoppt.app.ui.UiText;
@@ -78,7 +78,7 @@ import org.slf4j.LoggerFactory;
  * it runs go there, not to the bottom bar. The bottom bar's right end shows the {@link
  * SignInStatus} instead of a greeting.
  */
-public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
+public final class MainWindowViewModel implements UpdateChecks, HymnResets {
 
   /** One row as the slide list shows it. */
   public record RowView(RowId id, String name, String summary, Optional<String> warning) {}
@@ -214,9 +214,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   private boolean signingOut;
   private ServiceBuilder builder;
 
-  /**
-   * The configuration in use: the one opened with, or the one read again after a library reload.
-   */
+  /** The configuration in use: the one opened with, or the one read again after a library reset. */
   private ConfigurationSnapshot current;
 
   private boolean opened;
@@ -265,7 +263,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   private Consumer<UpdateChecks.Status> updateWatcher = status -> {};
 
   // Settings' "Reset all local hymn edits" button follows the check and the hymn actions.
-  private Runnable reloadWatcher = () -> {};
+  private Runnable resetWatcher = () -> {};
 
   // A run stopped because the sign-in expired, and since then neither signing in again has worked
   // nor a run has finished.
@@ -682,7 +680,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     checkingFromProblem = false;
     showActionLine(row, text.get(kind == ShareKind.DELETE ? "hymn.deleting" : "hymn.saving"));
     changed();
-    reloadWatcher.run();
+    resetWatcher.run();
     work.run(
         TaskKind.HYMN_SHARE,
         context -> {
@@ -716,7 +714,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   private void hymnShared(Shared done) {
     HymnShareRequest request = done.request();
     sharingRow = Optional.empty();
-    reloadWatcher.run();
+    resetWatcher.run();
     boolean touched = builder.applyShare(request, done.outcome());
     hymns = done.hymns();
     builder.matchHymns(hymns);
@@ -1322,7 +1320,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     updateLine = line;
     checkingUpdates = running;
     updateWatcher.accept(updateStatus());
-    reloadWatcher.run();
+    resetWatcher.run();
   }
 
   /**
@@ -1334,7 +1332,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     // Not while "Reset all local hymn edits" runs: both write the same copy of the library.
     if (refused()
         || work.isRunning(TaskKind.CHECK_FOR_UPDATES)
-        || work.isRunning(TaskKind.HYMN_RELOAD)) {
+        || work.isRunning(TaskKind.HYMN_RESET)) {
       return;
     }
     updateCheck(text.get("main.checkingUpdates"), true);
@@ -1425,23 +1423,23 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   // "Reset all local hymn edits", asked for in Settings.
 
   @Override
-  public boolean reloadBlocked() {
+  public boolean resetBlocked() {
     return checkingUpdates || sharingRow.isPresent();
   }
 
   @Override
-  public void watchReloadBlocked(Runnable watcher) {
-    reloadWatcher = Objects.requireNonNull(watcher, "watcher");
+  public void watchResetBlocked(Runnable watcher) {
+    resetWatcher = Objects.requireNonNull(watcher, "watcher");
   }
 
   @Override
-  public void stopWatchingReloadBlocked() {
-    reloadWatcher = () -> {};
+  public void stopWatchingResetBlocked() {
+    resetWatcher = () -> {};
   }
 
   /** Every edit goes, and undo never brings one back. */
   @Override
-  public void hymnsReloaded(Optional<ConfigurationSnapshot> configurationRead, List<Hymn> read) {
+  public void hymnsReset(Optional<ConfigurationSnapshot> configurationRead, List<Hymn> read) {
     if (refused()) {
       return;
     }
