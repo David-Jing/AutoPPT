@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2027-01-02: CI already exists (build.yml, release.yml, dependabot.yml), so the stage records and checks it rather than skipping: it owns the "tests in CI before merge" target Build and Test handed on, and the Construction to Operation check. The public API shows main has no protection rule and the last Build and Release runs green. Three questions for David: how merges to main are gated, the Dependabot schedule, a security scan.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
