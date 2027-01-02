@@ -18,7 +18,7 @@ A. Keep it as it is: small commits are checked right after the push, and a red r
 B. Turn on a protection rule for `main` that requires the three Build checks to pass before a merge. Every change, small ones too, then goes through a pull request. You set it once in GitHub's settings; I write the steps into `ci-config.md`
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q2. [Developer] The weekly update pull requests for the pinned actions
 
@@ -29,7 +29,7 @@ B. Make them monthly, so there are fewer to merge
 C. Turn them off; you update the pins by hand when you choose
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Q3. [Developer] A security scan in CI
 
@@ -39,5 +39,18 @@ A. No scan in CI (Recommended: happy path, no new gate; the libraries only chang
 B. Turn on GitHub's free Dependabot security alerts for this project: an e-mail when a library the app uses has a known problem; it blocks nothing. You switch it on once in GitHub's settings
 C. Add a code scan (CodeQL) that runs on every pull request and reports findings
 X. Other (please specify)
+
+[Answer]: B
+
+## Consolidated Summary Confirmation
+
+- Q1, how changes to `main` are checked: A. Keep it as it is. Small commits are checked by the Build run right after the push, and a red run is fixed before the next change; pull requests are merged only after a green run, by your practice. No protection rule is set.
+- Q2, the weekly update pull requests: A. Keep them weekly; you merge each one after its Build run is green.
+- Q3, a security scan: B. You turn on GitHub's free Dependabot security alerts for this project once in GitHub's settings; they e-mail you about a known problem in a library the app uses and block nothing. No scan is added to the workflows.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
 
 [Answer]:

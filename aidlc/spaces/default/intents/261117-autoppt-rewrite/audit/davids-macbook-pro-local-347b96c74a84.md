@@ -147868,3 +147868,47 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Context**: construction > ci-pipeline > memory.md
 
 ---
+
+## Human Turn
+**Timestamp**: 2027-01-02T01:40:35Z
+**Event**: HUMAN_TURN
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Origin**: person
+**Source**: typed
+**Message Id**: 46ffcf3d
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md","entries":{"Q1":"636b7be03a0927a0","Q2":"1ec7bab72c0e4dbf","Q3":"a2d87929f44fe9a4"}}
+
+---
+
+## Error Logged
+**Timestamp**: 2027-01-02T01:40:48Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-log
+**Command**: aidlc-log engine log decision --stage ci-pipeline --checkpoint summary-confirmation --questions-file aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md --decision Does this all look correct before I generate the artifact? --options Looks correct,Request changes
+**Error**: Summary confirmation section in aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md must contain exactly one `[Answer]:` line with a blank value before this command runs.
+
+---
+
+## Artifact Updated
+**Timestamp**: 2027-01-02T01:40:57Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md
+**Context**: construction > ci-pipeline > ci-pipeline-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2027-01-02T01:40:57Z
+**Event**: DECISION_RECORDED
+**Stage**: ci-pipeline
+**Decision**: Does this all look correct before I generate the artifact?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md
+**Question Id**: eee91cf3
+**Question Type**: summary-confirmation
+**Question Chat**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Question Shows**: sha256:23f944e9f9afbb270b9e83372a3372e27bfd98580cee087f657799151d724613
+
+---
