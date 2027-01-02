@@ -315,7 +315,8 @@ warnings. Hymn saves, deletes, discards and a successful reset clear the undo hi
 The app knows a slide type by its `layoutKind` and `editor` in `slide-types.yaml`, and finds its
 template slide by its `tag`. Every type whose layout kind is not `static` or `schedule` has
 `hasTitle`: `true` when its slide has a `{Title}` and its row a Title field, `false` when not (the
-Opening Passage). These are the types the shared library defines today:
+Opening Passage). Only a `passage` type may be `false`; every other kind always writes a title, so
+`false` there stops Make slides like a missing setting. These are the types the shared library defines today:
 
 | Slide type | Layout kind / editor | What the operator types | What the slides show |
 |---|---|---|---|

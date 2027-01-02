@@ -963,7 +963,7 @@ public final class ServiceBuilder {
    */
   private static boolean lacksASetting(SlideType type) {
     return type.name().isEmpty()
-        || (type.needsHasTitle() && type.hasTitle().isEmpty())
+        || type.hasTitleProblem()
         || (hasTitleField(type) && type.titleMaxLength().isEmpty())
         || (type.hasTextBlocksEditor() && type.numberedItems().isEmpty());
   }

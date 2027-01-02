@@ -450,6 +450,22 @@ class SettingsCheckTest {
   }
 
   @Test
+  void hasTitleFalseIsReportedOnEveryKindButPassage() throws PortFailure {
+    // Only a passage can leave out its {Title}; every other kind always writes one.
+    Map<String, String> files = files();
+    files.put(
+        TYPES_FILE,
+        TYPES.replace(
+            "    layoutKind: header\n    hasTitle: true\n    titleMaxLength: 33",
+            "    layoutKind: header\n    hasTitle: false\n    titleMaxLength: 33"));
+    ConfigurationSnapshot config = load(files);
+
+    assertThat(config.slideType("worship-header").orElseThrow().hasTitle()).contains(false);
+    assertThat(SettingsCheck.missing(config, service(config, "worship-header")))
+        .contains(new Missing(TYPES_FILE, "worship-header", "hasTitle"));
+  }
+
+  @Test
   void theOpeningPassageNeedsNoTitleValues() throws PortFailure {
     // It has no titleSmallScale line in TYPES.
     ConfigurationSnapshot config = config();

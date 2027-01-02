@@ -61,7 +61,7 @@ public final class SettingsCheck {
       if (sermon && type.passageTag().isEmpty()) {
         missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "passageTag"));
       }
-      if (type.needsHasTitle() && type.hasTitle().isEmpty()) {
+      if (type.hasTitleProblem()) {
         missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "hasTitle"));
       }
       if (kind.isEmpty()) {
