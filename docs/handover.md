@@ -1,25 +1,27 @@
 # Handover: AutoPPT rewrite, AI-DLC Construction
 
-Written 2026-12-28, updated 2026-12-30, for a fresh orchestrator and a fresh AI-DLC CLI session. Read this file and `docs/working-agreements.md` first; the working agreements are the standing rules and outrank this file where they differ. `README.md` has the project overview and commands.
+Written 2026-12-28, updated 2027-01-01, for a fresh orchestrator and a fresh AI-DLC CLI session. Read this file and `docs/working-agreements.md` first; the working agreements are the standing rules and outrank this file where they differ. `README.md` has the project overview and commands.
 
 ## Where things stand
 
-Updated 2026-12-30 at the end of the day.
+Updated 2027-01-01: the AI-DLC workflow is complete.
 
 - Intent: `aidlc/spaces/default/intents/261117-autoppt-rewrite/` (scope `mvp`, Unit ownership solo, Construction mode "Review each checkpoint").
-- Units done and approved at their checkpoints: U1, U2, U3, U4, U6, and U5 hymns and sharing ("Approve", 2026-12-30, b6bbfb6). U5 ran before U7 through an ordering edge `u7-packaging` depends on `u5-hymns-and-sharing` in `unit-of-work-dependency.md` (David: "U5 first").
-- **Now:** U7 u7-packaging. NFR Requirements is complete (review-02 READY). **NFR Design questions are written and wait for David's answers**: `construction/u7-packaging/nfr-design/nfr-design-questions.md` (Q1 "what your documents already answer", Q2 the line shown after Download; recommendation A for both). Then the summary confirmation, the NFR Design documents and review, then Infrastructure Design and Code Generation.
-- After U7: Build and Test, then the CI work.
+- All 19 stages approved. All seven Units (U1 to U7) approved at their checkpoints; Build and Test approved (c7260ef); CI Pipeline approved (3f614ca). `verification/phase-check-construction.md` passes.
+- Release: v1.0.0 published at `2d98c52`, marked Latest. Tested by hand on Apple Silicon and Windows; the Intel zip was only checked for layout.
+- CI: `build.yml` (three machines, plus a `dependency-submission` job on pushes to `main` that feeds the Dependabot security alerts), `release.yml` (draft release from a `v*.*.*` tag), `dependabot.yml` (weekly action-pin updates). `main` has no protection rule (David's choice).
+- Left open by David's choice: the hand checks listed as Unverified in `construction/build-and-test/build-and-test-summary.md`; no post-launch checks are tracked here.
 - CLI session: `sess_d481b78c-1a55-4778-b1d4-541d4fb7a121` (pass `--resume-id` on every call).
-- Build at the last code commit: `./gradlew build` green, 1,505 tests (core 866, app 435, app migrationTest 44, google 82, library 52, esv 26).
+- Build at the last code commit: `./gradlew build` green, 1,533 tests (core 885, app 443, app migrationTest 44, google 82, library 53, esv 26).
 - AutoPPTData: 171 migrated hymns (ab91e85) and a README (16f01c8), pushed. The migration is done and won't run again.
 - Repos: `/Users/david/Documents/AutoPPT` (app) and `/Users/david/Documents/AutoPPTData` (shared config and hymns; push to `origin main`). David pushes AutoPPT's `main` himself.
 
 ## First steps for the next session
 
-1. Bring David U7's NFR Design questions word for word with the recommendations (Q1 A, Q2 A), write his answers into the file, and resume the CLI session to the summary confirmation.
-2. Commit at each finished stage. The commit list is `git add -A -- core app google esv library gradle aidlc` (U5 added `library` and `gradle`).
-3. Small UI changes David asks for outside AI-DLC are made directly, built in a clean worktree and committed with no AI-DLC record, and no comment or commit message says they were outside AI-DLC.
+1. Nothing is pending in AI-DLC. For a later change to approved code, reopen it through AI-DLC (see below) or, for a small change David asks for, make it directly.
+2. Commit list: `git add -A -- core app google esv library gradle aidlc .github docs`.
+3. Small changes David asks for outside AI-DLC are made directly, built in a clean worktree and committed with no AI-DLC record, and no comment or commit message says they were outside AI-DLC.
+4. A release follows `docs/release-checklist.md`: set the version in `gradle.properties`, push `vX.Y.Z`, check the draft's three zips, publish it as Latest (not pre-release).
 
 ## How the work runs
 
