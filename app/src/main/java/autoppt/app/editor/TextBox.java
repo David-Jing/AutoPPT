@@ -16,17 +16,14 @@ import javax.swing.JTextArea;
 import javax.swing.UIManager;
 
 /**
- * One text box of the TextEditor table (frontend-components TextEditor, M3f to M3h): the Bold,
- * Italic, Bullet list, Numbered list and Link buttons, a plain text area that shows the Markdown
- * markers as typed, and the plain-text warning under it. The buttons write markers through {@link
- * TextMarkers}; the warning comes from {@link TextWarning}. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 2.
+ * One text box of the TextEditor table: the Bold, Italic, Bullet list, Numbered list and Link
+ * buttons, a plain text area that shows the Markdown markers as typed, and the plain-text warning
+ * under it. The buttons write markers through {@link TextMarkers}; the warning comes from {@link
+ * TextWarning}.
  */
 final class TextBox {
 
-  // The box to its warning line, as any field's (Changed 2026-12-26, u4-service-builder
-  // code-generation, Step 20 feedback 29).
+  // The box to its warning line, as any field's.
   private final JPanel panel = new JPanel(new BorderLayout(0, EditorParts.PART_GAP));
   private final JTextArea area = new JTextArea(5, 40);
   private final StatusLine warning;
@@ -50,7 +47,7 @@ final class TextBox {
     area.setName(name);
     area.setLineWrap(true);
     area.setWrapStyleWord(true);
-    // Every Enter is a new line on the slide (U3 Q9); Tab moves to the next control.
+    // Every Enter is a new line on the slide; Tab moves to the next control.
     area.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
     area.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
     area.getAccessibleContext().setAccessibleName(name);
@@ -63,8 +60,7 @@ final class TextBox {
         });
 
     JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-    // "B" is drawn bold and "I" italic (Changed 2026-12-26, u4-service-builder code-generation,
-    // Step 20 feedback 28).
+    // "B" is drawn bold and "I" italic.
     tools.add(
         styled(
             marker(
@@ -107,8 +103,7 @@ final class TextBox {
     bar.add(right, BorderLayout.EAST);
 
     panel.add(bar, BorderLayout.NORTH);
-    // A swipe over a box with nothing to scroll scrolls the editor (Changed 2026-12-26,
-    // u4-service-builder code-generation, Step 20 feedback 15-20).
+    // A swipe over a box with nothing to scroll scrolls the editor.
     panel.add(EditorParts.scrollBox(area), BorderLayout.CENTER);
     panel.add(warning, BorderLayout.SOUTH);
   }
@@ -119,7 +114,7 @@ final class TextBox {
 
   /**
    * The button, with its label in the look and feel's button font in the given style, also after a
-   * theme switch. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 28.
+   * theme switch.
    */
   private static JButton styled(JButton button, int style) {
     restyle(button, style);
@@ -135,7 +130,6 @@ final class TextBox {
   /**
    * Writes a button's markers into the box as a user change, and keeps the selection. It is the
    * operator's own change, so the box keeps its history and one undo takes the markers out again.
-   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
    */
   private void apply(UnaryOperator<Edit> change) {
     int start = Math.min(area.getSelectionStart(), area.getSelectionEnd());

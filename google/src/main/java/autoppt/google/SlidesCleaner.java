@@ -13,8 +13,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The clean-up after a finished run, in the user's Drive (functional-spec W7, security-design S6,
- * contracts C2 and C11). Added 2026-12-25, u4-service-builder code-generation, Step 6.
+ * The clean-up after a finished run, in the user's Drive.
  *
  * <ul>
  *   <li>{@link #mostRecentEarlier}: {@code files.list} of the user's own files that are not in the
@@ -25,9 +24,9 @@ import java.util.Optional;
  *       moved. It never calls {@code files.delete}.
  * </ul>
  *
- * <p>{@code 'me' in owners} keeps every file shared by someone else out (AC12.3.3). Each call has
- * the ordinary Google timeouts and is not retried (D7). Failures map to the C2 kinds through {@link
- * GoogleFailures}. A list reads one page only, which holds far more files than a user has.
+ * <p>{@code 'me' in owners} keeps every file shared by someone else out. Each call has the ordinary
+ * Google timeouts and is not retried. Failures map to failure kinds through {@link GoogleFailures}.
+ * A list reads one page only, which holds far more files than a user has.
  */
 public final class SlidesCleaner implements SlidesCleanerPort {
 
@@ -67,7 +66,7 @@ public final class SlidesCleaner implements SlidesCleanerPort {
       if (failure.kind() != Kind.NotFound) {
         throw failure;
       }
-      // Already gone: counts as moved (contract C11).
+      // Already gone: counts as moved.
     }
   }
 

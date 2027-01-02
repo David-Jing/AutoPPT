@@ -46,21 +46,13 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
 /**
- * The hymn editor (U5 frontend-components HymnEditor; mockup M3e), in place of U4's read-only
- * picker: "Choose a hymn", an editable drop-down of the shared hymns that filters as the user types
- * ({@link HymnSearch}), with the "New hymn\u2026" button beside it; the lyrics box; the newer
- * shared version, read only, while there is one; Discard my changes, Save for everyone and Delete
- * for everyone; and under them every message about the hymn, each on its own line: what the last
- * action did, "Unsaved changes", the newer-version badge, the note that the hymn is gone from the
- * library and why it cannot be deleted. It holds no rules: it shows the row's state and tells the
- * view model what was chosen, after the question each button asks. Changed 2026-12-30,
- * u5-hymns-and-sharing code-generation, Step 22: the messages moved under the buttons from beside
- * the Lyrics label, under the drop-down and under Use my text. Added 2026-12-30,
- * u5-hymns-and-sharing code-generation, Step 16; the drop-down is U4's (Added 2026-12-25,
- * u4-service-builder code-generation, Step 16, and its Step 20 changes). Changed 2026-12-30,
- * u5-hymns-and-sharing code-generation, Step 22 feedback 1: New hymn moved from the drop-down's
- * last entry to the button. Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22: the
- * button's small \u2295 text became a painted accent disc as high as the drop-down.
+ * The hymn editor: "Choose a hymn", an editable drop-down of the shared hymns that filters as the
+ * user types ({@link HymnSearch}), with the "New hymn\u2026" button beside it; the lyrics box; the
+ * newer shared version, read only, while there is one; Discard my changes, Save for everyone and
+ * Delete for everyone; and under them every message about the hymn, each on its own line: what the
+ * last action did, "Unsaved changes", the newer-version badge, the note that the hymn is gone from
+ * the library and why it cannot be deleted. It holds no rules: it shows the row's state and tells
+ * the view model what was chosen, after the question each button asks.
  */
 final class HymnEditor implements Editor {
 
@@ -89,10 +81,7 @@ final class HymnEditor implements Editor {
     }
   }
 
-  /**
-   * New hymn: a square as high as the drop-down beside it, with {@link PlusDisc} on it. Added
-   * 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
-   */
+  /** New hymn: a square as high as the drop-down beside it, with {@link PlusDisc} on it. */
   private static final class PlusButton extends JButton {
     private static final long serialVersionUID = 1L;
 
@@ -118,8 +107,7 @@ final class HymnEditor implements Editor {
 
   /**
    * A disc in the theme's accent colour with a white plus, painted, so no font is needed. Its size
-   * and colour are read each time, so it follows a change of theme. Added 2026-12-30,
-   * u5-hymns-and-sharing code-generation, Step 22.
+   * and colour are read each time, so it follows a change of theme.
    */
   private record PlusDisc(JComboBox<?> beside) implements Icon {
 
@@ -171,7 +159,7 @@ final class HymnEditor implements Editor {
 
   /**
    * The combo box, which a new look and feel gives a new editor: {@code updated} then sets up its
-   * search field. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * search field.
    */
   private static final class SearchBox extends JComboBox<Object> {
     private static final long serialVersionUID = 1L;
@@ -247,7 +235,6 @@ final class HymnEditor implements Editor {
     // In the open list the arrow and page keys only move the highlight; Enter or a click picks, so
     // a question is asked once. This is Swing's setting for every drop-down. The other way, the
     // box's JComboBox.isTableCellEditor, makes FlatLaf draw it as a table cell, with no focus ring.
-    // Added 2026-12-30, u5-hymns-and-sharing code-generation, Steps 15-16 rulings.
     UIManager.put("ComboBox.noActionOnKeyNavigation", Boolean.TRUE);
     combo.setName("hymn.choose");
     combo.setEditable(true);
@@ -293,7 +280,6 @@ final class HymnEditor implements Editor {
 
     gone = EditorParts.note("hymn.gone", "");
     noHymns = EditorParts.note("hymn.none", text.get("hymn.none"));
-    // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
     JScrollPane scroll = EditorParts.scrollBox(lyrics);
     scroll.setName("hymn.lyricsScroll");
     newerScroll = EditorParts.scrollBox(newerLyrics);
@@ -312,8 +298,7 @@ final class HymnEditor implements Editor {
         scroll,
         EditorParts.emptyNote(text, "hymn.lyricsHint"));
     EditorParts.group(panel, newerLabel, newerScroll, useMyText);
-    // Every message about the hymn is here, under the buttons, in this order (Changed 2026-12-30,
-    // u5-hymns-and-sharing code-generation, Step 22).
+    // Every message about the hymn is here, under the buttons, in this order.
     EditorParts.group(
         panel,
         new WrapRow(BUTTON_GAP, discard, save, delete),
@@ -330,15 +315,14 @@ final class HymnEditor implements Editor {
   private static void wrapAndTab(JTextArea area) {
     area.setLineWrap(true);
     area.setWrapStyleWord(true);
-    // Enter is a new line; Tab and Shift+Tab move the focus (R18).
+    // Enter is a new line; Tab and Shift+Tab move the focus.
     area.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
     area.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
   }
 
   /**
    * Names the combo box editor's text field and gives it the search and its undo, keeping the text
-   * the field before it showed. Added 2026-12-25, u4-service-builder code-generation, Step 20
-   * review fixes.
+   * the field before it showed.
    */
   private void setUpSearch() {
     JTextField field = (JTextField) combo.getEditor().getEditorComponent();
@@ -482,7 +466,7 @@ final class HymnEditor implements Editor {
 
   /**
    * "New hymn\u2026": a search typed in the field is dropped, then the question about unsaved
-   * changes (R13), then the dialog. The focus comes back to the button (R18).
+   * changes, then the dialog. The focus comes back to the button.
    */
   private void newHymnPressed() {
     showRowTitle();

@@ -5,10 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import autoppt.core.model.Version;
 import org.junit.jupiter.api.Test;
 
-/**
- * This computer's zip name (NFR4.1, NFR10.1; security-design S2 item 3). Written before {@link
- * Platform} (u7-packaging code-generation, Step 2).
- */
+/** This computer's zip name. */
 class PlatformTest {
 
   @Test

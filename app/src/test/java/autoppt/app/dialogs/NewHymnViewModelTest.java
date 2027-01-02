@@ -5,10 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
-/**
- * The New hymn dialog's rules. Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 15;
- * written after the code.
- */
+/** The New hymn dialog's rules. */
 class NewHymnViewModelTest {
 
   private static NewHymnViewModel with(String title, String lyrics) {

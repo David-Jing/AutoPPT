@@ -12,16 +12,15 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
- * The title rules (BR6.1, BR6.2). A title is written in capitals, converted with {@code
- * Locale.ROOT} so the computer's language never changes it. It is then measured against the slide's
- * {Title} box by width only (Q1 C): the box width less {@code sideInset} on each side, with
- * measured widths multiplied by the font's {@code widthScale}; no box height is used. It is written
- * on one line at the template size when it fits there, else on 2 lines at the small size, else on 2
- * lines at that size, cut at the last whole word that fits, with "…". The small size is the {Title}
- * box's own template size times the slide type's {@code titleSmallScale}, rounded down to a whole
- * point (U3 Q13). The Sermon Header's title is never measured: template size, as many lines as it
- * needs (Q35 A). Its caller knows it by its layout kind and asks for {@link #unmeasured(String)}
- * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
+ * The title rules. A title is written in capitals, converted with {@code Locale.ROOT} so the
+ * computer's language never changes it. It is then measured against the slide's {Title} box by
+ * width only: the box width less {@code sideInset} on each side, with measured widths multiplied by
+ * the font's {@code widthScale}; no box height is used. It is written on one line at the template
+ * size when it fits there, else on 2 lines at the small size, else on 2 lines at that size, cut at
+ * the last whole word that fits, with "…". The small size is the {Title} box's own template size
+ * times the slide type's {@code titleSmallScale}, rounded down to a whole point. The Sermon
+ * Header's title is never measured: template size, as many lines as it needs. Its caller knows it
+ * by its layout kind and asks for {@link #unmeasured(String)}.
  */
 final class Titles {
 
@@ -57,8 +56,8 @@ final class Titles {
 
   /**
    * As {@link #fit(String, OptionalDouble, TemplateSlide)}, measuring the title with {@code
-   * counter} after it (a hymn's " (9/9)", BR4.5). The counter is not part of the returned text: the
-   * caller writes the real one after it, so a cut title reads "LONG TITLE… (2/5)" (Q45).
+   * counter} after it (a hymn's " (9/9)"). The counter is not part of the returned text: the caller
+   * writes the real one after it, so a cut title reads "LONG TITLE… (2/5)".
    */
   Title fit(String typed, String counter, OptionalDouble smallScale, TemplateSlide slide)
       throws LayoutException {
@@ -121,8 +120,8 @@ final class Titles {
   }
 
   /**
-   * The box's template size times the scale, rounded down to a whole point (Q13). The tiny amount
-   * added before rounding keeps a product such as 0.29 times 100 from landing just below 29.
+   * The box's template size times the scale, rounded down to a whole point. The tiny amount added
+   * before rounding keeps a product such as 0.29 times 100 from landing just below 29.
    */
   private static double smallSize(BoxSize box, OptionalDouble smallScale) throws LayoutException {
     double scale =

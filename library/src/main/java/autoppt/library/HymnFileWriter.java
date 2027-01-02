@@ -12,11 +12,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Writes one hymn file in the format {@link HymnFile} reads (contract C6; U5 security-design S5):
- * front matter between two {@code ---} lines, with the keys this app knows first and every other
- * key after them as it was read, then the blocks with one blank line between them. UTF-8 with no
- * byte-order mark, {@code \n} line ends only, one newline at the end. Added 2026-12-30,
- * u5-hymns-and-sharing code-generation, Step 10.
+ * Writes one hymn file in the format {@link HymnFile} reads: front matter between two {@code ---}
+ * lines, with the keys this app knows first and every other key after them as it was read, then the
+ * blocks with one blank line between them. UTF-8 with no byte-order mark, {@code \n} line ends
+ * only, one newline at the end.
  */
 public final class HymnFileWriter {
 
@@ -48,7 +47,7 @@ public final class HymnFileWriter {
     return bytes(front, hymn);
   }
 
-  /** The bytes of a hymn file the migration proposes, which no one has saved yet (M7). */
+  /** The bytes of a hymn file the migration proposes, which no one has saved yet. */
   public static byte[] writeProposed(Hymn hymn) {
     return bytes(known(hymn), hymn);
   }

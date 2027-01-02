@@ -24,9 +24,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * The clean-up after a finished run against recorded Drive requests (W7; security-design S6;
- * contracts C2, C11). Added 2026-12-25, u4-service-builder code-generation, Step 6. No real Google
- * service is called.
+ * The clean-up after a finished run against recorded Drive requests. No real Google service is
+ * called.
  */
 class SlidesCleanerTest {
 

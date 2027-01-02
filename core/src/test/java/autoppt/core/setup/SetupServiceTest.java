@@ -13,7 +13,6 @@ import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.FileSecretStore;
 import autoppt.core.setup.SetupCheck.Result;
-import autoppt.core.testing.U2;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,7 +20,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-@U2
 class SetupServiceTest {
 
   static final String GOOD =

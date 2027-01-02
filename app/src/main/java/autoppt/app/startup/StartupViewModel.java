@@ -21,15 +21,14 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The start-up screen (functional-spec SM1, W1; mockup M0), with no Swing in it. {@link Startup}
- * runs as one {@link TaskKind#STARTUP} task, never on the UI thread; its status lines and the
- * download progress are moved to the UI thread. The no-connection state checks again by itself
- * every 5 seconds through a {@link TaskKind#NO_CONNECTION_RECHECK} wait. Every method runs on the
- * UI thread.
+ * The start-up screen, with no Swing in it. {@link Startup} runs as one {@link TaskKind#STARTUP}
+ * task, never on the UI thread; its status lines and the download progress are moved to the UI
+ * thread. The no-connection state checks again by itself every 5 seconds through a {@link
+ * TaskKind#NO_CONNECTION_RECHECK} wait. Every method runs on the UI thread.
  */
 public final class StartupViewModel {
 
-  /** The state of the screen (SM1). */
+  /** The state of the screen. */
   public enum Phase {
     CHECKING_CONNECTION,
     NO_CONNECTION,
@@ -38,7 +37,7 @@ public final class StartupViewModel {
     GETTING_READY,
     LIBRARY_NOT_AVAILABLE,
     UPDATE_REQUIRED,
-    /** A newer release is published: Download and Continue (M0c; added 2026-12-31, U7 Step 6). */
+    /** A newer release is published: Download and Continue. */
     NEW_VERSION,
     /** The next screen was opened. */
     DONE
@@ -48,7 +47,7 @@ public final class StartupViewModel {
    * What the screen shows.
    *
    * @param progress the download's fraction, 0 to 1; shown only while downloading
-   * @param downloadAndContinueShown the new-version screen's buttons (added 2026-12-31, U7 Step 6)
+   * @param downloadAndContinueShown the new-version screen's buttons
    * @param nextStep the line under the message after Download; empty until then
    */
   public record State(
@@ -73,23 +72,20 @@ public final class StartupViewModel {
   public interface Listener {
     void changed(State state);
 
-    /** Open the wizard at its first missing step (R7). */
+    /** Open the wizard at its first missing step. */
     void openWizard(int firstStep);
 
-    /**
-     * Open the main window with the configuration and start-up's notes for its bottom bar (W1;
-     * Changed 2026-12-25, u4-service-builder code-generation, Step 18: was the slice window).
-     */
+    /** Open the main window with the configuration and start-up's notes for its bottom bar. */
     void openMainWindow(ConfigurationSnapshot configuration, List<String> notes);
 
-    /** Download was chosen: open the new version's link in the browser (added 2026-12-31). */
+    /** Download was chosen: open the new version's link in the browser. */
     void openLink(URI link);
 
     /** Quit was chosen, or Escape on a screen where it quits. */
     void quit();
   }
 
-  /** The no-connection screen checks again by itself after this (FR1.3). */
+  /** The no-connection screen checks again by itself after this. */
   public static final Duration RECHECK = Duration.ofSeconds(5);
 
   private final Startup startup;
@@ -136,7 +132,7 @@ public final class StartupViewModel {
         newVersion && downloadPressed ? text.get("startup.downloading") : "");
   }
 
-  /** Runs start-up from the connection check (W1 step 2). */
+  /** Runs start-up from the connection check. */
   public void start(Listener listener) {
     this.listener = Objects.requireNonNull(listener, "listener");
     runStartup(false);
@@ -145,7 +141,7 @@ public final class StartupViewModel {
   /**
    * Try again: in NC it checks the connection again; in LNA it runs the full download again, but
    * only when the LNA came from a failed download. After an unexpected failure of the start-up task
-   * it runs the whole start-up again, from the connection check (review R8-02).
+   * it runs the whole start-up again, from the connection check.
    */
   public void tryAgain() {
     if (phase == Phase.NO_CONNECTION) {
@@ -162,7 +158,7 @@ public final class StartupViewModel {
 
   /**
    * Escape: quits on LNA and UR, means Continue on the new-version screen, and does nothing
-   * elsewhere (M0, M0c; Changed 2026-12-31, u7-packaging code-generation, Step 6).
+   * elsewhere.
    */
   public void escape() {
     if (phase == Phase.NEW_VERSION) {
@@ -174,8 +170,7 @@ public final class StartupViewModel {
 
   /**
    * Download on the new-version screen: opens the release's link in the browser, shows the
-   * next-step line and keeps the screen; it can be pressed again (Q2 A). Added 2026-12-31,
-   * u7-packaging code-generation, Step 6.
+   * next-step line and keeps the screen; it can be pressed again.
    */
   public void download() {
     if (phase != Phase.NEW_VERSION) {
@@ -300,7 +295,7 @@ public final class StartupViewModel {
     }
   }
 
-  /** NC checks again by itself after 5 seconds (R5), unless Try again got there first. */
+  /** NC checks again by itself after 5 seconds, unless Try again got there first. */
   private void scheduleRecheck() {
     work.run(
         TaskKind.NO_CONNECTION_RECHECK,
@@ -323,7 +318,7 @@ public final class StartupViewModel {
         });
   }
 
-  /** The LNA message for the failure kind (the functional spec's error table). */
+  /** The LNA message for the failure kind. */
   private String libraryMessage(PortFailure.Kind kind) {
     return switch (kind) {
       case ConnectionLost -> text.get("library.connectionLost");

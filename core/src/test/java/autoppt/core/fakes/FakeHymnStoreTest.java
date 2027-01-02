@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** The hymn store fake the hymn actions are tested against (U5 plan Step 6). */
+/** The hymn store fake the hymn actions are tested against. */
 class FakeHymnStoreTest {
 
   private static final Hymn AMAZING =

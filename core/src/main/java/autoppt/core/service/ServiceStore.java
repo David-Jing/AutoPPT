@@ -31,9 +31,7 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * service.json, the service being built (contract C9; functional-spec R4, R5, W5; security-design
- * S3). Added 2026-12-25, u4-service-builder code-generation, Step 12. Changed 2026-12-25,
- * u4-service-builder code-generation, review-01.
+ * service.json, the service being built.
  *
  * <p>The file holds {@code serviceDate} and {@code rows}; each row has {@code id}, {@code type} and
  * {@code settings}. Every key this app does not know, at the top, in a row or in its settings, is
@@ -51,7 +49,6 @@ public class ServiceStore {
 
   private static final Set<String> ROW_KEYS = Set.of("id", "type", "settings");
   private static final Set<String> TOP_KEYS = Set.of("serviceDate", "rows");
-  // hymnEdit added 2026-12-29, u5-hymns-and-sharing code-generation, Step 3.
   private static final Set<String> SETTINGS_KEYS =
       Set.of(
           "title",
@@ -65,8 +62,7 @@ public class ServiceStore {
           "names",
           "speaker");
   private static final String SETTINGS = "settings";
-  // The settings keys that hold text. (Changed 2026-12-26, u4-service-builder code-generation,
-  // review-03.)
+  // The settings keys that hold text.
   private static final List<String> TEXT_KEYS =
       List.of("title", "passage", "hymnId", "text", "source", "speaker");
 
@@ -96,12 +92,11 @@ public class ServiceStore {
   }
 
   /**
-   * The saved service (W1 step 1): none when there is no file; the service as left when it reads. A
-   * file that cannot be read or does not hold a service is deleted when possible, and the result
-   * says that a new service starts (R5); one that cannot be deleted is overwritten by the next
-   * save. A row with no id or type is dropped and logged by its place in the list. A value dropped
-   * from a row that loads is logged by the row's place and its key, never the value. (Changed
-   * 2026-12-26, u4-service-builder code-generation, review-02.)
+   * The saved service: none when there is no file; the service as left when it reads. A file that
+   * cannot be read or does not hold a service is deleted when possible, and the result says that a
+   * new service starts; one that cannot be deleted is overwritten by the next save. A row with no
+   * id or type is dropped and logged by its place in the list. A value dropped from a row that
+   * loads is logged by the row's place and its key, never the value.
    */
   public ServiceLoad load() {
     if (!Files.isRegularFile(file)) {
@@ -128,7 +123,7 @@ public class ServiceStore {
     return ServiceLoad.startedFresh();
   }
 
-  /** Writes the whole service (W5); the previous good file survives a failure (NFR11.1). */
+  /** Writes the whole service; the previous good file survives a failure. */
   public void save(ServiceSnapshot service) throws IOException {
     files.writeAtomically(
         file, JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(write(service)));
@@ -162,8 +157,7 @@ public class ServiceStore {
       } else {
         log.accept(Level.WARN, "service row dropped file=service.json index=" + index);
       }
-      // One line for each key, never the value (Changed 2026-12-26, u4-service-builder
-      // code-generation, review-02).
+      // One line for each key, never the value.
       String line = "service value dropped file=service.json index=" + index + " key=";
       dropped.forEach(key -> log.accept(Level.WARN, line + key));
       index++;
@@ -178,8 +172,7 @@ public class ServiceStore {
    * an object, an items or names entry that is not text, a hymnCopy block line that is not text,
    * and any value of the wrong type under a settings or hymnCopy key the app knows (everything
    * inside hymnCopy counts as hymnCopy). A missing key or a null value under those keys is not
-   * added. (Changed 2026-12-26, u4-service-builder code-generation, review-03.) A hymnEdit is read
-   * as {@link #hymnEdit} says (added 2026-12-29, u5-hymns-and-sharing code-generation, Step 3).
+   * added. A hymnEdit is read as {@link #hymnEdit} says.
    */
   private static Optional<RowSnapshot> row(JsonNode node, Set<String> dropped) {
     String id = text(node, "id");
@@ -191,8 +184,7 @@ public class ServiceStore {
     if (node.has(SETTINGS) && !settings.isObject()) {
       dropped.add(SETTINGS);
     }
-    // Log lines only; what loads is decided below. (Changed 2026-12-26, u4-service-builder
-    // code-generation, review-03.)
+    // Log lines only; what loads is decided below.
     for (String key : TEXT_KEYS) {
       noteWrongType(settings.path(key), JsonNodeType.STRING, key, dropped);
     }
@@ -227,13 +219,11 @@ public class ServiceStore {
     if (!node.isObject()) {
       return Optional.empty();
     }
-    // (Changed 2026-12-26, u4-service-builder code-generation, review-03.)
     noteWrongType(node.path("title"), JsonNodeType.STRING, "hymnCopy", dropped);
     noteWrongType(node.path("blocks"), JsonNodeType.ARRAY, "hymnCopy", dropped);
     List<HymnBlock> blocks = new ArrayList<>();
     JsonNode list = node.path("blocks");
-    // Only a list is read; an object's values are not taken as blocks (Changed 2026-12-26,
-    // u4-service-builder code-generation, review-03).
+    // Only a list is read; an object's values are not taken as blocks.
     for (JsonNode block : list.isArray() ? list : JSON.createArrayNode()) {
       noteWrongType(block, JsonNodeType.ARRAY, "hymnCopy", dropped);
       blocks.add(new HymnBlock(strings(block, "hymnCopy", dropped)));
@@ -245,8 +235,7 @@ public class ServiceStore {
    * The local edit, or none. An object with no lyrics text, or with neither a basedOnSha nor a
    * title text, is dropped. With a basedOnSha the edit is of a shared hymn, so a title beside it is
    * dropped and the typed lyrics stay. Keys inside it that the app does not know are not kept, as
-   * the object is the app's own data. Every drop adds hymnEdit to {@code dropped}. (Added
-   * 2026-12-29, u5-hymns-and-sharing code-generation, Step 3.)
+   * the object is the app's own data. Every drop adds hymnEdit to {@code dropped}.
    */
   private static Optional<LocalHymnEdit> hymnEdit(JsonNode node, Set<String> dropped) {
     if (!node.isObject()) {
@@ -267,11 +256,7 @@ public class ServiceStore {
     return Optional.of(new LocalHymnEdit(text(node, "lyrics"), basedOnSha, title));
   }
 
-  /**
-   * The text entries of a list. Anything but a list, an object included, gives no entries (Changed
-   * 2026-12-26, u4-service-builder code-generation, review-03: an object's text values were taken
-   * as entries).
-   */
+  /** The text entries of a list. Anything but a list, an object included, gives no entries. */
   private static List<String> strings(JsonNode node, String key, Set<String> dropped) {
     List<String> strings = new ArrayList<>();
     if (!node.isArray()) {
@@ -305,7 +290,7 @@ public class ServiceStore {
 
   /**
    * Adds {@code key} to {@code dropped} when there is a value, it is not null and it is not of the
-   * {@code expected} type. (Changed 2026-12-26, u4-service-builder code-generation, review-03.)
+   * {@code expected} type.
    */
   private static void noteWrongType(
       JsonNode value, JsonNodeType expected, String key, Set<String> dropped) {
@@ -387,7 +372,6 @@ public class ServiceStore {
     return node;
   }
 
-  /** (Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 3.) */
   private static ObjectNode write(LocalHymnEdit edit) {
     ObjectNode node = JSON.createObjectNode();
     node.put("lyrics", edit.lyrics());

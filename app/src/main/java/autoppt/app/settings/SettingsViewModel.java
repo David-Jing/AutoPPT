@@ -28,18 +28,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The Settings dialog (functional-spec W9, R25; frontend-components SettingsDialog M6), with no
- * Swing in it. Added 2026-12-25, u4-service-builder code-generation, Step 15.
+ * The Settings dialog, with no Swing in it.
  *
  * <p>Every method runs on the Swing thread; reading and writing settings.json, the setup file
- * checks and the sign-out run through {@link BackgroundWork}. Saving follows performance-design D3:
- * one {@code SETTINGS_SAVE} at a time, and a change while one runs gets one more save right after
- * it, with the latest values.
+ * checks and the sign-out run through {@link BackgroundWork}. Saves run as one {@code
+ * SETTINGS_SAVE} at a time, and a change while one runs gets one more save right after it, with the
+ * latest values.
  *
- * <p>Reload all hymns (U5 functional-spec W8, R15, R16): after the question, {@link ReloadAllHymns}
- * runs as {@code HYMN_RELOAD}; when every file has arrived, the configuration and the hymns are
- * read in the same task and given to the main window through {@link HymnReloads}. Added 2026-12-30,
- * u5-hymns-and-sharing code-generation, Step 17.
+ * <p>Reload all hymns: after the question, {@link ReloadAllHymns} runs as {@code HYMN_RELOAD}; when
+ * every file has arrived, the configuration and the hymns are read in the same task and given to
+ * the main window through {@link HymnReloads}.
  */
 public final class SettingsViewModel {
 
@@ -52,7 +50,7 @@ public final class SettingsViewModel {
    * @param name the name field as typed
    * @param busy a setup file is being checked or the sign-out runs, so those buttons are off
    * @param reloadEnabled Reload all hymns may be chosen: off while it runs, while a check for
-   *     updates runs and while a save or delete for everyone runs (R16)
+   *     updates runs and while a save or delete for everyone runs
    * @param reloading the reload runs, so its progress dialog shows and Check for updates is off
    * @param reloadProgress the download's progress, from 0 to 1
    * @param reloadLine the line next to the button; empty each time Settings opens
@@ -73,28 +71,25 @@ public final class SettingsViewModel {
   public interface Listener {
     void changed(State state);
 
-    /** The theme changed: apply it to every open window at once (R25). */
+    /** The theme changed: apply it to every open window at once. */
     void applyTheme(Theme theme);
 
-    /** The result of Replace setup file, for its own dialog (M8c). */
+    /** The result of Replace setup file, for its own dialog. */
     void showReplaceResult(String line);
 
     /** The dialog closes. */
     void close();
 
-    /** After Sign out of Google: open the sign-in-again step (M8b). */
+    /** After Sign out of Google: open the sign-in-again step. */
     void openSignInAgain();
 
-    /** A settings save failed: open the error dialog (R28, NFR11.1). Added 2026-12-25, Step 15. */
+    /** A settings save failed: open the error dialog. */
     void showError(ErrorModel.Problem problem, String supportText);
 
-    /**
-     * Asks "Reset all local hymn edits?" and waits; true for Reset all local hymn edits (U5 W8 step
-     * 2).
-     */
+    /** Asks "Reset all local hymn edits?" and waits; true for Reset all local hymn edits. */
     boolean confirmReload();
 
-    /** The download failed and nothing was changed: say so (U5 W8 step 6). */
+    /** The download failed and nothing was changed: say so. */
     void showReloadFailed();
   }
 
@@ -202,7 +197,7 @@ public final class SettingsViewModel {
         reloadLine);
   }
 
-  /** "Delete last week's slides when I make new ones" is saved when it changes (W9 step 2). */
+  /** "Delete last week's slides when I make new ones" is saved when it changes. */
   public void setDeleteLastWeeks(boolean on) {
     if (!loaded || on == deleteLastWeeks) {
       return;
@@ -212,7 +207,7 @@ public final class SettingsViewModel {
     save();
   }
 
-  /** The theme applies at once and is saved (W9 step 4, R25). */
+  /** The theme applies at once and is saved. */
   public void setTheme(Theme chosen) {
     if (!loaded || chosen == theme) {
       return;
@@ -223,7 +218,7 @@ public final class SettingsViewModel {
     save();
   }
 
-  /** The name field as typed; saved when Settings closes (W9 step 3). */
+  /** The name field as typed; saved when Settings closes. */
   public void nameTyped(String typed) {
     name = typed == null ? "" : typed;
     changed();
@@ -231,7 +226,7 @@ public final class SettingsViewModel {
 
   /**
    * Close, or Escape: a name that is not empty and not the saved one is saved. An empty name keeps
-   * the saved name. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+   * the saved name.
    */
   public void close() {
     String typed = name.strip();
@@ -245,9 +240,9 @@ public final class SettingsViewModel {
   }
 
   /**
-   * Reload all hymns (U5 W8): the question, then the full download off the Swing thread. Nothing
-   * happens while the button is off or after Cancel. When every file has arrived, every hymn edit
-   * is cleared and the line says so; a download that fails changes nothing (R15).
+   * Reload all hymns: the question, then the full download off the Swing thread. Nothing happens
+   * while the button is off or after Cancel. When every file has arrived, every hymn edit is
+   * cleared and the line says so; a download that fails changes nothing.
    */
   public void reloadAllHymns() {
     if (!state().reloadEnabled() || !listener.confirmReload()) {
@@ -331,7 +326,7 @@ public final class SettingsViewModel {
   }
 
   /**
-   * Replace setup file: the chosen file goes through U2's checks off the Swing thread (W9 step 5).
+   * Replace setup file: the chosen file goes through the setup file checks off the Swing thread.
    */
   public void replaceSetupFile(Path file) {
     if (busy) {
@@ -394,8 +389,8 @@ public final class SettingsViewModel {
   }
 
   /**
-   * Sign out of Google (W9 step 6): the saved sign-in is removed off the Swing thread, then
-   * Settings closes and the sign-in-again step opens.
+   * Sign out of Google: the saved sign-in is removed off the Swing thread, then Settings closes and
+   * the sign-in-again step opens.
    */
   public void signOut() {
     if (busy) {
@@ -435,7 +430,7 @@ public final class SettingsViewModel {
     listener.openSignInAgain();
   }
 
-  // Saving (D3).
+  // Saving.
 
   private void save() {
     if (work.isRunning(TaskKind.SETTINGS_SAVE)) {
@@ -463,7 +458,7 @@ public final class SettingsViewModel {
           @Override
           public void failed(PortFailure failure) {
             // Only the error code is logged, never a value. PrivateFiles keeps the last good
-            // settings.json, and the error dialog opens (NFR11.1; Changed 2026-12-25, Step 15).
+            // settings.json, and the error dialog opens.
             LOG.warn("settings not saved {}", failure.code());
             Throwable cause = failure.getCause() == null ? failure : failure.getCause();
             listener.showError(

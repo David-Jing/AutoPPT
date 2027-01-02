@@ -25,15 +25,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The requests to the shared library's file service and the error mapping of contract C11. Codes
- * hold the call name and the status only, never a reply body; the token is sent only in the {@code
- * Authorization} header and never logged.
+ * The requests to the shared library's file service and their error mapping. Codes hold the call
+ * name and the status only, never a reply body; the token is sent only in the {@code Authorization}
+ * header and never logged.
  */
 final class FileService {
 
   private static final Logger LOG = LoggerFactory.getLogger(FileService.class);
 
-  /** What a 404 means for a call (contract C11). */
+  /** What a 404 means for a call. */
   enum Missing {
     /** On the private repository listing, the archive and the token check. */
     KEY_REJECTED,
@@ -41,19 +41,18 @@ final class FileService {
     NOT_FOUND
   }
 
-  /** Connect timeout of every request to the shared library (NFR2.4). */
+  /** Connect timeout of every request to the shared library. */
   static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
 
   /**
    * The request timeout and whole-call limit of every download and listing request to the shared
-   * library: the commit, the listing, each file and the archive (NFR2.5, NFR2.9; overrides item 16:
-   * a weak connection or a large repository can be slow).
+   * library: the commit, the listing, each file and the archive (long, because a weak connection or
+   * a large repository can be slow).
    */
   static final Duration LIMIT = Duration.ofMinutes(5);
 
   /**
-   * The limit of the wizard's token check, one small request that only validates the connection
-   * (NFR2.6; overrides item 18).
+   * The limit of the wizard's token check, one small request that only validates the connection.
    */
   static final Duration TOKEN_CHECK_LIMIT = Duration.ofSeconds(5);
 
@@ -105,10 +104,10 @@ final class FileService {
 
   /**
    * Sends one request within the whole-call limit ({@code sendAsync(...).get(limit)}; the request
-   * is cancelled when the time is up, overrides item 16). The limit or the request's time-out is
-   * {@code TimedOut} ({@code _TIMED_OUT}), an interrupt is {@code TimedOut} ({@code _CANCELLED}),
-   * another {@link IOException} is {@code ConnectionLost} ({@code _NETWORK}), and anything else is
-   * {@code Unexpected}.
+   * is cancelled when the time is up). The limit or the request's time-out is {@code TimedOut}
+   * ({@code _TIMED_OUT}), an interrupt is {@code TimedOut} ({@code _CANCELLED}), another {@link
+   * IOException} is {@code ConnectionLost} ({@code _NETWORK}), and anything else is {@code
+   * Unexpected}.
    */
   HttpResponse<byte[]> send(
       HttpRequest request, HttpResponse.BodyHandler<byte[]> handler, String code)
@@ -170,8 +169,8 @@ final class FileService {
   }
 
   /**
-   * The failure kind of a reply that is not a success (contract C11); the code is {@code
-   * <call>_<status>} plus the suffix named here:
+   * The failure kind of a reply that is not a success; the code is {@code <call>_<status>} plus the
+   * suffix named here:
    *
    * <ul>
    *   <li>401 is {@code KeyRejected};
@@ -237,7 +236,7 @@ final class FileService {
         .orElseGet(() -> new PortFailure(Kind.RateLimited, code));
   }
 
-  /** The wait until {@code x-ratelimit-reset}, a time in seconds since 1970 (contract C11). */
+  /** The wait until {@code x-ratelimit-reset}, a time in seconds since 1970. */
   private Optional<Duration> resetHint(HttpResponse<byte[]> response) {
     return response
         .headers()

@@ -4,12 +4,10 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The values of layout.yaml (contract C7, entities.md LayoutSettings), in points unless said
- * otherwise. Every value is optional when read and has no fallback (BR8.1): an absent value is
- * empty here, and {@link SettingsCheck} reports it at Make slides for the slide types that need it.
- * layout.yaml's {@code sourceIndent} is no longer read. There is no small title size here: each
- * slide type has its {@code titleSmallScale} (U3 Q13). (Changed 2026-12-26, u4-service-builder
- * code-generation, passage layout feedback 32-33.)
+ * The values of layout.yaml, in points unless said otherwise. Every value is optional when read and
+ * has no fallback: an absent value is empty here, and {@link SettingsCheck} reports it at Make
+ * slides for the slide types that need it. layout.yaml's {@code sourceIndent} is not read. There is
+ * no small title size here: each slide type has its {@code titleSmallScale}.
  *
  * @param verseGap the space above each verse after the first and above the reference line, where
  *     the reference has no blank line before it
@@ -22,7 +20,7 @@ import java.util.Optional;
  *     line, written as its paragraph's indentEnd and taken off its wrap width
  * @param verseTextStart the distance from the inside of the box padding to each verse's first word
  * @param verseNumberScale the width of a raised verse number as a fraction of its width at the body
- *     size, because Slides draws a superscript smaller; above 0 and at most 1 (U3 Q20)
+ *     size, because Slides draws a superscript smaller; above 0 and at most 1
  * @param verseNumberGap the number of spaces between a verse number and the verse's first word,
  *     when every verse number in the row has 1 or 2 digits
  * @param wideVerseNumberGap the number of spaces there when any verse number in the row has 3

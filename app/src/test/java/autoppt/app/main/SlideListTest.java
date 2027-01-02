@@ -17,8 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The slide list's parts, built with no window: a list that drag and drop is not yet turned on for,
- * since that needs a screen. Added 2026-12-25, u4-service-builder code-generation, Step 20 review
- * fixes; written before the code.
+ * since that needs a screen.
  */
 class SlideListTest {
 
@@ -65,7 +64,6 @@ class SlideListTest {
     assertThat(panel.getPreferredSize().width).isEqualTo(320);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void theLeastWidthHoldsTheLongestTypeNameWithATwentyCharacterSetting() {
     DefaultListModel<MainWindowViewModel.RowView> rows = new DefaultListModel<>();
@@ -98,7 +96,6 @@ class SlideListTest {
         .isLessThanOrEqualTo(WindowPlace.MIN_WIDTH / 2);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void aLeastWidthPastTheMostWins() {
     JList<MainWindowViewModel.RowView> list = SlideList.rowList(new DefaultListModel<>());

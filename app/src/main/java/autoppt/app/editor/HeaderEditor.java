@@ -10,10 +10,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 /**
- * The header editor (M3i, frontend-components HeaderEditor): the Title and the note "The date is
- * filled in from the service date." (AC4.2.3). Added 2026-12-25, u4-service-builder
- * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 2. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the
+ * The header editor: the Title and the note "The date is filled in from the service date." The
  * Sermon Header's fields are in {@link SermonEditor}.
  */
 final class HeaderEditor implements Editor {
@@ -30,8 +27,7 @@ final class HeaderEditor implements Editor {
             "editor.title", view.titleMaxLength(), typed -> model.setTitle(id, typed));
     EditorParts.line(panel, heading);
     EditorParts.line(panel, warning);
-    // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-    // 13-14.
+    // The note that says what an empty field does.
     EditorParts.group(
         panel,
         EditorParts.label(text.get("editor.title"), title),

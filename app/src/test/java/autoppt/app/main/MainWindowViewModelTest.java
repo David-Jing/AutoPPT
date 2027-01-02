@@ -106,8 +106,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The main window's view model against the fakes, with background work run on the calling thread
- * and no window (functional-spec W1, W3 to W5, W8, R5, R7, R8, R13, R16; performance-design D3,
- * D4). Added 2026-12-25, u4-service-builder code-generation, Step 13. Written after the code.
+ * and no window.
  */
 class MainWindowViewModelTest {
 
@@ -148,12 +147,11 @@ class MainWindowViewModelTest {
   private final List<String> events = new ArrayList<>();
   private final List<String> copies = new ArrayList<>();
   private final List<String> places = new ArrayList<>();
-  // The recovered-service lines, and whether the window had opened when each came (Added
-  // 2026-12-26, u4-service-builder code-generation, review-02 answers).
+  // The recovered-service lines, and whether the window had opened when each came.
   private final List<String> recoveredLines = new ArrayList<>();
   private final List<Boolean> openedWhenRecovered = new ArrayList<>();
   private final RecordingAuth auth = new RecordingAuth(new FakeGoogleAuth());
-  // The hymn actions (Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14).
+  // The hymn actions.
   private final FakeHymnStore hymnStore =
       new FakeHymnStore().withHymn("amazing", "sha").withHymn("other", "sha-other");
   private final List<MainWindowViewModel.HymnProblem> problems = new ArrayList<>();
@@ -318,7 +316,7 @@ class MainWindowViewModelTest {
     return model.state().rows().getFirst().id();
   }
 
-  // Opening (W1, R5, R7).
+  // Opening.
 
   @Test
   void withNoSavedServiceTheDefaultSlideListOpensOnTheComingSundayAndIsSaved() {
@@ -326,11 +324,9 @@ class MainWindowViewModelTest {
 
     MainWindowViewModel.State state = model.state();
     assertThat(state.opened()).isTrue();
-    // The new passage row warns, so Make slides is off (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 10-11).
+    // The new passage row warns, so Make slides is off.
     assertThat(state.makeSlidesEnabled()).isFalse();
     assertThat(state.makeSlidesTip()).isEqualTo(FIX_FIRST);
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
     assertThat(state.signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
     assertThat(state.serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
     assertThat(state.pastDateLine()).isEmpty();
@@ -354,8 +350,7 @@ class MainWindowViewModelTest {
     assertThat(model.state().serviceDate()).isEqualTo(LocalDate.of(2026, 9, 20));
     assertThat(model.state().rows())
         .containsExactly(
-            // Named by its type, not its title (Changed 2026-12-25, u4-service-builder
-            // code-generation, Step 20 feedback 3).
+            // Named by its type, not its title.
             new MainWindowViewModel.RowView(
                 new RowId("r1"), "Bible Passage", "John 8:12", Optional.empty()));
     assertThat(model.state().pastDateLine())
@@ -372,10 +367,6 @@ class MainWindowViewModelTest {
   private static final String RECOVERED =
       "Your saved service couldn't be opened, so a new one was started.";
 
-  /**
-   * Changed 2026-12-26, u4-service-builder code-generation, review-02 answers: the line has its own
-   * dialog, and the start-up note stays in the bottom bar. Written before the code.
-   */
   @Test
   void anUnreadableServiceFileStartsANewServiceAndSaysSoOnceInItsOwnDialog() {
     store.loading(ServiceLoad.startedFresh());
@@ -391,7 +382,6 @@ class MainWindowViewModelTest {
     assertThat(store.saved()).hasSize(1);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, review-02 answers. */
   @Test
   void openingWithNoFileOrWithTheSavedServiceNeverSaysItWasRecovered() {
     opened();
@@ -401,7 +391,6 @@ class MainWindowViewModelTest {
     assertThat(recoveredLines).isEmpty();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, review-02 answers. */
   @Test
   void aSecondOpeningNeverSaysTheServiceWasRecoveredAgain() {
     store.loading(ServiceLoad.startedFresh());
@@ -437,7 +426,7 @@ class MainWindowViewModelTest {
     assertThat(model.hymns()).hasSize(1);
   }
 
-  // Editing and saving (W3, W5, D3, R13).
+  // Editing and saving.
 
   @Test
   void aChangeDuringASaveGivesExactlyOneMoreSaveWithTheLatestService() {
@@ -495,8 +484,7 @@ class MainWindowViewModelTest {
     assertThat(errors).hasSize(1);
   }
 
-  // A row with a warning keeps Make slides off (Added 2026-12-25, u4-service-builder
-  // code-generation, Step 20 feedback 10-11; written before the code).
+  // A row with a warning keeps Make slides off.
 
   private static final String FIX_FIRST = "Fix the rows marked \u26a0 first.";
 
@@ -541,8 +529,7 @@ class MainWindowViewModelTest {
     assertThat(slides.calls()).isEmpty();
   }
 
-  // Rows with nothing to make keep Make slides off (Added 2026-12-25, u4-service-builder
-  // code-generation, Step 20 feedback 12; written before the code).
+  // Rows with nothing to make keep Make slides off.
 
   private static final String NOTHING_TO_MAKE = "Add something to make first.";
 
@@ -604,8 +591,7 @@ class MainWindowViewModelTest {
     model.remove(firstRow(model));
 
     assertThat(model.state().makeSlidesEnabled()).isFalse();
-    // Off for having no rows, not for a warning (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 10-11).
+    // Off for having no rows, not for a warning.
     assertThat(model.state().makeSlidesTip()).isEmpty();
     assertThat(model.state().selected()).isEmpty();
     assertThat(model.state().emptyService())
@@ -616,8 +602,7 @@ class MainWindowViewModelTest {
     model.newService();
     assertThat(model.state().rows()).hasSize(1);
     assertThat(model.state().emptyService()).isEmpty();
-    // The new passage row has no passage yet (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 10-11).
+    // The new passage row has no passage yet.
     assertThat(model.state().makeSlidesEnabled()).isFalse();
     model.setPassage(firstRow(model), "John 8:12");
     assertThat(model.state().makeSlidesEnabled()).isTrue();
@@ -647,7 +632,6 @@ class MainWindowViewModelTest {
     assertThat(broken.saved()).hasSize(1);
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, review-01. */
   @Test
   void aHymnReadFailureLeavesTheSavedServiceUntouched() {
     store.loading(ServiceLoad.loaded(goodService()));
@@ -656,7 +640,6 @@ class MainWindowViewModelTest {
     assertTheServiceIsNeverWritten();
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, review-01. */
   @Test
   void aSettingsReadFailureLeavesTheSavedServiceUntouched() {
     store.loading(ServiceLoad.loaded(goodService()));
@@ -680,8 +663,7 @@ class MainWindowViewModelTest {
   /**
    * The window opens with a new default service and the error dialog; then neither opening, an edit
    * nor closing writes the service, and the window still closes and saves its place. From the first
-   * edit on the bottom bar says "Changes not saved", with no second dialog. Changed 2026-12-25,
-   * u4-service-builder code-generation, review-01.
+   * edit on the bottom bar says "Changes not saved", with no second dialog.
    */
   private void assertTheServiceIsNeverWritten() {
     String readFailed = "\u26a0 Something went wrong. | Error code: SERVICE_READ_FAILED";
@@ -729,7 +711,6 @@ class MainWindowViewModelTest {
     assertThat(errors).containsExactly(readFailed);
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, review-01. */
   @Test
   void checkingForUpdatesAfterAReadFailureIsNotTheOperatorsChange() {
     library.cachedHymnsFail(true);
@@ -738,16 +719,14 @@ class MainWindowViewModelTest {
 
     model.checkForUpdates();
 
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
     assertThat(model.updateStatus().line()).isEqualTo("\u2714 Hymns are up to date.");
     assertThat(store.saved()).isEmpty();
-    // Nor does it bring up "Changes not saved" (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 review fixes).
+    // Nor does it bring up "Changes not saved".
     assertThat(model.state().bottomNote()).isNotEqualTo("\u26a0 Changes not saved");
     assertThat(last().bottomNote()).isNotEqualTo("\u26a0 Changes not saved");
   }
 
-  // Passage checks (W4, D4, R8).
+  // Passage checks.
 
   @Test
   void aPassageNotFoundWarnsTheRowAndAFoundOneDoesNot() {
@@ -811,8 +790,7 @@ class MainWindowViewModelTest {
     assertThat(bible.queries()).containsExactly("John 3:16", "John 3:17");
   }
 
-  // Check for updates (W8), shown in Settings (Changed 2026-12-25, u4-service-builder
-  // code-generation, Step 20 feedback 4).
+  // Check for updates, shown in Settings.
 
   private static final String START_NOTE = "Couldn't check for hymn updates";
 
@@ -824,11 +802,6 @@ class MainWindowViewModelTest {
     return new UpdateChecks.Status(line, false);
   }
 
-  /**
-   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 5: a check that works takes away the
-   * "Couldn't check for hymn updates" note.
-   */
   @Test
   void checkForUpdatesSaysCheckingThenUpToDateInSettingsAndClearsTheCouldNotCheckNote() {
     MainWindowViewModel model = opened(Optional.of(START_NOTE));
@@ -848,7 +821,6 @@ class MainWindowViewModelTest {
     assertThat(last().bottomNote()).isEmpty();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void settingsShowsTheResultWhileItIsOpenAndStartsEmptyWhenOpenedAgain() {
     MainWindowViewModel model = opened();
@@ -864,7 +836,6 @@ class MainWindowViewModelTest {
     assertThat(second).containsExactly(ended(""));
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void aCheckThatEndsAfterSettingsClosedLeavesTheNextOpeningsLineEmpty() {
     MainWindowViewModel model = opened();
@@ -880,11 +851,6 @@ class MainWindowViewModelTest {
     assertThat(reopened).containsExactly(ended(""));
   }
 
-  /**
-   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. (Changed
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20 follow-up: the reopened
-   * line says the check is running; it was empty.)
-   */
   @Test
   void aCheckStillRunningWhenSettingsReopensShowsItsResultIfItEndsWhileOpen() {
     MainWindowViewModel model = opened();
@@ -895,15 +861,13 @@ class MainWindowViewModelTest {
 
     List<UpdateChecks.Status> reopened = new ArrayList<>();
     model.watchUpdates(reopened::add);
-    // The line says the check is still running, and the button stays off (Changed 2026-12-26,
-    // u4-service-builder code-generation, Step 20 feedback 15-20 follow-up).
+    // The line says the check is still running, and the button stays off.
     assertThat(reopened).containsExactly(checking());
 
     work.runHeld(TaskKind.CHECK_FOR_UPDATES);
     assertThat(reopened.getLast()).isEqualTo(ended("\u2714 Hymns are up to date."));
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
   @Test
   void aFailedCheckKeepsTheCouldNotCheckNoteUntilOneWorks() {
     MainWindowViewModel model = opened(Optional.of(START_NOTE));
@@ -916,7 +880,6 @@ class MainWindowViewModelTest {
     assertThat(model.state().bottomNote()).isEmpty();
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
   @Test
   void aWorkingCheckLeavesAnyOtherStartUpNote() {
     for (String other :
@@ -933,7 +896,6 @@ class MainWindowViewModelTest {
     }
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
   @Test
   void changesNotSavedStillShowsAfterAWorkingCheck() {
     MainWindowViewModel model = opened(Optional.of(START_NOTE));
@@ -948,7 +910,6 @@ class MainWindowViewModelTest {
     assertThat(model.state().bottomNote()).isEmpty();
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void eachFailureOfCheckForUpdatesHasItsLineAndALostConnectionShowsTheCover() {
     MainWindowViewModel model = opened(Optional.of("start note"));
@@ -978,11 +939,8 @@ class MainWindowViewModelTest {
   }
 
   /**
-   * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. Settings opened again
-   * starts with an empty line, and a check that ended while it was closed leaves it empty (Changed
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20: it saw the last line).
-   * Opened again while the check still runs, it says so (Changed 2026-12-26, u4-service-builder
-   * code-generation, Step 20 feedback 15-20 follow-up).
+   * Settings opened again starts with an empty line, and a check that ended while it was closed
+   * leaves it empty. Opened again while the check still runs, it says so.
    */
   @Test
   void settingsIsToldWhenTheUpdateLineChangesAndStartsEmptyWhenOpenedAgain() {
@@ -998,7 +956,6 @@ class MainWindowViewModelTest {
     model.stopWatchingUpdates();
     List<UpdateChecks.Status> second = new ArrayList<>();
     model.watchUpdates(second::add);
-    // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20 follow-up.
     assertThat(second).containsExactly(checking());
 
     // The check ends while Settings is closed.
@@ -1012,7 +969,6 @@ class MainWindowViewModelTest {
     assertThat(third).containsExactly(ended(""));
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void aFullDownloadShowsItsProgressAndTheConfigurationAndHymnsAreReadAgain() {
     MainWindowViewModel model = opened(Optional.of(START_NOTE));
@@ -1038,19 +994,16 @@ class MainWindowViewModelTest {
     assertThat(model.state().downloading()).isFalse();
     assertThat(model.hymns()).extracting(Hymn::hymnId).containsExactly("new");
     assertThat(told).containsExactly(ended(""), checking(), ended("\u2714 Hymns are up to date."));
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
     assertThat(model.state().bottomNote()).isEmpty();
   }
 
-  // Making slides (W6, R16, R20; added 2026-12-25, Step 14). The name suggestions (R27) are
-  // removed (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
+  // Making slides.
 
   @Test
   void aFinishedRunShowsItsProgressAndOpensThePpt() {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
-    // The progress dialog names the row by its type, not its title (Changed 2026-12-25,
-    // u4-service-builder code-generation, Step 20 feedback 5).
+    // The progress dialog names the row by its type, not its title.
     model.setTitle(row, "Monthly Scripture");
     model.setPassage(row, "John 8:12");
 
@@ -1073,8 +1026,7 @@ class MainWindowViewModelTest {
   @Test
   void aRunThatMadeNoSlidesOpensNothing() {
     MainWindowViewModel model = opened();
-    // A passage the run finds wrong: the field was not left, so no check has warned the row
-    // (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+    // A passage the run finds wrong: the field was not left, so no check has warned the row.
     model.setPassage(firstRow(model), "Jhon 3:16");
 
     model.makeSlides();
@@ -1117,7 +1069,6 @@ class MainWindowViewModelTest {
     assertThat(covers).containsExactly("cover");
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11. */
   @Test
   void anEmptyAnnouncementsRowIsDoneInTheProgressDialogAndTheOtherRowsAreMade() throws Exception {
     library.withFile(
@@ -1142,7 +1093,7 @@ class MainWindowViewModelTest {
     assertThat(events).containsExactly("open " + COPY_LINK);
   }
 
-  // What the slide list and the editors read (added 2026-12-25, Step 16; R6, R10, R11).
+  // What the slide list and the editors read.
 
   @Test
   void addSlideListsTheNamedTypesAndThePassageHelpIsThePlainText() {
@@ -1178,8 +1129,7 @@ class MainWindowViewModelTest {
     model.setTitle(row, "Monthly Scripture");
     model.setPassage(row, "John 8:12");
     EditorView typed = model.editor(row).orElseThrow();
-    // The heading is the type's name (Changed 2026-12-25, u4-service-builder code-generation,
-    // Step 20 feedback 3).
+    // The heading is the type's name.
     assertThat(typed.heading()).isEqualTo("Bible Passage");
     assertThat(typed.warningLine()).isEmpty();
     assertThat(model.editor(new RowId("not-there"))).isEmpty();
@@ -1197,8 +1147,7 @@ class MainWindowViewModelTest {
     assertThat(editor.typeGone()).isTrue();
     assertThat(editor.kind()).isEmpty();
     assertThat(editor.titleField()).isFalse();
-    // The saved title is on the right in the list (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 3).
+    // The saved title is on the right in the list.
     assertThat(editor.heading()).isEqualTo("Slide no longer available");
     assertThat(model.state().rows())
         .extracting(MainWindowViewModel.RowView::name, MainWindowViewModel.RowView::summary)
@@ -1216,7 +1165,6 @@ class MainWindowViewModelTest {
 
   @Test
   void theSermonsEditorHasItsTitleSpeakerAndPassageAndTheRowShowsItsTitle() throws Exception {
-    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
     library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-sermon", 1, SERMON_TYPES));
     config = new Configuration(library).load();
     MainWindowViewModel model = opened();
@@ -1227,8 +1175,7 @@ class MainWindowViewModelTest {
     assertThat(view.heading()).isEqualTo("Sermon");
     assertThat(view.kind()).contains(EditorKind.SERMON);
     assertThat(view.titleField()).isTrue();
-    // A sermon with no title or speaker warns (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 9).
+    // A sermon with no title or speaker warns.
     assertThat(view.warningLine()).isEqualTo("\u26a0 Type the sermon title and speaker.");
 
     EditorPanel panel = new EditorPanel(model, new UiText(), null, null, null, null);
@@ -1255,7 +1202,6 @@ class MainWindowViewModelTest {
 
   @Test
   void theChineseRowHasNoSettingInTheProgressDialogOrTheSupportText() throws Exception {
-    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
     library.withFile(new LibraryFile(Configuration.SLIDE_TYPES, "b-chinese", 1, CHINESE_TYPES));
     config = new Configuration(library).load();
     MainWindowViewModel model = opened();
@@ -1280,9 +1226,6 @@ class MainWindowViewModelTest {
 
   @Test
   void aScreenReaderHearsInTheProgressDialogTheFullSettingThatIsCutOnTheScreen() {
-    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9. Changed
-    // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25: the dialog cuts the
-    // setting it draws, as the slide list does.
     MainWindowViewModel model = opened();
     String passage = "John 8:12; John 8:12; John 8:12";
     model.setPassage(firstRow(model), passage);
@@ -1297,8 +1240,7 @@ class MainWindowViewModelTest {
 
   /**
    * A blank name has no key in the row, so the editor must not write "" back over the space just
-   * typed; doing so while the field is telling of the change throws. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 review fixes; written before the code.
+   * typed; doing so while the field is telling of the change throws.
    */
   @Test
   void aSpaceTypedIntoAnEmptyRoleFieldStaysAndSavesNoName() throws Exception {
@@ -1338,7 +1280,7 @@ class MainWindowViewModelTest {
             null,
             null);
     shown[0].show(model.editor(schedule), "");
-    // The roles reach the view model in a later event (Step 20 review fixes).
+    // The roles reach the view model in a later event.
     SwingUtilities.invokeAndWait(() -> {});
     JTextField presider = field(shown[0].component(), "schedule.role.{Presider}");
 
@@ -1379,8 +1321,7 @@ class MainWindowViewModelTest {
     model.setTitle(model.state().selected().orElseThrow(), "Three");
     int saves = store.saved().size();
 
-    // Dropped on the line after the last row. The rows are told apart by their titles (Changed
-    // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
+    // Dropped on the line after the last row. The rows are told apart by their titles.
     model.moveTo(first, 3);
     assertThat(titles(model)).containsExactly("Two", "Three", "One");
     assertThat(model.state().selected()).contains(first);
@@ -1395,8 +1336,7 @@ class MainWindowViewModelTest {
     assertThat(store.saved()).hasSize(saves + 2);
   }
 
-  // Undo and redo (added 2026-12-25, u4-service-builder code-generation, Step 20 feedback;
-  // written before the code).
+  // Undo and redo.
 
   /** Each listed row's title, in list order. */
   private static List<String> titles(MainWindowViewModel model) {
@@ -1513,9 +1453,7 @@ class MainWindowViewModelTest {
             List.of("xy", "z"), List.of("xy", ""), List.of("xy"), List.of(""), List.of());
   }
 
-  // "Edit all…" (Added 2026-12-25 as "Paste several…", u4-service-builder code-generation, Step 20
-  // feedback 10-11; Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-  // 15-20).
+  // "Edit all…".
 
   @Test
   void theEditedListReplacesTheRowsItemsAndOneUndoBringsThemBack() {
@@ -1539,8 +1477,7 @@ class MainWindowViewModelTest {
   void theEditedListIsItsOwnUndoStepNotPartOfTheTypingBeforeIt() {
     MainWindowViewModel model = opened();
     RowId row = firstRow(model);
-    // An item first, then typing in it: a run with the item's key, which the edit must not join
-    // (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+    // An item first, then typing in it: a run with the item's key, which the edit must not join.
     model.setItems(row, List.of(""));
     model.setItems(row, List.of("Choir"));
 
@@ -1550,10 +1487,7 @@ class MainWindowViewModelTest {
     assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir");
   }
 
-  /**
-   * A bible passage (the preset's row) and Announcements. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 10-11.
-   */
+  /** A bible passage (the preset's row) and Announcements. */
   private static final String ANNOUNCEMENT_TYPES =
       ConfigFiles.TYPES
           + "  - key: announcements\n    name: \"Announcements\"\n"
@@ -1605,7 +1539,6 @@ class MainWindowViewModelTest {
     assertThat(answers).isEmpty();
   }
 
-  /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void doneWithTheBoxAsItWasFilledSavesNothingAndMakesNoUndoStep() throws Exception {
     library.withFile(
@@ -1633,7 +1566,6 @@ class MainWindowViewModelTest {
     assertThat(model.row(row).orElseThrow().items()).isEmpty();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void doneWithABlankBoxRemovesEveryItemAsOneUndoStep() throws Exception {
     library.withFile(
@@ -1655,10 +1587,7 @@ class MainWindowViewModelTest {
     assertThat(model.row(row).orElseThrow().items()).containsExactly("Choir", "Lunch");
   }
 
-  /**
-   * The button with this component name inside the container. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 10-11.
-   */
+  /** The button with this component name inside the container. */
   private static JButton button(Container container, String name) {
     return findButton(container, name).orElseThrow(() -> new AssertionError("no button " + name));
   }
@@ -1679,9 +1608,7 @@ class MainWindowViewModelTest {
   }
 
   /**
-   * Edit all with the same items changes, saves and tells nothing (Changed 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 15-20: was pasting no items). It makes no
-   * undo step either (Changed 2026-12-26, u4-service-builder code-generation, review-03 answers).
+   * Edit all with the same items changes, saves and tells nothing. It makes no undo step either.
    */
   @Test
   void settingTheSameItemsChangesAndSavesNothing() {
@@ -1726,7 +1653,7 @@ class MainWindowViewModelTest {
   @Test
   void withNothingToUndoOrNothingChangedUndoDoesNothingAndSavesNothing() {
     // A hymn row whose shared hymn changes before Check for updates, so the check changes the
-    // service (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+    // service.
     library.withHymn(sharedHymn("Amazing Grace"));
     RowSnapshot hymnRow =
         RowSnapshot.empty(new RowId("h"), "bible-passage", "")
@@ -1756,10 +1683,7 @@ class MainWindowViewModelTest {
     assertThat(titles(model)).containsExactly("Reading", "");
   }
 
-  /**
-   * The shared library's hymn "amazing" under this title. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes.
-   */
+  /** The shared library's hymn "amazing" under this title. */
   private static Hymn sharedHymn(String title) {
     return new Hymn(
         "amazing",
@@ -1772,8 +1696,7 @@ class MainWindowViewModelTest {
         "sha");
   }
 
-  // Typing on two visits is two undo steps (Added 2026-12-25, u4-service-builder code-generation,
-  // Step 20 review fixes; written before the code).
+  // Typing on two visits is two undo steps.
 
   @Test
   void typingAgainAfterSelectingAnotherRowIsANewUndoStep() {
@@ -1922,8 +1845,7 @@ class MainWindowViewModelTest {
 
   /**
    * A theme switch reaches only the parts in a window, so the panel gives its own parts the new
-   * theme when it next shows them. Added 2026-12-25, u4-service-builder code-generation, Step 20
-   * review fixes; written before the code.
+   * theme when it next shows them.
    */
   @Test
   void anEditorKeptAcrossAThemeSwitchTakesTheNewThemeBeforeItShows() throws Exception {
@@ -1994,7 +1916,7 @@ class MainWindowViewModelTest {
     work.hold(TaskKind.SIGN_OUT);
     progress.signInAgain();
 
-    // The sign-out comes first, off the Swing thread; the step opens only when it is done (R23).
+    // The sign-out comes first, off the Swing thread; the step opens only when it is done.
     assertThat(events).containsExactly("progress closed");
     assertThat(work.heldCount(TaskKind.SIGN_OUT)).isEqualTo(1);
     work.runHeld(TaskKind.SIGN_OUT);
@@ -2005,7 +1927,7 @@ class MainWindowViewModelTest {
         .containsExactly("John 8:12");
   }
 
-  // Opening (W1 steps 4 and 5; added 2026-12-25, Step 18).
+  // Opening.
 
   @Test
   void theSavedThemeAndWindowPlaceAreGivenToTheWindowWhenTheServiceIsRead() throws Exception {
@@ -2017,7 +1939,6 @@ class MainWindowViewModelTest {
     assertThat(places).containsExactly("DARK WindowBounds[x=40, y=50, width=1200, height=800]");
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void withNothingSavedTheWindowIsLightAndCentred() {
     opened();
@@ -2025,8 +1946,7 @@ class MainWindowViewModelTest {
     assertThat(places).containsExactly("LIGHT centred");
   }
 
-  // The sign-in status at the bottom right (added 2026-12-25, u4-service-builder code-generation,
-  // Step 20 feedback 4; written before the code).
+  // The sign-in status at the bottom right.
 
   @Test
   void aLostConnectionShowsOfflineUntilItReturns() {
@@ -2059,7 +1979,6 @@ class MainWindowViewModelTest {
     assertThat(model.state().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void aFinishedRunAfterASignInStopShowsSignedInAgain() {
     MainWindowViewModel model = opened();
@@ -2074,7 +1993,6 @@ class MainWindowViewModelTest {
     assertThat(last().signInStatus()).isEqualTo(MainWindowViewModel.SignInStatus.SIGNED_IN);
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void aRunStoppedForAnotherReasonLeavesSigningInNeeded() {
     MainWindowViewModel model = opened();
@@ -2113,8 +2031,7 @@ class MainWindowViewModelTest {
     assertThat(label.getAccessibleContext().getAccessibleName()).isEqualTo(accessibleName);
   }
 
-  // The notes under fields that may be left empty (Added 2026-12-26, u4-service-builder
-  // code-generation, Step 20 feedback 13-14; written before the code).
+  // The notes under fields that may be left empty.
 
   /** One type for each editor; the bible passage is ConfigFiles' own. */
   private static final String EVERY_EDITOR_TYPES =
@@ -2263,8 +2180,7 @@ class MainWindowViewModelTest {
     }
   }
 
-  // The hymn editor (U5 W1, W3, W4 steps 1 to 3, W6, W7; added 2026-12-30, u5-hymns-and-sharing
-  // code-generation, Step 13). Written after the code.
+  // The hymn editor.
 
   private static final String SHARED_LYRICS = "Amazing grace\nhow sweet the sound";
 
@@ -2455,8 +2371,7 @@ class MainWindowViewModelTest {
     assertThat(model.editor(selectedRow(model)).orElseThrow().actionLine()).isEmpty();
   }
 
-  // Save, Add and Delete for everyone (U5 W2, W4 steps 4 to 6, W5, W7 step 6, R10, R11; added
-  // 2026-12-30, u5-hymns-and-sharing code-generation, Step 14). Written after the code.
+  // Save, Add and Delete for everyone.
 
   private static final String SAVED = "\u2714 Saved for everyone.";
 
@@ -2501,7 +2416,7 @@ class MainWindowViewModelTest {
     assertThat(hymnState(model, editedToo).newerVersion()).map(Hymn::sha).contains("sha1");
     assertThat(problems).isEmpty();
 
-    // A success clears the undo history (R14).
+    // A success clears the undo history.
     RowSnapshot after = model.row(saving).orElseThrow();
     model.undo();
     assertThat(model.row(saving)).contains(after);
@@ -2743,8 +2658,7 @@ class MainWindowViewModelTest {
     assertThat(hymnState(model, row).newerVersion()).map(Hymn::sha).contains("sha2");
   }
 
-  // Reload all hymns, from Settings (U5 W8, R15, R16; added 2026-12-30, u5-hymns-and-sharing
-  // code-generation, Step 17). Written after the code.
+  // Reload all hymns, from Settings.
 
   /** Settings open over the window, answering "Reset all local hymn edits" to the question. */
   private SettingsViewModel settingsOver(MainWindowViewModel main) {

@@ -11,18 +11,14 @@ import javax.swing.SwingConstants;
 /**
  * A wrapping status line ({@link Lines}) with the colour icon of its status at its left, in place
  * of the text symbol ({@link Status}). It is hidden while empty. A screen reader hears the icon's
- * meaning with the text, except after {@link #showDecorated} (Changed 2026-12-26,
- * u4-service-builder code-generation, Step 20 feedback 23) and {@link #showDot}. {@link #label}
- * does the same for a one-line {@link JLabel}. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2.
+ * meaning with the text, except after {@link #showDecorated} and {@link #showDot}. {@link #label}
+ * does the same for a one-line {@link JLabel}.
  */
 public final class StatusLine extends JPanel {
 
   private static final long serialVersionUID = 1L;
 
-  /**
-   * The icons' words (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
-   */
+  /** The icons' words. */
   private static final UiText TEXT = new UiText();
 
   private final JLabel mark = new JLabel();
@@ -52,7 +48,7 @@ public final class StatusLine extends JPanel {
 
   /**
    * As {@link #show(String, StatusIcon)}, with an icon for the eye only: a screen reader hears the
-   * text alone. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23.
+   * text alone.
    */
   public void showDecorated(String text, StatusIcon icon) {
     Status.Split split = Status.splitAs(text, icon);
@@ -62,8 +58,7 @@ public final class StatusLine extends JPanel {
 
   /**
    * Shows the text with this dot at its left, for the eye only: a screen reader hears the text
-   * alone, not what the dot means on the sign-in status. Added 2026-12-30, u5-hymns-and-sharing
-   * code-generation, Step 22.
+   * alone, not what the dot means on the sign-in status.
    */
   public void showDot(String text, StatusDot dot) {
     mark.setIcon(dot.sized(line.getFont()));

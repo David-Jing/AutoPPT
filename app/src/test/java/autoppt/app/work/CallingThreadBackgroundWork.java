@@ -11,14 +11,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The calling-thread fake of {@link BackgroundWork} (performance-design D1): a task runs at once on
- * the thread that asks, and its events and its end are delivered on that thread too, so a view
- * model is tested without Swing or real threads. Like the real one it refuses a second task of a
- * kind that is running, frees the kind before the end is delivered, and turns any exception other
- * than a {@link PortFailure} into {@code Unexpected}. A test can hold the tasks of a kind and run
- * them later, for waits such as the 5-second re-check. It can also hold only their ends, as the
- * real one does until the UI thread takes them (Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 review fixes).
+ * The calling-thread fake of {@link BackgroundWork}: a task runs at once on the thread that asks,
+ * and its events and its end are delivered on that thread too, so a view model is tested without
+ * Swing or real threads. Like the real one it refuses a second task of a kind that is running,
+ * frees the kind before the end is delivered, and turns any exception other than a {@link
+ * PortFailure} into {@code Unexpected}. A test can hold the tasks of a kind and run them later, for
+ * waits such as the 5-second re-check. It can also hold only their ends, as the real one does until
+ * the UI thread takes them.
  */
 public final class CallingThreadBackgroundWork implements BackgroundWork {
 
@@ -56,17 +55,14 @@ public final class CallingThreadBackgroundWork implements BackgroundWork {
 
   /**
    * From now on a task of this kind runs and frees the kind as usual, but its end waits for {@link
-   * #deliverEnds}. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * #deliverEnds}.
    */
   public CallingThreadBackgroundWork holdEnds(TaskKind kind) {
     holdingEnds.add(kind);
     return this;
   }
 
-  /**
-   * Delivers the ends waiting for this kind, oldest first, and holds no more of them. Added
-   * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
-   */
+  /** Delivers the ends waiting for this kind, oldest first, and holds no more of them. */
   public void deliverEnds(TaskKind kind) {
     holdingEnds.remove(kind);
     Deque<Runnable> ends = heldEnds.remove(kind);

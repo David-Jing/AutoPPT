@@ -3,7 +3,7 @@ package autoppt.core.config;
 import java.util.List;
 
 /**
- * The default slide list, presets/normal.yaml (contract C7, FR3.3).
+ * The default slide list, presets/normal.yaml.
  *
  * @param skippedKeys the keys of rows skipped because slide-types.yaml has no such type
  */

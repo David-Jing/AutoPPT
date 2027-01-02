@@ -154,7 +154,6 @@ class MigrateHymnsMainTest {
     assertThat(names(out)).containsExactly("hymns", "report.md");
   }
 
-  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 1.
   @Test
   void aDatabaseWithoutTheHymnTableIsReportedAndThePptHymnsAreStillWritten()
       throws IOException, SQLException {

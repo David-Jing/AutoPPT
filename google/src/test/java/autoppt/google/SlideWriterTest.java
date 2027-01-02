@@ -24,7 +24,6 @@ import autoppt.core.model.SlidesFile;
 import autoppt.core.model.Style;
 import autoppt.core.model.StyledRange;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.U2;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.matching.RequestPatternBuilder;
@@ -38,7 +37,6 @@ import java.util.OptionalInt;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-@U2
 class SlideWriterTest {
 
   private static final String COPY = "/drive/v3/files/t1/copy";
@@ -47,7 +45,6 @@ class SlideWriterTest {
   private static final String BATCH = "/v1/presentations/copy1:batchUpdate";
   private static final RowId ROW = new RowId("r1");
   private static final String TEXT = "12 I am the light\n\u2014John 8:12";
-  // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27.
   private static final String NAME = "Sunday Worship 2026-12-27";
 
   private final FakeGoogleServer google = new FakeGoogleServer();
@@ -97,9 +94,7 @@ class SlideWriterTest {
     return google.jsonBodies(postRequestedFor(urlPathEqualTo(BATCH)));
   }
 
-  /**
-   * The name too. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27.
-   */
+  /** The name too. */
   @Test
   void theCopyIsNamedAndMarkedInProgressAndItsLinkIsBuiltFromTheCheckedId() throws Exception {
     google.wire.stubFor(post(urlPathEqualTo(COPY)).willReturn(okJson("{\"id\": \"copy1\"}")));
@@ -252,7 +247,7 @@ class SlideWriterTest {
 
   @Test
   void aRetriedWriteWhoseIdsAlreadyExistFailsAndReadsNothing() throws Exception {
-    // No duplicate-id recovery (changed 2026-12-06): the run stops and trashes the copy.
+    // No duplicate-id recovery: the run stops and trashes the copy.
     readyCopy();
     google.wire.stubFor(post(urlPathEqualTo(BATCH)).willReturn(aResponse().withStatus(500)));
     assertKind(() -> writer.writeRow(copy, passageRow()), Kind.ServerBusy, "SLIDES_WRITE_500");
@@ -440,8 +435,7 @@ class SlideWriterTest {
     assertThat(transform.get("unit").asText()).isEqualTo("EMU");
   }
 
-  // {Date} on the real schedule slide is in a table cell, not in a shape (Changed 2026-12-25,
-  // u4-service-builder code-generation, Step 20 demo fix).
+  // {Date} on the real schedule slide is in a table cell, not in a shape.
 
   private static PlannedSlide scheduleSlide(
       Map<String, String> replacements, List<StyledRange> styles) {
@@ -489,7 +483,7 @@ class SlideWriterTest {
 
   /**
    * The Slides API leaves a zero index out of a cell's location; the first cell is still row 0,
-   * column 0. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * column 0.
    */
   @Test
   void theFirstCellIsRowZeroColumnZeroWhenItsLocationLeavesTheZeroIndexesOut() throws Exception {
@@ -666,8 +660,7 @@ class SlideWriterTest {
 
   /**
    * A Drive {@code files.update}: the standard transport has no {@code PATCH}, so the Google
-   * library sends it as {@code POST} with {@code X-HTTP-Method-Override: PATCH} (Changed
-   * 2026-12-06, S6).
+   * library sends it as {@code POST} with {@code X-HTTP-Method-Override: PATCH}.
    */
   private static MappingBuilder patchByPost(String path) {
     return post(urlPathEqualTo(path)).withHeader("X-HTTP-Method-Override", equalTo("PATCH"));

@@ -28,7 +28,6 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.SecretStore;
 import autoppt.core.secrets.Secrets;
 import autoppt.core.secrets.SetupKeys;
-import autoppt.core.testing.U2;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -57,7 +56,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-@U2
 class LibrarySyncTest {
 
   private static final Duration LIMIT = FileService.LIMIT;

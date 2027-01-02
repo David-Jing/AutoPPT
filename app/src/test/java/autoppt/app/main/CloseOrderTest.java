@@ -42,10 +42,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Closing the main window (W5 step 4, performance-design D3 closing, R31): the quit question during
- * a run, then the final service save, then the settings save with the window's size and position,
- * then the quit. No window is opened. Added 2026-12-25, u4-service-builder code-generation, Step
- * 18. Written after the code.
+ * Closing the main window: the quit question during a run, then the final service save, then the
+ * settings save with the window's size and position, then the quit. No window is opened.
  */
 class CloseOrderTest {
 
@@ -239,7 +237,6 @@ class CloseOrderTest {
 
   @Test
   void aSettingsSaveStillRunningWhenTheWindowClosesDoesNotStopTheWindowPlaceBeingSaved() {
-    // Added 2026-12-25 after the code-generation review: Settings' own save may still run.
     work.hold(TaskKind.SETTINGS_SAVE);
     work.run(TaskKind.SETTINGS_SAVE, context -> null, BackgroundWork.TaskListener.ignoring());
 
@@ -251,8 +248,7 @@ class CloseOrderTest {
 
   /**
    * A save frees its kind before its end reaches the Swing thread. Closing in that gap must wait
-   * for the end, then make one final save, and quit only after it wrote. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 review fixes; written before the code.
+   * for the end, then make one final save, and quit only after it wrote.
    */
   @Test
   void closingBeforeARunningSavesEndArrivesWaitsForItAndRunsOneFinalSave() {
@@ -272,7 +268,6 @@ class CloseOrderTest {
         .containsExactly(TaskKind.SERVICE_SAVE, TaskKind.SERVICE_SAVE, TaskKind.SETTINGS_SAVE);
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void anEditBeforeARunningSavesEndArrivesIsSavedAfterIt() {
     work.holdEnds(TaskKind.SERVICE_SAVE);

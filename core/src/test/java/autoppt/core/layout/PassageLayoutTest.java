@@ -19,7 +19,6 @@ import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.model.Verse;
 import autoppt.core.model.VerseRange;
-import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -31,7 +30,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-@U2
 class PassageLayoutTest {
 
   private static final String TAG = "autoppt:title-text 2";
@@ -41,8 +39,8 @@ class PassageLayoutTest {
   private static final String FAMILY = TextMeasurer.BUNDLED_FAMILY;
 
   /**
-   * fonts.yaml's line height for Century Gothic in these tests. Every value is now set, with no
-   * fallback to the measurement font's own (BR8.1, U3 plan Step 3); 1.25 times 28 is exactly 35.
+   * fonts.yaml's line height for Century Gothic in these tests. Every value is set, with no
+   * fallback to the measurement font's own; 1.25 times 28 is exactly 35.
    */
   private static final double LINE_HEIGHT = 1.25;
 
@@ -61,9 +59,8 @@ class PassageLayoutTest {
   }
 
   /**
-   * The layout values the passage layout reads; the others are left out. The verse number gaps are
-   * David's: 2 spaces, or 1 when a number has 3 digits. (Changed 2026-12-26, u4-service-builder
-   * code-generation, passage layout feedback 32-33.)
+   * The layout values the passage layout reads; the others are left out. The verse number gap is 2
+   * spaces, or 1 when a number has 3 digits.
    */
   private static LayoutSettings settings(
       double verseGap,
@@ -114,7 +111,7 @@ class PassageLayoutTest {
   private static final double TITLE_SIZE = 40;
   private static final double TITLE_SMALL = 32;
 
-  /** The passage type's titleSmallScale (Q13): 40 pt times 0.8 gives TITLE_SMALL. */
+  /** The passage type's titleSmallScale: 40 pt times 0.8 gives TITLE_SMALL. */
   private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
 
   private static final Pattern REFERENCE = Pattern.compile("(.+) (\\d+):(\\d+)(?:-(\\d+))?");
@@ -178,8 +175,7 @@ class PassageLayoutTest {
 
   /**
    * The verse start for a row whose widest number is {@code number}: its raised width (its width at
-   * the body size times verseNumberScale) and 2 spaces, or 1 space when it has 3 digits (BR1.3,
-   * Q20). (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.)
+   * the body size times verseNumberScale) and 2 spaces, or 1 space when it has 3 digits.
    */
   private double start(String number) {
     int spaces = number.length() >= 3 ? 1 : 2;
@@ -204,8 +200,7 @@ class PassageLayoutTest {
     PlannedRow row = layout(templateHolding(4), passage("John 8:12", "I am the light"));
 
     assertThat(row.slides()).hasSize(1);
-    // A blank line before the reference, since it fits. (Changed 2026-12-26, u4-service-builder
-    // code-generation, passage layout feedback 32-33.)
+    // A blank line before the reference, since it fits.
     assertThat(text(row.slides().getFirst())).isEqualTo("12\tI am the light\n\n\u2014John 8:12");
     assertThat(row.slides().getFirst().templateTag()).isEqualTo(TAG);
     assertThat(row.slides().getFirst().notes()).isEmpty();
@@ -224,8 +219,7 @@ class PassageLayoutTest {
 
     assertThat(row.slides()).hasSize(2);
     assertThat(text(row.slides().get(0))).isEqualTo("1\ta\n2\tb");
-    // Slide 2 has room for a blank line. (Changed 2026-12-26, u4-service-builder code-generation,
-    // passage layout feedback 32-33.)
+    // Slide 2 has room for a blank line.
     assertThat(text(row.slides().get(1))).isEqualTo("3\tc\n\n\u2014Ps 1:1\u20133");
   }
 
@@ -247,7 +241,7 @@ class PassageLayoutTest {
       }
       assertThat(lines).isLessThanOrEqualTo(2);
     }
-    // Q4: the reference never starts a slide; the verse's last line shares its slide.
+    // The reference never starts a slide; the verse's last line shares its slide.
     assertThat(text(row.slides().getLast())).contains("\n\u2014Gen 1:2");
     String all =
         row.slides().stream().map(PassageLayoutTest::text).reduce("", (a, b) -> a + " " + b);
@@ -305,8 +299,7 @@ class PassageLayoutTest {
       String[] paragraphs = text(slide).split("\n");
       int lines = 0;
       for (String paragraph : paragraphs) {
-        // An empty paragraph is the blank line before the reference. (Changed 2026-12-26,
-        // u4-service-builder code-generation, passage layout feedback 32-33.)
+        // An empty paragraph is the blank line before the reference.
         lines += paragraph.isEmpty() ? 1 : lines(paragraph, width, start("16"));
       }
       // The gaps are the ones written on the slide.
@@ -528,8 +521,7 @@ class PassageLayoutTest {
     assertThat(e.detail()).isEqualTo("missing=verseNumberScale");
   }
 
-  // The verse number gap. (Added 2026-12-26, u4-service-builder code-generation, passage layout
-  // feedback 32-33.)
+  // The verse number gap.
 
   /** The settings with these verse number gaps and nothing else changed. */
   private static LayoutSettings numberGaps(Optional<Double> gap, Optional<Double> wideGap) {
@@ -650,8 +642,7 @@ class PassageLayoutTest {
     assertThat(layoutWith(noWideGap, template, passage("Ps 1:1", "a")).slides()).hasSize(1);
   }
 
-  // The blank line before the chapter's reference line. (Added 2026-12-26, u4-service-builder
-  // code-generation, passage layout feedback 32-33.)
+  // The blank line before the chapter's reference line.
 
   @Test
   void aShortChapterWithRoomGetsABlankLineBeforeTheReferenceAndNoSpaceAboveThere()
@@ -850,9 +841,9 @@ class PassageLayoutTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  // Font metrics from fonts.yaml (added 2026-12-05): Century Gothic's lines are taller than TeX
-  // Gyre Adventor's, so the line is fonts.yaml's lineHeight times the font size (since U3 plan
-  // Step 3 there is no measured line height to fall back on).
+  // Font metrics from fonts.yaml: Century Gothic's lines are taller than TeX Gyre Adventor's, so
+  // the line is fonts.yaml's lineHeight times the font size. There is no measured line height to
+  // fall back on.
 
   private static FontMap fontsWith(FontMetrics metrics) {
     return new FontMap(
@@ -932,8 +923,7 @@ class PassageLayoutTest {
   @Test
   void everyParagraphAfterTheFirstOnASlideGetsTheVerseGapAsSpaceAbove() throws LayoutException {
     LayoutSettings gap = settings(6, 0, 0, 18);
-    // Two paragraphs a slide, so the reference's slide has no room for a blank line. (Changed
-    // 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.)
+    // Two paragraphs a slide, so the reference's slide has no room for a blank line.
     BoxSize box = new BoxSize(WIDTH, 2 * line + 6, SIZE);
     TemplateInfo template =
         template(new Placeholder("{Text}", Optional.of(box), Optional.of("Century Gothic")));
@@ -953,8 +943,7 @@ class PassageLayoutTest {
 
   @Test
   void aVerseGapOfZeroIsWrittenToo() throws LayoutException {
-    // A full box, so there is no blank line in place of the gap. (Changed 2026-12-26,
-    // u4-service-builder code-generation, passage layout feedback 32-33.)
+    // A full box, so there is no blank line in place of the gap.
     PlannedSlide slide =
         layout(templateHolding(2), passage("John 8:12", "light")).slides().getFirst();
 
@@ -968,7 +957,7 @@ class PassageLayoutTest {
         .toList();
   }
 
-  // A new chapter starts a new slide (David's rule, 2026-12-05); the chapter is the verse's own.
+  // A new chapter starts a new slide; the chapter is the verse's own.
 
   @Test
   void theFirstVerseOfANewChapterStartsANewSlide() throws LayoutException {
@@ -985,8 +974,6 @@ class PassageLayoutTest {
 
     PlannedRow row = layout(templateHolding(10), genesis);
 
-    // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33: the
-    // blank line, here and in the references below.
     assertThat(row.slides())
         .extracting(PassageLayoutTest::text)
         .containsExactly(
@@ -1010,7 +997,7 @@ class PassageLayoutTest {
   @Test
   void aParsedRangePastTheChaptersLastVerseIsClippedToTheLastVerseReturned()
       throws LayoutException {
-    // ESV parses "Psalm 23:1-10" as running to verse 10, but Psalm 23 has 6 verses (BR2.7).
+    // ESV parses "Psalm 23:1-10" as running to verse 10, but Psalm 23 has 6 verses.
     Passage psalm =
         new Passage(
             "Psalm 23:1-10", "Psalm 23", List.of(range(19, 23, 1, 23, 10)), verses(23, 1, 6));
@@ -1065,7 +1052,7 @@ class PassageLayoutTest {
         .contains(new StyledRange("{Text}", 0, 2, new Style.Superscript()));
   }
 
-  // The verse start (BR1.3, BR1.4) and the hanging indent with a tab (U3 Step 6).
+  // The verse start and the hanging indent with a tab.
 
   @Test
   void everyVerseHangsAtTheWidestNumberOfTheWholeRowPlusASpace() throws LayoutException {
@@ -1090,7 +1077,7 @@ class PassageLayoutTest {
 
   @Test
   void theVerseStartIsTheRaisedNumberWidthTimesTheScalePlusOneSpace() throws LayoutException {
-    // Q20: the number is written raised, which Google draws smaller than the body size.
+    // The number is written raised, which Google draws smaller than the body size.
     double number = measurer.width(FAMILY, "176", SIZE);
     double space = measurer.width(FAMILY, " ", SIZE);
     Passage verse =
@@ -1150,7 +1137,7 @@ class PassageLayoutTest {
     assertThat(text(narrow.slides().getFirst())).startsWith("12\tI am the light of the world\n");
   }
 
-  // Titles and references by kind (BR2.4 to BR2.8, BR6.1; the corner sweep).
+  // Titles and references by kind.
 
   @Test
   void genesisOneToTwoOnABiblePassageRowKeepsItsTitleOnEverySlideInCapitals()
@@ -1281,7 +1268,7 @@ class PassageLayoutTest {
 
   @Test
   void aPieceThatRunsFromOneBookIntoTheNextStopsTheRowBeforeTheLeavesOutCheck() {
-    // Q22: ESV parses "Genesis 50-Exodus 1" as one range from Genesis 50:1 to Exodus 1:22.
+    // ESV parses "Genesis 50-Exodus 1" as one range from Genesis 50:1 to Exodus 1:22.
     Passage crossing =
         new Passage(
             "Genesis 50-Exodus 1",
@@ -1345,7 +1332,7 @@ class PassageLayoutTest {
     assertThat(row.slides()).allMatch(slide -> text(slide).contains("\n\u2014Genesis "));
   }
 
-  // Titles fitted by the title rules (plan Step 7; BR6.2).
+  // Titles fitted by the title rules.
 
   private PlannedRow layoutWithTitleBox(
       LayoutKind kind, Optional<String> title, double titleWidth, Passage... pieces)

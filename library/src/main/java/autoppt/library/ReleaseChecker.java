@@ -30,19 +30,17 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * The update check (FR16.3, FR16.5; NFR9.1, NFR10.1; security-design S1 to S3): one request with no
- * key to the public latest-release address, within the start-up short limit. It reads the tag and
- * the files of the reply and lets {@link ReleaseChoice} decide; it keeps only links under the
- * release download address. Every check logs one line. Replaces U2's fake. Added 2026-12-31,
- * u7-packaging code-generation, Step 4.
+ * The update check: one request with no key to the public latest-release address, within the
+ * start-up short limit. It reads the tag and the files of the reply and lets {@link ReleaseChoice}
+ * decide; it keeps only links under the release download address. Every check logs one line.
  */
 public final class ReleaseChecker implements ReleaseCheckerPort {
 
-  /** The public latest-release address of AutoPPT's own releases (NFR10.1). */
+  /** The public latest-release address of AutoPPT's own releases. */
   static final URI LATEST =
       URI.create("https://api.github.com/repos/David-Jing/AutoPPT/releases/latest");
 
-  /** Only download links that start with this are used (NFR10.1). */
+  /** Only download links that start with this are used. */
   static final String LINK_PREFIX = "https://github.com/David-Jing/AutoPPT/releases/download/";
 
   private static final Logger LOG = LoggerFactory.getLogger(ReleaseChecker.class);

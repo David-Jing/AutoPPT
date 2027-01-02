@@ -10,9 +10,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * {@code report.md}, what the developer checks before committing the proposed files (FR8.6,
- * AC8.1.6; functional-spec M8). Each section says "None." when it is empty. Added 2026-12-29,
- * u5-hymns-and-sharing code-generation, Step 20.
+ * {@code report.md}, what the developer checks before committing the proposed files. Each section
+ * says "None." when it is empty.
  */
 final class ReviewReport {
 

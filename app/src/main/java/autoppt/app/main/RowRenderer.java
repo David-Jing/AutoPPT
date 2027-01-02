@@ -18,18 +18,12 @@ import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 
 /**
- * One line of the slide list (frontend-components RowRenderer, M2): {@code ▶} for the selected row,
- * the Done icon when the row has no warning and the Warning icon when it has one (R9), the row's
- * name, and its main setting right aligned at the right. The selected row also takes the list's own
- * selection colours from FlatLaf. Added 2026-12-25, u4-service-builder code-generation, Step 16.
- * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 3: the Done icon takes the place of the
- * handle mark. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: in a
- * row too narrow for both, only the setting is cut, never the name; and the setting is a muted grey
- * from the theme except on the selected row. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 9: the setting is cut at 20 characters. Changed 2026-12-26,
- * u4-service-builder code-generation, Step 20 feedback 25: the cut and the grey are in {@link
- * SettingText}, which the progress dialog uses too.
+ * One line of the slide list: {@code ▶} for the selected row, the Done icon when the row has no
+ * warning and the Warning icon when it has one, the row's name, and its main setting right aligned
+ * at the right. The selected row also takes the list's own selection colours from FlatLaf. In a row
+ * too narrow for both, only the setting is cut, never the name; and the setting is a muted grey
+ * from the theme except on the selected row. The setting is cut at 20 characters. The cut and the
+ * grey are in {@link SettingText}, which the progress dialog uses too.
  */
 final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView> {
 
@@ -94,8 +88,7 @@ final class RowRenderer implements ListCellRenderer<MainWindowViewModel.RowView>
 
   /**
    * The name's side takes its whole width and the setting what is left, so only the setting is cut.
-   * A name wider than the row itself ends at the row's edge, with "…". Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 6-8.
+   * A name wider than the row itself ends at the row's edge, with "…".
    */
   private static final class NameFirst extends BorderLayout {
     private static final long serialVersionUID = 1L;

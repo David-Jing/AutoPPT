@@ -18,12 +18,10 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * Save for everyone, Add hymn and Delete for everyone (functional-spec W2, W4, W5, R6 to R10; U5
- * performance-design D2, D4, D7). It runs off the Swing thread on the frozen request, calls the
- * shared library once, records a change in this computer's copy before it returns, and writes one
- * log line with no lyrics, title or name (security-design S1). The version it sends is the
- * request's, never this computer's copy's (S4). Added 2026-12-29, u5-hymns-and-sharing
- * code-generation, Step 7.
+ * Save for everyone, Add hymn and Delete for everyone. It runs off the Swing thread on the frozen
+ * request, calls the shared library once, records a change in this computer's copy before it
+ * returns, and writes one log line with no lyrics, title or name. The version it sends is the
+ * request's, never this computer's copy's.
  */
 public final class ShareHymn {
 
@@ -58,7 +56,7 @@ public final class ShareHymn {
   /** Does what the request says, once, and returns how it ended. Nothing is retried. */
   public ShareOutcome run(HymnShareRequest request) {
     long start = clock.nanoTime();
-    // A new hymn's id is made now, so it is free in the copy as it is at this save (R7).
+    // A new hymn's id is made now, so it is free in the copy as it is at this save.
     String hymnId =
         request.kind() == ShareKind.ADD ? newId(request.hymn().title()) : request.hymn().hymnId();
     ShareOutcome outcome;
@@ -89,7 +87,7 @@ public final class ShareHymn {
     return outcome;
   }
 
-  /** The message the shared library records for a change (FR7.3; security-design S9). */
+  /** The message the shared library records for a change. */
   public static String message(ShareKind kind, String title, String name) {
     String action =
         switch (kind) {

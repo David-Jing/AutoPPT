@@ -9,11 +9,10 @@ import javax.swing.JDialog;
 import javax.swing.JTextArea;
 
 /**
- * The question when the app is quit while Make slides runs (R31, frontend-components
- * QuitDuringRunDialog): "Slides are being made. Quit anyway?", with Keep making slides, the default
- * with the focus, and Quit anyway. Escape and the close button keep making slides, which changes
- * nothing. A modal dialog over whichever window is in front, 440 by 160. Added 2026-12-25,
- * u4-service-builder code-generation, Step 17.
+ * The question when the app is quit while Make slides runs: "Slides are being made. Quit anyway?",
+ * with Keep making slides, the default with the focus, and Quit anyway. Escape and the close button
+ * keep making slides, which changes nothing. A modal dialog over whichever window is in front, 440
+ * by 160.
  */
 public final class QuitDuringRunDialog {
 

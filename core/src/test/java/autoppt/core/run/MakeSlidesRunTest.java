@@ -46,7 +46,6 @@ import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.SlidesCleanerPort;
 import autoppt.core.run.RunRequest.Row;
 import autoppt.core.service.ServiceBuilder;
-import autoppt.core.testing.U2;
 import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import java.net.URI;
@@ -71,7 +70,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.event.Level;
 
-@U2
 class MakeSlidesRunTest {
 
   private static final String TAG = "autoppt:title-text 2";
@@ -95,7 +93,7 @@ class MakeSlidesRunTest {
   private static final String SETTING_MISSING =
       "A setting is missing from the shared library. Ask the developer.";
 
-  /** Every layout value a slide type needs; no value has a fallback (U3 plan Step 3). */
+  /** Every layout value a slide type needs; no value has a fallback. */
   private static final LayoutSettings LAYOUT_VALUES =
       new LayoutSettings(
           Optional.of(0.0),
@@ -106,7 +104,6 @@ class MakeSlidesRunTest {
           Optional.of(18.0),
           Optional.of(0.0),
           Optional.of(0.65),
-          // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.
           Optional.of(2.0),
           Optional.of(1.0),
           Optional.of(0.4),
@@ -132,10 +129,7 @@ class MakeSlidesRunTest {
         Optional.empty());
   }
 
-  /**
-   * The sermon type: the header on title-text 13, then the passage on {@code passageTag} (Added
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
-   */
+  /** The sermon type: the header on title-text 13, then the passage on {@code passageTag}. */
   private static SlideType sermon(String passageTag) {
     return new SlideType(
         "sermon",
@@ -150,7 +144,7 @@ class MakeSlidesRunTest {
         Optional.of(passageTag));
   }
 
-  /** One slide type of each layout kind (contract C7). */
+  /** One slide type of each layout kind. */
   private static final List<SlideType> TYPES =
       List.of(
           type(PASSAGE_TYPE, TAG, "passage"),
@@ -165,7 +159,6 @@ class MakeSlidesRunTest {
           type("creed", "autoppt:static creed 1", "static"));
 
   private static ConfigurationSnapshot config(LayoutSettings layout, List<SlideType> types) {
-    // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: pptName.
     return config(layout, types, Optional.of("Sunday Worship {date}"));
   }
 
@@ -252,7 +245,7 @@ class MakeSlidesRunTest {
     return request(Row.passage(ROW, PASSAGE_TYPE, "", field));
   }
 
-  /** A request with "Delete last week's slides when I make new ones" on, its default (C9). */
+  /** A request with "Delete last week's slides when I make new ones" on, its default. */
   private static RunRequest request(Row... rows) {
     return new RunRequest("t1", DATE, List.of(rows), true);
   }
@@ -285,7 +278,6 @@ class MakeSlidesRunTest {
     assertThat(listener.outcome().link()).isPresent();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27. */
   @Test
   void theCopyIsNamedFromThePptNamePatternAndTheServiceDate() {
     run("John 8:12");
@@ -293,7 +285,6 @@ class MakeSlidesRunTest {
     assertThat(slides.copiedName()).contains("Sunday Worship 2026-09-20");
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27. */
   @Test
   void aMissingPptNameStopsTheRunBeforeAnyCopyAndLogsAppYamlAndTheKey() {
     newRun(slides, bible, slides, config(LAYOUT_VALUES, TYPES, Optional.empty()), this::keep)
@@ -375,8 +366,7 @@ class MakeSlidesRunTest {
     assertThat(events.outcome().tryAgain()).isTrue();
   }
 
-  // The Trash line, the support facts, the time line and one run at a time (R19, R21, R23, R26,
-  // D6; Changed 2026-12-25, u4-service-builder code-generation, Step 4).
+  // The Trash line, the support facts, the time line and one run at a time.
 
   private static final String TRASHED = "The unfinished PPT was moved to the Trash.";
 
@@ -510,8 +500,7 @@ class MakeSlidesRunTest {
     assertThat(lines).anyMatch(line -> line.endsWith(" rows=1 slides=0 seconds=0"));
   }
 
-  // Clean-up after a finished run (W7, R24, D7; Changed 2026-12-25, u4-service-builder
-  // code-generation, Step 7). FakeGoogleSlides's copy is "copy1".
+  // Clean-up after a finished run. FakeGoogleSlides's copy is "copy1".
 
   private static final String LAST_WEEK_TRASHED =
       "Last week's slides ('Service 20 Sep') were moved to the Trash. You can restore them from"
@@ -870,7 +859,6 @@ class MakeSlidesRunTest {
   }
 
   // An error that reaches the run's own catch after markFinished. The clean-up still runs, once.
-  // (Changed 2026-12-26, u4-service-builder code-generation, review-02 answers.)
 
   private static final String LATE_ERROR = "UNIQUE-ERROR-MESSAGE-r5d1";
 
@@ -898,7 +886,7 @@ class MakeSlidesRunTest {
 
   /**
    * A cleaner that notes each call before it passes it on, so a test can see that none is made
-   * twice. Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
+   * twice.
    */
   private static class CountingCleaner implements SlidesCleanerPort {
     final List<String> calls = new ArrayList<>();
@@ -1108,8 +1096,7 @@ class MakeSlidesRunTest {
     assertThat(listener.outcome().tryAgain()).isTrue();
   }
 
-  // All or nothing after the copy (functional-spec SM4, changed 2026-12-06, the developer's
-  // decisions): the exceptions are a lost connection and an expired sign-in.
+  // All or nothing after the copy: the exceptions are a lost connection and an expired sign-in.
 
   @Test
   void aLostConnectionAfterTheCopyKeepsItsMessageAndLeavesTheCopyInProgress() {
@@ -1178,8 +1165,8 @@ class MakeSlidesRunTest {
             "ended FINISHED");
   }
 
-  // Log lines (FR15.4 as changed 2026-12-05): the reference the user typed may be logged; the
-  // passage text the service returned never; secrets never.
+  // Log lines: the reference the user typed may be logged; the passage text the service returned
+  // never; secrets never.
 
   private static final String VERSE_TEXT = "UNIQUE-VERSE-TEXT-q7w9 light of life";
   private static final String SECOND_VERSE_TEXT = "UNIQUE-VERSE-TEXT-z3x5 my shepherd";
@@ -1260,7 +1247,7 @@ class MakeSlidesRunTest {
 
     newRun(slides, uniqueVerses(), slides, CONFIG, this::keep).run(request(row), listener);
 
-    // Two clean-up lines come before the end line (Step 7).
+    // Two clean-up lines come before the end line.
     assertThat(lines).hasSize(9);
     for (String line : lines) {
       assertThat(line).doesNotContain("\n", "\r", "\u2028", "\u2029");
@@ -1278,7 +1265,7 @@ class MakeSlidesRunTest {
 
     assertThat(lines).hasSize(10);
     assertThat(lines.get(0)).isEqualTo("INFO run start rows=1 template=t1");
-    // The row starts before its passage is fetched (Q14).
+    // The row starts before its passage is fetched.
     assertThat(lines.get(1)).isEqualTo("INFO run row start row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
     assertThat(lines.get(2)).isEqualTo("INFO run passage row=\"r1\" ref=\"John 8:12\" ok");
     assertThat(lines.get(3)).isEqualTo("INFO run passage row=\"r1\" ref=\"Ps 23:1\" ok");
@@ -1288,7 +1275,7 @@ class MakeSlidesRunTest {
     assertThat(lines.get(5))
         .matches("INFO run write row=\"r1\" ref=\"John 8:12; Ps 23:1\" slides=\\d+");
     assertThat(lines.get(6)).isEqualTo("INFO run row done row=\"r1\" ref=\"John 8:12; Ps 23:1\"");
-    // The clean-up after a finished run (Step 7): no file name, only what happened.
+    // The clean-up after a finished run: no file name, only what happened.
     assertThat(lines.get(7)).isEqualTo("INFO run clean last-week none");
     assertThat(lines.get(8)).isEqualTo("INFO run clean leftovers=0 trashed=0");
     assertThat(lines.get(9))
@@ -1322,12 +1309,10 @@ class MakeSlidesRunTest {
     bible.failing("Ps 23:1", Kind.ConnectionLost);
     run("Ps 23:1");
     assertThat(listener.outcome().stopReason()).contains(Kind.ConnectionLost);
-    // AC15.3.3: the run reports the lost connection in these words, not a generic error.
+    // The run reports the lost connection in these words, not a generic error.
     assertThat(listener.outcome().notices()).containsExactly("The internet connection was lost");
     assertThat(slides.calls()).doesNotContain("copyTemplate");
   }
-
-  // Message fixes (Changed 2026-12-06, overrides item 21).
 
   @Test
   void aTimeoutWhileReadingTheTemplateIsTheCouldNotMakeMessageWithTryAgain() {
@@ -1378,7 +1363,7 @@ class MakeSlidesRunTest {
     assertThat(slides.trashed()).isEmpty();
   }
 
-  // The whole service (U3 plan Step 11): the settings check, one layout per kind, Q10 to Q12.
+  // The whole service: the settings check and one layout per kind.
 
   private static final String LYRIC = "UNIQUE-LYRIC-k2p8 love divine";
   private static final String NOTICE_TEXT = "UNIQUE-NOTICE-m4t6 bring a friend";
@@ -1528,7 +1513,7 @@ class MakeSlidesRunTest {
 
   /**
    * The Chinese Monthly Scripture row is Done like any other; its reminder is only in its speaker
-   * notes. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27.
+   * notes.
    */
   @Test
   void everyRowIsStartedAndEndedInOrderAndTheChineseRowIsDoneWithItsReminderInTheNotes() {
@@ -1563,8 +1548,8 @@ class MakeSlidesRunTest {
         .containsExactly(SimpleSlideLayout.CHINESE_REMINDER);
   }
 
-  // The sermon (Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3): one
-  // row makes the Sermon Header slide, then the passage slides when the field is not empty.
+  // The sermon: one row makes the Sermon Header slide, then the passage slides when the field is
+  // not empty.
 
   private static Row sermonRow(String id, String passage) {
     return new Row(
@@ -1716,7 +1701,7 @@ class MakeSlidesRunTest {
     assertThat(listener.events()).containsExactly("skipped r1", "skipped h", "ended STOPPED");
     assertThat(listener.outcome().notices()).containsExactly(SETTING_MISSING);
     assertThat(listener.outcome().tryAgain()).isFalse();
-    // No port failed and nothing was thrown: the run's own code, no class (Step 4, R26).
+    // No port failed and nothing was thrown: the run's own code, no class.
     assertThat(listener.outcome().support())
         .contains(new SupportFacts("SETTING_MISSING", "", Optional.empty(), Optional.empty()));
     assertThat(lines)
@@ -1742,9 +1727,8 @@ class MakeSlidesRunTest {
                 + " key=\"Passage\"");
   }
 
-  // Rows that can't be made are found first, before the settings check (R22, Q7 A; Changed
-  // 2026-12-25, u4-service-builder code-generation, Step 3). A slide type that is gone was a stop
-  // of the whole run; it is now a Problem of that row only.
+  // Rows that can't be made are found first, before the settings check. A slide type that is gone
+  // is a Problem of that row only.
 
   private static final String TYPE_GONE =
       "This slide type is no longer available. Remove this row.";
@@ -1897,7 +1881,7 @@ class MakeSlidesRunTest {
   @Test
   void aRowAlreadyMarkedIsNotCheckedForSettingsSoItsMissingSettingDoesNotStopTheRun() {
     // The hymn row has no hymn, so it is a Problem first, and the hymn type's missing blockGap
-    // is never looked at: the passage row is still fetched (R22: the check covers the others).
+    // is never looked at: the passage row is still fetched (the check covers the others).
     LayoutSettings noBlockGap =
         new LayoutSettings(
             Optional.of(0.0),
@@ -1922,8 +1906,7 @@ class MakeSlidesRunTest {
     assertThat(bible.queries()).containsExactly("John 8:12");
   }
 
-  // Rows that still need something typed are Problems too, found with the other early ones (Added
-  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9; written before the code).
+  // Rows that still need something typed are Problems too, found with the other early ones.
 
   private static SlideType edited(String key, String tag, String kind, String editor) {
     return new SlideType(
@@ -1947,7 +1930,6 @@ class MakeSlidesRunTest {
           edited("spiritual-wisdom", "autoppt:title-text 5", "quote", "quote"),
           sermon("autoppt:title-text 4"),
           edited("announcements", "autoppt:title-text 3", "text-blocks", "text-blocks"),
-          // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
           edited("supplications", "autoppt:title-text 3", "text-blocks", "text-blocks"),
           edited("next-week-schedule", "autoppt:schedule", "schedule", "schedule"));
 
@@ -2000,7 +1982,6 @@ class MakeSlidesRunTest {
                 + " reason=\"Type at least one name.\"");
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 review answers. */
   @Test
   void aCatechismOrQuoteWithNothingToSeeIsAProblemWithNoCopy() {
     FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
@@ -2027,8 +2008,7 @@ class MakeSlidesRunTest {
 
   /**
    * The items as the service builder hands them: a Supplications item that already starts with a
-   * typed number shows the app's number only. Added 2026-12-26, u4-service-builder code-generation,
-   * Step 20 review answers; written before the code.
+   * typed number shows the app's number only.
    */
   @Test
   void aSupplicationsItemWithATypedNumberShowsOneNumberOnItsSlide() {
@@ -2061,8 +2041,7 @@ class MakeSlidesRunTest {
   }
 
   // A text-blocks row with no item that has text makes no slides and ends Done: it needs no
-  // template slide, layout or write (Added 2026-12-25, u4-service-builder code-generation, Step 20
-  // feedback 10-11; written before the code). The template here has a slide for the passage only.
+  // template slide, layout or write. The template here has a slide for the passage only.
 
   @Test
   void anEmptyAnnouncementsRowBesideAPassageRowIsDoneWithNoSlidesAndNoWrite() {
@@ -2098,20 +2077,13 @@ class MakeSlidesRunTest {
     assertThat(lines).contains("INFO run layout row=\"e\" type=" + type + " slides=0");
   }
 
-  /**
-   * Items whose Markdown shows nothing are empty. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes; written before the code.
-   */
+  /** Items whose Markdown shows nothing are empty. */
   @Test
   void anAnnouncementsRowOfItemsWithNothingToSeeIsDoneWithNoSlides() {
     assertAnEmptyRowMakesNoSlides("announcements", List.of("---", "**", "> ", "\u00a0"));
   }
 
-  /**
-   * The template has the Presider role only, so a name saved under another role does not count.
-   * Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; written before the
-   * code.
-   */
+  /** The template has the Presider role only, so a name saved under another role does not count. */
   @Test
   void aScheduleWhoseOnlyNamesAreForRolesNotInTheTemplateIsAProblem() {
     FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());
@@ -2129,8 +2101,7 @@ class MakeSlidesRunTest {
   }
 
   // A run in which every row checks out and no row has anything to make ends before the copy: no
-  // PPT is made, nothing moves to the Trash and every row is Done (Added 2026-12-25,
-  // u4-service-builder code-generation, Step 20 feedback 12; written before the code).
+  // PPT is made, nothing moves to the Trash and every row is Done.
 
   @Test
   void aServiceOfOnlyEmptyTextBlocksRowsEndsWithNoPptAndNothingCopiedOrTrashed() {
@@ -2368,7 +2339,6 @@ class MakeSlidesRunTest {
         List.of());
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
   @Test
   void eachItemOfATextBlocksRowIsWrittenOnItsOwnSlideWithTheRowsTitle() {
     FakeGoogleSlides google = new FakeGoogleSlides(serviceTemplate());

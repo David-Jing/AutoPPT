@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /**
- * The coming Sunday and the dates derived from it (FR3.2, FR10.2; BR7.3, BR7.4).
+ * The coming Sunday and the dates derived from it.
  *
  * @param serviceDate today if it is Sunday, otherwise the next Sunday
  * @param nextWeekDate the Sunday after {@code serviceDate}

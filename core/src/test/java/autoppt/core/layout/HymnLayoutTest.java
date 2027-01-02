@@ -29,9 +29,9 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * The hymn layout (plan Step 8, Q6; W2, BR4.1 to BR4.7, BR6.2): blocks in file order as written, a
- * lyric line too wide split at punctuation or the middle, the title measured once with " (9/9)", a
- * 2-line title moving the top of {Text} down, the counter, and one background per hymn.
+ * The hymn layout: blocks in file order as written, a lyric line too wide split at punctuation or
+ * the middle, the title measured once with " (9/9)", a 2-line title moving the top of {Text} down,
+ * the counter, and one background per hymn.
  */
 class HymnLayoutTest {
 
@@ -42,7 +42,7 @@ class HymnLayoutTest {
   private static final double TITLE_SIZE = 40;
   private static final double SMALL = 32;
 
-  /** The hymn type's titleSmallScale (Q13): 40 pt times 0.8 gives SMALL. */
+  /** The hymn type's titleSmallScale: 40 pt times 0.8 gives SMALL. */
   private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
 
   private static final double LINE_HEIGHT = 1.25;

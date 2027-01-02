@@ -7,7 +7,6 @@ import autoppt.core.ports.GoogleAuthPort;
 import autoppt.core.ports.SlideWriterPort;
 import autoppt.core.ports.TemplateCopyPort;
 import autoppt.core.secrets.SecretStore;
-import autoppt.core.testing.U2;
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
@@ -16,11 +15,10 @@ import java.time.Clock;
 import org.junit.jupiter.api.Test;
 
 /**
- * The adapters that keep state between calls are one instance each under the natural bindings
- * (review R6-03): the copy {@link SlideWriter} made ready is the one that writes rows, and every
- * user of the sign-in shares one {@link GoogleAuth}.
+ * The adapters that keep state between calls are one instance each under the natural bindings: the
+ * copy {@link SlideWriter} made ready is the one that writes rows, and every user of the sign-in
+ * shares one {@link GoogleAuth}.
  */
-@U2
 class GoogleWiringTest {
 
   private final Injector injector =

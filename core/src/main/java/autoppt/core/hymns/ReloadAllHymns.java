@@ -11,11 +11,9 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * Reload all hymns (functional-spec W8, R15; U5 performance-design D5, D7). It runs off the Swing
- * thread, downloads the whole shared library again into this computer's copy, and writes one log
- * line. It never writes to the shared library, and it clears no hymn edit: the caller clears them
- * after {@link Result.Reloaded}, on the Swing thread. Added 2026-12-30, u5-hymns-and-sharing
- * code-generation, Step 9.
+ * Reload all hymns. It runs off the Swing thread, downloads the whole shared library again into
+ * this computer's copy, and writes one log line. It never writes to the shared library, and it
+ * clears no hymn edit: the caller clears them after {@link Result.Reloaded}, on the Swing thread.
  */
 public final class ReloadAllHymns {
 

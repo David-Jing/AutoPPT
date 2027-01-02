@@ -19,7 +19,7 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * The runtime check of contract C1 for tests (review R8-08): wraps each port, and the user
+ * The test-time check that no port call is made on the UI thread: wraps each port, and the user
  * settings, so that every call is recorded with the thread it ran on. A call made on the {@link
  * TestUiThread} is a violation. A violation is recorded rather than thrown, because an exception on
  * the UI thread would end that thread without reaching the test; the test asserts {@link
@@ -70,7 +70,7 @@ public final class UiThreadGuard {
         return super.deleteLastWeeks();
       }
 
-      // The main window's reads and writes (added 2026-12-25, u4-service-builder Step 18).
+      // The main window's reads and writes.
 
       @Override
       public Theme theme() {
@@ -92,10 +92,7 @@ public final class UiThreadGuard {
     };
   }
 
-  /**
-   * The service file whose reads and writes are checked (added 2026-12-25, u4-service-builder Step
-   * 18).
-   */
+  /** The service file whose reads and writes are checked. */
   public ServiceStore serviceStore(AppDataLocation location, PrivateFiles files) {
     return new ServiceStore(location, files) {
       @Override

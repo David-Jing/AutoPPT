@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.U2;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +15,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
 import org.apache.commons.compress.archivers.tar.TarConstants;
 import org.junit.jupiter.api.Test;
 
-/** The library archive is read with Commons Compress (S3, changed 2026-12-06, simplification). */
-@U2
+/** The library archive is read with Commons Compress. */
 class ArchiveExtractorTest {
 
   private static final String TOP = "owner-AutoPPTData-abc1234/";

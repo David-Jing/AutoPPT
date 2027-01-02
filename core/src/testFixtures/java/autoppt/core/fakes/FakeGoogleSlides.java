@@ -16,7 +16,7 @@ import java.util.Optional;
 /**
  * Google Slides and Drive as the run sees them: the template reader, the copy and the writer. Every
  * call is recorded by name in order, and each call has its own failure script. {@code writeRow}
- * derives the object ids from the row id and position, as contract C1 says.
+ * derives the object ids from the row id and position.
  */
 public final class FakeGoogleSlides
     implements TemplateReaderPort, TemplateCopyPort, SlideWriterPort {
@@ -70,10 +70,7 @@ public final class FakeGoogleSlides
     return notes;
   }
 
-  /**
-   * The name of the last copy made, or empty when no copy was made. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 26-27.
-   */
+  /** The name of the last copy made, or empty when no copy was made. */
   public synchronized Optional<String> copiedName() {
     return Optional.ofNullable(copiedName);
   }

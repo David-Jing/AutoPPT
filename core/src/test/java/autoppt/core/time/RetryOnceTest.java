@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.U2;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -13,7 +12,6 @@ import java.util.Deque;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-@U2
 class RetryOnceTest {
 
   private final List<Duration> waits = new ArrayList<>();

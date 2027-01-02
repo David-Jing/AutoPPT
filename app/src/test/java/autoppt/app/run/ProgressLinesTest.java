@@ -8,9 +8,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * What the progress dialog writes in a row's state column and what a screen reader hears for the
- * row (mockups M4a to M4e). No window is opened. Added 2026-12-25, u4-service-builder
- * code-generation, Step 17. Written after the code. Changed 2026-12-26, u4-service-builder
- * code-generation, Step 20 feedback 25.
+ * row. No window is opened.
  */
 class ProgressLinesTest {
 
@@ -37,11 +35,6 @@ class ProgressLinesTest {
         .isEqualTo("  Waiting");
   }
 
-  /**
-   * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25, and 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 26-27: a Done row, Chinese Monthly
-   * Scripture's too, says nothing after its name.
-   */
   @Test
   void aScreenReaderHearsTheStateTheNameAndAnyReason() {
     assertThat(
@@ -64,7 +57,6 @@ class ProgressLinesTest {
         .isEqualTo("Done Chinese Monthly Scripture");
   }
 
-  /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25. */
   @Test
   void aScreenReaderHearsTheWholeMainSettingAfterTheNameAndBeforeAnyReason() {
     String setting = "A sermon title long enough to be cut on the screen";

@@ -13,13 +13,13 @@ import java.util.function.BiConsumer;
 import org.slf4j.event.Level;
 
 /**
- * The developer's configuration folder (added 2026-12-05, the developer's request; see
- * docs/layout-calibration.md). When the JVM property {@value #PROPERTY} names a folder, the five
- * configuration files are read from it on every start instead of from the library cache, so a
- * change to {@code layout.yaml} or {@code fonts.yaml} is tried with no commit to the shared
- * library. The folder is laid out like the library's {@code config/} folder: {@code app.yaml},
- * {@code slide-types.yaml}, {@code presets/normal.yaml}, {@code layout.yaml} and {@code
- * fonts.yaml}. The first start, the library download and the hymns are unchanged.
+ * The developer's configuration folder (see docs/layout-calibration.md). When the JVM property
+ * {@value #PROPERTY} names a folder, the five configuration files are read from it on every start
+ * instead of from the library cache, so a change to {@code layout.yaml} or {@code fonts.yaml} is
+ * tried with no commit to the shared library. The folder is laid out like the library's {@code
+ * config/} folder: {@code app.yaml}, {@code slide-types.yaml}, {@code presets/normal.yaml}, {@code
+ * layout.yaml} and {@code fonts.yaml}. The first start, the library download and the hymns are
+ * unchanged.
  *
  * <p>Only the Gradle {@code run} task sets the property, from {@code -PdevConfigDir}; the packaged
  * app's launch options never do.

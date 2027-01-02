@@ -20,10 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Settings' hymn rows, laid out with no window: nothing moves as their lines change. Added
- * 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3; written after the code.
- */
+/** Settings' hymn rows, laid out with no window: nothing moves as their lines change. */
 class SettingsDialogTest {
 
   /** Settings is 480 wide, less the body's 16 each side and a Windows window's 8 each side. */

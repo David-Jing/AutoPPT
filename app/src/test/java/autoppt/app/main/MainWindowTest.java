@@ -27,10 +27,7 @@ import javax.swing.SpinnerDateModel;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
-/**
- * The parts of the main window, built with no window so they run headless. Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 review fixes; written before the code.
- */
+/** The parts of the main window, built with no window so they run headless. */
 class MainWindowTest {
 
   private final UiText text = new UiText();

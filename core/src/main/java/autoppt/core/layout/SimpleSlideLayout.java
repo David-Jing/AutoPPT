@@ -21,15 +21,13 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 
 /**
- * The simple slides (functional-spec W5; BR7.1, BR7.2, BR7.5 to BR7.7).
+ * The simple slides.
  *
  * <ul>
  *   <li>A header (Sunday Service, Worship) writes its title in {Title} and the service date in
  *       {Text}, "September 27th, 2026" with the ending raised.
  *   <li>The Sermon Header, the first slide of the sermon layout kind, writes the sermon title and
- *       the speaker, and no date; the run adds the passage slides after it (Changed 2026-12-25,
- *       u4-service-builder code-generation, Step 20 feedback 3: it was a header with the editor
- *       sermon-header).
+ *       the speaker, and no date; the run adds the passage slides after it.
  *   <li>Next week's schedule writes each of the template's roles, or emptyRoleText for an empty
  *       one, and next week's date in {Date}.
  *   <li>Chinese Monthly Scripture writes only its title, leaves {Text} empty and puts the reminder
@@ -41,7 +39,7 @@ import java.util.OptionalInt;
  */
 public final class SimpleSlideLayout {
 
-  /** The Chinese Monthly Scripture slide's speaker note (FR11.2; the F12 note's wording). */
+  /** The Chinese Monthly Scripture slide's speaker note. */
   public static final String CHINESE_REMINDER =
       "This slide is made with an empty body. Add the Chinese verse picture in Google Slides after"
           + " making the slides.";
@@ -63,12 +61,11 @@ public final class SimpleSlideLayout {
    * The row's slides.
    *
    * @param kind {@code HEADER}, {@code SCHEDULE}, {@code TITLE_ONLY}, {@code STATIC} or {@code
-   *     SERMON}, which gives the Sermon Header slide only (Changed 2026-12-25, u4-service-builder
-   *     code-generation, Step 20 feedback 3)
+   *     SERMON}, which gives the Sermon Header slide only
    * @param tags the slide type's tags; a static type may have several, the others one
    * @param title the row's title as typed; not used for {@code SCHEDULE} and {@code STATIC}
-   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines (Q13); not
-   *     used for the Sermon Header, whose title is never measured
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines; not used
+   *     for the Sermon Header, whose title is never measured
    * @param speaker the Sermon Header's speaker; not used for the other kinds
    * @param roles each role's name by its placeholder key; used for {@code SCHEDULE} only
    * @throws LayoutException with the plain reason when a title cannot be measured or a setting is
@@ -165,7 +162,7 @@ public final class SimpleSlideLayout {
       List<StyledRange> styles,
       String notes,
       Titles.Title title) {
-    // Only a hymn moves {Text} for a 2-line title (BR6.2), so the shift is always 0.
+    // Only a hymn moves {Text} for a 2-line title, so the shift is always 0.
     return new PlannedSlide(
         tag, OptionalInt.empty(), replacements, new ArrayList<>(styles), notes, title.size(), 0);
   }

@@ -5,8 +5,7 @@ import javax.swing.UIManager;
 
 /**
  * A row's main setting as the slide list and the progress dialog draw it: cut at 20 characters, in
- * a muted grey, so the two never drift. Added 2026-12-26, u4-service-builder code-generation, Step
- * 20 feedback 25.
+ * a muted grey, so the two never drift.
  */
 public final class SettingText {
 

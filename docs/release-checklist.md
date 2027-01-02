@@ -2,15 +2,15 @@
 
 Work through this for every release, before you publish it. The release workflow
 (`.github/workflows/release.yml`) only makes a **draft**; no operator's app sees a release until
-you publish it by hand (security-design S8, NFR13.3, NFR17.1).
+you publish it by hand.
 
 ## 1. Set the version
 
 1. In `gradle.properties`, set `version=` to the new version: raise the last number for fixes and
-   the middle one for new features. The first release is `1.0.0`.
+   the middle one for new features.
 2. Commit it to `main` and wait for the Build workflow to pass on all three computers.
 
-## 2. Before the first release only
+## 2. Only when the packaging or the release workflow changed
 
 1. Run `./gradlew :app:packageRelease` on the Mac, unzip
    `app/build/release/AutoPPT-<version>-macos-arm64.zip` into a new folder, follow its
@@ -48,14 +48,14 @@ For each of the three zips:
 - [ ] Make one real PPT in Google Drive with a zip about to be published.
 - [ ] The Build workflow's `WordingTest` passed: it searches the message files and the three
       `README.txt` guides for words operators must not see.
-- [ ] From the second release: start the previous version. While the release is a draft, it shows
+- [ ] Start the previous version. While the release is a draft, it shows
       no new-version screen. Check this now, before publishing.
 
 ## 6. Publish
 
-1. Publish the draft by hand on the release page.
-2. See the new-version screen: from the second release, start the previous version again; for the
-   first release, run `./gradlew :app:run -Pversion=0.9.0` in the project. Press Download and see
+1. Publish the draft by hand on the release page. Leave "Set as the latest release" ticked and "Set as a pre-release" unticked: the app's update check sees only the latest release, and pre-releases never count.
+2. See the new-version screen: start the previous version again, or run
+   `./gradlew :app:run -Pversion=0.9.0` in the project. Press Download and see
    the browser download this computer's zip, then Continue. Check the screen by keyboard alone
    (Tab, Space, Enter, Escape) and its contrast in the light and the dark theme.
 

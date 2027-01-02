@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 /**
  * The few things a screen asks of the computer: open a link in the default browser, open a folder
  * in the file browser, and put text on the clipboard. A failure is logged with the exception class
- * only, never a value. Added 2026-12-25, u4-service-builder code-generation, Step 17.
+ * only, never a value.
  */
 public final class Desktops {
 
@@ -31,7 +31,7 @@ public final class Desktops {
     }
   }
 
-  /** Opens the folder in the system's file browser (FR15.2, Open log folder). */
+  /** Opens the folder in the system's file browser (Open log folder). */
   public static void open(Path folder) {
     try {
       if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {

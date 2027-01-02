@@ -57,8 +57,7 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * The shared library's local cache and its downloads (contracts C1 and C11, functional-spec R8 and
- * R9, performance-design D5 and D7). It only reads the shared library.
+ * The shared library's local cache and its downloads. It only reads the shared library.
  *
  * <p><b>Listing:</b> the branch's latest commit, then the tree of that commit, so the listing and a
  * full download come from one snapshot. <b>Refresh</b>: the listing is compared with the per-file
@@ -74,20 +73,19 @@ import org.slf4j.event.Level;
  * deleted; a start that finds {@code .swapping} treats the cache as not complete. Staged files are
  * not forced to disk one by one, only the marker is; so the first cache read checks every file the
  * marker lists against its SHA, and a missing or changed file makes the cache not complete, as a
- * missing marker does (re-review N12-01). A too-new or unreadable file never replaces a readable
- * cached copy (R9); one bad hymn is skipped and reported (NFR11.5). <b>Time limits:</b> every
- * request has a 10 s connect timeout and a whole-call limit, after which the request is cancelled:
- * 5 minutes for downloads and listings, 5 s for the token check ({@link FileService}; overrides
- * items 16 to 18). An interrupted thread stops before its next staging write, and a refresh waits
- * for its file tasks.
+ * missing marker does. A too-new or unreadable file never replaces a readable cached copy; one bad
+ * hymn is skipped and reported. <b>Time limits:</b> every request has a 10 s connect timeout and a
+ * whole-call limit, after which the request is cancelled: 5 minutes for downloads and listings, 5 s
+ * for the token check ({@link FileService}). An interrupted thread stops before its next staging
+ * write, and a refresh waits for its file tasks.
  *
- * <p>Error mapping (C11): 401, a 404 on the listing, the archive or the token check, and a 403
- * saying the token cannot access the resource are {@code KeyRejected}; a 403 with rate-limit
- * headers and a 429 are {@code RateLimited} with the wait until {@code x-ratelimit-reset}; a 404
- * for one file while the listing works is {@code NotFound} and that file is skipped; 5xx is {@code
- * ServerBusy}; a redirect to any other host is {@code Unexpected} and is not followed; an archive
- * with more than one top-level folder, or a reply that cannot be read, is {@code Malformed}; a
- * timeout is {@code TimedOut}; a network failure is {@code ConnectionLost}.
+ * <p>Error mapping: 401, a 404 on the listing, the archive or the token check, and a 403 saying the
+ * token cannot access the resource are {@code KeyRejected}; a 403 with rate-limit headers and a 429
+ * are {@code RateLimited} with the wait until {@code x-ratelimit-reset}; a 404 for one file while
+ * the listing works is {@code NotFound} and that file is skipped; 5xx is {@code ServerBusy}; a
+ * redirect to any other host is {@code Unexpected} and is not followed; an archive with more than
+ * one top-level folder, or a reply that cannot be read, is {@code Malformed}; a timeout is {@code
+ * TimedOut}; a network failure is {@code ConnectionLost}.
  */
 public final class LibrarySync implements LibrarySyncPort {
 
@@ -96,10 +94,10 @@ public final class LibrarySync implements LibrarySyncPort {
   /** The shared library's branch (team.md: AutoPPTData works on {@code main}). */
   static final String BRANCH = "main";
 
-  /** The most changed files one refresh fetches (review S-04). */
+  /** The most changed files one refresh fetches. */
   static final int MAX_REFRESH_FILES = 20;
 
-  /** The most file downloads at once (performance-design D5). */
+  /** The most file downloads at once. */
   static final int PARALLEL_DOWNLOADS = 4;
 
   /** About the compressed size of a 500-hymn archive; scales the progress without a length. */
@@ -110,8 +108,7 @@ public final class LibrarySync implements LibrarySyncPort {
   static final String STAGING = ".staging";
 
   /**
-   * A too-new or unreadable copy of these with no readable cached copy blocks the configuration
-   * (C1, functional-spec R9).
+   * A too-new or unreadable copy of these with no readable cached copy blocks the configuration.
    */
   private static final Set<String> BLOCKING = Set.of(Configuration.APP, Configuration.SLIDE_TYPES);
 
@@ -206,8 +203,7 @@ public final class LibrarySync implements LibrarySyncPort {
   /**
    * Writes one file into {@code .staging}. In the app it is {@link
    * PrivateFiles#writeAtomicallyUnforced}: staged files are disposable and checked by SHA, so they
-   * are not forced to disk one by one (re-review N12-01); a test puts in a write that fails or is
-   * held (review R7-04).
+   * are not forced to disk one by one; a test puts in a write that fails or is held.
    */
   @FunctionalInterface
   interface StagingWriter {
@@ -244,10 +240,9 @@ public final class LibrarySync implements LibrarySyncPort {
   private record Archive(Commit commit, Map<String, String> files) {}
 
   /**
-   * The blocking configuration files stored with no readable copy (R9). Both kinds end as {@code
-   * NeedsAppUpdate}, which start-up shows as Update required (UR): R9 and screen UR treat a too-new
-   * and an unreadable {@code app.yaml} or {@code slide-types.yaml} alike. The code tells them apart
-   * in the log.
+   * The blocking configuration files stored with no readable copy. Both kinds end as {@code
+   * NeedsAppUpdate}, which start-up shows as Update required: a too-new and an unreadable {@code
+   * app.yaml} or {@code slide-types.yaml} are treated alike. The code tells them apart in the log.
    */
   private static final class Blocking {
     private boolean tooNew;
@@ -384,7 +379,7 @@ public final class LibrarySync implements LibrarySyncPort {
       throw new PortFailure(Kind.TimedOut, "LIBRARY_REFRESH_CANCELLED");
     } finally {
       // close() waits for every download task to end, also after shutdownNow() and on an
-      // interrupted thread, so no task outlives the refresh (review R7-04).
+      // interrupted thread, so no task outlives the refresh.
       pool.close();
     }
     return notFound;
@@ -450,7 +445,7 @@ public final class LibrarySync implements LibrarySyncPort {
         keptStaged.add(path);
         continue;
       }
-      // A configuration file with no readable copy is stored, so the configuration reports it (R9).
+      // A configuration file with no readable copy is stored, so the configuration reports it.
       moves.add(path);
       index.put(path, sha);
       blocking.add(path, problem.get());
@@ -638,11 +633,10 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   /**
-   * Changes the hymn file, then the marker, so the next {@link #cachedHymns()} reads the change (U5
-   * performance-design D4; security-design S6). No request is sent. A file error is logged and not
-   * thrown: the shared library already has the change, so the caller must not report a failure. A
-   * copy left part way is repaired by the next refresh or start. Added 2026-12-30,
-   * u5-hymns-and-sharing code-generation, Step 12.
+   * Changes the hymn file, then the marker, so the next {@link #cachedHymns()} reads the change. No
+   * request is sent. A file error is logged and not thrown: the shared library already has the
+   * change, so the caller must not report a failure. A copy left part way is repaired by the next
+   * refresh or start.
    *
    * @throws IllegalArgumentException when the path is not a hymn file
    */
@@ -786,8 +780,8 @@ public final class LibrarySync implements LibrarySyncPort {
 
   /**
    * True when the cache is complete: the marker exists and can be read, no {@code
-   * complete.json.swapping} is left from a swap that did not finish (R8, verification N-4), and
-   * every file the marker lists has the listed SHA. Start-up runs the full download otherwise.
+   * complete.json.swapping} is left from a swap that did not finish, and every file the marker
+   * lists has the listed SHA. Start-up runs the full download otherwise.
    */
   public boolean cacheComplete() {
     return completeMarker().isPresent();
@@ -936,12 +930,12 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   /**
-   * The swap of R8: the old marker is renamed to {@code complete.json.swapping}, the files are
-   * deleted and moved in, the new marker is written by temporary file and rename, and the {@code
-   * .swapping} file is deleted. A failure part way leaves {@code .swapping}, so the cache counts as
-   * not complete and the next start runs the full download. The moves are renames and the moved
-   * files are not synced first: a crash that loses their content leaves a marker over files with
-   * the wrong SHA, which the next start's check finds ({@link #completeMarker}).
+   * The swap: the old marker is renamed to {@code complete.json.swapping}, the files are deleted
+   * and moved in, the new marker is written by temporary file and rename, and the {@code .swapping}
+   * file is deleted. A failure part way leaves {@code .swapping}, so the cache counts as not
+   * complete and the next start runs the full download. The moves are renames and the moved files
+   * are not synced first: a crash that loses their content leaves a marker over files with the
+   * wrong SHA, which the next start's check finds ({@link #completeMarker}).
    */
   private void swap(Collection<String> moves, Collection<String> deletions, CacheMarker marker)
       throws PortFailure {
@@ -1036,7 +1030,7 @@ public final class LibrarySync implements LibrarySyncPort {
     }
   }
 
-  /** Creates each missing folder from the library folder down, owner-only (security-design S1). */
+  /** Creates each missing folder from the library folder down, owner-only. */
   private void ensureFolder(Path folder) throws IOException {
     Path library = location.libraryFolder();
     if (!Files.isDirectory(library)) {
@@ -1068,9 +1062,9 @@ public final class LibrarySync implements LibrarySyncPort {
   }
 
   /**
-   * Stops a cancelled download before its next change to the disk (review R7-04). An interrupt (for
-   * example the app closing) need not stop a file write, so the download checks before each step
-   * that writes. The interrupt flag is kept.
+   * Stops a cancelled download before its next change to the disk. An interrupt (for example the
+   * app closing) need not stop a file write, so the download checks before each step that writes.
+   * The interrupt flag is kept.
    */
   private static void stopIfCancelled() throws PortFailure {
     if (Thread.currentThread().isInterrupted()) {

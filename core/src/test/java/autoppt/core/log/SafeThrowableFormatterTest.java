@@ -4,12 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.U2;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import org.junit.jupiter.api.Test;
 
-@U2
 class SafeThrowableFormatterTest {
 
   private final SafeThrowableFormatter formatter = new SafeThrowableFormatter();

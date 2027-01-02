@@ -8,10 +8,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
-/**
- * The app's one version number, taken from the build (NFR17.1, NFR17.3). Added 2026-12-31,
- * u7-packaging code-generation, Step 7.
- */
+/** The app's one version number, taken from the build. */
 class AppInfoTest {
 
   @Test

@@ -44,7 +44,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** The writes to the shared library (U5 security-design S2 to S4; contracts C2 and C11). */
+/** The writes to the shared library. */
 class HymnStoreTest {
 
   private static final String TOKEN = "test-secret-abc";

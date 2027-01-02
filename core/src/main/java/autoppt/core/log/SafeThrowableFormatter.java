@@ -6,10 +6,10 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 /**
- * The safe text of an exception for the log and the support details (security-design S3): the error
- * code and failure kind, then the class name of each exception in the cause chain and its
- * suppressed exceptions, with their stack frames. No exception message is ever written, because a
- * message can hold a reply body, a secret or passage text.
+ * The safe text of an exception for the log and the support details: the error code and failure
+ * kind, then the class name of each exception in the cause chain and its suppressed exceptions,
+ * with their stack frames. No exception message is ever written, because a message can hold a reply
+ * body, a secret or passage text.
  */
 public final class SafeThrowableFormatter {
 

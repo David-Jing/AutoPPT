@@ -33,13 +33,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import org.junit.jupiter.api.Test;
 
-/**
- * The state column, the rows and the notices of the progress dialog, with no window. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; written before the code.
- * The notices' tests were written after the code (Changed 2026-12-26, u4-service-builder
- * code-generation, Step 20 feedback 23 and 24), as were the rows' tests (Changed 2026-12-26,
- * u4-service-builder code-generation, Step 20 feedback 25).
- */
+/** The state column, the rows and the notices of the progress dialog, with no window. */
 class ProgressDialogTest {
 
   private static JLabel shown(ProgressViewModel.RowState state, String word) {
@@ -94,8 +88,7 @@ class ProgressDialogTest {
         .isTrue();
   }
 
-  // A row after its state. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-  // 25. Written after the code.
+  // A row after its state.
 
   /** One row laid out at this width, as tall as it asks to be. */
   private static JPanel rowOf(
@@ -199,10 +192,7 @@ class ProgressDialogTest {
     assertThat(((JTextArea) name).getText()).isEqualTo(longName);
   }
 
-  /**
-   * A made Chinese Monthly Scripture row is Done with no line under it. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 26-27.
-   */
+  /** A made Chinese Monthly Scripture row is Done with no line under it. */
   @Test
   void aDoneChineseRowHasNoLineUnderIt() {
     JPanel row = rowOf(ProgressViewModel.RowState.DONE, "Chinese Monthly Scripture", "", "", 400);
@@ -212,7 +202,6 @@ class ProgressDialogTest {
         .isEqualTo("Done Chinese Monthly Scripture");
   }
 
-  /** Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27. */
   @Test
   void theReasonStaysUnderTheRowInTheNormalColour() {
     String reason = "We couldn't find 'Jhon 3:16'";
@@ -232,7 +221,6 @@ class ProgressDialogTest {
         .isEqualTo("Problem Bible Passage Jhon 3:16: " + reason);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23. */
   private static JPanel summaryOf(List<String> lines) {
     JPanel summary = new JPanel();
     summary.setLayout(new BoxLayout(summary, BoxLayout.Y_AXIS));
@@ -240,10 +228,7 @@ class ProgressDialogTest {
     return summary;
   }
 
-  /**
-   * The dialog's content under a plain rows area, laid out with no window. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 24.
-   */
+  /** The dialog's content under a plain rows area, laid out with no window. */
   private record Shown(
       JPanel content, JProgressBar bar, JPanel notices, StatusLine first, JPanel summary) {
 
@@ -264,7 +249,6 @@ class ProgressDialogTest {
     }
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24. */
   private static Shown shownContent(String firstLine, boolean nothingToMake, List<String> lines) {
     JPanel notices = new JPanel();
     notices.setLayout(new BoxLayout(notices, BoxLayout.Y_AXIS));
@@ -305,7 +289,6 @@ class ProgressDialogTest {
     return (JLabel) ((BorderLayout) line.getLayout()).getLayoutComponent(BorderLayout.WEST);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24. */
   @Test
   void theFirstLineSitsBelowTheBarAndAboveTheSummaryLinesAndNothingIsAboveTheRows() {
     Shown shown =
@@ -321,7 +304,6 @@ class ProgressDialogTest {
     assertThat(shown.top(second) - shown.bottom(first)).isBetween(4, 6);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24. */
   @Test
   void theGapShowsWithAnyNoticeLineAndIsHiddenWithNone() {
     Shown shown = shownContent("\u26a0 No slides were made.", false, List.of());
@@ -343,7 +325,6 @@ class ProgressDialogTest {
     assertThat(shown.notices().isVisible()).isFalse();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24. */
   @Test
   void theFirstLineHasTheRedCrossForAStoppedRunAndNoIconForNothingToMake() {
     Shown shown = shownContent("\u26a0 The run stopped: No internet", false, List.of());
@@ -363,7 +344,6 @@ class ProgressDialogTest {
         .isEqualTo("Nothing to make: every row is empty.");
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23. */
   @Test
   void aTrashNoticeStandsBelowAGapWithTheWarningIconAtItsLeftAndItsTextWrappingBesideIt() {
     String trashed =
@@ -391,13 +371,11 @@ class ProgressDialogTest {
     assertThat(line.getAccessibleContext().getAccessibleName()).isEqualTo(trashed);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23. */
   @Test
   void aSummaryLineWithItsOwnSymbolHasOneIconAndNoLinesShowNothing() {
     JPanel summary = summaryOf(List.of("\u2714 First.", "\u26a0 Second."));
 
-    // The gaps between the lines are not lines (Changed 2026-12-26, u4-service-builder
-    // code-generation, Step 20 feedback 24).
+    // The gaps between the lines are not lines.
     assertThat(summary.getComponents())
         .filteredOn(part -> part instanceof StatusLine)
         .extracting(part -> part.getAccessibleContext().getAccessibleName())

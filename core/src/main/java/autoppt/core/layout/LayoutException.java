@@ -11,7 +11,7 @@ public final class LayoutException extends Exception {
 
   private static final long serialVersionUID = 1L;
 
-  /** The reason when the box size or the font cannot be measured (R20). */
+  /** The reason when the box size or the font cannot be measured. */
   public static final String CANNOT_MEASURE = autoppt.core.Messages.get("layout.cannotMeasure");
 
   /** Why the slide could not be measured, as a stable code for the log. */
@@ -22,7 +22,7 @@ public final class LayoutException extends Exception {
     TEXT_PLACEHOLDER_MISSING,
     /** A title is planned but the tagged slide has no {@code {Title}} placeholder. */
     TITLE_PLACEHOLDER_MISSING,
-    /** A hymn row is laid out but the template has no hymn background slide (BR4.6, BR8.2). */
+    /** A hymn row is laid out but the template has no hymn background slide. */
     HYMN_BACKGROUND_MISSING,
     /**
      * The {@code {Text}} placeholder has no box size or no font size, or layout.yaml has no value
@@ -40,9 +40,9 @@ public final class LayoutException extends Exception {
     MEASUREMENT_FONT_MISSING,
     /** The box is lower than one line, or narrower than the side insets and the verse start. */
     BOX_TOO_SMALL,
-    /** Every verse ESV returned for a piece lies outside the range it parsed (BR2.8). */
+    /** Every verse ESV returned for a piece lies outside the range it parsed. */
     ESV_OMITS,
-    /** A piece's parsed ranges run from one book into another (BR2.9, U3 Q22). */
+    /** A piece's parsed ranges run from one book into another. */
     CROSSES_BOOKS
   }
 
@@ -65,8 +65,8 @@ public final class LayoutException extends Exception {
   }
 
   /**
-   * BR2.8: "The ESV leaves out '<reference>'. Choose another verse." The reference is the piece as
-   * typed, shown on the row as a reference not found is; the detail is empty.
+   * "The ESV leaves out '<reference>'. Choose another verse." The reference is the piece as typed,
+   * shown on the row as a reference not found is; the detail is empty.
    */
   public static LayoutException esvOmits(String reference) {
     return new LayoutException(
@@ -74,8 +74,8 @@ public final class LayoutException extends Exception {
   }
 
   /**
-   * BR2.9 (U3 Q22): "A passage can't run from one book into the next. Split it with ';' (for
-   * example 'Genesis 50; Exodus 1')." The detail is empty.
+   * "A passage can't run from one book into the next. Split it with ';' (for example 'Genesis 50;
+   * Exodus 1')." The detail is empty.
    */
   public static LayoutException crossesBooks() {
     return new LayoutException(

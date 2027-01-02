@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Places measured blocks of lines on pages, then balances the pages (BR3.1, BR3.2; U3 Q3).
+ * Places measured blocks of lines on pages, then balances the pages.
  *
  * <p>Fill: whole blocks are placed until the next one does not fit, and it starts the next page;
  * this fixes the page count, the fewest. A block taller than a page is split at a line boundary (a
@@ -19,7 +19,7 @@ import java.util.Objects;
  * page fits, the one with the smallest sum of squared line counts is chosen; on a tie the earlier
  * pages are the fuller ones. A page is never cut between a keep-with-previous block and the block
  * before it when the two fit on one page, so the reference line stays with the last verse. The
- * blocks arrive measured, so nothing is measured again (D4).
+ * blocks arrive measured, so nothing is measured again.
  */
 public final class Paginator {
 
@@ -83,11 +83,11 @@ public final class Paginator {
   }
 
   /**
-   * Q4: a keep-with-previous block (the reference or source line) never starts a page on its own.
-   * When it and the block before it do not fit together on an empty page, the block before it is
-   * split at a line first: its last part takes as many of its last lines as fit on one page with
-   * the kept block, gap included, and is marked a continuation; the rest stays before it as its own
-   * block (the fill splits it further if it is still taller than a page).
+   * A keep-with-previous block (the reference or source line) never starts a page on its own. When
+   * it and the block before it do not fit together on an empty page, the block before it is split
+   * at a line first: its last part takes as many of its last lines as fit on one page with the kept
+   * block, gap included, and is marked a continuation; the rest stays before it as its own block
+   * (the fill splits it further if it is still taller than a page).
    */
   private List<Block> splitBeforeKept(List<Block> blocks) {
     List<Block> result = new ArrayList<>();
@@ -160,9 +160,9 @@ public final class Paginator {
   }
 
   /**
-   * A page may end before unit {@code end} unless that unit is kept with the one before it (Q4).
-   * After {@link #splitBeforeKept} the two always fit on one page; the only exception is a page so
-   * small that not one line fits beside the kept unit, where the cut is the only way to lay it out.
+   * A page may end before unit {@code end} unless that unit is kept with the one before it. After
+   * {@link #splitBeforeKept} the two always fit on one page; the only exception is a page so small
+   * that not one line fits beside the kept unit, where the cut is the only way to lay it out.
    */
   private boolean canCutBefore(List<Block> units, int end) {
     if (end == units.size() || !units.get(end).keepWithPrevious()) {
@@ -180,10 +180,7 @@ public final class Paginator {
     return fits(lines, to - from - 1);
   }
 
-  /**
-   * True when a page of {@code lines} lines and {@code gaps} gaps fits. (Changed 2026-12-26,
-   * u4-service-builder code-generation, passage layout feedback 34.)
-   */
+  /** True when a page of {@code lines} lines and {@code gaps} gaps fits. */
   private boolean fits(int lines, int gaps) {
     return lines * lineHeight + gap * gaps <= capacity + EPSILON;
   }
@@ -192,8 +189,7 @@ public final class Paginator {
    * Whether the page still fits with one blank line in place of the gap above one of its blocks:
    * one more line and one gap fewer, by the same height sum and tolerance as {@link #paginate}.
    * False for a page with no gap. The passage's reference line and the quote's source line use it
-   * on the pages already cut, so a blank line never adds a page or moves a line. (Changed
-   * 2026-12-26, u4-service-builder code-generation, passage layout feedback 34.)
+   * on the pages already cut, so a blank line never adds a page or moves a line.
    */
   boolean blankLineFits(Page page) {
     int gaps = page.blocks().size() - 1;

@@ -2,7 +2,6 @@ package autoppt.app.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import autoppt.core.testing.U2;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
@@ -14,7 +13,6 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
 /** The layout helpers, laid out without a frame so they run headless. */
-@U2
 class PanelsTest {
 
   private static void layOut(Container container) {

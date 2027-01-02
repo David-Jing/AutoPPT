@@ -41,7 +41,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Google sign-in and the access token (contract C1, security-design S4; functional-spec W3, W7).
+ * Google sign-in and the access token.
  *
  * <p>{@link #signIn()} uses PKCE (S256) and a {@code state}, both from {@link SecureRandom}, and
  * the app's own {@link LoopbackReceiver}; the Google OAuth client library is used only for the code
@@ -55,9 +55,9 @@ import org.slf4j.LoggerFactory;
  * at a refresh is {@code SignInExpired}. Every access token is given to the {@link Redactor} as
  * soon as it is received, before it is used. Nothing here logs a token, a code, the verifier or the
  * client secret. The token requests have the ordinary Google timeouts (connect 10 s, read 30 s) and
- * no whole-call deadline (Changed 2026-12-06, simplification).
+ * no whole-call deadline.
  *
- * <p>One instance per app (review R6-03): the cached access token, the waiting sign-in that {@link
+ * <p>One instance per app: the cached access token, the waiting sign-in that {@link
  * #cancelSignIn()} ends, and the credential lock only work when every user shares it.
  */
 @Singleton
@@ -75,7 +75,7 @@ public final class GoogleAuth implements GoogleAuthPort {
   private static final Duration DEFAULT_LIFETIME = Duration.ofHours(1);
   private static final Logger LOG = LoggerFactory.getLogger(GoogleAuth.class);
 
-  /** How long the sign-in waits for the browser (NFR2.8, security-design S4). */
+  /** How long the sign-in waits for the browser. */
   static final Duration SIGN_IN_WAIT = Duration.ofMinutes(5);
 
   private final HttpTransport transport;
@@ -195,7 +195,7 @@ public final class GoogleAuth implements GoogleAuthPort {
 
   /**
    * Takes the credential lock, so a refresh in flight finishes first and its token is then cleared
-   * here, and a sign-in that commits later wins over this sign-out (review R6-01).
+   * here, and a sign-in that commits later wins over this sign-out.
    */
   @Override
   public void signOut() {
@@ -250,7 +250,7 @@ public final class GoogleAuth implements GoogleAuthPort {
     return new AccessToken(value, clock.instant().plus(lifetime));
   }
 
-  /** The granted scopes, split on spaces, must hold both full addresses exactly (review S-02). */
+  /** The granted scopes, split on spaces, must hold both full addresses exactly. */
   static boolean grantsEveryScope(String granted) {
     if (granted == null) {
       return false;
@@ -310,14 +310,13 @@ public final class GoogleAuth implements GoogleAuthPort {
   }
 
   /**
-   * Maps an error reply from the token endpoint (contract C11), at the code exchange and at
-   * refresh:
+   * Maps an error reply from the token endpoint, at the code exchange and at refresh:
    *
    * <ul>
    *   <li>{@code invalid_client}, {@code unauthorized_client} or {@code deleted_client} is {@code
    *       KeyRejected}, code {@code <call>_<ERROR>}: the setup file's Google client is refused;
    *   <li>any other 401 is {@code KeyRejected}, code {@code <call>_401}: Google sends these errors
-   *       with a 401, whose body the standard transport does not pass on (Changed 2026-12-06);
+   *       with a 401, whose body the standard transport does not pass on;
    *   <li>{@code invalid_grant} at refresh is {@code SignInExpired}, code {@code
    *       <call>_INVALID_GRANT} (at the code exchange it falls through to the status rules);
    *   <li>status 429 is {@code RateLimited} (no wait hint), 5xx is {@code ServerBusy};
@@ -338,7 +337,7 @@ public final class GoogleAuth implements GoogleAuthPort {
     if (status == 401) {
       // The standard transport does not hand a 401's body to the token library, so the error
       // name is not readable; at the token endpoint a 401 means the client failed to authenticate
-      // (RFC 6749 section 5.2; overrides item 17).
+      // (RFC 6749 section 5.2).
       return new PortFailure(Kind.KeyRejected, call + "_401", e);
     }
     if (status == 429) {

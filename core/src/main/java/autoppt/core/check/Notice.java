@@ -3,7 +3,7 @@ package autoppt.core.check;
 import java.util.Objects;
 
 /**
- * A heads-up about the template that never makes the check fail (BR1.3).
+ * A heads-up about the template that never makes the check fail.
  *
  * @param slideNumber the template slide, counted from 1
  * @param tag the tag as written in the slide's speaker notes

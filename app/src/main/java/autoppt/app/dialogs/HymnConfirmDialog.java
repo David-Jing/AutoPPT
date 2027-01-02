@@ -12,9 +12,8 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 /**
- * A hymn question (U5 frontend-components HymnConfirmDialog; mockup M7): its title and text,
- * Cancel, the default with the focus, and the action's button. Escape and the close button cancel.
- * Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 15.
+ * A hymn question: its title and text, Cancel, the default with the focus, and the action's button.
+ * Escape and the close button cancel.
  */
 final class HymnConfirmDialog {
 

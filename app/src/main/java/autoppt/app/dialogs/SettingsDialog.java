@@ -33,32 +33,24 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 /**
- * The Settings dialog (M6, frontend-components SettingsDialog, W9), a thin view over {@link
- * SettingsViewModel}: the delete-last-week option, Your name, the Light or Dark theme, Replace
- * setup file and Sign out of Google, and at the bottom "AutoPPT [version]" and Close, the default
- * button. Escape and the close button close it, which saves a changed name. Added 2026-12-25,
- * u4-service-builder code-generation, Step 17.
+ * The Settings dialog, a thin view over {@link SettingsViewModel}: the delete-last-week option,
+ * Your name, the Light or Dark theme, Replace setup file and Sign out of Google, and at the bottom
+ * "AutoPPT [version]" and Close, the default button. Escape and the close button close it, which
+ * saves a changed name.
  *
- * <p>Reload all hymns, with its line, its hint, the question, the progress dialog and the failure
- * message (U5 functional-spec W8). Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17.
- * On screen it is now Reset all local hymn edits, its hint is the button's tooltip, and its line
- * and the Check for updates line keep their places. Changed 2026-12-30, u5-hymns-and-sharing
- * code-generation, Step 22 feedback 3.
+ * <p>Reset all local hymn edits has its question, progress dialog and failure message. Its hint is
+ * the button's tooltip, and its line and the Check for updates line keep their places.
  *
- * <p>The name field has its own undo and redo ({@link FieldUndo}). Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback.
+ * <p>The name field has its own undo and redo ({@link FieldUndo}).
  *
  * <p>Check for updates and its line, from {@link UpdateChecks}: the button is off while a check
- * runs. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+ * runs.
  */
 public final class SettingsDialog implements SettingsViewModel.Listener {
 
-  /**
-   * What Settings asks of the screen flow. Changed 2026-12-25, u4-service-builder code-generation,
-   * Step 20 feedback 4.
-   */
+  /** What Settings asks of the screen flow. */
   public interface Outside {
-    /** After Sign out of Google: the sign-in-again step (M8b). */
+    /** After Sign out of Google: the sign-in-again step. */
     void openSignInAgain();
   }
 
@@ -174,7 +166,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   /**
    * Check for updates, then Reset all local hymn edits, each with its line next to it. Each line
    * has a place that keeps its height, so nothing below moves when the line appears, wraps or
-   * empties. Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 3.
+   * empties.
    */
   static void addHymnRows(
       JPanel column,
@@ -214,10 +206,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     return row;
   }
 
-  /**
-   * The dialog's window: the full download shows over it while Settings is open. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 4.
-   */
+  /** The dialog's window: the full download shows over it while Settings is open. */
   public Window window() {
     return dialog;
   }
@@ -241,7 +230,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
 
   /**
    * The reload's button, line and progress dialog. When the reload ends, the focus goes back to the
-   * button (R18); Check for updates is off while it runs.
+   * button; Check for updates is off while it runs.
    */
   private void showReload(SettingsViewModel.State state) {
     boolean ended = reloading && !state.reloading();
@@ -261,7 +250,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
     }
   }
 
-  /** Replace setup file: a file chooser, then the checks (W9 step 5). */
+  /** Replace setup file: a file chooser, then the checks. */
   private void chooseFile() {
     JFileChooser chooser = new JFileChooser();
     chooser.setName("settings.setupChooser");

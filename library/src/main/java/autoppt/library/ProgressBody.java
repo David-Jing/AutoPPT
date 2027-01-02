@@ -12,7 +12,7 @@ import java.util.concurrent.Flow;
 
 /**
  * Reads the whole reply into memory and reports the bytes read so far, so the full download's bar
- * moves by bytes (NFR3.3). There is no size cap (Changed 2026-12-06, simplification).
+ * moves by bytes. There is no size cap.
  */
 final class ProgressBody implements BodyHandler<byte[]> {
 

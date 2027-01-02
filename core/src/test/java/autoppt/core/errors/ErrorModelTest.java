@@ -13,10 +13,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * The plain messages and the support details (functional-spec R13, R26, R28; security-design S1,
- * S2; FR15.2, FR15.3, NFR9.3). Added 2026-12-25, u4-service-builder code-generation, Step 8. The
- * support text holds fixed fields only: never an exception message, a stack trace, a secret or
- * passage text.
+ * The plain messages and the support details. The support text holds fixed fields only: never an
+ * exception message, a stack trace, a secret or passage text.
  */
 class ErrorModelTest {
 
@@ -32,8 +30,7 @@ class ErrorModelTest {
     return new ErrorModel("1.0.0", redactor, key -> system.get(key));
   }
 
-  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: a row is named by
-  // its type, with its main setting.
+  // A row is named by its type, with its main setting.
   private static final ErrorModel.AffectedRow ROW =
       new ErrorModel.AffectedRow("Sermon Passage", "", "John 3:16-18");
 
@@ -87,7 +84,6 @@ class ErrorModelTest {
     assertThat(text).contains("Row: Hymn (Amazing)").doesNotContain("Passage as typed");
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
   private List<String> rowLines(String name, String summary, String passageField) {
     SupportFacts facts =
         new SupportFacts("UNEXPECTED", "", Optional.of(new RowId("r1")), Optional.empty());
@@ -99,7 +95,6 @@ class ErrorModelTest {
         .toList();
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
   @Test
   void aRowsMainSettingFollowsItsNameAndAPassageIsWrittenOnce() {
     assertThat(rowLines("Bible Verse Memorization", "John 3:16", " John 3:16 "))

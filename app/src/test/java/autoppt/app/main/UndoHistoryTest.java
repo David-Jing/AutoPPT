@@ -12,10 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * The undo and redo steps of the service. Added 2026-12-25, u4-service-builder code-generation,
- * Step 20 feedback. Written before the code.
- */
+/** The undo and redo steps of the service. */
 class UndoHistoryTest {
 
   private static final Optional<String> NO_KEY = Optional.empty();
@@ -31,10 +28,7 @@ class UndoHistoryTest {
         Map.of());
   }
 
-  /**
-   * What can be undone or redone is seen by asking (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes: canUndo and canRedo are removed).
-   */
+  /** What can be undone or redone is seen by asking. */
   @Test
   void undoGoesBackStepByStepAndRedoReturnsToTheSameService() {
     assertThat(history.undo(service("none"))).isEmpty();
@@ -86,10 +80,7 @@ class UndoHistoryTest {
     assertThat(history.undo(service(""))).isEmpty();
   }
 
-  /**
-   * As the view model does when the selected row changes or another field gets the focus. Added
-   * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; written before the code.
-   */
+  /** As the view model does when the selected row changes or another field gets the focus. */
   @Test
   void anEndedRunStartsANewStepForTheSameKey() {
     history.record(service(""), TITLE);

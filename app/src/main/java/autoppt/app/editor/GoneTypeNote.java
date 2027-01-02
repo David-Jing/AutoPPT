@@ -10,11 +10,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 /**
- * A row whose slide type is no longer in the shared library (R6, frontend-components GoneTypeNote):
- * "⚠ This slide type is no longer available. Remove this row." and a Remove button. The row keeps
- * its settings until it is removed. The ⚠ shows as the warning icon. Added 2026-12-25,
- * u4-service-builder code-generation, Step 16. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2.
+ * A row whose slide type is no longer in the shared library: "⚠ This slide type is no longer
+ * available. Remove this row." and a Remove button. The row keeps its settings until it is removed.
+ * The ⚠ shows as the warning icon.
  */
 final class GoneTypeNote implements Editor {
 

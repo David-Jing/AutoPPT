@@ -45,33 +45,31 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * The ESV passage text service (contracts C1 and C11, security-design S5). The key goes in the
- * {@code Authorization: Token} header and never in the address; the reference is sent as an encoded
- * query parameter; every call is one request with a 10 s connect timeout and a 10 s whole-call
- * limit ({@code sendAsync(...).get(timeout)}, the request cancelled when the time is up), and no
- * reply cap (Changed 2026-12-06, simplification).
+ * The ESV passage text service. The key goes in the {@code Authorization: Token} header and never
+ * in the address; the reference is sent as an encoded query parameter; every call is one request
+ * with a 10 s connect timeout and a 10 s whole-call limit ({@code sendAsync(...).get(timeout)}, the
+ * request cancelled when the time is up), and no reply cap.
  *
- * <p>Error mapping (C11): an empty {@code passages} list, a reply with no passage text, a 404, or a
- * 400 whose body says the reference was not understood is {@code NotFound}; a reply saying the
- * query is over 500 verses or half a book is {@code TooLarge}, and so is a 200 reply that holds
- * less than was asked (changed 2026-12-05, manual test: ESV returns part of a passage over its
- * limit without saying so): a whole book asked for by name ({@code ESV_PASSAGE_WHOLE_BOOK}), or a
- * returned passage that starts after or ends before the verse range ESV says it parsed, read from
- * {@code parsed} and {@code passage_meta[].prev_verse} and {@code next_verse} ({@code
- * ESV_PASSAGE_PARTIAL}); 401 and 403 are {@code KeyRejected}; 429 is {@code RateLimited} with the
- * wait hint from {@code Retry-After} or the throttle message; 5xx is {@code ServerBusy}; a reply
- * that cannot be parsed is {@code Malformed}; a timeout is {@code TimedOut}; a network failure is
- * {@code ConnectionLost}; any other status is {@code Unexpected}. Codes hold the call name and the
- * status only.
+ * <p>Error mapping: an empty {@code passages} list, a reply with no passage text, a 404, or a 400
+ * whose body says the reference was not understood is {@code NotFound}; a reply saying the query is
+ * over 500 verses or half a book is {@code TooLarge}, and so is a 200 reply that holds less than
+ * was asked (ESV returns part of a passage over its limit without saying so): a whole book asked
+ * for by name ({@code ESV_PASSAGE_WHOLE_BOOK}), or a returned passage that starts after or ends
+ * before the verse range ESV says it parsed, read from {@code parsed} and {@code
+ * passage_meta[].prev_verse} and {@code next_verse} ({@code ESV_PASSAGE_PARTIAL}); 401 and 403 are
+ * {@code KeyRejected}; 429 is {@code RateLimited} with the wait hint from {@code Retry-After} or
+ * the throttle message; 5xx is {@code ServerBusy}; a reply that cannot be parsed is {@code
+ * Malformed}; a timeout is {@code TimedOut}; a network failure is {@code ConnectionLost}; any other
+ * status is {@code Unexpected}. Codes hold the call name and the status only.
  *
  * <p>In Psalm 119 the acrostic stanza headings, which the text keeps even with {@code
- * include-headings=false}, are removed when they stand on their own line (changed 2026-12-05).
+ * include-headings=false}, are removed when they stand on their own line.
  *
- * <p>Each call logs one line (FR15.4 as changed 2026-12-05): the call name, the query as typed and,
- * for a passage, the canonical reference ESV returned, both through {@link LogRef}, so secrets are
- * removed and each is quoted and cut to one line of at most 100 characters (changed 2026-12-06,
- * S9); then the result kind and code, and the time. Nothing logged holds the key or the passage
- * text. The key check logs its fixed query, {@value #CHECK_QUERY}.
+ * <p>Each call logs one line: the call name, the query as typed and, for a passage, the canonical
+ * reference ESV returned, both through {@link LogRef}, so secrets are removed and each is quoted
+ * and cut to one line of at most 100 characters; then the result kind and code, and the time.
+ * Nothing logged holds the key or the passage text. The key check logs its fixed query, {@value
+ * #CHECK_QUERY}.
  */
 public final class EsvClient implements BibleSource {
 
@@ -82,20 +80,20 @@ public final class EsvClient implements BibleSource {
 
   /**
    * A verse number in the text: {@code [16]}, or {@code [2:1]} on the first verse of a new chapter
-   * when a passage crosses chapters (changed 2026-12-05).
+   * when a passage crosses chapters.
    */
   private static final Pattern VERSE_NUMBER = Pattern.compile("\\[(?:(\\d{1,3}):)?(\\d{1,3})\\]");
 
   /**
    * A reference with no chapter: an optional book number and a book name only, which asks for the
-   * whole book (changed 2026-12-05, manual test).
+   * whole book.
    */
   private static final Pattern WHOLE_BOOK = Pattern.compile("(?:[1-3]\\s*)?\\p{L}[\\p{L}\\s.]*");
 
   /**
    * A Psalm 119 acrostic heading on its own line, such as {@code Beth}: the Hebrew letter that
-   * names each stanza, which the text keeps even with {@code include-headings=false} (manual test
-   * 2026-12-05). The names are the ESV's spelling; a Hebrew letter before the name is allowed.
+   * names each stanza, which the text keeps even with {@code include-headings=false}. The names are
+   * the ESV's spelling; a Hebrew letter before the name is allowed.
    */
   private static final Pattern ACROSTIC_HEADING =
       Pattern.compile(
@@ -109,13 +107,13 @@ public final class EsvClient implements BibleSource {
   private static final Pattern WAIT_SECONDS = Pattern.compile("(\\d{1,6})\\s*seconds?");
   private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
-  /** The fixed options of C11; only {@code q} changes. */
+  /** The fixed options of every passage request; only {@code q} changes. */
   private static final Map<String, String> OPTIONS = options();
 
-  /** Connect timeout of every ESV request (NFR2.4). */
+  /** Connect timeout of every ESV request. */
   static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
 
-  /** Request timeout and whole-call limit of a passage and of the key check (NFR2.6). */
+  /** Request timeout and whole-call limit of a passage and of the key check. */
   static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
   private final SecretStore secrets;
@@ -236,7 +234,7 @@ public final class EsvClient implements BibleSource {
         client.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
     HttpResponse<byte[]> response;
     try {
-      // The whole-call limit: the request timeout covers only the headers (overrides item 16).
+      // The whole-call limit: the request timeout covers only the headers.
       response = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
     } catch (TimeoutException e) {
       future.cancel(true);
@@ -333,7 +331,7 @@ public final class EsvClient implements BibleSource {
     }
   }
 
-  /** The service's message for a query over 500 verses or half a book (FR5.11). */
+  /** The service's message for a query over 500 verses or half a book. */
   static boolean saysTooLarge(String detail) {
     String text = detail.toLowerCase(Locale.ROOT);
     return text.contains("500 verses") || (text.contains("half") && text.contains("book"));
@@ -373,7 +371,7 @@ public final class EsvClient implements BibleSource {
       throw new PortFailure(Kind.NotFound, "ESV_PASSAGE_NO_TEXT");
     }
     if (WHOLE_BOOK.matcher(reference.strip()).matches()) {
-      // No book can be fetched whole: it is always over half a book (FR5.11).
+      // No book can be fetched whole: it is always over half a book.
       throw new PortFailure(Kind.TooLarge, "ESV_PASSAGE_WHOLE_BOOK");
     }
     if (lessThanParsed(reply)) {
@@ -387,8 +385,8 @@ public final class EsvClient implements BibleSource {
 
   /**
    * The chapter of a passage's first verse, from the verse id {@code BBCCCVVV} of the first verse
-   * of its chapter ({@code passage_meta[i].chapter_start}; Q28). The text gives no id per verse, so
-   * a later chapter in the passage is read from its {@code [c:n]} number ({@link #verses}).
+   * of its chapter ({@code passage_meta[i].chapter_start}). The text gives no id per verse, so a
+   * later chapter in the passage is read from its {@code [c:n]} number ({@link #verses}).
    */
   private static int firstChapter(List<JsonNode> meta, int index) throws PortFailure {
     long id = index < meta.size() ? meta.get(index).path("chapter_start").path(0).asLong(0) : 0;
@@ -400,8 +398,8 @@ public final class EsvClient implements BibleSource {
   }
 
   /**
-   * The verse ranges ESV parsed the query as, from {@code parsed} (Q28). A reply with none is
-   * malformed: without them the layout would read every verse as left out (BR2.8).
+   * The verse ranges ESV parsed the query as, from {@code parsed}. A reply with none is malformed:
+   * without them the layout would read every verse as left out.
    */
   private static List<VerseRange> parsedRanges(JsonNode reply) throws PortFailure {
     if (reply.path("parsed").isEmpty()) {

@@ -8,10 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * A Bible source with passages set by the test. An unknown reference is {@code NotFound}, as the
- * ESV row of contract C11 says.
- */
+/** A Bible source with passages set by the test. An unknown reference is {@code NotFound}. */
 public final class FakeBibleSource implements BibleSource {
 
   private final Map<String, Passage> passages = new HashMap<>();

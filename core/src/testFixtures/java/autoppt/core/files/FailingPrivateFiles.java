@@ -7,8 +7,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Test only: a {@link PrivateFiles} whose forced writes can be made to fail, as a full disk would,
  * after the temporary file is written and before it replaces the target, so the old file stays. It
  * lives in the test fixtures, in the same package, to reach the package-private constructor that
- * takes a forcer. Production code must never use it. Added 2026-12-25, u4-service-builder
- * code-generation, Step 15.
+ * takes a forcer. Production code must never use it.
  */
 public final class FailingPrivateFiles {
 

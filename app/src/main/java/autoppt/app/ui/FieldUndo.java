@@ -16,9 +16,7 @@ import javax.swing.undo.UndoableEdit;
  * steps. The changes one key press or click makes, such as a paste over selected text, are one
  * step. The keys are taken by the field even when it has nothing to undo, so they never reach the
  * window's undo of the service; a field set up with {@link #installPassingOn} lets them go on to
- * the window then. After the app itself writes the field, {@link #forget} drops its history. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback. Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 2.
+ * the window then. After the app itself writes the field, {@link #forget} drops its history.
  */
 public final class FieldUndo {
 
@@ -51,8 +49,7 @@ public final class FieldUndo {
   /**
    * As {@link #install}, but with nothing to undo (or redo) the undo (or redo) key goes on to the
    * window, which then takes back the service's last change. The hymn search uses it: picking a
-   * hymn empties its history, so the next undo takes the pick back. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 2.
+   * hymn empties its history, so the next undo takes the pick back.
    */
   public static void installPassingOn(JTextComponent field) {
     installPassingOn(field, UndoKeys.platform());
@@ -137,8 +134,7 @@ public final class FieldUndo {
 
   /**
    * Undo as an action that is off with nothing to undo; Swing then gives the key to the next
-   * binding, here the window's. Added 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback 2.
+   * binding, here the window's.
    */
   private Action undoWhenAble() {
     return new AbstractAction() {
@@ -157,10 +153,7 @@ public final class FieldUndo {
     };
   }
 
-  /**
-   * As {@link #undoWhenAble}, for redo. Added 2026-12-25, u4-service-builder code-generation, Step
-   * 20 feedback 2.
-   */
+  /** As {@link #undoWhenAble}, for redo. */
   private Action redoWhenAble() {
     return new AbstractAction() {
       private static final long serialVersionUID = 1L;

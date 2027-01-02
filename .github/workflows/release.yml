@@ -1,5 +1,5 @@
 # Makes a draft release with one zip per computer when a version tag is pushed
-# (u7-packaging cicd-pipeline.md, "The release workflow"; docs/release-checklist.md).
+# (docs/release-checklist.md).
 # The developer checks the draft and publishes it by hand; until then no app sees it.
 name: Release
 
@@ -7,7 +7,7 @@ on:
   push:
     tags: ['v*.*.*']
 
-# Read only by default; only the draft-release job can write (NFR17.2).
+# Read only by default; only the draft-release job can write.
 permissions:
   contents: read
 
@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       # The one version is the version= line of gradle.properties, so no Java or Gradle is
-      # needed here (review R-02). Stops the whole workflow before any zip when they differ.
+      # needed here. Stops the whole workflow before any zip when they differ.
       - name: Compare the tag with the version
         id: version
         env:
@@ -86,7 +86,7 @@ jobs:
     needs: [check-tag, build]
     runs-on: macos-15
     timeout-minutes: 10
-    # The only job that can write: it creates the draft release (NFR17.2).
+    # The only job that can write: it creates the draft release.
     permissions:
       contents: write
     steps:
@@ -97,8 +97,7 @@ jobs:
           path: zips
           merge-multiple: true
 
-      # No checkout: --repo names the project and GH_TOKEN gives gh the workflow's own token
-      # (review R-01).
+      # No checkout: --repo names the project and GH_TOKEN gives gh the workflow's own token.
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}

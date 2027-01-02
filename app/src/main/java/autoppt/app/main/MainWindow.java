@@ -50,49 +50,45 @@ import javax.swing.WindowConstants;
 import javax.swing.text.JTextComponent;
 
 /**
- * The main window (M2, frontend-components MainWindow), a thin Swing view over {@link
- * MainWindowViewModel}. The top bar has the date picker at its left, its text left aligned, with
- * the past-date line under it, and New service and Make slides at its right. The slide list is on
- * the left, the editor panel on the right, and the bottom bar has Settings and the one note at its
- * left, with the sign-in status, a colour dot and its line, at its right end. It opens at 1100 by
- * 700, centred, and cannot be made smaller than 900 by 600. Every interactive part has a stable
- * name. It holds no rules: what it shows comes from {@link MainWindowViewModel.State}, and every
- * action goes to the view model. A note's leading symbol shows as a colour icon.
+ * The main window, a thin Swing view over {@link MainWindowViewModel}. The top bar has the date
+ * picker at its left, its text left aligned, with the past-date line under it, and New service and
+ * Make slides at its right. The slide list is on the left, the editor panel on the right, and the
+ * bottom bar has Settings and the one note at its left, with the sign-in status, a colour dot and
+ * its line, at its right end. It opens at 1100 by 700, centred, and cannot be made smaller than 900
+ * by 600. Every interactive part has a stable name. It holds no rules: what it shows comes from
+ * {@link MainWindowViewModel.State}, and every action goes to the view model. A note's leading
+ * symbol shows as a colour icon.
  *
  * <p>Make slides has no key of its own and is never the default button: only a click, or Space
  * while it has the focus, starts it. It is filled with the theme's accent colour ({@link
- * AccentButton}; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9). The
- * date picker is as wide as its widest date, and the slide list as wide as its rows. The undo and
- * redo keys take back and make again the changes of the service, except in a text field, which
- * undoes its own typing; the date field with nothing typed passes them on. The bottom bar's note
- * stays on one line, cut with "…" when it does not fit, with all of it in its tooltip. (Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.)
+ * AccentButton}). The date picker is as wide as its widest date, and the slide list as wide as its
+ * rows. The undo and redo keys take back and make again the changes of the service, except in a
+ * text field, which undoes its own typing; the date field with nothing typed passes them on. The
+ * bottom bar's note stays on one line, cut with "…" when it does not fit, with all of it in its
+ * tooltip.
  *
  * <p>Built and used on the Swing thread only. The screen flow opens it, places it at its saved size
  * and position, and gives it the closing steps and the connection cover; New service and Settings
- * call the actions given here, which open their dialogs. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16 (Changed 2026-12-25, Step 18). Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback. Changed 2026-12-25, u4-service-builder code-generation, Step
- * 20 feedback 2. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+ * call the actions given here, which open their dialogs.
  */
 public final class MainWindow {
 
   /** What the main window asks of the screen flow. */
   public interface Actions {
-    /** New service: the confirmation first (R3, M7). */
+    /** New service: the confirmation first. */
     void newService();
 
-    /** Settings opens as a modal dialog (W9, M6). */
+    /** Settings opens as a modal dialog. */
     void settings();
 
-    /** The window's close button: the closing steps of W5 step 4. */
+    /**
+     * The window's close button: runs the closing steps (quit question during a run, final saves,
+     * quit).
+     */
     void close();
   }
 
-  /**
-   * Room beside the widest date for the caret. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback.
-   */
+  /** Room beside the widest date for the caret. */
   private static final int DATE_MARGIN = 8;
 
   private final MainWindowViewModel model;
@@ -139,8 +135,7 @@ public final class MainWindow {
     signIn.setName("main.signedIn");
 
     slides = new SlideList(model, text, editors::focusEditor);
-    // Typing on two visits to a field is two undo steps (Added 2026-12-25, u4-service-builder
-    // code-generation, Step 20 review fixes).
+    // Typing on two visits to a field is two undo steps.
     KeyboardFocusManager.getCurrentKeyboardFocusManager()
         .addPropertyChangeListener("permanentFocusOwner", fieldFocus(model));
 
@@ -190,8 +185,7 @@ public final class MainWindow {
    * The date picker: as wide as its widest date, its text at the left. Its text field has its own
    * undo for typing; a date changed with the arrows, or once typed and accepted, leaves it nothing
    * to undo, so the undo key goes on to the window's undo of the service. Built apart from the
-   * window so it can be tested without one. Added 2026-12-25, u4-service-builder code-generation,
-   * Step 20 review fixes.
+   * window so it can be tested without one.
    */
   static JSpinner dateSpinner(SpinnerDateModel dates, UiText text) {
     JSpinner date = new JSpinner(dates);
@@ -202,8 +196,7 @@ public final class MainWindow {
     date.setEditor(dateEditor);
     JFormattedTextField field = dateEditor.getTextField();
     // A spinner's editor aligns its text right by default. Themes keeps it left after a theme is
-    // applied; this covers the window before then (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 3).
+    // applied; this covers the window before then.
     field.setHorizontalAlignment(JTextField.LEFT);
     fitWidestDate(field);
     dates.setCalendarField(Calendar.DAY_OF_MONTH);
@@ -225,9 +218,7 @@ public final class MainWindow {
 
   /**
    * Make slides. Making slides is always a deliberate click: no look and feel may make Enter press
-   * it. It stands out in the accent colour (Changed 2026-12-25, u4-service-builder code-generation,
-   * Step 20 feedback 9). Built apart from the window (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes).
+   * it. It stands out in the accent colour. Built apart from the window.
    */
   static JButton makeSlidesButton(String label, Runnable action) {
     JButton makeSlides = button("main.makeSlides", label, action);
@@ -238,8 +229,7 @@ public final class MainWindow {
 
   /**
    * The bottom bar: Settings at the left, then the note, which takes the room left and is cut with
-   * "…" when it does not fit, and the sign-in status at the right end. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 review fixes.
+   * "…" when it does not fit, and the sign-in status at the right end.
    */
   static JPanel bottomBar(JButton settings, JLabel note, JLabel signIn) {
     JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 4));
@@ -257,8 +247,7 @@ public final class MainWindow {
 
   /**
    * Shows the bottom bar's note on one line, with its status icon and the whole of it in its
-   * tooltip; hidden when empty. Added 2026-12-25, u4-service-builder code-generation, Step 20
-   * review fixes.
+   * tooltip; hidden when empty.
    */
   static void showNote(CutLabel note, String line) {
     StatusLine.label(note, line);
@@ -268,8 +257,7 @@ public final class MainWindow {
 
   /**
    * Tells the view model of each text field that gets the focus for good, so typing on two visits
-   * is two undo steps; a button or a list that takes the focus is not a field. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 review fixes.
+   * is two undo steps; a button or a list that takes the focus is not a field.
    */
   static PropertyChangeListener fieldFocus(MainWindowViewModel model) {
     return event -> {
@@ -281,8 +269,7 @@ public final class MainWindow {
 
   /**
    * Makes the date field wide enough for the widest date it can show, in its own font, so the date
-   * is never scrolled sideways. Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback.
+   * is never scrolled sideways.
    */
   private static void fitWidestDate(JTextField field) {
     FontMetrics metrics = field.getFontMetrics(field.getFont());
@@ -318,7 +305,7 @@ public final class MainWindow {
 
   /**
    * Places the window at its saved size and position, or centred the first time, moved onto the
-   * main screen when the saved place is off every screen (W1 step 4; added 2026-12-25, Step 18).
+   * main screen when the saved place is off every screen.
    */
   public void place(Optional<UserSettings.WindowBounds> saved) {
     GraphicsEnvironment screens = GraphicsEnvironment.getLocalGraphicsEnvironment();
@@ -329,7 +316,7 @@ public final class MainWindow {
     frame.setBounds(WindowPlace.of(saved, areas, screens.getMaximumWindowBounds()));
   }
 
-  /** The window's size and position now, to save when it closes (W5 step 4). */
+  /** The window's size and position now, to save when it closes. */
   public UserSettings.WindowBounds bounds() {
     return WindowPlace.saved(frame.getBounds());
   }
@@ -355,9 +342,7 @@ public final class MainWindow {
       Lines.show(pastDate, state.pastDateLine());
       newService.setEnabled(state.opened());
       makeSlides.setEnabled(state.makeSlidesEnabled());
-      // Says why it is off while a row warns (Changed 2026-12-25, u4-service-builder
-      // code-generation, Step 20 feedback 10-11) or there is nothing to make (Changed 2026-12-25,
-      // u4-service-builder code-generation, Step 20 feedback 12).
+      // Says why it is off while a row warns or there is nothing to make.
       makeSlides.setToolTipText(state.makeSlidesTip().isEmpty() ? null : state.makeSlidesTip());
       slides.show(state.rows(), state.selected());
       editors.show(state.selected().flatMap(model::editor), state.emptyService());
@@ -372,7 +357,7 @@ public final class MainWindow {
 
   /**
    * Shows the sign-in status on the label: its colour dot, its line, and both said to a screen
-   * reader. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
+   * reader.
    */
   static void showSignIn(JLabel label, MainWindowViewModel.SignInStatus status, UiText text) {
     StatusDot dot =

@@ -18,11 +18,9 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
 /**
- * The Link button's small dialog (frontend-components TextEditor, security-design S5): "Web
- * address", OK the default, Escape cancels. The address is checked by {@link LinkAddress}: a
- * refused one shows "This isn't a web address." and the dialog stays open; an empty one writes
- * nothing. Added 2026-12-25, u4-service-builder code-generation, Step 17. The field has its own
- * undo (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+ * The Link button's small dialog: "Web address", OK the default, Escape cancels. The address is
+ * checked by {@link LinkAddress}: a refused one shows "This isn't a web address." and the dialog
+ * stays open; an empty one writes nothing. The field has its own undo.
  */
 public final class LinkAddressDialog implements AddressAsker {
 
@@ -80,7 +78,7 @@ public final class LinkAddressDialog implements AddressAsker {
 
   /**
    * The address field, with its own undo and redo. Built apart from the dialog so it can be tested
-   * with no window. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * with no window.
    */
   static JTextField addressField() {
     JTextField address = new JTextField(32);

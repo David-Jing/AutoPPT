@@ -7,12 +7,11 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The values of app.yaml (contract C7): a list of templates, so a Chinese one can be added later,
- * and the name of each PPT made.
+ * The values of app.yaml: a list of templates, so a Chinese one can be added later, and the name of
+ * each PPT made.
  *
  * @param pptName the pattern of each PPT's name, where {@code {date}} is the service date; empty
- *     when missing or blank, which {@link SettingsCheck} reports at Make slides. Added 2026-12-26,
- *     u4-service-builder code-generation, Step 20 feedback 26-27
+ *     when missing or blank, which {@link SettingsCheck} reports at Make slides.
  */
 public record AppConfig(List<TemplateRef> templates, Optional<String> pptName) {
   public AppConfig {
@@ -27,8 +26,7 @@ public record AppConfig(List<TemplateRef> templates, Optional<String> pptName) {
 
   /**
    * A PPT's name: the pattern with every {@code {date}} replaced by the service date written as
-   * yyyy-MM-dd, so the PPTs sort by date in Drive. Added 2026-12-26, u4-service-builder
-   * code-generation, Step 20 feedback 26-27.
+   * yyyy-MM-dd, so the PPTs sort by date in Drive.
    */
   public static String pptName(String pattern, LocalDate serviceDate) {
     return pattern.replace("{date}", serviceDate.format(DateTimeFormatter.ISO_LOCAL_DATE));

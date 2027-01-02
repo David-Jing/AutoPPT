@@ -22,13 +22,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Reads one hymn file (contract C6): front matter between two {@code ---} lines, then the lyrics as
- * pasted, in sung order, blocks separated by blank lines, with no header lines and no arrangement
- * (U3 Q6; an old {@code arrangement} key is kept as an unknown key and not used). Read as UTF-8
- * with a byte-order mark and CRLF line ends tolerated. A higher {@code schemaVersion} than this app
- * knows is {@code NeedsAppUpdate}; anything else that cannot be read is {@code Malformed}.
- * Front-matter keys this app does not know are kept, in file order, on {@link
- * Hymn#extraFrontMatter()} (review A-02).
+ * Reads one hymn file: front matter between two {@code ---} lines, then the lyrics as pasted, in
+ * sung order, blocks separated by blank lines, with no header lines and no arrangement (an old
+ * {@code arrangement} key is kept as an unknown key and not used). Read as UTF-8 with a byte-order
+ * mark and CRLF line ends tolerated. A higher {@code schemaVersion} than this app knows is {@code
+ * NeedsAppUpdate}; anything else that cannot be read is {@code Malformed}. Front-matter keys this
+ * app does not know are kept, in file order, on {@link Hymn#extraFrontMatter()}.
  */
 final class HymnFile {
 
@@ -118,7 +117,7 @@ final class HymnFile {
 
   /**
    * The lyrics' blocks in file order: one or more blank lines (empty or only white space) end a
-   * block. Each line is kept as written, without trailing white space (Q6).
+   * block. Each line is kept as written, without trailing white space.
    */
   private static List<HymnBlock> blocks(List<String> body) throws PortFailure {
     List<HymnBlock> blocks = new ArrayList<>();

@@ -22,10 +22,10 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * The first-start wizard and its sign-in-again variant (functional-spec SM2, W2 to W4; mockups M1
- * and M8b), with no Swing in it. Every port call (the setup checks, the sign-in, Cancel, the
- * download) and every file read or write runs as a {@link BackgroundWork} task, never on the UI
- * thread; the results come back on the UI thread. Every method runs on the UI thread.
+ * The first-start wizard and its sign-in-again variant, with no Swing in it. Every port call (the
+ * setup checks, the sign-in, Cancel, the download) and every file read or write runs as a {@link
+ * BackgroundWork} task, never on the UI thread; the results come back on the UI thread. Every
+ * method runs on the UI thread.
  */
 public final class WizardViewModel implements ConnectionMonitor.Listener {
 
@@ -47,7 +47,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
    * What the wizard shows. An empty line is not shown.
    *
    * @param step 1 to 4
-   * @param signInAgain the M8b variant: step 3 only, with its own line above the button
+   * @param signInAgain the sign-in-again variant: step 3 only, with its own line above the button
    */
   public record State(
       int step,
@@ -146,15 +146,12 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
     monitor.addListener(this);
   }
 
-  /**
-   * Opens the wizard at its first missing step (Q2, R7), keeping what is saved and showing it
-   * filled in.
-   */
+  /** Opens the wizard at its first missing step, keeping what is saved and showing it filled in. */
   public void open(Listener viewListener, int firstStep) {
     open(viewListener, firstStep, false);
   }
 
-  /** Opens the sign-in-again variant (M8b): step 3 only, the keys and name being saved. */
+  /** Opens the sign-in-again variant: step 3 only, the keys and name being saved. */
   public void openSignInAgain(Listener viewListener) {
     open(viewListener, 3, true);
   }
@@ -260,7 +257,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
         step == 1 && !checking && !loading);
   }
 
-  // Step 1: the setup file (W2).
+  // Step 1: the setup file.
 
   /** A setup file was dropped in or picked with Browse. */
   public void setupFileChosen(Path file) {
@@ -313,7 +310,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
     };
   }
 
-  /** Delete the setup file now (R11): a permanent delete, never to the Trash. */
+  /** Delete the setup file now: a permanent delete, never to the Trash. */
   public void deleteSetupFile() {
     if (!deleteOffered || setupFile == null) {
       return;
@@ -337,7 +334,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
         });
   }
 
-  // Step 2: the name (W3 step 1).
+  // Step 2: the name.
 
   public void nameChanged(String typed) {
     name = typed == null ? "" : typed;
@@ -345,7 +342,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
     changed();
   }
 
-  // Step 3: Google sign-in (W3 steps 2 to 6).
+  // Step 3: Google sign-in.
 
   /** Sign in with Google: opens the browser and waits, off the UI thread. */
   public void signIn() {
@@ -393,8 +390,8 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
   }
 
   /**
-   * Cancel while waiting: ends the wait at once as {@code CANCELLED} (W3 step 2). The call is cheap
-   * and local, but it still runs as a task so no port call is made on the UI thread.
+   * Cancel while waiting: ends the wait at once as {@code CANCELLED}. The call is cheap and local,
+   * but it still runs as a task so no port call is made on the UI thread.
    */
   public void cancelSignIn() {
     if (signIn != SignIn.WAITING || cancelling) {
@@ -415,7 +412,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
         });
   }
 
-  // Step 4: the library (W4).
+  // Step 4: the library.
 
   /** Try again on step 4b restarts the download. */
   public void tryAgain() {
@@ -466,7 +463,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
 
   private void downloadFailed(PortFailure failure) {
     if (failure.kind() == Kind.ConnectionLost) {
-      // The cover shows; when it closes, the download restarts by itself (W4 step 3).
+      // The cover shows; when it closes, the download restarts by itself.
       restartWhenRestored = true;
       monitor.reportLost();
       return;
@@ -568,11 +565,11 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
         });
   }
 
-  // The connection cover (W5).
+  // The connection cover.
 
   @Override
   public void lost() {
-    // The step and what was typed stay as they are (FR1.6).
+    // The step and what was typed stay as they are.
   }
 
   @Override

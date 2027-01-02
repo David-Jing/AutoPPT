@@ -12,15 +12,13 @@ import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 
 /**
- * The full download that Check for updates may need (W8 step 2, frontend-components
- * LibraryDownloadDialog): "Downloading the shared library…" with a progress bar by bytes read and
- * no buttons. Escape and the close button do nothing; it closes when the download ends. It follows
- * the main window's state ({@code downloading}, {@code downloadProgress}). Added 2026-12-25,
- * u4-service-builder code-generation, Step 17.
+ * The full download that Check for updates may need: "Downloading the shared library…" with a
+ * progress bar by bytes read and no buttons. Escape and the close button do nothing; it closes when
+ * the download ends. It follows the main window's state ({@code downloading}, {@code
+ * downloadProgress}).
  *
  * <p>It opens over the window the screen flow gives at that moment: Settings while Settings is
- * open, else the main window. Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 4.
+ * open, else the main window.
  */
 public final class LibraryDownloadDialog {
 
@@ -73,8 +71,7 @@ public final class LibraryDownloadDialog {
 
   /**
    * The words and the bar, in the theme in use now: the bar is kept from one download to the next,
-   * and a theme switch does not reach it between. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes.
+   * and a theme switch does not reach it between.
    */
   JPanel content() {
     JLabel message = new JLabel(text.get("library.downloading"));

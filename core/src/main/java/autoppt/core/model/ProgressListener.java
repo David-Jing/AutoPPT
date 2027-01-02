@@ -1,6 +1,6 @@
 package autoppt.core.model;
 
-/** Receives progress from 0 to 1, called from the downloading thread (contract C5). */
+/** Receives progress from 0 to 1, called from the downloading thread. */
 @FunctionalInterface
 public interface ProgressListener {
   /** A fraction from 0 to 1. */

@@ -4,10 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The item boxes of a text-blocks row (frontend-components TextEditor): "+ Add item" adds an empty
- * item after the last, and Up, Down and Remove move or take out one item. Each returns the new
- * list; an index at an end changes nothing. Added 2026-12-25, u4-service-builder code-generation,
- * Step 16.
+ * The item boxes of a text-blocks row: "+ Add item" adds an empty item after the last, and Up, Down
+ * and Remove move or take out one item. Each returns the new list; an index at an end changes
+ * nothing.
  */
 public final class Items {
 

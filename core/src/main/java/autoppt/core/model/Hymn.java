@@ -9,15 +9,15 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * One hymn of the shared library (contracts C5, C6). Owned by LibrarySync.
+ * One hymn of the shared library. Owned by LibrarySync.
  *
- * @param blocks the lyrics' blocks in file order, which is the sung order (U3 Q6)
+ * @param blocks the lyrics' blocks in file order, which is the sung order
  * @param updated the date of the last save, when the file has one
  * @param updatedBy the typed user name of the last save, when the file has one
  * @param sha the version of the file in the shared library
  * @param extraFrontMatter every front-matter key this app does not know, as read and in file order,
- *     so a save writes it back unchanged (added 2026-12-05, review A-02). The map cannot be
- *     changed; a value may be null, as YAML allows
+ *     so a save writes it back unchanged. The map cannot be changed; a value may be null, as YAML
+ *     allows
  */
 public record Hymn(
     String hymnId,

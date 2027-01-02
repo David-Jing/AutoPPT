@@ -7,8 +7,7 @@ import javax.swing.JLabel;
 /**
  * A one-line label that cuts its text with "…" when it is narrower than the text, and has the whole
  * text in its tooltip and accessible name. It is cut again each time it is laid out, so a wider
- * window shows more of it. Added 2026-12-25, u4-service-builder code-generation, Step 20 review
- * fixes.
+ * window shows more of it.
  */
 public final class CutLabel extends JLabel {
 

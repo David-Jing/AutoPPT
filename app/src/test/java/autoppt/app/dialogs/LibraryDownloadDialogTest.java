@@ -14,10 +14,7 @@ import javax.swing.UIManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The full download's content, built with no window. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 review fixes; written before the code.
- */
+/** The full download's content, built with no window. */
 class LibraryDownloadDialogTest {
 
   private final LookAndFeel before = UIManager.getLookAndFeel();

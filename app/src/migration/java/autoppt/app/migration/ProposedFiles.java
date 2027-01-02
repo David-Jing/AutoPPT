@@ -17,8 +17,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * The proposed hymn files, one {@code hymns/<id>.md} per hymn, written with the app's own writer so
- * the developer's commit gives files the app reads (FR8.6; functional-spec M7). Added 2026-12-29,
- * u5-hymns-and-sharing code-generation, Step 20.
+ * the developer's commit gives files the app reads.
  */
 final class ProposedFiles {
 

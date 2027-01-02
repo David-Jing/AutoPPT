@@ -8,10 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * A new hymn's id (functional-spec R7; security-design S3; AC7.4.2, AC7.4.3). Added 2026-12-29,
- * u5-hymns-and-sharing code-generation, Step 1. Written before the code.
- */
+/** A new hymn's id. */
 class HymnIdsTest {
 
   private static String make(String title, String... taken) {

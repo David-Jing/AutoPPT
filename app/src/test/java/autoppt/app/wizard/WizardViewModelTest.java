@@ -30,7 +30,6 @@ import autoppt.core.secrets.SetupKeys;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.setup.SetupService;
 import autoppt.core.testing.ConfigFiles;
-import autoppt.core.testing.U2;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -44,7 +43,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-@U2
 class WizardViewModelTest {
 
   private static final String SETUP =
@@ -420,7 +418,7 @@ class WizardViewModelTest {
 
   @Test
   void stepOneFocusesBrowseOnlyOnceTheFirstLoadHasEnded() throws Exception {
-    // R8-05: Browse is off while the saved data loads, so the focus is moved when it comes on.
+    // Browse is off while the saved data loads, so the focus is moved when it comes on.
     work.hold(TaskKind.LOAD);
     WizardViewModel model = model();
     model.open(listener, 1);
@@ -466,7 +464,7 @@ class WizardViewModelTest {
 
   @Test
   void aFailedDownloadWithNoTryAgainMakesBackTheDefaultWithTheFocus() throws Exception {
-    // R8-06: NeedsAppUpdate hides Try again; Back is the first button on, so Enter chooses it.
+    // NeedsAppUpdate hides Try again; Back is the first button on, so Enter chooses it.
     savedKeysAndName();
     secrets.saveRefreshToken("refresh-1");
     library.downloadFailures().failNext(Kind.NeedsAppUpdate);

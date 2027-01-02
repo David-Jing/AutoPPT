@@ -9,12 +9,10 @@ import autoppt.app.ui.UiText;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
 import autoppt.core.fakes.FakeConnectivityProbe;
-import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-@U2
 class CoverViewModelTest {
 
   private static final String MESSAGE =
@@ -103,7 +101,7 @@ class CoverViewModelTest {
 
   @Test
   void tryAgainWhileStillOfflineKeepsTheCoverAndTryAgainOnWithTheFocus() {
-    // R8-04: Try again is never turned off, so Swing never moves the focus from it to Quit.
+    // Try again is never turned off, so Swing never moves the focus from it to Quit.
     probe.connected(false);
     monitor.reportLost();
 

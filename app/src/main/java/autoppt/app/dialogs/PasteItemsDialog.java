@@ -24,16 +24,11 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 /**
- * "Edit all items" (frontend-components TextEditor): the note on how the text is split above one
- * box holding all the items, and Cancel and Done. Done is the default button; in the box Enter
- * stays a line break, since the box takes the key first. Escape and the close button cancel. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11. In the box Tab moves to
- * the buttons and Shift+Tab back (Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 12). Tab reaches Done first (Changed 2026-12-25, u4-service-builder code-generation,
- * Step 20 review fixes). The box opens filled with the items (Changed 2026-12-26,
- * u4-service-builder code-generation, Step 20 feedback 15-20: it was "Paste several items", empty,
- * with Add). A grey note under the box says that a blank line starts a new item (Changed
- * 2026-12-26, u4-service-builder code-generation, review-03 answers).
+ * "Edit all items": the note on how the text is split above one box holding all the items, and
+ * Cancel and Done. Done is the default button; in the box Enter stays a line break, since the box
+ * takes the key first. Escape and the close button cancel. In the box Tab moves to the buttons,
+ * Done first, and Shift+Tab back. The box opens filled with the items. A grey note under the box
+ * says that a blank line starts a new item.
  */
 public final class PasteItemsDialog implements PasteAsker {
 
@@ -64,8 +59,7 @@ public final class PasteItemsDialog implements PasteAsker {
               dialog.dispose();
             });
     JButton no = Dialogs.button("paste.cancel", text.get("confirm.cancel"), cancel);
-    // 480 by 360 (R36; Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback
-    // 12).
+    // 480 by 360.
     Dialogs.finish(
         dialog, content, Dialogs.buttons(no, add), add, cancel, pasted, new Dimension(480, 360));
     dialog.setFocusTraversalPolicy(focusOrder(pasted, add, no));
@@ -76,15 +70,13 @@ public final class PasteItemsDialog implements PasteAsker {
   /**
    * What is above the buttons: the note on how the text is split, the box in its scroll pane, and
    * under the box a grey note, spaced as the editors' notes under fields are. Built apart from the
-   * dialog so it can be tested with no window. Changed 2026-12-26, u4-service-builder
-   * code-generation, review-03 answers.
+   * dialog so it can be tested with no window.
    */
   static JPanel content(UiText text, JTextArea pasted) {
     JTextArea note = Lines.line("paste.note");
     note.setText(text.get("paste.note"));
     JScrollPane scroll = new JScrollPane(pasted);
     scroll.setName("paste.scroll");
-    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21.
     scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     JPanel middle = new JPanel(new BorderLayout(0, 4));
     middle.add(scroll, BorderLayout.CENTER);
@@ -95,21 +87,15 @@ public final class PasteItemsDialog implements PasteAsker {
     return content;
   }
 
-  /**
-   * Tab goes from the box to Add, then Cancel, and Shift+Tab goes back (frontend-components
-   * PasteSeveralDialog). Added 2026-12-25, u4-service-builder code-generation, Step 20 review
-   * fixes.
-   */
+  /** Tab goes from the box to Done, then Cancel, and Shift+Tab goes back. */
   static OrderedFocus focusOrder(Component box, Component add, Component cancel) {
     return new OrderedFocus(List.of(box, add, cancel));
   }
 
   /**
    * The box for all the items. Tab and Shift+Tab move the focus, as in a field, so a tab character
-   * is never typed (R36). Built apart from the dialog so it can be tested with no window. Added
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12. It opens holding {@code
-   * current}, shown from the top; undo never goes back past that (Changed 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 15-20).
+   * is never typed. Built apart from the dialog so it can be tested with no window. It opens
+   * holding {@code current}, shown from the top; undo never goes back past that.
    */
   static JTextArea box(UiText text, String current) {
     JTextArea pasted = new JTextArea(12, 40);

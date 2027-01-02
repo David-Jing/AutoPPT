@@ -19,12 +19,10 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * The title rules (plan Step 7; BR6.1, BR6.2, Q1 C, Q13): capitals with {@code Locale.ROOT}; one
- * line at the template size, else two at the small size (the {Title} box's size times the type's
- * titleSmallScale, rounded down), else cut at a whole word with "…". Only the width is measured,
- * with sideInset and widthScale. The sermon title is never measured: its caller, which knows it by
- * its layout kind, asks for it unmeasured (Changed 2026-12-25, u4-service-builder code-generation,
- * Step 20 feedback 3).
+ * The title rules: capitals with {@code Locale.ROOT}; one line at the template size, else two at
+ * the small size (the {Title} box's size times the type's titleSmallScale, rounded down), else cut
+ * at a whole word with "…". Only the width is measured, with sideInset and widthScale. The sermon
+ * title is never measured: its caller, which knows it by its layout kind, asks for it unmeasured.
  */
 class TitlesTest {
 
@@ -102,7 +100,7 @@ class TitlesTest {
 
   @Test
   void theSmallSizeIsTheBoxsOwnSizeTimesTheScaleRoundedDownToAWholePoint() throws LayoutException {
-    // Q13: the template's {Title} sizes differ by slide (72, 45 and 40 pt).
+    // The template's {Title} sizes differ by slide (72, 45 and 40 pt).
     String text = "SUNDAY WORSHIP SERVICE";
 
     assertThat(titles().fit(text, SCALE, slide(TAG, width("SUNDAY WORSHIP", 72), 72)).size())
@@ -187,8 +185,7 @@ class TitlesTest {
 
   @Test
   void theSermonTitleIsNeverMeasuredSoItIsNeitherSmallNorCut() {
-    // The Sermon Header is known by its layout kind, so its caller asks for the title unmeasured
-    // (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
+    // The Sermon Header is known by its layout kind, so its caller asks for the title unmeasured.
     String sermon = "  the long sermon title that would never fit in a narrow box on two lines ";
 
     Title title = titles().unmeasured(sermon);

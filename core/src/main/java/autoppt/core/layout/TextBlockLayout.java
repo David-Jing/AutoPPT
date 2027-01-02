@@ -46,19 +46,18 @@ import org.commonmark.parser.IncludeSourceSpans;
 import org.commonmark.parser.Parser;
 
 /**
- * The text-block layout for announcements, supplications, catechism and quotes (functional-spec W4;
- * BR5.1 to BR5.6, U3 Q7 B and Q8 B).
+ * The text-block layout for announcements, supplications, catechism and quotes.
  *
  * <ol>
  *   <li>The CommonMark is parsed. Bold, italic, links, line breaks and bullet and numbered lists
- *       are rendered, every single Enter being a new line within the paragraph (Q9); anything else
- *       (a heading, a code block, a quote, HTML) is written as its plain text, with no warning (the
+ *       are rendered, every single Enter being a new line within the paragraph; anything else (a
+ *       heading, a code block, a quote, HTML) is written as its plain text, with no warning (the
  *       editor warns while the user types).
  *   <li>Each paragraph is a unit, a list item counting as one. A numbered item shows the number
  *       written before it, "n.", a tab and its text, except that a list of all-equal numbers counts
  *       up; it hangs at the list's start plus the widest "n." of the list plus one normal space. A
- *       bullet item starts with one tab per nesting level for Google's bullets, and U3 writes its
- *       indents: the list's start plus that level's glyph plus one normal space. A nested list
+ *       bullet item starts with one tab per nesting level for Google's bullets, and the app writes
+ *       its indents: the list's start plus that level's glyph plus one normal space. A nested list
  *       starts at its parent item's text.
  *   <li>A paragraph that fits on an empty slide moves whole. A taller one is split at English
  *       sentence boundaries into the fewest parts that each fit, as even as possible, each part
@@ -69,8 +68,7 @@ import org.commonmark.parser.Parser;
  *       the end and kept referenceRightIndent from the right edge, never on a slide of its own.
  *       Where the source line's slide has room, an empty paragraph (a blank line) takes the place
  *       of the paragraphGap above it; this is decided after the slides are divided, so it never
- *       adds a slide or moves text. (Changed 2026-12-26, u4-service-builder code-generation,
- *       passage layout feedback 34.)
+ *       adds a slide or moves text.
  * </ol>
  *
  * <p>A paragraph with bold text is measured with the bold measurement font, so a bold run never
@@ -78,12 +76,11 @@ import org.commonmark.parser.Parser;
  *
  * <p>A text-blocks row with items (Announcements and Supplications) is laid out by {@link
  * #layoutItems}: each item is parsed and paginated on its own, so it starts its own slide and never
- * shares one. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+ * shares one.
  *
  * <p>A numbered item keeps its number whatever it starts with: on the same line as its first text,
  * or on a line of its own before a list. {@link #hasVisibleText} is the one rule for whether an
- * item has anything to show. Added 2026-12-25, u4-service-builder code-generation, Step 20 review
- * fixes.
+ * item has anything to show.
  */
 public final class TextBlockLayout {
 
@@ -93,7 +90,7 @@ public final class TextBlockLayout {
   /** The placeholder the title goes into. */
   public static final String TITLE = "{Title}";
 
-  /** What a quote's source line starts with (BR5.5). */
+  /** What a quote's source line starts with. */
   static final String SOURCE_DASH = SlideText.SOURCE_DASH;
 
   /** A line break inside a paragraph, as Google Slides writes one. */
@@ -128,8 +125,7 @@ public final class TextBlockLayout {
    * @param start where its text starts, in points from the inside of the box padding
    * @param endIndent the end indent, in points (the source line's)
    * @param keepWithPrevious true for the source line, and for the list that follows a number on its
-   *     own line, so neither starts a slide without what comes before it (Changed 2026-12-25,
-   *     u4-service-builder code-generation, Step 20 review fixes)
+   *     own line, so neither starts a slide without what comes before it
    */
   private record Para(
       String text,
@@ -145,10 +141,7 @@ public final class TextBlockLayout {
       return styles.stream().anyMatch(r -> r.style() instanceof Style.Bold);
     }
 
-    /**
-     * Whether this is a quote's source line, the only paragraph aligned to the end. (Changed
-     * 2026-12-26, u4-service-builder code-generation, passage layout feedback 34.)
-     */
+    /** Whether this is a quote's source line, the only paragraph aligned to the end. */
     boolean sourceLine() {
       return first.filter(style -> style instanceof Style.AlignEnd).isPresent();
     }
@@ -198,7 +191,7 @@ public final class TextBlockLayout {
    *
    * @param kind {@link LayoutKind#TEXT_BLOCKS} or {@link LayoutKind#QUOTE}
    * @param title the row's title as typed, on every slide
-   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines (Q13)
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines
    * @param source a quote's source; not used for {@code text-blocks}
    * @throws LayoutException with the plain reason when the slide cannot be measured
    */
@@ -225,8 +218,7 @@ public final class TextBlockLayout {
    * with another item. An item too tall for one slide is split as in {@link #layout}. Every slide
    * carries the row's title, and every top-level numbered item hangs at the row's widest number. An
    * item with no visible text ({@link #hasVisibleText}) makes no slide; a row with no text at all
-   * makes one slide with its title. Added 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback 5. Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * makes one slide with its title.
    *
    * @param items each item's Markdown, its number already written when the type numbers its items
    * @throws LayoutException with the plain reason when the slide cannot be measured
@@ -249,7 +241,7 @@ public final class TextBlockLayout {
    * characters such as a zero-width space, and emphasis marks left with no words. So {@code ---},
    * {@code > }, {@code #}, {@code **}, {@code ****} and a link with no words have no visible text.
    * This is the one rule for whether an item has text: such an item makes no slide, takes no number
-   * and is not counted. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * and is not counted.
    */
   public static boolean hasVisibleText(String markdown) {
     for (Node node = parse(lineEnds(markdown)).getFirstChild();
@@ -265,8 +257,7 @@ public final class TextBlockLayout {
   /**
    * Whether the layout writes anything to see for what is inside one part of a line, such as a link
    * or a bold or italic part, by the same rule as {@link #hasVisibleText}. The editor's text
-   * warning uses it, so the two agree. Added 2026-12-26, u4-service-builder code-generation, Step
-   * 20 feedback 30.
+   * warning uses it, so the two agree.
    */
   public static boolean hasVisibleContent(Node part) {
     Builder content = new Builder(false);
@@ -277,8 +268,7 @@ public final class TextBlockLayout {
   /**
    * The first line with visible text ({@link #hasVisibleText}) in a block of Markdown, as a slide
    * writes it but without its marks: no emphasis, heading, quote, list or link marks, and no rule.
-   * Empty when nothing shows. Added 2026-12-26, u4-service-builder code-generation, Step 20
-   * feedback 15-20.
+   * Empty when nothing shows.
    */
   public static String firstVisibleLine(String markdown) {
     return firstLine(parse(lineEnds(markdown))).orElse("");
@@ -347,8 +337,7 @@ public final class TextBlockLayout {
 
   /**
    * The row's slides from its blocks of Markdown, each block starting a new slide; a quote's source
-   * line ends the last one. Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback 5.
+   * line ends the last one.
    */
   private PlannedRow slides(
       RowId row,
@@ -431,8 +420,7 @@ public final class TextBlockLayout {
 
   /**
    * One block's paragraphs. A numbered list that is not inside another block hangs its text at
-   * {@code widest}, or at its own widest number when that is wider. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 5.
+   * {@code widest}, or at its own widest number when that is wider.
    */
   private List<Para> paragraphs(String markdown, double widest, Font regular, double size) {
     String md = lineEnds(markdown);
@@ -449,8 +437,7 @@ public final class TextBlockLayout {
 
   /**
    * The widest "n." of the numbered lists the blocks start with, so that items on different slides
-   * hang alike; 0 for one block, whose list measures its own. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 5.
+   * hang alike; 0 for one block, whose list measures its own.
    */
   private double widestNumber(List<String> blocks, Font regular, double size) {
     double widest = 0;
@@ -502,7 +489,7 @@ public final class TextBlockLayout {
     } else if (node instanceof ListBlock list) {
       list(list, md, level, start, 0, regular, size, paras);
     } else if (!(node instanceof ThematicBreak)) {
-      // Anything else is written as its plain text (BR5.4, Q8 B).
+      // Anything else is written as its plain text.
       Builder plain = new Builder(false);
       plainText(node, plain);
       add(paras, plain, "", indent, indent, start);
@@ -510,10 +497,8 @@ public final class TextBlockLayout {
   }
 
   /**
-   * The items of one list, numbered by BR5.2 or bulleted by BR5.3, the text hung at the widest
-   * marker or at {@code least} when that is wider. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 5. A numbered item's number goes before whatever it starts
-   * with (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+   * The items of one list, numbered or bulleted, the text hung at the widest marker or at {@code
+   * least} when that is wider. A numbered item's number goes before whatever it starts with.
    */
   private void list(
       ListBlock list,
@@ -558,7 +543,6 @@ public final class TextBlockLayout {
    * paragraphs from {@code from} on. A list has its own numbers or bullets, so the number goes on a
    * line of its own before it, kept with its first paragraph; anything else (a quote, a heading,
    * code, HTML, or text after a block that shows nothing) starts with the number on the same line.
-   * Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
    */
   private static void number(
       Node child,
@@ -577,7 +561,7 @@ public final class TextBlockLayout {
     }
   }
 
-  /** Each item's number as written, or counting up when all are the same (BR5.2), with ".". */
+  /** Each item's number as written, or counting up when all are the same, with ".". */
   private static List<String> numbers(List<ListItem> items, String md) {
     List<Integer> written = new ArrayList<>();
     for (ListItem item : items) {
@@ -636,7 +620,7 @@ public final class TextBlockLayout {
       } else if (node instanceof HtmlInline html) {
         out.append(html.getLiteral());
       } else if (node instanceof SoftLineBreak || node instanceof HardLineBreak) {
-        // Every single Enter is a new line on the slide (Q9).
+        // Every single Enter is a new line on the slide.
         out.lineBreak();
       } else if (node instanceof StrongEmphasis) {
         int from = out.mark();
@@ -672,7 +656,7 @@ public final class TextBlockLayout {
     }
   }
 
-  // Measuring and splitting (Q7 B).
+  // Measuring and splitting.
 
   /**
    * The paragraph as one part when it fits on an empty slide; otherwise split at sentences, and a
@@ -783,8 +767,7 @@ public final class TextBlockLayout {
       int to = part.end(lastLine);
       boolean opens = from == 0;
       // An empty paragraph before the source line in place of the paragraph gap, when the slide has
-      // room for it; never before a source line that starts its slide. (Changed 2026-12-26,
-      // u4-service-builder code-generation, passage layout feedback 34.)
+      // room for it; never before a source line that starts its slide.
       boolean blankLine =
           para.sourceLine() && opens && !text.isEmpty() && paginator.blankLineFits(page);
       if (blankLine) {

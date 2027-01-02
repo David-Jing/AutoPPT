@@ -4,10 +4,9 @@ import java.awt.Component;
 import java.util.Optional;
 
 /**
- * Asks for a web address for the Link button (frontend-components TextEditor: "Web address" in a
- * small dialog, OK the default, Escape cancels). The dialog itself is built with the other dialogs
- * in Step 17; it checks the address with {@link LinkAddress} and returns only an accepted one.
- * Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ * Asks for a web address for the Link button ("Web address" in a small dialog, OK the default,
+ * Escape cancels). The dialog itself is built with the other dialogs; it checks the address with
+ * {@link LinkAddress} and returns only an accepted one.
  */
 @FunctionalInterface
 public interface AddressAsker {

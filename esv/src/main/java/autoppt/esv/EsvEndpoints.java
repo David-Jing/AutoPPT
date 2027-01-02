@@ -4,9 +4,9 @@ import java.net.URI;
 import java.util.Objects;
 
 /**
- * The fixed address of the ESV passage text service (security-design S5: each adapter has its fixed
- * base address and no address comes from user input). Production binds only {@link #production()};
- * tests point it at an in-process fake server.
+ * The fixed address of the ESV passage text service (each adapter has its fixed base address and no
+ * address comes from user input). Production binds only {@link #production()}; tests point it at an
+ * in-process fake server.
  *
  * @param passageText the passage text endpoint; the query is added to it
  */

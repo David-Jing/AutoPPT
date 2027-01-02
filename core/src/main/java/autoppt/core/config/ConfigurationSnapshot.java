@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** The parsed configuration, read once and shared (performance-design D4, D6). */
+/** The parsed configuration, read once and shared. */
 public record ConfigurationSnapshot(
     AppConfig app,
     List<SlideType> slideTypes,

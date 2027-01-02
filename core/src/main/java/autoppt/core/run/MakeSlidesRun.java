@@ -49,35 +49,27 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * The Make slides run over every row of the service (functional-spec SM4, W6, R16, R17; U3 plan
- * Step 11). The order is:
+ * The Make slides run over every row of the service. The order is:
  *
  * <ol>
  *   <li>check access and read the template;
  *   <li>make a Problem of every row that can't be made: its slide type is gone or has no name, no
- *       hymn is chosen, or the passage field of a passage row is empty (R22; Changed 2026-12-25,
- *       u4-service-builder code-generation, Step 3: a type that is gone was a stop of the whole
- *       run). A sermon row with an empty passage is no Problem: it makes its header slide only
- *       (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3). A catechism
- *       with no body, a quote with no text, a sermon with no title or speaker and a schedule with
- *       no name under the template's roles are Problems too ({@link MissingContent}; Changed
- *       2026-12-25, u4-service-builder code-generation, Step 20 feedback 9 and Step 20 review
- *       fixes). A text-blocks row with no item that has text is not: it makes no slides, needs no
- *       template slide, layout or write, and ends Done (Changed 2026-12-25, u4-service-builder
- *       code-generation, Step 20 feedback 10-11);
+ *       hymn is chosen, or the passage field of a passage row is empty. A sermon row with an empty
+ *       passage is no Problem: it makes its header slide only. A catechism with no body, a quote
+ *       with no text, a sermon with no title or speaker and a schedule with no name under the
+ *       template's roles are Problems too ({@link MissingContent}). A text-blocks row with no item
+ *       that has text is not: it makes no slides, needs no template slide, layout or write, and
+ *       ends Done;
  *   <li>the settings check of the other rows and of app.yaml's pptName, once, before any passage is
  *       fetched: a missing setting or a layout kind that is not known ends the run with "A setting
- *       is missing from the shared library. Ask the developer." (pptName added 2026-12-26,
- *       u4-service-builder code-generation, Step 20 feedback 26-27);
+ *       is missing from the shared library. Ask the developer.";
  *   <li>check every row in list order: fetch its passage if it has one and lay it out with the
  *       layout of its kind. A row that cannot be made is a Problem; when any row is, the rows that
- *       checked out fine are Skipped and no PPT is made (all or nothing, U3 Q11). When every row
- *       checks out and none has anything to make, the run ends here: no PPT, no Trash, every row
- *       Done (R37; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12);
+ *       checked out fine are Skipped and no PPT is made (all or nothing). When every row checks out
+ *       and none has anything to make, the run ends here: no PPT, no Trash, every row Done;
  *   <li>copy the template, named by app.yaml's pptName with the service date, clear the copy's
  *       speaker notes, write each row (it is In progress while written), finish and mark finished;
- *       then every row is Done. (Changed 2026-12-26, u4-service-builder code-generation, Step 20
- *       feedback 26-27.)
+ *       then every row is Done.
  * </ol>
  *
  * <p>Nothing is written in Drive before every row has a plan. The copy is never retried; clearing
@@ -95,7 +87,7 @@ public final class MakeSlidesRun {
 
   /**
    * What stops the run when a Google call fails: the kinds above plus {@code KeyRejected}, the
-   * Google client refused (contract C2). An ESV {@code KeyRejected} stays a row Problem.
+   * Google client refused. An ESV {@code KeyRejected} stays a row Problem.
    */
   private static final Set<Kind> STOPS_A_GOOGLE_CALL =
       Set.of(Kind.ConnectionLost, Kind.SignInExpired, Kind.DriveFull, Kind.KeyRejected);
@@ -115,10 +107,10 @@ public final class MakeSlidesRun {
   private final TextBlockLayout textBlockLayout;
   private final SimpleSlideLayout simpleSlideLayout;
 
-  /** The clean-up after a finished run (W7, R24). */
+  /** The clean-up after a finished run. */
   private final SlidesCleanerPort cleaner;
 
-  /** Times the run for its end line (D6). */
+  /** Times the run for its end line. */
   private final MonotonicClock clock;
 
   /** Where each log line goes: the class logger, or a test's list. */
@@ -126,8 +118,7 @@ public final class MakeSlidesRun {
 
   /**
    * Whether a run is going in this app. A run object is made for each run, so the guard is shared
-   * by all of them: a second run while one goes is refused (R23; Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 4).
+   * by all of them: a second run while one goes is refused.
    */
   private static final AtomicBoolean RUNNING = new AtomicBoolean();
 
@@ -193,7 +184,7 @@ public final class MakeSlidesRun {
 
   /**
    * A stop: the kind, the plain notices for the status area, whether to offer Try again, and the
-   * code and exception class for the support facts (R26).
+   * code and exception class for the support facts.
    */
   private static final class Stop extends Exception {
     private static final long serialVersionUID = 1L;
@@ -237,8 +228,7 @@ public final class MakeSlidesRun {
 
   /**
    * A row that checked out fine: its plan, and the reference ESV returned for its passage, if it
-   * has one (a sermon row with an empty passage has none). (Changed 2026-12-26, u4-service-builder
-   * code-generation, Step 20 feedback 26-27.)
+   * has one (a sermon row with an empty passage has none).
    */
   private record Prepared(Row row, PlannedRow plan, Optional<String> reference) {}
 
@@ -255,7 +245,6 @@ public final class MakeSlidesRun {
 
     /**
      * Whether the clean-up has started, so it never runs twice, and the notices it has made so far.
-     * (Changed 2026-12-26, u4-service-builder code-generation, review-02 answers.)
      */
     boolean cleanUpStarted;
 
@@ -279,8 +268,8 @@ public final class MakeSlidesRun {
    * from an adapter or a layout ends the run STOPPED with {@code Unexpected} (after the copy, as
    * any failure after the copy does), unless the copy was already marked finished, in which case
    * the run ends FINISHED with its link and the clean-up's notices: the clean-up still runs, unless
-   * it had already started (Changed 2026-12-26, u4-service-builder code-generation, review-02
-   * answers). Each row gets exactly one final event and {@code runEnded} is sent exactly once.
+   * it had already started. Each row gets exactly one final event and {@code runEnded} is sent
+   * exactly once.
    */
   public void run(RunRequest request, RunListener listener) {
     if (!RUNNING.compareAndSet(false, true)) {
@@ -296,7 +285,7 @@ public final class MakeSlidesRun {
 
   /**
    * A second run while one goes ends at once, STOPPED, with no row event. The app never asks for
-   * one: Make slides is off while a run goes (R16, R23).
+   * one: Make slides is off while a run goes.
    */
   private void refused(RunListener listener) {
     log.accept(Level.WARN, "run refused another run is going");
@@ -334,7 +323,7 @@ public final class MakeSlidesRun {
         }
       }
       if (anyProblem) {
-        // All or nothing: no PPT, and the rows that checked out fine are Skipped (Q11).
+        // All or nothing: no PPT, and the rows that checked out fine are Skipped.
         for (Prepared prepared : attempt.prepared) {
           rowSkipped(listener, prepared.row(), "another row is a Problem", attempt);
         }
@@ -352,7 +341,6 @@ public final class MakeSlidesRun {
       log.accept(Level.ERROR, "run unexpected\n" + SAFE_TEXT.format(e));
       if (attempt.finished) {
         // The copy is already marked finished: the PPT is complete, so the run is not a stop.
-        // (Changed 2026-12-26, u4-service-builder code-generation, review-02 answers.)
         endFinished(request, listener, attempt);
         return;
       }
@@ -411,15 +399,13 @@ public final class MakeSlidesRun {
   private record EarlyProblem(String code, String reason) {}
 
   /**
-   * Makes a Problem of every row that can't be made, in list order, before the settings check (R22,
-   * Q7 A; Changed 2026-12-25, u4-service-builder code-generation, Step 3), and returns the other
-   * rows. So every such row shows at once, and a slide type that is gone no longer stops the whole
-   * run.
+   * Makes a Problem of every row that can't be made, in list order, before the settings check, and
+   * returns the other rows. So every such row shows at once, and a slide type that is gone no
+   * longer stops the whole run.
    */
   private List<Row> markRowsThatCannotBeMade(
       List<Row> rows, TemplateInfo template, RunListener listener, Attempt attempt) {
-    // A schedule's names count only under the template's roles (Changed 2026-12-25,
-    // u4-service-builder code-generation, Step 20 review fixes).
+    // A schedule's names count only under the template's roles.
     Set<String> roleKeys =
         template.scheduleRoles().stream()
             .map(ScheduleRole::placeholderKey)
@@ -437,10 +423,9 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * The first of R22's reasons that applies: the type is gone, the type has no name (logged with
+   * The first of these reasons that applies: the type is gone, the type has no name (logged with
    * the file, the type and the key), no hymn is chosen, the passage field is empty, or the row
-   * still needs something typed for its editor ({@link MissingContent}; Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 9).
+   * still needs something typed for its editor ({@link MissingContent}).
    */
   private Optional<EarlyProblem> earlyProblem(Row row, Set<String> roleKeys) {
     Optional<SlideType> type = config.slideType(row.slideType());
@@ -459,7 +444,6 @@ public final class MakeSlidesRun {
     if (passage && pieces(row.passage()).isEmpty()) {
       return Optional.of(new EarlyProblem("PASSAGE_EMPTY", Messages.get("run.choosePassage")));
     }
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
     return type.get()
         .editorKind()
         .flatMap(editor -> MissingContent.of(editor, row, Optional.of(roleKeys)))
@@ -467,10 +451,9 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * The settings check of BR8.4, once for the rows not already a Problem (S4, R22): app.yaml's
-   * pptName, every setting their slide types need and every layout kind. One WARN line per item;
-   * anything missing stops the run before any passage is fetched. (pptName added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 26-27.)
+   * The settings check, once for the rows not already a Problem: app.yaml's pptName, every setting
+   * their slide types need and every layout kind. One WARN line per item; anything missing stops
+   * the run before any passage is fetched.
    */
   private void checkSettings(List<Row> rows) throws Stop {
     // markRowsThatCannotBeMade has left only rows whose type is in the shared library.
@@ -490,7 +473,7 @@ public final class MakeSlidesRun {
   private Optional<Prepared> prepare(
       Row row, ServiceDate date, TemplateInfo template, RunListener listener, Attempt attempt)
       throws Stop {
-    // Work on the row begins: the progress view shows it from here (Q14).
+    // Work on the row begins: the progress view shows it from here.
     log.accept(Level.INFO, "run row start " + rowRef(row));
     safely(() -> listener.rowStarted(row.id()));
     attempt.at(row.id(), null);
@@ -506,8 +489,7 @@ public final class MakeSlidesRun {
     // The settings check has already found the type and its kind.
     SlideType type = config.slideType(row.slideType()).orElseThrow();
     LayoutKind kind = LayoutKind.of(type.layoutKind()).orElseThrow();
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11 and feedback
-    // 12: the rule is the row's own, shared with Make slides' state.
+    // The rule is the row's own, shared with Make slides' state.
     if (row.makesNoSlides(type)) {
       PlannedRow none = new PlannedRow(row.id(), List.of());
       log.accept(Level.INFO, layoutLog(row, type.key(), none));
@@ -517,8 +499,7 @@ public final class MakeSlidesRun {
     OptionalDouble scale = type.titleSmallScale();
     List<Passage> pieces = List.of();
     Optional<String> reference = Optional.empty();
-    // A sermon row fetches only when its passage field is not blank (Changed 2026-12-25,
-    // u4-service-builder code-generation, Step 20 feedback 3).
+    // A sermon row fetches only when its passage field is not blank.
     boolean sermonPassage = kind == LayoutKind.SERMON && !pieces(row.passage()).isEmpty();
     if (kind == LayoutKind.PASSAGE || kind == LayoutKind.REFERENCE_PASSAGE || sermonPassage) {
       Optional<List<Passage>> fetched = fetch(row, listener, attempt);
@@ -538,8 +519,7 @@ public final class MakeSlidesRun {
                     row.id(), kind, tag, titleOf(row, tag, template), scale, pieces, template);
             case HYMN ->
                 hymnLayout.layout(row.id(), tag, scale, row.hymn().orElseThrow(), template);
-            // A row with items puts each on its own slide (Changed 2026-12-25,
-            // u4-service-builder code-generation, Step 20 feedback 5).
+            // A row with items puts each on its own slide.
             case TEXT_BLOCKS, QUOTE ->
                 row.items().isEmpty()
                     ? textBlockLayout.layout(
@@ -584,7 +564,7 @@ public final class MakeSlidesRun {
   /**
    * The sermon row's slides: the Sermon Header on the type's tag, then, when the passage was
    * fetched, its reference-titled passage slides on the type's passageTag, all in the one row's
-   * plan. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+   * plan.
    */
   private PlannedRow sermon(
       Row row, SlideType type, List<Passage> pieces, ServiceDate date, TemplateInfo template)
@@ -653,10 +633,9 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * Every row checked out and none has anything to make (R37): the run ends here, FINISHED with no
-   * link and no notices. No template is copied, nothing is written or moved to the Trash, last
-   * week's PPT included, and every row is Done. The run end line says "nothing to make". Added
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
+   * Every row checked out and none has anything to make: the run ends here, FINISHED with no link
+   * and no notices. No template is copied, nothing is written or moved to the Trash, last week's
+   * PPT included, and every row is Done. The run end line says "nothing to make".
    */
   private void endWithNothingToMake(RunListener listener, Attempt attempt) {
     endFinishedRows(listener, attempt);
@@ -667,8 +646,7 @@ public final class MakeSlidesRun {
       throws Stop {
     SlidesFile copy;
     try {
-      // The settings check has already found the pptName (Changed 2026-12-26, u4-service-builder
-      // code-generation, Step 20 feedback 26-27).
+      // The settings check has already found the pptName.
       String name =
           AppConfig.pptName(
               config.app().pptName().orElseThrow(), request.serviceDate().serviceDate());
@@ -687,8 +665,7 @@ public final class MakeSlidesRun {
       clearNotes(copy);
       List<SlideRef> written = new ArrayList<>();
       for (Prepared prepared : attempt.prepared) {
-        // A row with no slides has nothing to write (Changed 2026-12-25, u4-service-builder
-        // code-generation, Step 20 feedback 10-11).
+        // A row with no slides has nothing to write.
         if (prepared.plan().slides().isEmpty()) {
           continue;
         }
@@ -709,8 +686,7 @@ public final class MakeSlidesRun {
   /**
    * The ending of a run whose copy is marked finished: every row not yet ended is Done, the
    * clean-up runs unless it has already started, and the run ends FINISHED with its link and the
-   * clean-up's notices. The run's own catch comes here too after an unexpected error. (Changed
-   * 2026-12-26, u4-service-builder code-generation, review-02 answers.)
+   * clean-up's notices. The run's own catch comes here too after an unexpected error.
    */
   private void endFinished(RunRequest request, RunListener listener, Attempt attempt) {
     endFinishedRows(listener, attempt);
@@ -723,13 +699,11 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * The clean-up of W7, only after a run that finished with a PPT: after {@code markFinished} and
-   * before {@code runEnded}, so its lines are in the outcome's notices (R24, D7; Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 7). Last week's slides go to the Trash
+   * The clean-up, only after a run that finished with a PPT: after {@code markFinished} and before
+   * {@code runEnded}, so its lines are in the outcome's notices. Last week's slides go to the Trash
    * when the option is on, then every leftover marked in progress. A failure is a line, never a
    * change to the outcome, and nothing is retried. No file name is logged. Each line is added to
-   * {@code notices} as it happens, so an error that escapes leaves the ones already made (Changed
-   * 2026-12-26, u4-service-builder code-generation, review-02 answers).
+   * {@code notices} as it happens, so an error that escapes leaves the ones already made.
    */
   private void cleanUp(SlidesFile justMade, boolean deleteLastWeeks, List<String> notices) {
     if (deleteLastWeeks) {
@@ -778,9 +752,7 @@ public final class MakeSlidesRun {
 
   /**
    * Every row of the finished PPT is Done. Chinese Monthly Scripture too: its reminder is in its
-   * slide's speaker notes (FR11.2; Changed 2026-12-26, u4-service-builder code-generation, Step 20
-   * feedback 26-27). Every row of a run with nothing to make is Done too (Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 12).
+   * slide's speaker notes. Every row of a run with nothing to make is Done too.
    */
   private void endFinishedRows(RunListener listener, Attempt attempt) {
     for (Prepared prepared : attempt.prepared) {
@@ -794,10 +766,7 @@ public final class MakeSlidesRun {
     }
   }
 
-  /**
-   * Clears the copy's speaker notes before the row writes (W6 step 5a), retried once like a row
-   * write.
-   */
+  /** Clears the copy's speaker notes before the row writes, retried once like a row write. */
   private void clearNotes(SlidesFile copy) throws PortFailure {
     try {
       retry.run(
@@ -828,12 +797,12 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * The stop for any failure after the copy (all or nothing, changed 2026-12-06). A lost connection
-   * keeps its message and leaves the copy marked in progress; an expired sign-in and a full Drive
-   * keep their messages; every other failure gives the generic message with Try again. Except for a
-   * lost connection the copy is moved to the Trash: when that worked, "The unfinished PPT was moved
-   * to the Trash." follows the stop's message (R19; Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 4). A failed Trash adds nothing: the copy stays marked in progress.
+   * The stop for any failure after the copy (all or nothing). A lost connection keeps its message
+   * and leaves the copy marked in progress; an expired sign-in and a full Drive keep their
+   * messages; every other failure gives the generic message with Try again. Except for a lost
+   * connection the copy is moved to the Trash: when that worked, "The unfinished PPT was moved to
+   * the Trash." follows the stop's message. A failed Trash adds nothing: the copy stays marked in
+   * progress.
    */
   private Stop afterCopy(Kind kind, Attempt attempt) {
     if (kind == Kind.ConnectionLost) {
@@ -907,7 +876,7 @@ public final class MakeSlidesRun {
     };
   }
 
-  // The log lines (functional-spec R3, FR15.4 as changed 2026-12-05; U3 NFR9.2). A row line holds
+  // The log lines. A row line holds
   // the row id and, for a passage row, the field as typed, both through LogRef; a fetch line holds
   // the piece. No line holds a title, verse, lyric, announcement or quote text, and none holds a
   // secret: LogRef runs the redactor.
@@ -932,8 +901,8 @@ public final class MakeSlidesRun {
   }
 
   /**
-   * {@code row="<id>"}: the row id cleaned and quoted like a typed reference (changed 2026-12-05),
-   * so a line break in it cannot start a new log line.
+   * {@code row="<id>"}: the row id cleaned and quoted like a typed reference, so a line break in it
+   * cannot start a new log line.
    */
   private static String rowId(RowId row) {
     return "row=" + LogRef.quoted(row.value());
@@ -993,10 +962,10 @@ public final class MakeSlidesRun {
 
   /**
    * The WARN line for a layout failure: {@code run layout esv-omits row="<id>" ref="..."} when
-   * every verse of a piece is one the ESV leaves out (BR2.8), {@code run layout crosses-books
-   * row="<id>" ref="..."} when a piece runs from one book into the next (BR2.9), otherwise {@code
-   * run layout cannot-measure row="<id>" ... reason=<CODE>} and the template detail, if any. The
-   * plain row message is on the Problem line.
+   * every verse of a piece is one the ESV leaves out, {@code run layout crosses-books row="<id>"
+   * ref="..."} when a piece runs from one book into the next, otherwise {@code run layout
+   * cannot-measure row="<id>" ... reason=<CODE>} and the template detail, if any. The plain row
+   * message is on the Problem line.
    */
   static String layoutFailedLog(Row row, LayoutException e) {
     if (e.reason() == LayoutException.Reason.ESV_OMITS) {
@@ -1013,7 +982,7 @@ public final class MakeSlidesRun {
     return " code=" + failure.code() + " kind=" + failure.kind();
   }
 
-  /** The pieces of the field, split on a semicolon only (frontend-components form validation). */
+  /** The pieces of the field, split on a semicolon only. */
   static List<String> pieces(String field) {
     List<String> pieces = new ArrayList<>();
     for (String piece : field.split(";")) {
@@ -1035,15 +1004,14 @@ public final class MakeSlidesRun {
 
   /**
    * Sends runEnded once; an error inside the listener is logged, never thrown. It is sent even when
-   * the run end line throws (Changed 2026-12-26, u4-service-builder code-generation, review-02
-   * answers).
+   * the run end line throws.
    */
   private void end(RunListener listener, Attempt attempt, RunOutcome outcome, String how) {
     if (attempt.ended) {
       return;
     }
     attempt.ended = true;
-    // D6: the rows, the slides made and the run's time in whole seconds; nothing is shown.
+    // The rows, the slides made and the run's time in whole seconds; nothing is shown.
     long seconds = (clock.nanoTime() - attempt.startNanos) / 1_000_000_000L;
     try {
       log.accept(

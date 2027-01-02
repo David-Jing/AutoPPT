@@ -8,10 +8,7 @@ import java.util.random.RandomGenerator;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/**
- * A hymn's id, which names its file {@code hymns/<id>.md} (functional-spec R7; security-design S3).
- * Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 1.
- */
+/** A hymn's id, which names its file {@code hymns/<id>.md}. */
 public final class HymnIds {
 
   private static final Pattern VALID = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");

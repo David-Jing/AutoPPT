@@ -9,10 +9,9 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Reads a data file safely and checks its whole-number {@code schemaVersion} first (contract
- * versioning policy, performance-design D7): a higher version than the app knows is {@code
- * NeedsAppUpdate}; a file that cannot be parsed, has no version, or is over 1 MB is {@code
- * Malformed}.
+ * Reads a data file safely and checks its whole-number {@code schemaVersion} first: a higher
+ * version than the app knows is {@code NeedsAppUpdate}; a file that cannot be parsed, has no
+ * version, or is over 1 MB is {@code Malformed}.
  */
 public final class SchemaVersionReader {
 

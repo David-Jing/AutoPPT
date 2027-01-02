@@ -9,11 +9,9 @@ import javax.swing.JDialog;
 import javax.swing.SwingUtilities;
 
 /**
- * The result of Replace setup file (M8c, frontend-components ReplaceSetupResultDialog): "✔ Setup
- * file replaced." or the plain reason from the checks, with OK as the default; Escape closes it.
- * The line comes from {@code SettingsViewModel}, and its ✔ or ⚠ shows as a colour icon. Added
- * 2026-12-25, u4-service-builder code-generation, Step 17. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2.
+ * The result of Replace setup file: "✔ Setup file replaced." or the plain reason from the checks,
+ * with OK as the default; Escape closes it. The line comes from {@code SettingsViewModel}, and its
+ * ✔ or ⚠ shows as a colour icon.
  */
 public final class ReplaceSetupResultDialog {
 

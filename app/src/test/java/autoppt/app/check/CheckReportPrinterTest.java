@@ -16,7 +16,7 @@ import java.util.Optional;
 import java.util.ResourceBundle;
 import org.junit.jupiter.api.Test;
 
-/** The report's lines (u6-template-check plan Step 8; functional-spec, The report's lines). */
+/** The report's lines. */
 class CheckReportPrinterTest {
 
   private static final String SHARED = "autoppt:title-text 2";
@@ -161,7 +161,6 @@ class CheckReportPrinterTest {
 
   @Test
   void noLineOfTheChecksSaysDeck() {
-    // security-design D4, NFR18.1.
     ResourceBundle bundle = ResourceBundle.getBundle(UiText.BUNDLE, Locale.ROOT);
     List<String> lines =
         bundle.keySet().stream()

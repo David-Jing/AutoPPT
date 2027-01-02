@@ -5,8 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * What a hymn row shows and which of its buttons are on (U5 functional-spec R2, R3, R12). Added
- * 2026-12-29, u5-hymns-and-sharing code-generation, Step 4.
+ * What a hymn row shows and which of its buttons are on.
  *
  * @param hasChanges the typed lyrics of a shared hymn differ from the version they were made from
  * @param isNewHymn the row holds a new hymn not yet saved for everyone

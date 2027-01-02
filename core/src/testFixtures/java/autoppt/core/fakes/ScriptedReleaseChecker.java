@@ -11,8 +11,7 @@ import java.util.Optional;
 
 /**
  * An update check whose latest published release is set by the test. A newer release has one link,
- * for an Apple Silicon Mac, as the real check gives only this computer's link (Changed 2026-12-31,
- * u7-packaging code-generation, Step 5).
+ * for an Apple Silicon Mac, as the real check gives only this computer's link.
  */
 public final class ScriptedReleaseChecker implements ReleaseCheckerPort {
 

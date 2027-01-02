@@ -5,10 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * The item boxes of a text-blocks row (frontend-components TextEditor). Added 2026-12-25,
- * u4-service-builder code-generation, Step 16. Written after the code.
- */
+/** The item boxes of a text-blocks row. */
 class ItemsTest {
 
   private static final List<String> ITEMS = List.of("Tea", "Prayer", "Choir");

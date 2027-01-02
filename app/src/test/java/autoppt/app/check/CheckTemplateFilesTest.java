@@ -42,9 +42,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 
 /**
- * Check template leaves the app's files alone (u6-template-check plan Step 8; security-design S4,
- * NFR9.4): a whole app-data folder, the real file stores, the configuration from the library cache,
- * and the single-copy lock held as an open AutoPPT holds it (S7).
+ * Check template leaves the app's files alone: a whole app-data folder, the real file stores, the
+ * configuration from the library cache, and the single-copy lock held as an open AutoPPT holds it.
  */
 class CheckTemplateFilesTest {
 

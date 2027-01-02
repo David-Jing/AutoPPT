@@ -22,10 +22,7 @@ import javax.swing.UIManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The connection cover's choices and content, with no window. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 review fixes; written before the code.
- */
+/** The connection cover's choices and content, with no window. */
 class ConnectionCoverTest {
 
   private final LookAndFeel before = UIManager.getLookAndFeel();

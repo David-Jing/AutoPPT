@@ -14,8 +14,8 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>By default {@link #signIn()} answers at once with the scripted result. After {@link
  * #waitUntilCancelled()} it blocks, as the real sign-in waits on the browser, until {@link
- * #cancelSignIn()} ends the wait as CANCELLED. As contract C1 says, {@link #cancelSignIn()} does
- * nothing when no sign-in is waiting (review R5a-02).
+ * #cancelSignIn()} ends the wait as CANCELLED. {@link #cancelSignIn()} does nothing when no sign-in
+ * is waiting.
  */
 public final class FakeGoogleAuth implements GoogleAuthPort {
 

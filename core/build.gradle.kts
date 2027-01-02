@@ -9,7 +9,8 @@ dependencies {
 
 val fontDir = layout.projectDirectory.dir("src/main/resources/fonts")
 
-// Only the bundled TeX Gyre Adventor files and their licence may be in the fonts folder (NFR15.1).
+// Only the bundled TeX Gyre Adventor files and their licence may be in the fonts folder: no other
+// font may ship with the app.
 val checkBundledFonts = tasks.register("checkBundledFonts") {
     group = "verification"
     description = "Fails when the bundled fonts folder holds anything but TeX Gyre Adventor and its licence."

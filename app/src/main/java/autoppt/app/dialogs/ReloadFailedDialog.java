@@ -8,11 +8,7 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JRootPane;
 
-/**
- * "Couldn't reset the hymns. Nothing was changed." (U5 frontend-components ReloadFailedDialog, W8
- * step 6): OK is the default, and Escape closes it. Added 2026-12-30, u5-hymns-and-sharing
- * code-generation, Step 17.
- */
+/** "Couldn't reset the hymns. Nothing was changed.": OK is the default, and Escape closes it. */
 final class ReloadFailedDialog {
 
   private ReloadFailedDialog() {}

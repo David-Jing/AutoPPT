@@ -2,7 +2,6 @@ package autoppt.app.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import autoppt.core.testing.U2;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -16,11 +15,10 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * The wording guard (security-design S8, functional-spec R12, FR15.7, NFR18): no UI text says
- * "GitHub", "repo", "commit", "API", "token" or "deck", as whole words in any case. It also reads
- * the three release guides (Changed 2026-12-31, u7-packaging code-generation, Step 9).
+ * The wording guard: no UI text says "GitHub", "repo", "commit", "API", "token" or "deck", as whole
+ * words in any case, because the volunteers who use the app do not know these terms. It also reads
+ * the three release guides.
  */
-@U2
 class WordingTest {
 
   static final Pattern FORBIDDEN = Pattern.compile("(?i)\\b(github|repo|commit|api|token|deck)\\b");
@@ -61,8 +59,8 @@ class WordingTest {
     assertThat(forbidden(core)).isEmpty();
   }
 
-  // The three README.txt guides of the release zips (NFR18.1). Added 2026-12-31,
-  // u7-packaging code-generation, Step 9. Tests run in the app folder, where the guides are.
+  // The three README.txt guides of the release zips, which users read too. Tests run in the app
+  // folder, where the guides are.
 
   private static final Path GUIDES = Path.of("src/release/guides");
   private static final List<String> COMPUTERS = List.of("windows-x64", "macos-arm64", "macos-x64");

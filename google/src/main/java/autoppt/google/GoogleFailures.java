@@ -15,19 +15,19 @@ import java.util.Set;
 import java.util.zip.ZipException;
 
 /**
- * Turns what a Google call threw into one failure kind (contracts C2 and C11, by response reason,
- * not by status alone). The codes hold the call name and the status only, never a reply body.
+ * Turns what a Google call threw into one failure kind (by response reason, not by status alone).
+ * The codes hold the call name and the status only, never a reply body.
  */
 final class GoogleFailures {
 
-  /** The 403 reasons for a token without the needed scope, matched exactly (review S-02). */
+  /** The 403 reasons for a token without the needed scope, matched exactly. */
   static final Set<String> INSUFFICIENT_SCOPE =
       Set.of("ACCESS_TOKEN_SCOPE_INSUFFICIENT", "insufficientPermissions");
 
   private static final Set<String> RATE_LIMIT_REASONS =
       Set.of("rateLimitExceeded", "userRateLimitExceeded");
 
-  /** Suffix of the code for a 400 that says an object id is not unique (contract C11). */
+  /** Suffix of the code for a 400 that says an object id is not unique. */
   static final String ID_NOT_UNIQUE = "_400_ID_NOT_UNIQUE";
 
   private GoogleFailures() {}
@@ -52,7 +52,7 @@ final class GoogleFailures {
     }
     if (e instanceof ZipException) {
       // A corrupt gzip body; a closed connection stays a network failure, so EOFException in
-      // general is not mapped here (review R6-04).
+      // general is not mapped here.
       return new PortFailure(Kind.Malformed, call + "_MALFORMED", e);
     }
     if (e instanceof HttpResponseException response) {
@@ -123,7 +123,7 @@ final class GoogleFailures {
     return new PortFailure(Kind.Unexpected, code, e);
   }
 
-  /** True for a 400 whose message says an object id is already used (contract C11). */
+  /** True for a 400 whose message says an object id is already used. */
   static boolean saysIdNotUnique(HttpResponseException e) {
     if (e.getStatusCode() != 400) {
       return false;

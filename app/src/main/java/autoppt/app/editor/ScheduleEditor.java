@@ -20,22 +20,17 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
 /**
- * The Next Week's Schedule editor (M3j, frontend-components ScheduleEditor): the date line, one
- * plain text field per role in the template, labelled with the template's own text, in template
- * order and two to a line, and the note saying what an empty role shows (Changed 2026-12-26,
- * u4-service-builder code-generation, Step 20 feedback 13-14). The roles come from {@link
- * ScheduleRolesViewModel}, read once per session off the Swing thread; meanwhile the waiting line
- * shows, and a failure offers Try again. Added 2026-12-25, u4-service-builder code-generation, Step
- * 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: plain text fields in place
- * of the drop-downs, with no name suggestions.
+ * The Next Week's Schedule editor: the date line, one plain text field per role in the template,
+ * labelled with the template's own text, in template order and two to a line, and the note saying
+ * what an empty role shows. The roles come from {@link ScheduleRolesViewModel}, read once per
+ * session off the Swing thread; meanwhile the waiting line shows, and a failure offers Try again.
+ * The fields are plain text, with no name suggestions.
  */
 final class ScheduleEditor implements Editor {
 
   /**
    * The columns a name field asks for, few enough for two roles to a line beside the widest slide
-   * list; the fields then grow into the space there is. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 6-8.
+   * list; the fields then grow into the space there is.
    */
   private static final int NAME_COLUMNS = 8;
 
@@ -48,10 +43,7 @@ final class ScheduleEditor implements Editor {
   private final JPanel fields = new JPanel(new GridBagLayout());
   private final JTextArea rolesLine = Lines.line("schedule.line");
 
-  /**
-   * What an empty role shows on the slide; hidden when layout.yaml does not say. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 13-14.
-   */
+  /** What an empty role shows on the slide; hidden when layout.yaml does not say. */
   private final JTextArea emptyNote;
 
   private final UiText text;
@@ -68,11 +60,9 @@ final class ScheduleEditor implements Editor {
     this.names = view.row().names();
     tryAgain =
         EditorParts.button("schedule.tryAgain", text.get("button.tryAgain"), roles::tryAgain);
-    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14: in place of the
-    // note that wrote N/A itself.
+    // Says what an empty field does on the slides.
     emptyNote = EditorParts.emptyNote(text, "schedule.emptyNote", "");
-    // With no roles yet the grid adds no space (Added 2026-12-26, u4-service-builder
-    // code-generation, Step 20 feedback 29).
+    // With no roles yet the grid adds no space.
     fields.setVisible(false);
     EditorParts.line(panel, heading);
     EditorParts.line(panel, warning);
@@ -81,8 +71,7 @@ final class ScheduleEditor implements Editor {
     EditorParts.line(panel, tryAgain);
     EditorParts.group(panel, fields, emptyNote);
     update(view);
-    // The roles are usually kept or on their way from the preload; else this reads them. Changed
-    // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
+    // The roles are usually kept or on their way from the preload; else this reads them.
     roles.show(this::rolesChanged, view.templateId().orElse(""));
   }
 
@@ -95,8 +84,7 @@ final class ScheduleEditor implements Editor {
     }
     // The roles are read: the view model takes them, so the warning counts only the template's
     // roles. In a later event, because with roles read already this runs while the panel is still
-    // building this editor (Added 2026-12-25, u4-service-builder code-generation, Step 20 review
-    // fixes).
+    // building this editor.
     if (state.line().isEmpty() && !state.tryAgain()) {
       List<ScheduleRole> read = state.roles();
       SwingUtilities.invokeLater(() -> model.templateRolesRead(read));
@@ -156,10 +144,8 @@ final class ScheduleEditor implements Editor {
   }
 
   /**
-   * Writes a name that is not what its field shows, as after an undo of the service. Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback. A blank name has no key in
-   * the row, so spaces typed into a field with none are left as they are (Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 review fixes).
+   * Writes a name that is not what its field shows, as after an undo of the service. A blank name
+   * has no key in the row, so spaces typed into a field with none are left as they are.
    */
   private void showNames() {
     for (int i = 0; i < nameFields.size(); i++) {

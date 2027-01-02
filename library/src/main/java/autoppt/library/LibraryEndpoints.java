@@ -4,9 +4,9 @@ import java.net.URI;
 import java.util.Objects;
 
 /**
- * The fixed addresses of the shared library's file service (security-design S5: each adapter has
- * its fixed base address and no address comes from user input). Production binds only {@link
- * #production()}; tests point both at in-process fake servers.
+ * The fixed addresses of the shared library's file service (each adapter has its fixed base address
+ * and no address comes from user input). Production binds only {@link #production()}; tests point
+ * both at in-process fake servers.
  *
  * @param api the root of the file service's API, ending in {@code /}
  * @param archiveOrigin the only origin (scheme, host and port) the full download's redirect may
@@ -22,7 +22,7 @@ public record LibraryEndpoints(URI api, URI archiveOrigin) {
     }
   }
 
-  /** The real addresses: {@code api.github.com} and {@code codeload.github.com} (NFR10.1). */
+  /** The real addresses: {@code api.github.com} and {@code codeload.github.com}. */
   public static LibraryEndpoints production() {
     return new LibraryEndpoints(
         URI.create("https://api.github.com/"), URI.create("https://codeload.github.com"));

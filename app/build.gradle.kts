@@ -3,8 +3,7 @@ plugins {
     alias(libs.plugins.license.report)
 }
 
-// The one-time hymn migration, for the developer only (u5-hymns-and-sharing cicd-pipeline.md, "How
-// the migration joins the build"). Its source sets see the app's classes; the app and its zip never
+// The one-time hymn migration from the old HymnDatabase.db, for the developer only. Its source sets see the app's classes; the app and its zip never
 // see theirs, or their libraries.
 val migration: SourceSet = sourceSets.create("migration") {
     compileClasspath += sourceSets["main"].output
@@ -39,7 +38,7 @@ dependencies {
     implementation(libs.logback.classic)
     implementation(libs.jul.to.slf4j)
     implementation(libs.jackson.databind)
-    // The text box warning parses Markdown as the layout does (U4 Step 15, TextWarning).
+    // The text box warning (TextWarning) parses Markdown the same way the layout does.
     implementation(libs.commonmark)
 
     testImplementation(testFixtures(project(":core")))
@@ -47,12 +46,12 @@ dependencies {
 
 application {
     mainClass.set("autoppt.app.Main")
-    // No heap dumps or core dumps on a crash: they could hold secrets (S7, NFR9.7a).
+    // No heap dumps or core dumps on a crash: they could hold the keys and sign-in tokens.
     applicationDefaultJvmArgs = listOf("-XX:-HeapDumpOnOutOfMemoryError", "-XX:-CreateCoredumpOnCrash")
 }
 
 // The app reads its version from autoppt/app/version.properties, filled in here from the one
-// version in gradle.properties (u7-packaging code-generation, Step 7). `-Pversion=<x.y.z>` changes
+// version in gradle.properties. `-Pversion=<x.y.z>` changes
 // it for one build or run.
 val appVersion = project.version.toString()
 
@@ -68,7 +67,7 @@ tasks.named("processResources") {
     dependsOn(versionFile)
 }
 
-// The licence list and check (u7-packaging code-generation, Step 8; NFR16.1, NFR16.2). Only the
+// The licence list and check, run in every build. Only the
 // libraries the app runs with are checked; AutoPPT's own modules are left out. Every library must
 // declare at least one licence in src/release/allowed-licences.json, after the plugin's standard
 // renaming of licence names. The list, licences.txt, goes into each release zip.
@@ -164,12 +163,11 @@ tasks.withType<Test>().configureEach {
     // Tests log into the build folder, never into the user's app-data folder, and build no window.
     systemProperty("autoppt.log.dir", layout.buildDirectory.dir("test-logs").get().asFile.absolutePath)
     systemProperty("java.awt.headless", "true")
-    // AppInfoTest checks the app reads the build's version (u7-packaging, Step 7).
+    // AppInfoTest checks the app reads the build's version.
     systemProperty("autoppt.test.buildVersion", appVersion)
 }
 
-// The release zip for this computer: ./gradlew :app:packageRelease (u7-packaging code-generation,
-// Step 9; NFR4.1, NFR4.2, NFR15.1). Not part of `build`. It makes the app with jpackage from the
+// The release zip for this computer: ./gradlew :app:packageRelease. Not part of `build`. It makes the app with jpackage from the
 // Java 21 toolchain, with licences.txt inside the app (Contents/app/ on a Mac, app\ on Windows),
 // signs and checks the Mac app (the free ad-hoc signature), adds this computer's README.txt beside
 // it, and zips the one AutoPPT folder into build/release/. The bundled Java runtime keeps its own
@@ -224,7 +222,7 @@ if (releasePlatform == null) {
             "--input", inputDir.get().asFile.absolutePath,
             "--main-jar", tasks.jar.get().archiveFileName.get(),
             "--main-class", "autoppt.app.Main",
-            // No heap dumps or core dumps on a crash, as applicationDefaultJvmArgs (S7, NFR9.7a).
+            // No heap dumps or core dumps on a crash, as applicationDefaultJvmArgs.
             "--java-options", "-XX:-HeapDumpOnOutOfMemoryError",
             "--java-options", "-XX:-CreateCoredumpOnCrash",
             "--dest", (if (releaseOnMac) appFolder else imageDir).get().asFile.absolutePath,
@@ -238,7 +236,7 @@ if (releasePlatform == null) {
             dependsOn(releaseImage)
             commandLine("codesign", "--force", "--deep", "--sign", "-", macApp)
         }
-        // Fails the task when the signature does not hold (NFR4.2).
+        // Fails the task when the signature does not hold: Apple Silicon won't open an unsigned app.
         beforeFiles = tasks.register<Exec>("releaseVerify") {
             dependsOn(releaseSign)
             commandLine("codesign", "--verify", "--deep", "--strict", macApp)

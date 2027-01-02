@@ -12,13 +12,11 @@ import autoppt.core.model.ReleaseInfo;
 import autoppt.core.model.Version;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.testing.ConfigFiles;
-import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-@U2
 class StartupTest {
 
   private final FakeConnectivityProbe probe = new FakeConnectivityProbe();
@@ -149,7 +147,7 @@ class StartupTest {
     assertThat(progress).containsExactly(0.5, 1.0);
   }
 
-  // The new-version screen (FR16.4, FR16.5). Added 2026-12-31, U7 code-generation, Step 5.
+  // The new-version screen.
 
   @Test
   void aNewerReleaseStopsAtTheNewVersionScreenBeforeTheLibrary() {

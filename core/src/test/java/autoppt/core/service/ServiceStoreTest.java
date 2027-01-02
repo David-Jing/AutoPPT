@@ -34,12 +34,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * service.json (contract C9; functional-spec R4, R5, W5; security-design S3; NFR11). Added
- * 2026-12-25, u4-service-builder code-generation, Step 12. Written after the code, as the plan says
- * for this step. Changed 2026-12-25, u4-service-builder code-generation, review-01: the tests of a
- * file that cannot be read or is corrupt were written before the code.
- */
+/** The service file, service.json: what is saved, loaded, dropped and logged. */
 class ServiceStoreTest {
 
   @TempDir Path temp;
@@ -251,9 +246,7 @@ class ServiceStoreTest {
     assertThat(row.hymnCopy()).isEmpty();
   }
 
-  // Dropped values are logged by the row's place and the key, never the value. (Changed
-  // 2026-12-26, u4-service-builder code-generation, review-02: these tests were written before the
-  // code.)
+  // Dropped values are logged by the row's place and the key, never the value.
 
   @Test
   void aNonTextItemIsDroppedAndLoggedByTheRowsPlaceAndKey() throws IOException {
@@ -333,8 +326,7 @@ class ServiceStoreTest {
             + "}]}");
   }
 
-  // A value of the wrong type under any key the app knows is logged. (Changed 2026-12-26,
-  // u4-service-builder code-generation, review-03: these tests were written before the code.)
+  // A value of the wrong type under any key the app knows is logged.
 
   @ParameterizedTest
   @CsvSource({
@@ -361,9 +353,7 @@ class ServiceStoreTest {
         .noneMatch(line -> line.contains(value));
   }
 
-  // An object where a list belongs loads nothing from it, as R4 says. (Changed 2026-12-26,
-  // u4-service-builder code-generation, review-03: its text values were loaded as items or
-  // lines.)
+  // An object where a list belongs loads nothing from it.
   @Test
   void anObjectWhereAListBelongsLoadsNothingAndIsLogged() throws IOException {
     writeRowWithSettings("{\"items\": {\"a\": \"UNIQUE-TEXT\"}}");
@@ -484,8 +474,7 @@ class ServiceStoreTest {
     }
   }
 
-  // A hymn row's local edit. (Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 3:
-  // written after the code, as the plan says for this step.)
+  // A hymn row's local edit.
 
   private static LocalHymnEdit sharedEdit(String lyrics) {
     return new LocalHymnEdit(lyrics, Optional.of("sha-1"), Optional.empty());

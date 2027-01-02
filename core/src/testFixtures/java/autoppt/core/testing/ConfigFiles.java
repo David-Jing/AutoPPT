@@ -4,10 +4,9 @@ import autoppt.core.config.Configuration;
 import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.model.LibraryFile;
 
-/** A small valid configuration (contract C7) for tests that need one in the library cache. */
+/** A small valid configuration for tests that need one in the library cache. */
 public final class ConfigFiles {
 
-  // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: pptName.
   public static final String APP =
       "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n    presentationId: \"t1\"\n"
           + "pptName: \"Sunday Worship {date}\"\n";
@@ -18,11 +17,7 @@ public final class ConfigFiles {
           + "    titleSmallScale: 0.8\n";
   public static final String NORMAL = "schemaVersion: 1\nrows:\n  - type: bible-passage\n";
 
-  /**
-   * The values a passage row needs; no value has a fallback (changed in U3 plan Step 3). (Changed
-   * 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33: the verse number
-   * gaps.)
-   */
+  /** The values a passage row needs; no value has a fallback. */
   public static final String LAYOUT =
       "schemaVersion: 1\nverseGap: 0\nsafetyMargin: 0\nsideInset: 0\nreferenceRightIndent: 18\n"
           + "verseTextStart: 0\nverseNumberScale: 0.65\nsourceIndent: 0\nemptyRoleText: \"N/A\"\n"

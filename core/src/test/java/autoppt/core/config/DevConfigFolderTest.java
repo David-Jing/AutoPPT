@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import autoppt.core.testing.ConfigFiles;
-import autoppt.core.testing.U2;
 import java.io.IOException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -19,11 +18,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.event.Level;
 
 /**
- * The developer's configuration folder (added 2026-12-05, the developer's request): with {@code
- * autoppt.dev.configDir} set, the five configuration files are read from that folder on every start
- * instead of from the library cache.
+ * The developer's configuration folder: with {@code autoppt.dev.configDir} set, the five
+ * configuration files are read from that folder on every start instead of from the library cache.
  */
-@U2
 class DevConfigFolderTest {
 
   @TempDir Path dir;

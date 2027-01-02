@@ -7,7 +7,7 @@ import java.util.Optional;
 
 /**
  * Where {@link Configuration} reads the configuration files from: the library cache, or the
- * developer's configuration folder ({@link DevConfigFolder}, added 2026-12-05).
+ * developer's configuration folder ({@link DevConfigFolder}).
  */
 @FunctionalInterface
 public interface ConfigSource {

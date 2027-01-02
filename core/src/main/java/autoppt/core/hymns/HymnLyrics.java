@@ -6,10 +6,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Typed lyrics and their blocks, split as a hymn file's are (functional-spec R1, R5; FR7.6;
- * contract C6): one or more blank lines (empty or only white space) end a block, and every other
- * line is kept as written, without trailing white space. Added 2026-12-29, u5-hymns-and-sharing
- * code-generation, Step 2.
+ * Typed lyrics and their blocks, split as a hymn file's are: one or more blank lines (empty or only
+ * white space) end a block, and every other line is kept as written, without trailing white space.
  */
 public final class HymnLyrics {
 
@@ -46,7 +44,7 @@ public final class HymnLyrics {
     return blocks(typed).equals(blocks);
   }
 
-  /** Whether the text is more than white space (R5). */
+  /** Whether the text is more than white space. */
   public static boolean showsSomething(String typed) {
     return !typed.isBlank();
   }

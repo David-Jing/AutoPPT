@@ -3,11 +3,10 @@ package autoppt.core.config;
 import java.util.Optional;
 
 /**
- * The layout kinds of slide-types.yaml (contract C7). {@link SlideType#layoutKind()} stays the
- * string as written; {@link #of(String)} maps it to a kind, and a string that is none of them is
- * reported by {@link SettingsCheck}. The sermon kind is the Sermon Header slide, then the passage
- * slides when its passage field is not empty (Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 3).
+ * The layout kinds of slide-types.yaml. {@link SlideType#layoutKind()} stays the string as written;
+ * {@link #of(String)} maps it to a kind, and a string that is none of them is reported by {@link
+ * SettingsCheck}. The sermon kind is the Sermon Header slide, then the passage slides when its
+ * passage field is not empty.
  */
 public enum LayoutKind {
   PASSAGE("passage"),

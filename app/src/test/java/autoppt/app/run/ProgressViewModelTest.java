@@ -17,11 +17,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The progress dialog's view model, fed the run's events directly, with no window (functional-spec
- * R17 to R21, frontend-components ProgressDialog). Added 2026-12-25, u4-service-builder
- * code-generation, Step 14. Written after the code.
- */
+/** The progress dialog's view model, fed the run's events directly, with no window. */
 class ProgressViewModelTest {
 
   private static final RowId READING = new RowId("reading");
@@ -40,9 +36,6 @@ class ProgressViewModelTest {
   void setUp() {
     progress =
         new ProgressViewModel(
-            // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: rows
-            // are named by their type, with their main setting; Chinese Monthly Scripture has none
-            // here.
             List.of(
                 new ProgressViewModel.Row(READING, "Bible Passage", "John 8:12", "John 8:12"),
                 new ProgressViewModel.Row(VERSE, "Chinese Monthly Scripture", "", ""),
@@ -126,8 +119,7 @@ class ProgressViewModelTest {
     assertThat(progress.state().finishedRows()).isZero();
 
     progress.rowDone(READING);
-    // Chinese Monthly Scripture is Done like any made row (Changed 2026-12-26, u4-service-builder
-    // code-generation, Step 20 feedback 26-27).
+    // Chinese Monthly Scripture is Done like any made row.
     progress.rowDone(VERSE);
 
     ProgressViewModel.State running = progress.state();
@@ -168,8 +160,7 @@ class ProgressViewModelTest {
     assertThat(state.running()).isFalse();
     assertThat(state.count()).isEqualTo("3 of 3 rows finished");
     assertThat(state.firstLine()).isEmpty();
-    // No to do line, neither under a row nor as a summary line (Changed 2026-12-26,
-    // u4-service-builder code-generation, Step 20 feedback 26-27).
+    // No to do line, neither under a row nor as a summary line.
     assertThat(state.rows())
         .extracting(ProgressViewModel.RowLine::word, ProgressViewModel.RowLine::detail)
         .containsOnly(tuple("Done", ""));
@@ -216,14 +207,10 @@ class ProgressViewModelTest {
     assertThat(state.copySupportDetails() || state.openLogFolder()).isFalse();
     assertThat(state.tryAgain()).isFalse();
     assertThat(state.close()).isTrue();
-    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12.
     assertThat(state.nothingToMake()).isFalse();
   }
 
-  /**
-   * A finished run with no link and no Problem row had nothing to make. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 12; written before the code.
-   */
+  /** A finished run with no link and no Problem row had nothing to make. */
   @Test
   void aRunWithNothingToMakeSaysSoAndOffersOnlyClose() {
     progress.rowDone(READING);

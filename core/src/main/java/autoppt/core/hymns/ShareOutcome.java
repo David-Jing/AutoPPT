@@ -3,10 +3,7 @@ package autoppt.core.hymns;
 import autoppt.core.ports.PortFailure;
 import java.util.Objects;
 
-/**
- * How a hymn action ended (U5 performance-design D2). Added 2026-12-29, u5-hymns-and-sharing
- * code-generation, Step 5.
- */
+/** How a hymn action ended. */
 public sealed interface ShareOutcome {
 
   /** The hymn was saved; {@code sha} is its new version. */

@@ -21,15 +21,13 @@ import javax.swing.JProgressBar;
 import javax.swing.WindowConstants;
 
 /**
- * The start-up screen (mockup M0; frontend-components StartupScreen): a small fixed window with the
- * app name, the version and one status line. No control takes focus while it checks. Try again is
- * the default button with the focus in NC and LNA; Quit is the default in UR. Escape does nothing
- * in NC and quits in LNA and UR; closing the window always quits. Built and used on the Swing
- * thread only; it shows what {@link StartupViewModel} says, a ⚠ or ✔ as a colour icon. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. The new-version screen (M0c)
- * shows Download and Continue, Continue the default button with the focus, Escape meaning Continue,
- * and the next-step line under the message after Download (Changed 2026-12-31, u7-packaging
- * code-generation, Step 6).
+ * The start-up screen: a small fixed window with the app name, the version and one status line. No
+ * control takes focus while it checks. Try again is the default button with the focus in NC and
+ * LNA; Quit is the default in UR. Escape does nothing in NC and quits in LNA and UR; closing the
+ * window always quits. Built and used on the Swing thread only; it shows what {@link
+ * StartupViewModel} says, a ⚠ or ✔ as a colour icon. The new-version screen shows Download and
+ * Continue, Continue the default button with the focus, Escape meaning Continue, and the next-step
+ * line under the message after Download.
  */
 public final class StartupScreen {
 
@@ -62,7 +60,7 @@ public final class StartupScreen {
     quit = new JButton(text.get("button.quit"));
     quit.setName("startup.quit");
     quit.addActionListener(event -> model.quit());
-    // The new-version screen (M0c; added 2026-12-31, u7-packaging code-generation, Step 6).
+    // The new-version screen.
     download = new JButton(text.get("button.download"));
     download.setName("startup.download");
     download.addActionListener(event -> model.download());
@@ -129,7 +127,7 @@ public final class StartupScreen {
     download.setVisible(state.downloadAndContinueShown());
     continueButton.setVisible(state.downloadAndContinueShown());
     if (state.downloadAndContinueShown()) {
-      // Continue is the default button with the focus, so Enter presses it (M0c, NFR8.1).
+      // Continue is the default button with the focus, so Enter presses it.
       frame.getRootPane().setDefaultButton(continueButton);
       if (!download.isFocusOwner()) {
         continueButton.requestFocusInWindow();

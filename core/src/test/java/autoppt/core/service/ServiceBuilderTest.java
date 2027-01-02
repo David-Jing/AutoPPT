@@ -42,10 +42,8 @@ import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 /**
- * The service and its rows (functional-spec W2, W3, R1 to R3, R10, R11; performance-design D2, D5).
- * Added 2026-12-25, u4-service-builder code-generation, Step 9. Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 3: the slide list names a row by its type,
- * with the row's main setting on the right; the Sermon Header is the sermon.
+ * The service and its rows. The slide list names a row by its type, with the row's main setting on
+ * the right; the Sermon Header is the sermon.
  */
 class ServiceBuilderTest {
 
@@ -122,8 +120,6 @@ class ServiceBuilderTest {
   private static ConfigurationSnapshot config(
       List<SlideType> types, List<PresetRow> rows, List<String> skipped) {
     return new ConfigurationSnapshot(
-        // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: pptName,
-        // which only Make slides reads.
         new AppConfig(List.of(), Optional.empty()),
         types,
         new Preset(rows, skipped),
@@ -196,10 +192,6 @@ class ServiceBuilderTest {
     assertThat(builder(SUNDAY_NIGHT).serviceDate()).isEqualTo(LocalDate.of(2026, 9, 27));
   }
 
-  /**
-   * With the test copies of the shared configuration. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 6-8.
-   */
   @Test
   void aNewServicesHeaderRowsStartWithSundayServiceAndWorship() throws PortFailure {
     ServiceBuilder builder =
@@ -220,8 +212,7 @@ class ServiceBuilderTest {
   /**
    * With the test copies of the shared configuration: the rows of a new service that still need
    * something, so Make slides is off until they have it. The empty Announcements and Supplications
-   * rows are not among them. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback
-   * 10-11.
+   * rows are not among them.
    */
   @Test
   void aNewServiceWarnsTheRowsThatNeedSomethingAndNotItsEmptyAnnouncementsOrSupplications()
@@ -240,8 +231,7 @@ class ServiceBuilderTest {
             "monthly-scripture",
             "bible-verse-memorization",
             "catechism",
-            // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14:
-            // next week's row uses the same type.
+            // Next week's row uses the same type.
             "bible-verse-memorization",
             "catechism",
             "spiritual-wisdom",
@@ -390,8 +380,7 @@ class ServiceBuilderTest {
     assertThat(changed.speaker()).isEqualTo("Pastor Lee");
   }
 
-  // The slide list: the type's name on the left, the row's main setting on the right (Added
-  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3; written before the code).
+  // The slide list: the type's name on the left, the row's main setting on the right.
 
   private static SlideType sermon() {
     return new SlideType(
@@ -461,8 +450,7 @@ class ServiceBuilderTest {
     builder.setPassage(verse, " John 3:16 ");
     builder.chooseHymn(hymnRow, hymn("amazing", "Amazing Grace", "Amazing grace"));
     builder.setItems(notices, List.of("a", "b", "c"));
-    // The Catechism shows its body, not its title (Changed 2026-12-26, u4-service-builder
-    // code-generation, Step 20 feedback 15-20).
+    // The Catechism shows its body, not its title.
     builder.setTitle(catechism, "The Westminster Shorter Catechism Q&A");
     builder.setText(catechism, "Q. What is the chief end of man?\nA. To glorify God.");
     builder.setTitle(header, "Worship");
@@ -481,7 +469,6 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(row(builder, statics))).isEmpty();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void theTypeNamesAreThoseOfEveryTypeThatHasOneStaticTypesToo() {
     ServiceBuilder builder = listBuilder();
@@ -494,7 +481,6 @@ class ServiceBuilderTest {
         .containsExactlyInAnyOrderElementsOf(menu);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void aCatechismRowShowsItsBodysFirstLineAsPlainText() {
     ServiceBuilder builder = listBuilder();
@@ -510,8 +496,7 @@ class ServiceBuilderTest {
     builder.setText(catechism, "\n\n---\n**\n## [Question 2](https://example.org)\n\nAnswer");
     assertThat(builder.rowSummary(row(builder, catechism))).isEqualTo("Question 2");
 
-    // A quote is written as its plain text on one line, its list items included, as on the slide
-    // (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20).
+    // A quote is written as its plain text on one line, its list items included, as on the slide.
     builder.setText(catechism, "> - Listed answer\n> - Second");
     assertThat(builder.rowSummary(row(builder, catechism))).isEqualTo("Listed answer Second");
 
@@ -521,7 +506,6 @@ class ServiceBuilderTest {
     }
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5. */
   @Test
   void aQuoteRowShowsItsSourceAsTypedOnTheRight() {
     ServiceBuilder builder = listBuilder();
@@ -533,8 +517,7 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(row(builder, quote))).isEqualTo("Thomas \u00e0 Kempis");
   }
 
-  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the title and
-  // speaker are typed, since a sermon without them now warns.
+  // The title and speaker are typed, since a sermon without them warns.
   @Test
   void aSermonRowWarnsOnlyForAPassageTheCheckFoundFaultyNeverForAnEmptyOne() {
     ServiceBuilder builder = listBuilder();
@@ -573,7 +556,7 @@ class ServiceBuilderTest {
 
   @Test
   void onlyTheTitledEditorsShowATitleFieldAndNeverTheOpeningPassage() {
-    // Added 2026-12-25, Step 16: the rule the editors read (R10).
+    // The rule the editors read.
     ServiceBuilder builder = builder();
     builder.add("call-to-worship", Optional.empty());
     builder.add("chinese-monthly-scripture", Optional.empty());
@@ -598,8 +581,8 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(builder.rows().get(4))).isEmpty();
     assertThat(builder.rowSummary(builder.rows().getLast())).isEqualTo("\u270e");
     assertThat(builder.rows().getLast().id()).isEqualTo(chinese);
-    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the progress
-    // dialog and the support text have the same setting, but none for the title-only row.
+    // The progress dialog and the support text have the same setting, but none for the title-only
+    // row.
     assertThat(builder.progressSummary(builder.rows().get(1))).isEqualTo("John 8:12");
     assertThat(builder.progressSummary(builder.rows().getLast())).isEmpty();
   }
@@ -658,8 +641,7 @@ class ServiceBuilderTest {
     assertThatThrownBy(() -> builder.remove(stranger)).isInstanceOf(IllegalArgumentException.class);
   }
 
-  // Warnings, hymn rows, check results and the date (R6 to R9, R12; W4, W8 step 4; Changed
-  // 2026-12-25, u4-service-builder code-generation, Step 10).
+  // Warnings, hymn rows, check results and the date.
 
   private static final String TYPE_GONE =
       "This slide type is no longer available. Remove this row.";
@@ -748,8 +730,7 @@ class ServiceBuilderTest {
     builder.open(savedService(titled, untitled));
 
     assertThat(builder.rows()).containsExactly(titled, untitled);
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the list's name
-    // says the type is gone, with the saved title on the right.
+    // The list's name says the type is gone, with the saved title on the right.
     assertThat(builder.listName(titled)).isEqualTo("Slide no longer available");
     assertThat(builder.rowSummary(titled)).isEqualTo("Old title");
     assertThat(builder.listName(untitled)).isEqualTo("Slide no longer available");
@@ -769,8 +750,7 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, noNumbers))).contains(SETTING_MISSING);
   }
 
-  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the
-  // announcements row has an item, since one with none now warns.
+  // The announcements row has an item, since one with none warns.
   @Test
   void aHymnRowWithNoHymnAndAPassageRowWithAnEmptyFieldWarnAndOthersDoNot() {
     ServiceBuilder builder = builder();
@@ -807,8 +787,7 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, hymnRow))).contains(SETTING_MISSING);
   }
 
-  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes: a check is kept,
-  // and counts only for the text it was made for.
+  // A check is kept, and counts only for the text it was made for.
   @Test
   void aCheckResultShowsForTheTextItWasMadeForAndNotForOtherText() {
     ServiceBuilder builder = builder();
@@ -905,8 +884,7 @@ class ServiceBuilderTest {
     assertThat(lateSunday.dateHasPassed()).isFalse();
   }
 
-  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9: the
-  // announcements row has an item, since one with none now warns.
+  // The announcements row has an item, since one with none warns.
   @Test
   void afterTheConfigurationChangesEveryRowIsWarnedByTheNewOne() {
     ServiceBuilder builder = builder();
@@ -924,8 +902,7 @@ class ServiceBuilderTest {
     assertThat(builder.warning(announcements)).contains(TYPE_GONE);
   }
 
-  // Going back to an earlier service, for undo and redo (Added 2026-12-25, u4-service-builder
-  // code-generation, Step 20 feedback).
+  // Going back to an earlier service, for undo and redo.
 
   @Test
   void restoringARemovedRowBringsTheServiceBackWithItsPassageCheck() {
@@ -961,7 +938,6 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void undoingNewServiceBringsARowsPassageWarningBack() {
     ServiceBuilder builder = builder();
@@ -979,7 +955,6 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void undoingAPassageChangeBringsTheWarningBackAfterTheNewTextWasCheckedToo() {
     ServiceBuilder builder = builder();
@@ -996,8 +971,7 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, passage))).contains("We couldn't find 'Jhon 3:16'");
   }
 
-  // What a row hands the run (R14, R15; FR9.3, FR9.6; Changed 2026-12-25, u4-service-builder
-  // code-generation, Step 11).
+  // What a row hands the run.
 
   private static SlideType typed(String key, String layoutKind, String editor, Boolean numbered) {
     return new SlideType(
@@ -1049,15 +1023,14 @@ class ServiceBuilderTest {
     assertThat(request.rows())
         .extracting(RunRequest.Row::id)
         .containsExactly(opening, reading, call);
-    // The Opening Passage and a reference-titled passage have no Title field (R10, R14).
+    // The Opening Passage and a reference-titled passage have no Title field.
     assertThat(request.rows()).extracting(RunRequest.Row::title).containsExactly("", "Reading", "");
     assertThat(runRow(request, reading).passage()).isEqualTo("John 8:12; Ps 23:1");
     assertThat(runRow(request, reading).slideType()).isEqualTo("bible-passage");
   }
 
-  // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5: the items are
-  // handed one by one, so each starts its own slide. Changed 2026-12-25, u4-service-builder
-  // code-generation, Step 20 review fixes: they are no longer joined into one text as well.
+  // The items are handed one by one, so each starts its own slide; they are not joined into one
+  // text.
   @Test
   void itemsAreHandedOneByOneAndNotJoinedIntoOneText() {
     ServiceBuilder builder = runBuilder();
@@ -1084,10 +1057,7 @@ class ServiceBuilderTest {
         .containsExactly("1. For the sick", "2. For the church\n   and its leaders\n\n   Amen");
   }
 
-  /**
-   * Blank lines before an item's first line would leave its number alone in an empty list item.
-   * Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
-   */
+  /** Blank lines before an item's first line would leave its number alone in an empty list item. */
   @Test
   void aNumberedItemThatStartsWithBlankLinesHasItsNumberBeforeItsFirstText() {
     ServiceBuilder builder = runBuilder();
@@ -1103,8 +1073,7 @@ class ServiceBuilderTest {
   /**
    * A number typed at the start of a numbered item is replaced by the app's, so each item shows one
    * number; a line that held only that number is left out. A later line that starts with a number
-   * stays. Added 2026-12-26, u4-service-builder code-generation, Step 20 review answers; written
-   * before the code.
+   * stays.
    */
   @Test
   void aTypedNumberAtTheStartOfANumberedItemIsReplacedByTheApps() {
@@ -1132,8 +1101,7 @@ class ServiceBuilderTest {
 
   /**
    * Only digits, then "." or ")", then a space or the end of the line are a typed number; a type
-   * that does not number its items keeps what was typed. Added 2026-12-26, u4-service-builder
-   * code-generation, Step 20 review answers.
+   * that does not number its items keeps what was typed.
    */
   @Test
   void aNumberThatIsNotATypedListNumberStaysAsDoesOneInAnUnnumberedItem() {
@@ -1168,8 +1136,7 @@ class ServiceBuilderTest {
 
   /**
    * An item with no text takes no number and is not handed, so the numbers start at 1 with no gaps;
-   * the service keeps every box as typed. Added 2026-12-25, u4-service-builder code-generation,
-   * Step 20 feedback 12; written before the code.
+   * the service keeps every box as typed.
    */
   @Test
   void anItemWithNoTextTakesNoNumberAndIsNotHandedToTheRun() {
@@ -1189,8 +1156,7 @@ class ServiceBuilderTest {
 
   /**
    * An item whose Markdown shows nothing is empty, like a blank box: no number, not handed, not
-   * counted, and a row of only such items makes no slides. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes; written before the code.
+   * counted, and a row of only such items makes no slides.
    */
   @Test
   void anItemWithNothingToSeeCountsAsEmptyEverywhere() {
@@ -1228,7 +1194,6 @@ class ServiceBuilderTest {
     assertThat(builder.rowSummary(row(builder, prayers))).isEqualTo("(1)");
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void theItemCountCountsOnlyTheItemsThatHaveText() {
     ServiceBuilder builder = runBuilder();
@@ -1240,10 +1205,7 @@ class ServiceBuilderTest {
     assertThat(builder.progressSummary(row(builder, notices))).isEqualTo("(2)");
   }
 
-  /**
-   * Make slides' rule for having nothing to make, the run's own rule. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 12; written before the code.
-   */
+  /** Make slides' rule for having nothing to make, the run's own rule. */
   @Test
   void onlyATextBlocksRowWithNoItemThatHasTextMakesNoSlides() {
     ServiceBuilder builder = runBuilder();
@@ -1313,8 +1275,7 @@ class ServiceBuilderTest {
     assertThat(runRow(request, none).hymn()).isEmpty();
   }
 
-  // Rows that still need something typed (Added 2026-12-25, u4-service-builder code-generation,
-  // Step 20 feedback 9; written before the code).
+  // Rows that still need something typed.
 
   @Test
   void aCatechismWithABlankBodyAsksForItAndOneWithABodyDoesNot() {
@@ -1341,11 +1302,7 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, quote))).isEmpty();
   }
 
-  /**
-   * A catechism body or a quote that shows nothing on a slide is empty, as an item is. Added
-   * 2026-12-26, u4-service-builder code-generation, Step 20 review answers; written before the
-   * code.
-   */
+  /** A catechism body or a quote that shows nothing on a slide is empty, as an item is. */
   @Test
   void aCatechismOrQuoteWithNothingToSeeAsksForItAsABlankOneDoes() {
     ServiceBuilder builder = runBuilder();
@@ -1388,10 +1345,7 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, sermon))).contains("We couldn't find 'Jhon 3:16'");
   }
 
-  /**
-   * An empty Announcements or Supplications row is fine: no warning, and it makes no slides.
-   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
-   */
+  /** An empty Announcements or Supplications row is fine: no warning, and it makes no slides. */
   @Test
   void aTextBlocksRowWithNoItemThatHasTextHasNoWarningAndHandsTheRunNone() {
     ServiceBuilder builder = runBuilder();
@@ -1426,8 +1380,7 @@ class ServiceBuilderTest {
 
   /**
    * Once the template's roles are read, a name saved under a role that is gone no longer counts, as
-   * in the run. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes; written
-   * before the code.
+   * in the run.
    */
   @Test
   void aScheduleWhoseOnlyNamesAreForRolesTheTemplateNoLongerHasAsksForOne() {
@@ -1444,7 +1397,6 @@ class ServiceBuilderTest {
     assertThat(builder.warning(row(builder, schedule))).isEmpty();
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void aScheduleNameTypedAndThenDeletedLeavesTheRowAsItWasBefore() {
     ServiceBuilder builder = runBuilder();
@@ -1487,9 +1439,7 @@ class ServiceBuilderTest {
     assertThat(row.passage()).isEqualTo("John 1:1");
   }
 
-  // A hymn row's local edit, the newer-version badge, the buttons and what the row hands the run
-  // (U5 functional-spec W1, W7, R1 to R5, R12, SM1). Added 2026-12-29, u5-hymns-and-sharing
-  // code-generation, Step 4; written before the code.
+  // A hymn row's local edit, the newer-version badge, the buttons and what the row hands the run.
 
   private static final String TYPE_LYRICS = "Type the lyrics.";
 
@@ -1735,9 +1685,7 @@ class ServiceBuilderTest {
     assertThat(shared.warning(row(shared, noHymn))).contains("Choose a hymn");
   }
 
-  // A new hymn, Discard, Use my text, clearing, the share request and its result (U5 W3, W4, W7
-  // step 3, W8 step 5, R6 to R9, R13, R15; performance-design D2, D4). Added 2026-12-29,
-  // u5-hymns-and-sharing code-generation, Step 5; written before the code.
+  // A new hymn, Discard, Use my text, clearing, the share request and its result.
 
   @Test
   void addingANewHymnPutsItInTheRowInPlaceOfItsHymn() {

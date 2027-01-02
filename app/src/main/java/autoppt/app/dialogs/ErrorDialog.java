@@ -18,11 +18,9 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 /**
- * The error dialog (M5, frontend-components ErrorDialog, R28), a thin view over {@link
- * ErrorViewModel}: the plain summary with the red cross in place of its warning sign, the line
- * saying what to try, and Copy details for support, Open log folder and OK, the default; Escape
- * closes it. The support text is unchanged. Added 2026-12-25, u4-service-builder code-generation,
- * Step 17. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * The error dialog, a thin view over {@link ErrorViewModel}: the plain summary with the red cross
+ * in place of its warning sign, the line saying what to try, and Copy details for support, Open log
+ * folder and OK, the default; Escape closes it.
  */
 public final class ErrorDialog implements ErrorViewModel.Listener {
 

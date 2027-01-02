@@ -43,7 +43,6 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The one injector builds every screen's view model with the production bindings, and no window.
  */
-@autoppt.core.testing.U2
 class AppModuleTest {
 
   @TempDir Path dir;
@@ -71,9 +70,9 @@ class AppModuleTest {
         .isSameAs(injector.getInstance(LibrarySyncPort.class));
     assertThat(injector.getInstance(BackgroundWork.class))
         .isSameAs(injector.getInstance(BackgroundWork.class));
-    // U4 Step 6: the clean-up port is the Google one (Changed 2026-12-25).
+    // The clean-up port is the Google one.
     assertThat(injector.getInstance(SlidesCleanerPort.class)).isInstanceOf(SlidesCleaner.class);
-    // U5 Step 11: the hymn actions can be built (Added 2026-12-30).
+    // The hymn actions can be built.
     assertThat(injector.getInstance(HymnStorePort.class)).isInstanceOf(HymnStore.class);
     assertThat(injector.getInstance(ShareHymn.class)).isNotNull();
     assertThat(injector.getInstance(ReloadAllHymns.class)).isNotNull();
@@ -81,7 +80,6 @@ class AppModuleTest {
 
   @Test
   void theMainWindowsViewModelsTheServiceFileAndTheErrorModelAreOneEachForTheSession() {
-    // Added 2026-12-25, u4-service-builder code-generation, Step 18.
     AppDataLocation location = AppDataLocation.at(dir.resolve("AutoPPT"));
     PrivateFiles files = new PrivateFiles(location, PlatformPermissions.forThisSystem());
     Redactor redactor = new Redactor();

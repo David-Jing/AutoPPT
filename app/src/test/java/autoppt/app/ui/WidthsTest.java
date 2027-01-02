@@ -6,10 +6,7 @@ import java.util.List;
 import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 
-/**
- * The widths of the date picker and the slide list, with a made-up measure in place of a font.
- * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback. Written after the code.
- */
+/** The widths of the date picker and the slide list, with a made-up measure in place of a font. */
 class WidthsTest {
 
   private static final ToIntFunction<String> SEVEN_A_LETTER = text -> text.length() * 7;
@@ -20,7 +17,6 @@ class WidthsTest {
     assertThat(Widths.widest(List.of(), SEVEN_A_LETTER)).isZero();
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void aTextTooWideIsCutWithAnEllipsisThatStillFits() {
     assertThat(Widths.cut("abcdef", 42, SEVEN_A_LETTER)).isEqualTo("abcdef");

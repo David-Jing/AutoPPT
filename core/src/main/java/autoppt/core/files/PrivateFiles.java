@@ -15,11 +15,11 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * Every file and folder the app writes in the app-data folder (security-design S1,
- * performance-design D7): owner-only folders, and atomic writes through an owner-only temporary
- * file in the same folder that is forced to disk and then moved over the target. A failure at any
- * step removes the temporary file and leaves the old file untouched. Disposable files that are
- * checked before use may skip the force ({@link #writeAtomicallyUnforced}).
+ * Every file and folder the app writes in the app-data folder: owner-only folders, and atomic
+ * writes through an owner-only temporary file in the same folder that is forced to disk and then
+ * moved over the target. A failure at any step removes the temporary file and leaves the old file
+ * untouched. Disposable files that are checked before use may skip the force ({@link
+ * #writeAtomicallyUnforced}).
  */
 public final class PrivateFiles {
 

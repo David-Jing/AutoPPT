@@ -19,13 +19,11 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.startup.SavedData;
 import autoppt.core.startup.Startup;
 import autoppt.core.testing.ConfigFiles;
-import autoppt.core.testing.U2;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-@U2
 class StartupViewModelTest {
 
   private final FakeConnectivityProbe probe = new FakeConnectivityProbe();
@@ -96,8 +94,6 @@ class StartupViewModelTest {
 
   @Test
   void theStatusLinesShowInOrderAndTheMainWindowOpensFromABackgroundTask() {
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 18: the main window, not the
-    // slice window, opens after start-up.
     model.start(listener);
 
     assertThat(phases())
@@ -227,7 +223,7 @@ class StartupViewModelTest {
 
   @Test
   void anUnexpectedStartupFailureShowsTheGenericMessageAndTryAgainRunsNormalStartupAgain() {
-    // R8-02: the saved data cannot be read once; that is not a failed library download.
+    // The saved data cannot be read once; that is not a failed library download.
     saved = new SavedData(true, false, false, true);
     savedReadFailsOnce = true;
 
@@ -244,8 +240,7 @@ class StartupViewModelTest {
     assertThat(library.calls()).isEmpty();
   }
 
-  // The new-version screen (M0c, FR16.4, NFR8.1, Q2 A). Added 2026-12-31, u7-packaging
-  // code-generation, Step 6.
+  // The new-version screen: data written by a newer AutoPPT asks the user to update the app.
 
   private static final Version NEWER = new Version(0, 2, 0);
 

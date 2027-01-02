@@ -7,8 +7,8 @@ import java.util.Objects;
 
 /**
  * The app-data folder {@code AutoPPT}: {@code %APPDATA%\AutoPPT} on Windows and {@code
- * ~/Library/Application Support/AutoPPT} on macOS (NFR4.1). It holds secrets.json, settings.json,
- * the lock file, library/ and logs/. This is the one class that knows each system's location.
+ * ~/Library/Application Support/AutoPPT} on macOS. It holds secrets.json, settings.json, the lock
+ * file, library/ and logs/. This is the one class that knows each system's location.
  */
 public final class AppDataLocation {
 
@@ -41,7 +41,7 @@ public final class AppDataLocation {
       return new AppDataLocation(
           home.resolve("Library").resolve("Application Support").resolve(FOLDER));
     }
-    // Not a supported system (NFR4.1); used only by a developer's build on another system.
+    // Not a supported system; used only by a developer's build on another system.
     return new AppDataLocation(home.resolve(".local").resolve("share").resolve(FOLDER));
   }
 
@@ -60,12 +60,12 @@ public final class AppDataLocation {
     return root.resolve("secrets.json");
   }
 
-  /** {@code settings.json}, the user's name (contract C9). */
+  /** {@code settings.json}, the user's name. */
   public Path settingsFile() {
     return root.resolve("settings.json");
   }
 
-  /** {@code service.json}, the service being built, written only by {@code ServiceStore} (C9). */
+  /** {@code service.json}, the service being built, written only by {@code ServiceStore}. */
   public Path serviceFile() {
     return root.resolve("service.json");
   }

@@ -15,10 +15,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.text.BadLocationException;
 import org.junit.jupiter.api.Test;
 
-/**
- * Undo and redo in one text field, run headless through the field's own key bindings. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback. Written after the code.
- */
+/** Undo and redo in one text field, run headless through the field's own key bindings. */
 class FieldUndoTest {
 
   private static final UndoKeys KEYS = UndoKeys.of(InputEvent.CTRL_DOWN_MASK, false);
@@ -42,7 +39,6 @@ class FieldUndoTest {
     return field.getActionMap().get(field.getInputMap(JComponent.WHEN_FOCUSED).get(key));
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. */
   @Test
   void aPassingOnFieldTakesTheKeysOnlyWhileItHasSomethingToUndoOrRedo() throws Exception {
     UndoKeys mac = UndoKeys.of(InputEvent.META_DOWN_MASK, true);
@@ -67,7 +63,6 @@ class FieldUndoTest {
     assertThat(search.getText()).isEqualTo("am");
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. */
   @Test
   void onceForgottenAPassingOnFieldLetsTheUndoKeyGoOnToTheWindow() throws Exception {
     UndoKeys mac = UndoKeys.of(InputEvent.META_DOWN_MASK, true);
@@ -81,7 +76,6 @@ class FieldUndoTest {
     assertThat(action(search, mac.undo()).isEnabled()).isFalse();
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. */
   @Test
   void anyOtherFieldKeepsTheKeysWithNothingToUndoOrRedo() {
     assertThat(action(field, KEYS.undo()).isEnabled()).isTrue();
@@ -103,7 +97,6 @@ class FieldUndoTest {
         .contains(KeyStroke.getKeyStroke(KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK));
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3. */
   @Test
   void withNoScreenThisComputersKeysAreTheOnesItsPlatformWouldGive() {
     int mask = SystemInfo.isMacOS ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK;

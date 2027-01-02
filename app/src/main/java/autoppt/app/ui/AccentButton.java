@@ -8,20 +8,15 @@ import javax.swing.UIManager;
 /**
  * A button filled with FlatLaf's accent colour, for the one action that should stand out. Its text
  * is white where that reads on the accent, else black. It follows a change of theme, is no default
- * button, and looks as any button does while disabled. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 9. While it has the focus, a ring in the theme's text colour
- * surrounds it, since the accent ring FlatLaf would draw barely shows (Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 review fixes).
+ * button, and looks as any button does while disabled. While it has the focus, a ring in the
+ * theme's text colour surrounds it, since the accent ring FlatLaf would draw barely shows.
  */
 public final class AccentButton {
 
   /** The least contrast of the text on the button (WCAG 1.4.3). */
   private static final double LEAST_CONTRAST = 4.5;
 
-  /**
-   * The width of the focus ring, in points. Added 2026-12-25, u4-service-builder code-generation,
-   * Step 20 review fixes.
-   */
+  /** The width of the focus ring, in points. */
   private static final int RING = 2;
 
   /** How far the accent moves away from the text under the pointer, and when pressed. */
@@ -72,8 +67,7 @@ public final class AccentButton {
             + hex(colours.pressed())
             + "; foreground: "
             + hex(colours.text())
-            // The focus ring outside the fill, in a colour that stands out from the window
-            // (Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+            // The focus ring outside the fill, in a colour that stands out from the window.
             + "; focusWidth: "
             + RING
             + "; focusColor: "

@@ -2,7 +2,6 @@ package autoppt.google;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import autoppt.core.testing.U2;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,18 +17,17 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * A request to {@code /done} before the callback must not count as the browser reaching it (review
- * R6-06): it gets the refusal page, and the real browser's later redirect to {@code /done} is still
- * waited for before the server stops.
+ * A request to {@code /done} before the callback must not count as the browser reaching it: it gets
+ * the refusal page, and the real browser's later redirect to {@code /done} is still waited for
+ * before the server stops.
  */
-@U2
 class LoopbackReceiverTest {
 
   private static final String STATE = "state-123";
 
   /**
-   * Properties a host could be read from. None may move the redirect or the server off the loopback
-   * (NFR9.10, review R9-05).
+   * Properties a host could be read from. None may move the redirect or the server off the
+   * loopback.
    */
   private static final Map<String, String> HOSTILE =
       Map.of(

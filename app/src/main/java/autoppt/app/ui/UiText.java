@@ -5,9 +5,9 @@ import java.util.Locale;
 import java.util.ResourceBundle;
 
 /**
- * Every text the screens show, read from {@code autoppt/app/messages.properties} (functional-spec
- * R12: all UI text is in resource files, with no language selector). The text that {@code core}
- * itself produces, such as a row's plain reason, comes from {@code core}'s own bundle.
+ * Every text the screens show, read from {@code autoppt/app/messages.properties}: all UI text is in
+ * resource files, with no language selector. The text that {@code core} itself produces, such as a
+ * row's plain reason, comes from {@code core}'s own bundle.
  */
 public final class UiText {
 

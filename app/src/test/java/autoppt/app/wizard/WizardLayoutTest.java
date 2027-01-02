@@ -3,7 +3,6 @@ package autoppt.app.wizard;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.app.ui.StatusLine;
-import autoppt.core.testing.U2;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Rectangle;
@@ -14,12 +13,10 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
 /**
- * The layout of wizard step 3 while waiting for the browser sign-in (mockup M1c): Cancel keeps its
- * own size on the waiting line's row. Built without a frame, so it runs headless: only lightweight
- * Swing components are laid out. Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 2.
+ * The layout of wizard step 3 while waiting for the browser sign-in: Cancel keeps its own size on
+ * the waiting line's row. Built without a frame, so it runs headless: only lightweight Swing
+ * components are laid out.
  */
-@U2
 class WizardLayoutTest {
 
   /** About the size of the step card in the 560 x 420 wizard window. */

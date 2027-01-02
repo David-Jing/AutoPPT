@@ -13,11 +13,11 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Only one copy of the app runs (functional-spec R1, W1 step 1; performance-design D7). The lock is
- * an operating-system file lock ({@link FileChannel#tryLock}) on the lock file in the app-data
- * folder, held for the life of the process, so the system releases it when the process ends and a
- * crash never blocks the next launch. The lock file is created owner-only. The second copy shows
- * "AutoPPT is already open" (M8a) and exits without changing the first.
+ * Only one copy of the app runs. The lock is an operating-system file lock ({@link
+ * FileChannel#tryLock}) on the lock file in the app-data folder, held for the life of the process,
+ * so the system releases it when the process ends and a crash never blocks the next launch. The
+ * lock file is created owner-only. The second copy shows "AutoPPT is already open" and exits
+ * without changing the first.
  */
 public final class SingleInstanceGuard {
 

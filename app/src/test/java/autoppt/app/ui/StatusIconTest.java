@@ -10,10 +10,7 @@ import java.awt.image.BufferedImage;
 import javax.swing.Icon;
 import org.junit.jupiter.api.Test;
 
-/**
- * The colour status icons, painted into images so they run headless. Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 2.
- */
+/** The colour status icons, painted into images so they run headless. */
 class StatusIconTest {
 
   private static final int AMBER = 0xF5A623;
@@ -102,7 +99,6 @@ class StatusIconTest {
 
   @Test
   void eachIconSaysWhatItMeansByItsMessageKey() {
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
     UiText text = new UiText();
 
     assertThat(StatusIcon.WARNING.key()).isEqualTo("status.warning");

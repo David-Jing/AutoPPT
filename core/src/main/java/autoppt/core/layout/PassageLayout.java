@@ -29,7 +29,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 
 /**
- * The passage layout (functional-spec W1; BR1.3, BR1.4, BR2.1 to BR2.8, BR6.1).
+ * The passage layout.
  *
  * <p>Each piece of the field starts a slide, and so does each chapter within a piece, the chapter
  * being each verse's own. Each verse is one paragraph: its number in superscript, a tab, and the
@@ -37,26 +37,24 @@ import java.util.OptionalInt;
  * layout.yaml's {@code verseTextStart} and the widest number of the whole row plus {@code
  * verseNumberGap} normal spaces ({@code wideVerseNumberGap} of them when any number of the row has
  * 3 digits), so every first word and every wrapped line start at the same place. The part of a
- * verse split across slides has no number and every one of its lines starts there too (Q7 A).
- * Paragraphs are separated by the verse gap, written as each later paragraph's space above. A
- * {@code passage} row ends each chapter with its reference line ({@link ChapterReferences}),
- * aligned to the end and kept {@code referenceRightIndent} from the right edge. Where the reference
- * line's slide has room, an empty paragraph (a blank line) takes the place of the verse gap above
- * it; this is decided after the slides are divided, so it never adds a slide or moves a verse. A
- * {@code passage} row writes the row's title, in capitals, on every slide (none when there is no
- * title: the Opening Passage); a {@code reference-passage} row has no reference line and is titled
- * per chapter with its reference. (Changed 2026-12-26, u4-service-builder code-generation, passage
- * layout feedback 32-33.) A piece whose verses the ESV all omits stops the row (BR2.8). Each title
- * is fitted once per chapter by the title rules ({@link Titles}): one line at the template size,
- * else 2 at the small size (set as the slide's {@code titleSize}), else cut with "…"; {Text} never
- * moves.
+ * verse split across slides has no number and every one of its lines starts there too. Paragraphs
+ * are separated by the verse gap, written as each later paragraph's space above. A {@code passage}
+ * row ends each chapter with its reference line ({@link ChapterReferences}), aligned to the end and
+ * kept {@code referenceRightIndent} from the right edge. Where the reference line's slide has room,
+ * an empty paragraph (a blank line) takes the place of the verse gap above it; this is decided
+ * after the slides are divided, so it never adds a slide or moves a verse. A {@code passage} row
+ * writes the row's title, in capitals, on every slide (none when there is no title: the Opening
+ * Passage); a {@code reference-passage} row has no reference line and is titled per chapter with
+ * its reference. A piece whose verses the ESV all omits stops the row. Each title is fitted once
+ * per chapter by the title rules ({@link Titles}): one line at the template size, else 2 at the
+ * small size (set as the slide's {@code titleSize}), else cut with "…"; {Text} never moves.
  *
  * <p>The {Text} box's width, height and font size come from the template; text is measured with the
  * measurement font fonts.yaml names, at the box width less the side inset on each side (and less
  * the verse start for a verse), with measured widths multiplied by the font's {@code widthScale}; a
  * line is the font's {@code lineHeight} times the font size, times the placeholder's line spacing.
- * No value has a fallback (BR8.1). When the slide cannot be measured, the {@link LayoutException}
- * carries a {@link LayoutException.Reason} and template facts for the log.
+ * No value has a fallback. When the slide cannot be measured, the {@link LayoutException} carries a
+ * {@link LayoutException.Reason} and template facts for the log.
  */
 public final class PassageLayout {
 
@@ -89,7 +87,7 @@ public final class PassageLayout {
   /**
    * The box to fill, already measured: {@code verseWidth} is the width a verse's text wraps at,
    * {@code referenceWidth} the reference line's, both unscaled; {@code start} is the verse start in
-   * points. (Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34.)
+   * points.
    */
   private record Box(
       String family,
@@ -108,7 +106,7 @@ public final class PassageLayout {
    * @param title the row's title as typed, fitted and written on every slide of a {@code passage}
    *     row; empty for a row with no title (the Opening Passage); not used for a {@code
    *     reference-passage} row
-   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines (Q13)
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines
    * @throws LayoutException with the plain reason when a piece's verses are all omitted or the
    *     slide cannot be measured
    */
@@ -125,7 +123,7 @@ public final class PassageLayout {
       throw new IllegalArgumentException("not a passage kind: " + kind);
     }
     for (Passage piece : pieces) {
-      // Before the leaves-out check, whose reason would be wrong here (BR2.9, Q22).
+      // Before the leaves-out check, whose reason would be wrong here.
       if (ChapterReferences.crossesBooks(piece.parsedRanges())) {
         throw LayoutException.crossesBooks();
       }
@@ -147,7 +145,7 @@ public final class PassageLayout {
             kind == LayoutKind.REFERENCE_PASSAGE
                 ? Optional.of(reference.replace('\u2013', '-'))
                 : title;
-        // The title is fitted once per chapter and is the same on each of its slides (BR6.2).
+        // The title is fitted once per chapter and is the same on each of its slides.
         Optional<Titles.Title> slideTitle =
             typed.isPresent()
                 ? Optional.of(titles.fit(typed.get(), titleSmallScale, templateSlide))
@@ -190,7 +188,7 @@ public final class PassageLayout {
     String key = fontKey(text);
     String family = measurementFamily(key);
     FontMetrics metrics = fonts.metrics(key);
-    // No value has a fallback (BR8.1): a missing one cannot be measured. The settings check
+    // No value has a fallback: a missing one cannot be measured. The settings check
     // reports it before a run gets here; this keeps the layout from guessing if it did not.
     double lineHeight = fontValue(metrics.lineHeight(), key, "lineHeight");
     double widthScale = fontValue(metrics.widthScale(), key, "widthScale");
@@ -205,11 +203,11 @@ public final class PassageLayout {
     double single = lineHeight * size.fontSizePt();
     double line = single * spacing / 100;
     double capacity = size.heightPt() - safetyMargin;
-    // BR1.3: the widest number of the whole row, as it is drawn raised (its width at the body size
-    // times verseNumberScale, Q20), plus some normal spaces, or verseTextStart. There are
-    // verseNumberGap spaces, or wideVerseNumberGap when any number of the row has 3 digits; only
-    // the one the row uses has to be there. (Changed 2026-12-26, u4-service-builder
-    // code-generation, passage layout feedback 32-33.)
+    // The text of every verse starts at one position: after the widest number of the whole row, as
+    // it is drawn raised (its width at the body size times verseNumberScale, as a superscript is
+    // drawn smaller), plus some normal spaces, or verseTextStart. There are verseNumberGap spaces,
+    // or wideVerseNumberGap when any number of the row has 3 digits; only the one the row uses has
+    // to be there.
     double widestNumber = 0;
     boolean threeDigits = false;
     for (Passage piece : pieces) {
@@ -315,7 +313,7 @@ public final class PassageLayout {
     return blocks;
   }
 
-  /** The chapter's reference line, kept with the verse before it (BR2.4). */
+  /** The chapter's reference line, kept with the verse before it. */
   private Block referenceBlock(String text, Box box) {
     List<TextMeasurer.Line> lines =
         measurer.wrapLines(box.family(), text, box.size().fontSizePt(), box.referenceWidth());
@@ -341,8 +339,7 @@ public final class PassageLayout {
       }
       Paragraph paragraph = (Paragraph) block.source();
       // An empty paragraph before the reference in place of the verse gap, when the slide has room
-      // for it; never before a reference that starts its slide. (Changed 2026-12-26,
-      // u4-service-builder code-generation, passage layout feedback 34.)
+      // for it; never before a reference that starts its slide.
       boolean blankLine =
           paragraph.reference() && !text.isEmpty() && box.paginator().blankLineFits(page);
       if (blankLine) {
@@ -373,7 +370,7 @@ public final class PassageLayout {
                 TEXT, start, start + paragraph.number().length(), new Style.Superscript()));
         styles.add(new StyledRange(TEXT, start, end, new Style.HangingIndent(box.start(), 0)));
       } else {
-        // A later part has no number, and its first line starts at the verse start too (Q7 A).
+        // A later part has no number, and its first line starts at the verse start too.
         styles.add(
             new StyledRange(TEXT, start, end, new Style.HangingIndent(box.start(), box.start())));
       }
@@ -382,7 +379,7 @@ public final class PassageLayout {
     replacements.put(TEXT, text.toString());
     title.ifPresent(t -> replacements.put(TITLE, t.text()));
     OptionalDouble titleSize = title.map(Titles.Title::size).orElse(OptionalDouble.empty());
-    // Only a hymn moves {Text} for a 2-line title (BR6.2), so the shift here is always 0.
+    // Only a hymn moves {Text} for a 2-line title, so the shift here is always 0.
     return new PlannedSlide(tag, OptionalInt.empty(), replacements, styles, "", titleSize, 0);
   }
 }

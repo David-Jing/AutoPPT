@@ -7,10 +7,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * A proposed hymn's title in title case (functional-spec M5; developer's answer Q4 B): the counter
- * removed, each word starting with a capital and the rest lower case, the small words lower case
- * unless first, and a word with no Latin letters kept as written. Added 2026-12-29,
- * u5-hymns-and-sharing code-generation, Step 20.
+ * A proposed hymn's title in title case: the counter removed, each word starting with a capital and
+ * the rest lower case, the small words lower case unless first, and a word with no Latin letters
+ * kept as written.
  */
 final class TitleCase {
 

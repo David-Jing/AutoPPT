@@ -7,11 +7,11 @@ import java.time.Duration;
 import java.util.Optional;
 
 /**
- * The one retry rule (contract C2, performance-design D3; Changed 2026-12-06, simplification). Used
- * for {@code SlideWriterPort.writeRow} and {@code TemplateCopyPort.clearNotes} only. A call that
- * fails with {@code RateLimited} or {@code ServerBusy} is made once more after a short wait: the
- * service's wait hint capped at 5 seconds, or 2 seconds when it sent none. Any other failure, and a
- * second failure, is thrown as it is. The template copy is never retried.
+ * The one retry rule. Used for {@code SlideWriterPort.writeRow} and {@code
+ * TemplateCopyPort.clearNotes} only. A call that fails with {@code RateLimited} or {@code
+ * ServerBusy} is made once more after a short wait: the service's wait hint capped at 5 seconds, or
+ * 2 seconds when it sent none. Any other failure, and a second failure, is thrown as it is. The
+ * template copy is never retried.
  */
 public final class RetryOnce {
 

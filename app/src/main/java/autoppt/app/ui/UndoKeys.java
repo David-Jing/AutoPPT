@@ -16,7 +16,7 @@ import javax.swing.KeyStroke;
 
 /**
  * The undo and redo keys: the platform's shortcut key with Z, and for redo with Shift+Z, and Ctrl+Y
- * as well off macOS. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+ * as well off macOS.
  *
  * @param undo the undo key
  * @param redo the redo keys
@@ -42,8 +42,7 @@ public record UndoKeys(KeyStroke undo, List<KeyStroke> redo) {
 
   /**
    * This computer's keys. With a screen the shortcut key is the toolkit's; with none the toolkit
-   * cannot be asked, so it is the one it would give: Command on macOS, else Ctrl. Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
+   * cannot be asked, so it is the one it would give: Command on macOS, else Ctrl.
    */
   public static UndoKeys platform() {
     return of(menuMask(), SystemInfo.isMacOS);
@@ -63,8 +62,7 @@ public record UndoKeys(KeyStroke undo, List<KeyStroke> redo) {
 
   /**
    * As {@link #bind(JComponent, int, Runnable, Runnable)}, with the actions given: while one is
-   * off, Swing gives its key to the next binding. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 2.
+   * off, Swing gives its key to the next binding.
    */
   void bind(JComponent component, int condition, Action onUndo, Action onRedo) {
     InputMap keys = component.getInputMap(condition);

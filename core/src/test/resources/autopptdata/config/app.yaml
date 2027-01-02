@@ -1,5 +1,5 @@
-# The PPT templates the app makes slides from (contract C7).
-# A list, so a Chinese template can be added later (FR13.6).
+# The PPT templates the app makes slides from.
+# A list, so a Chinese template can be added later.
 # Read-only in the app. The developer edits this file.
 schemaVersion: 1
 templates:
@@ -8,5 +8,4 @@ templates:
     presentationId: "1Njchznjkd2toS1DqIvAStjP0w4gyMNq9S8j1q8v9U_E"
 # The name of each PPT made. {date} is the service date written as 2026-12-27 (yyyy-MM-dd, so the
 # PPTs sort by date in Drive).
-# Added 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 26-27)
 pptName: "Sunday Worship {date}"

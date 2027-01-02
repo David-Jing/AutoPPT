@@ -11,15 +11,13 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * One Make slides run: the template, the service date and every row of the service, in list order
- * (functional-spec W6; U3 plan Step 11).
+ * One Make slides run: the template, the service date and every row of the service, in list order.
  *
  * @param templateId the template to copy
  * @param serviceDate the service's date, for the headers and next week's schedule
  * @param rows the rows in list order; at least one
  * @param deleteLastWeeks "Delete last week's slides when I make new ones", read from UserSettings
- *     when the request is built (R14, R24; Changed 2026-12-25, u4-service-builder code-generation,
- *     Step 7)
+ *     when the request is built
  */
 public record RunRequest(
     String templateId, ServiceDate serviceDate, List<Row> rows, boolean deleteLastWeeks) {
@@ -39,17 +37,14 @@ public record RunRequest(
    * @param slideType the row's slide type key in slide-types.yaml
    * @param title the title as typed; written only where the template slide has a {Title}
    * @param passage a passage row's field as typed
-   * @param hymn a hymn row's hymn, as the operator chose it, any local edit applied (U3 Q10)
+   * @param hymn a hymn row's hymn, as the operator chose it, any local edit applied
    * @param text a catechism or quote row's Markdown; the service builder gives a text-blocks row
-   *     none, only its items (Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   *     review fixes)
+   *     none, only its items
    * @param source a quote's source; blank for none
    * @param roles a schedule row's names by role placeholder key
-   * @param speaker a sermon row's speaker (Changed 2026-12-25, u4-service-builder code-generation,
-   *     Step 20 feedback 3)
+   * @param speaker a sermon row's speaker
    * @param items a text-blocks editor row's items, each the Markdown of its own slides, with its
-   *     number when the type numbers them. Empty for other rows (Changed 2026-12-25,
-   *     u4-service-builder code-generation, Step 20 feedback 5)
+   *     number when the type numbers them. Empty for other rows
    */
   public record Row(
       RowId id,
@@ -79,9 +74,7 @@ public record RunRequest(
      * Whether the row has nothing to make: a row of a text-blocks editor type (Announcements,
      * Supplications) with no item that has text. It needs no template slide, is not laid out or
      * written, and ends Done; a service of only such rows makes no PPT, and Make slides is off for
-     * it. Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12. "Has text" is
-     * {@link TextBlockLayout#hasVisibleText} (Changed 2026-12-25, u4-service-builder
-     * code-generation, Step 20 review fixes).
+     * it. "Has text" is {@link TextBlockLayout#hasVisibleText}.
      */
     public boolean makesNoSlides(SlideType type) {
       return type.hasTextBlocksEditor()

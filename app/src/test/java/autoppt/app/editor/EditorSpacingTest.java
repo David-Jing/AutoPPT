@@ -53,8 +53,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * Every editor has the same vertical spacing, with no window: 12 px under the heading and between
  * field groups and lines, 4 px from a label to its field and from a field to its note or warning
- * line, and nothing for a hidden part. Added 2026-12-26, u4-service-builder code-generation, Step
- * 20 feedback 29. Written after the code.
+ * line, and nothing for a hidden part.
  */
 class EditorSpacingTest {
 
@@ -189,16 +188,13 @@ class EditorSpacingTest {
     assertGaps("next-week-schedule", "", 12, 12, 4);
     // Heading; Title label, field, note; the line of text.
     assertGaps("chinese-monthly-scripture", "", 12, 4, 4, 12);
-    // Heading; "Choose a hymn" label, field; Lyrics label, box, hint; the buttons (Changed
-    // 2026-12-30, u5-hymns-and-sharing code-generation, Step 16). The messages under the buttons
-    // are hidden and add nothing (Changed 2026-12-30, Step 22).
+    // Heading; "Choose a hymn" label, field; Lyrics label, box, hint; the buttons. The messages
+    // under the buttons are hidden and add nothing.
     assertGaps("hymn", "", 12, 4, 12, 4, 4, 12);
     // Heading; the line of text.
     assertGaps("doxology", "", 12);
   }
 
-  // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: every editor's
-  // warning is under the heading.
   @Test
   void aWarningLineIsALineOfItsOwnUnderTheHeading() {
     assertGaps("bible-passage", WARNING, 12, 12, 4, 4, 12, 4);
@@ -213,7 +209,6 @@ class EditorSpacingTest {
     assertGaps("doxology", WARNING, 12, 12);
   }
 
-  // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31.
   @Test
   void theWarningLineIsTheFirstPartUnderTheHeadingInEveryEditor() {
     for (String type :
@@ -254,8 +249,6 @@ class EditorSpacingTest {
     assertThat(gaps(column(shown(view(row, false, false, ""))))).containsExactly(12, 4, 4, 12, 4);
   }
 
-  // Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22: the note is under the
-  // buttons.
   @Test
   void theGoneHymnNoteIsFourUnderTheButtons() {
     RowId row = added("hymn");
@@ -267,7 +260,6 @@ class EditorSpacingTest {
     assertThat(parts.get(parts.size() - 1).getName()).isEqualTo("hymn.gone");
   }
 
-  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
   @Test
   void theHymnMessagesShownTogetherAreFourApartUnderTheButtons() {
     EditorView from = view(added("hymn"), false, true, "");

@@ -7,10 +7,7 @@ import javax.swing.JLabel;
 import javax.swing.JTextArea;
 import org.junit.jupiter.api.Test;
 
-/**
- * The status line and label with their icons, built without a frame so they run headless. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. Written after the code.
- */
+/** The status line and label with their icons, built without a frame so they run headless. */
 class StatusLineTest {
 
   private static JLabel mark(StatusLine line) {
@@ -58,8 +55,7 @@ class StatusLineTest {
     line.show("\u26a0 Something went wrong.", StatusIcon.PROBLEM);
 
     assertThat(text(line).getText()).isEqualTo("Something went wrong.");
-    // The word is the status.problem message (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 3).
+    // The word is the status.problem message.
     assertThat(line.getAccessibleContext().getAccessibleName())
         .isEqualTo(new UiText().get("status.problem") + " Something went wrong.");
   }

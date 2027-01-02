@@ -7,10 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * What the update check found in the latest published release (FR16.3, FR16.5; NFR10.1;
- * security-design S2): a newer version with this computer's zip, a version that is not newer, a
- * newer version with no usable zip for this computer, or a tag that is not a version. Added
- * 2026-12-31, u7-packaging code-generation, Step 3.
+ * What the update check found in the latest published release: a newer version with this computer's
+ * zip, a version that is not newer, a newer version with no usable zip for this computer, or a tag
+ * that is not a version.
  */
 public sealed interface ReleaseChoice {
 

@@ -10,9 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The same hymn across PPTs, matched by its title as M1 compares it. The newest Sunday folder's
- * lyrics win, and within one folder the PPT changed last (FR8.1; functional-spec M4). Added
- * 2026-12-30, u5-hymns-and-sharing code-generation, Step 19.
+ * The same hymn across PPTs, matched by its title as {@link HymnSlides} compares titles. The newest
+ * Sunday folder's lyrics win, and within one folder the PPT changed last.
  */
 final class HymnCollection {
 

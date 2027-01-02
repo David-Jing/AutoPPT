@@ -17,10 +17,8 @@ import javax.swing.Icon;
  * for done, a red circle with a cross for a problem. They are drawn as shapes each time they are
  * painted, so they stay sharp on a high-density screen, and their colours are fixed, so they look
  * the same in both themes and on every platform. An icon is {@value #DEFAULT_SIZE} pixels unless
- * {@link #sized(Font)} gives it a font's size. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2. The words for what each means are in messages.properties,
- * read through {@link UiText} by their {@link #key()} (Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 3).
+ * {@link #sized(Font)} gives it a font's size. The words for what each means are in
+ * messages.properties, read through {@link UiText} by their {@link #key()}.
  */
 public enum StatusIcon implements Icon {
   WARNING("status.warning"),

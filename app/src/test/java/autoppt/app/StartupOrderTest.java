@@ -10,7 +10,6 @@ import autoppt.core.log.Redactor;
 import autoppt.core.log.RedactorHolder;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.settings.UserSettings.Theme;
-import autoppt.core.testing.U2;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -27,8 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.helpers.NOPLogger;
 
-/** R8-01: the owner-only folders exist before any logger or logging handler is made. */
-@U2
+/** The owner-only folders exist before any logger or logging handler is made. */
 class StartupOrderTest {
 
   @TempDir Path dir;
@@ -104,9 +102,7 @@ class StartupOrderTest {
     assertThat(steps).isEmpty();
   }
 
-  // The theme of the start-up screen and the wizard, read before the first window (Added
-  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11; written before the
-  // code).
+  // The theme of the start-up screen and the wizard, read before the first window.
 
   private UserSettings settings() throws IOException {
     PrivateFiles files = new PrivateFiles(location(), PlatformPermissions.forThisSystem());

@@ -9,9 +9,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The template's {@link TemplateInfo} for 10 minutes (performance-design D4). {@code checkAccess}
- * and {@code viewersMayCopy} are never cached, so a changed share is seen at once. Cleared on
- * sign-out.
+ * The template's {@link TemplateInfo} for 10 minutes. {@code checkAccess} and {@code
+ * viewersMayCopy} are never cached, so a changed share is seen at once. Cleared on sign-out.
  */
 public final class TemplateInfoCache implements TemplateReaderPort {
 

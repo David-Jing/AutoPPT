@@ -11,8 +11,8 @@ AutoPPT builds the Sunday service PPT in Google Slides. The operator fills in th
 - `esv`: the ESV API client.
 - `library`: downloads and caches AutoPPTData.
 - `app`: the Swing desktop app (Java 21, FlatLaf, Guice).
-- `docs/`: developer notes ([Google setup](docs/google-setup.md), [layout calibration](docs/layout-calibration.md), [manual test checklist](docs/manual-test-checklist.md), [working agreements](docs/working-agreements.md)).
-- `aidlc/`: the AI-DLC design records for this rewrite.
+- `docs/`: [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions.md), [Google setup](docs/google-setup.md), [layout calibration](docs/layout-calibration.md) and the [release checklist](docs/release-checklist.md).
+- `AGENTS.md`: the rules for AI agents working on the code.
 
 ## Commands
 

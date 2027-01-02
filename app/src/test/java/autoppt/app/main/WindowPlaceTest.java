@@ -8,10 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * Where the main window opens (W1 step 4). No window or screen is used. Added 2026-12-25,
- * u4-service-builder code-generation, Step 18. Written after the code.
- */
+/** Where the main window opens. No window or screen is used. */
 class WindowPlaceTest {
 
   private static final Rectangle MAIN = new Rectangle(0, 25, 1440, 875);

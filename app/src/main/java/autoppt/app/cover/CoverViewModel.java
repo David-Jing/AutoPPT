@@ -7,15 +7,15 @@ import jakarta.inject.Singleton;
 import java.util.Objects;
 
 /**
- * The connection cover (functional-spec SM3, W5; mockup M2d), with no Swing in it. It is Hidden
- * while the connection is there and Covered when {@link ConnectionMonitor} says it is lost; it
- * clears by itself when the connection returns. Try again re-checks at once through the monitor,
- * which runs the probe off the UI thread. Every method runs on the UI thread.
+ * The connection cover, with no Swing in it. It is Hidden while the connection is there and Covered
+ * when {@link ConnectionMonitor} says it is lost; it clears by itself when the connection returns.
+ * Try again re-checks at once through the monitor, which runs the probe off the UI thread. Every
+ * method runs on the UI thread.
  */
 @Singleton
 public final class CoverViewModel implements ConnectionMonitor.Listener {
 
-  /** Hidden or Covered (SM3). */
+  /** Hidden or Covered. */
   public enum Shown {
     HIDDEN,
     COVERED
@@ -65,8 +65,7 @@ public final class CoverViewModel implements ConnectionMonitor.Listener {
 
   /**
    * Try again stays on while the cover shows, even during a re-check: turning the focused button
-   * off would make Swing move the focus to Quit (review R8-04). A press during a re-check is
-   * ignored instead.
+   * off would make Swing move the focus to Quit. A press during a re-check is ignored instead.
    */
   public State state() {
     return new State(shown, text.get("connection.lost"), shown == Shown.COVERED);
@@ -91,7 +90,7 @@ public final class CoverViewModel implements ConnectionMonitor.Listener {
     checking = false;
   }
 
-  /** Re-checks at once (W5 step 2). Ignored while a re-check is in flight. */
+  /** Re-checks at once. Ignored while a re-check is in flight. */
   public void tryAgain() {
     if (shown != Shown.COVERED || checking) {
       return;

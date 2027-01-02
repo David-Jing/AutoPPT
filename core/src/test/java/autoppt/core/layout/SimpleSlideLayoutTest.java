@@ -28,10 +28,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * The simple slides (plan Step 10; W5, BR7.1, BR7.2, BR7.5 to BR7.7, BR6.1, BR6.2): headers, the
- * sermon header, next week's schedule, Chinese Monthly Scripture and static slides. The Sermon
- * Header is the first slide of the sermon layout kind (Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 3: it was a header with the editor sermon-header).
+ * The simple slides: headers, the sermon header, next week's schedule, Chinese Monthly Scripture
+ * and static slides. The Sermon Header is the first slide of the sermon layout kind.
  */
 class SimpleSlideLayoutTest {
 
@@ -44,7 +42,7 @@ class SimpleSlideLayoutTest {
   private static final double TITLE_SIZE = 40;
   private static final double SMALL = 32;
 
-  /** The type's titleSmallScale (Q13): 40 pt times 0.8 gives SMALL. */
+  /** The type's titleSmallScale: 40 pt times 0.8 gives SMALL. */
   private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
 
   private static final Optional<String> GOTHIC = Optional.of("Century Gothic");
@@ -135,7 +133,6 @@ class SimpleSlideLayoutTest {
     assertThat(slide.textBoxTopShift()).isZero();
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8. */
   @Test
   void theHeadersTitleCaseDefaultTitlesAreWrittenInCapitalsAndChineseIsUnchanged()
       throws LayoutException {
@@ -190,8 +187,7 @@ class SimpleSlideLayoutTest {
     assertThat(slide.titleSize()).isEmpty();
   }
 
-  // The Sermon Header is known by its layout kind, not by the tag autoppt:title-text 13 (Changed
-  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3).
+  // The Sermon Header is known by its layout kind, not by the tag autoppt:title-text 13.
 
   @Test
   void theSermonHeaderIsKnownByItsLayoutKindWhateverItsTag() throws LayoutException {

@@ -15,10 +15,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import org.junit.jupiter.api.Test;
 
-/**
- * A wheel turn or swipe over a text box inside the editor's scroll pane, with no window. Added
- * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
- */
+/** A wheel turn or swipe over a text box inside the editor's scroll pane, with no window. */
 class EditorWheelTest {
 
   private final TextBox box =
@@ -83,8 +80,7 @@ class EditorWheelTest {
   /**
    * One notch of the wheel downwards with the pointer over the text. In a window, AWT hands a wheel
    * event over a text area to its scroll pane; with no window the components have no native peer
-   * and AWT skips that step, so the event goes to the box's scroll pane directly (Changed
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20).
+   * and AWT skips that step, so the event goes to the box's scroll pane directly.
    */
   private static void turnDownOver(JTextArea area) {
     JScrollPane scroll = (JScrollPane) area.getParent().getParent();

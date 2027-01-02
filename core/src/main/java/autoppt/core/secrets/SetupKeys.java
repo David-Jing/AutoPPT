@@ -3,8 +3,8 @@ package autoppt.core.secrets;
 import java.util.Objects;
 
 /**
- * The five values of the setup file (contract C8). {@link #toString()} leaves the values out so
- * they never reach a log line.
+ * The five values of the setup file. {@link #toString()} leaves the values out so they never reach
+ * a log line.
  */
 public record SetupKeys(
     String googleClientId,

@@ -16,12 +16,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Watches the connection after start-up (functional-spec SM3, W5; performance-design D1). One
- * long-lived {@link TaskKind#CONNECTION_MONITOR} task asks the probe, waits 5 seconds through the
- * injected {@link Sleeper}, and asks again until {@link #stop()}. Every answer is moved to the UI
- * thread, where a change raises one "lost" or "restored" event. A call that failed with {@code
- * ConnectionLost} reports it with {@link #reportLost()}, so the cover shows at once; a lost event
- * does not stop a call in flight.
+ * Watches the connection after start-up. One long-lived {@link TaskKind#CONNECTION_MONITOR} task
+ * asks the probe, waits 5 seconds through the injected {@link Sleeper}, and asks again until {@link
+ * #stop()}. Every answer is moved to the UI thread, where a change raises one "lost" or "restored"
+ * event. A call that failed with {@code ConnectionLost} reports it with {@link #reportLost()}, so
+ * the cover shows at once; a lost event does not stop a call in flight.
  *
  * <p>Logging: only a change is logged, a loss at WARN and a recovery at INFO with the outage's
  * length from the injected {@link MonotonicClock}; the loop's unchanged answers are left to the
@@ -42,7 +41,7 @@ public final class ConnectionMonitor {
     default void checked(boolean connected) {}
   }
 
-  /** The time between two checks (FR1.3, FR1.6). */
+  /** The time between two checks. */
   public static final Duration INTERVAL = Duration.ofSeconds(5);
 
   private static final Logger LOG = LoggerFactory.getLogger(ConnectionMonitor.class);
@@ -117,7 +116,7 @@ public final class ConnectionMonitor {
     }
   }
 
-  /** One check at once, for the cover's Try again (W5 step 2). */
+  /** One check at once, for the cover's Try again. */
   public void checkNow() {
     work.run(
         TaskKind.PROBE,
@@ -130,7 +129,7 @@ public final class ConnectionMonitor {
 
           @Override
           public void failed(PortFailure failure) {
-            // The probe never throws (contract C1); a failed task means no answer.
+            // The probe never throws; a failed task means no answer.
             answered(false);
           }
         });

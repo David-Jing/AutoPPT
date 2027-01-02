@@ -5,8 +5,8 @@ import java.util.Optional;
 
 /**
  * How a template font renders in Google Slides compared with its measurement font (fonts.yaml's
- * {@code metrics}, contract C7). Both values are optional when read and have no fallback (BR8.1):
- * an absent value is empty here, and {@link SettingsCheck} reports it at Make slides.
+ * {@code metrics}). Both values are optional when read and have no fallback: an absent value is
+ * empty here, and {@link SettingsCheck} reports it at Make slides.
  *
  * @param lineHeight the line height as a multiple of the font size (Century Gothic is about 1.23)
  * @param widthScale multiplies the measured width of the text

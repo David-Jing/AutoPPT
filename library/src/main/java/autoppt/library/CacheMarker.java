@@ -15,10 +15,10 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * The cache marker {@code library/complete.json} (functional-spec R8, the data table): the commit
- * and tree the cache was built from, when it was written, the number of hymns and configuration
- * files, and the SHA of each stored file, which a refresh compares with the listing. The cache is
- * complete only while this file exists. It is a local file this app alone writes.
+ * The cache marker {@code library/complete.json}: the commit and tree the cache was built from,
+ * when it was written, the number of hymns and configuration files, and the SHA of each stored
+ * file, which a refresh compares with the listing. The cache is complete only while this file
+ * exists. It is a local file this app alone writes.
  *
  * @param files the SHA of each stored file, by library path
  */

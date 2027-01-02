@@ -2,7 +2,7 @@ package autoppt.core.config;
 
 import java.util.Objects;
 
-/** One template of app.yaml (contract C7). */
+/** One template of app.yaml. */
 public record TemplateRef(String id, String language, String presentationId) {
   public TemplateRef {
     Objects.requireNonNull(id, "id");

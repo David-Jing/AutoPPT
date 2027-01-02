@@ -52,5 +52,5 @@ sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
 
 [plugins]
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
-# The licence list and check of the app's libraries (u7-packaging, NFR16.1).
+# The licence list and check of the libraries shipped in the app.
 license-report = { id = "com.github.jk1.dependency-license-report", version.ref = "license-report" }

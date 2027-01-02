@@ -5,14 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import autoppt.core.layout.Paginator.Block;
 import autoppt.core.layout.Paginator.Page;
-import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-@U2
 class PaginatorTest {
 
   /** Each line is 10 pt high; the gap between blocks is given per test. */
@@ -85,8 +83,8 @@ class PaginatorTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  // Balancing (U3 Step 5, Q3; BR3.1, BR3.2, D4, D5): on the fewest slides, the split with the
-  // smallest sum of squared line counts, the earlier slides fuller on a tie.
+  // Balancing: on the fewest slides, the split with the smallest sum of squared line counts, the
+  // earlier slides fuller on a tie.
 
   /** A unit of {@code lines} lines named name1, name2 and so on. */
   private static Block unit(String name, int lines) {
@@ -124,9 +122,9 @@ class PaginatorTest {
   }
 
   /**
-   * Q4's split, written out here for the brute force: a unit followed by a keep-with-previous unit
-   * that does not fit with it on an empty slide gives its last lines, as many as fit with that
-   * unit, to a continuation part just before it.
+   * The keep-with-previous split, written out here for the brute force: a unit followed by a
+   * keep-with-previous unit that does not fit with it on an empty slide gives its last lines, as
+   * many as fit with that unit, to a continuation part just before it.
    */
   private static List<Block> splitBeforeKept(List<Block> units, double gap, double capacity) {
     List<Block> result = new ArrayList<>();
@@ -146,10 +144,10 @@ class PaginatorTest {
   }
 
   /**
-   * The line counts Q3 asks for, found by trying every way to cut {@code units} in order: the
-   * fewest slides, then the smallest sum of squared line counts, then the fullest earlier slides. A
-   * cut before a keep-with-previous unit is never valid (Q4). The units must each fit on an empty
-   * slide.
+   * The line counts balancing asks for, found by trying every way to cut {@code units} in order:
+   * the fewest slides, then the smallest sum of squared line counts, then the fullest earlier
+   * slides. A cut before a keep-with-previous unit is never valid. The units must each fit on an
+   * empty slide.
    */
   private static List<Integer> bestByBruteForce(List<Block> units, double gap, double capacity) {
     List<Integer> best = null;
@@ -350,8 +348,7 @@ class PaginatorTest {
     assertThat(pages.getLast().blocks().getLast().lines()).containsExactly("ref");
   }
 
-  // A blank line in place of a gap, above a reference or source line (Changed 2026-12-26,
-  // u4-service-builder code-generation, passage layout feedback 34; written before the code).
+  // A blank line in place of a gap, above a reference or source line.
 
   @Test
   void aBlankLineFitsWhenOneMoreLineAndOneGapFewerStillFit() {

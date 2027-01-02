@@ -17,14 +17,10 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 /**
- * The editor of a {@code text-blocks} row, Announcements and Supplications (M3f,
- * frontend-components TextEditor): the Title and one box per item, each labelled "Item 1", "Item 2"
- * with its Up, Down and Remove, and "+ Add item" under the last. When the app numbers the items
- * (numberedItems), the boxes have no Numbered list button. Added 2026-12-25, u4-service-builder
- * code-generation, Step 16. Changed 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 2. "Edit all…" beside "+ Add item" edits all the items in one box. Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 10-11, and 2026-12-26, u4-service-builder
- * code-generation, Step 20 feedback 15-20.
+ * The editor of a {@code text-blocks} row, Announcements and Supplications: the Title and one box
+ * per item, each labelled "Item 1", "Item 2" with its Up, Down and Remove, and "+ Add item" under
+ * the last. When the app numbers the items (numberedItems), the boxes have no Numbered list button.
+ * "Edit all…" beside "+ Add item" edits all the items in one box.
  */
 final class TextEditor implements Editor {
 
@@ -43,11 +39,7 @@ final class TextEditor implements Editor {
   private final JPanel itemsPanel = new JPanel();
   private final JButton addItem;
 
-  /**
-   * "Edit all…", kept so the focus can go back to it after its dialog. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 12. Changed 2026-12-26, u4-service-builder
-   * code-generation, Step 20 feedback 15-20: it was "Paste several…".
-   */
+  /** "Edit all…", kept so the focus can go back to it after its dialog. */
   private final JButton pasteButton;
 
   private final List<TextBox> boxes = new ArrayList<>();
@@ -80,8 +72,7 @@ final class TextEditor implements Editor {
     EditorParts.line(panel, heading);
     EditorParts.line(panel, warning);
     if (hasTitle) {
-      // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20
-      // feedback 13-14.
+      // The note that says what an empty field does.
       EditorParts.group(
           panel,
           EditorParts.label(text.get("editor.title"), title),
@@ -89,13 +80,11 @@ final class TextEditor implements Editor {
           EditorParts.emptyNote(text, "title.emptyNote"));
     }
     EditorParts.line(panel, itemsPanel);
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11.
     JPanel adding = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     adding.add(addItem);
     adding.add(Box.createHorizontalStrut(8));
     adding.add(pasteButton);
-    // The empty-items note: added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-    // 13-14.
+    // The note that says what a row with no items does.
     EditorParts.group(panel, adding, EditorParts.emptyNote(text, "items.emptyNote"));
     buildBoxes();
     update(view);
@@ -141,8 +130,7 @@ final class TextEditor implements Editor {
       EditorParts.line(itemsPanel, framed);
       boxes.add(box);
     }
-    // With no items the panel adds no space (Added 2026-12-26, u4-service-builder code-generation,
-    // Step 20 feedback 29).
+    // With no items the panel adds no space.
     itemsPanel.setVisible(!boxes.isEmpty());
     itemsPanel.revalidate();
     itemsPanel.repaint();
@@ -156,13 +144,10 @@ final class TextEditor implements Editor {
 
   /**
    * "Edit all…": shows all the items in one box and puts what comes back in their place, as one
-   * undo step. The window then shows the new boxes through {@link #update}. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 10-11. However the dialog closes, the
-   * focus then goes back to the button (R36; Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 12). A box left as it was filled changes nothing, so an item
-   * with a blank line inside is not split by Done alone (Changed 2026-12-26, u4-service-builder
-   * code-generation, Step 20 feedback 15-20). That rule is {@link PastedItems#edited} (Changed
-   * 2026-12-26, u4-service-builder code-generation, review-03 answers).
+   * undo step. The window then shows the new boxes through {@link #update}. However the dialog
+   * closes, the focus then goes back to the button. A box left as it was filled changes nothing, so
+   * an item with a blank line inside is not split by Done alone. That rule is {@link
+   * PastedItems#edited}.
    */
   private void editAll() {
     String opened = PastedItems.join(items);

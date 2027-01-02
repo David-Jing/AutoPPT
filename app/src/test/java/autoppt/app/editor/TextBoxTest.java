@@ -17,10 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The toolbar of a text box, with no window. Added 2026-12-26, u4-service-builder code-generation,
- * Step 20 feedback 28.
- */
+/** The toolbar of a text box, with no window. */
 class TextBoxTest {
 
   private LookAndFeel before;

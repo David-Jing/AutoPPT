@@ -13,11 +13,9 @@ import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
 
 /**
- * "Resetting local hymn edits" (U5 frontend-components ReloadProgressDialog; mockup M7): the
- * download's progress over Settings. Close is off and Escape and the close button do nothing; it
- * closes by itself when the download ends. It follows Settings' state, as {@link
- * LibraryDownloadDialog} follows the main window's. Added 2026-12-30, u5-hymns-and-sharing
- * code-generation, Step 17.
+ * "Resetting local hymn edits": the download's progress over Settings. Close is off and Escape and
+ * the close button do nothing; it closes by itself when the download ends. It follows Settings'
+ * state, as {@link LibraryDownloadDialog} follows the main window's.
  */
 final class ReloadProgressDialog {
 

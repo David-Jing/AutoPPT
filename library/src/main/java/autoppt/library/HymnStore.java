@@ -30,12 +30,11 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * The writes to the shared library (contracts C2 and C11; U5 security-design S2 to S5): one {@code
- * PUT} to save or add a hymn, one {@code DELETE} to delete it, on {@code hymns/<id>.md} only, with
- * no retry. The first save wins: a save and a delete send the version they were based on, and the
- * service refuses another one. The key is read for each call and goes only into the {@code
- * Authorization} header. A failure is logged with its kind and code only. Added 2026-12-30,
- * u5-hymns-and-sharing code-generation, Step 11.
+ * The writes to the shared library: one {@code PUT} to save or add a hymn, one {@code DELETE} to
+ * delete it, on {@code hymns/<id>.md} only, with no retry. The first save wins: a save and a delete
+ * send the version they were based on, and the service refuses another one. The key is read for
+ * each call and goes only into the {@code Authorization} header. A failure is logged with its kind
+ * and code only.
  *
  * <p>Error mapping: 409, a 422 on an add and a 404 on a save are {@code Conflict}; a 404 on a
  * delete means the hymn is already gone, so the delete succeeded; a 404 on an add is {@code
@@ -45,7 +44,7 @@ public final class HymnStore implements HymnStorePort {
 
   private static final Logger LOG = LoggerFactory.getLogger(HymnStore.class);
 
-  /** The request timeout and whole-call limit of each write (NFR3.1); connecting has 10 s. */
+  /** The request timeout and whole-call limit of each write; connecting has 10 s. */
   static final Duration REQUEST_LIMIT = Duration.ofSeconds(30);
 
   private final SecretStore secrets;
@@ -113,7 +112,7 @@ public final class HymnStore implements HymnStorePort {
           ObjectNode body = body(ShareKind.DELETE, title(hymnId), userName);
           body.put("sha", lastKnownSha);
           HttpResponse<byte[]> reply = send(ShareKind.DELETE, path, body);
-          // 404: someone else deleted it already, which is what was asked for (S4).
+          // 404: someone else deleted it already, which is what was asked for.
           if (reply.statusCode() != 200 && reply.statusCode() != 404) {
             throw failure(ShareKind.DELETE, reply);
           }
@@ -142,9 +141,7 @@ public final class HymnStore implements HymnStorePort {
     return new Written(path, content, written);
   }
 
-  /**
-   * The hymn's file, always under {@code hymns/}; another id is refused before any request (S3).
-   */
+  /** The hymn's file, always under {@code hymns/}; another id is refused before any request. */
   private static String path(String hymnId) throws PortFailure {
     if (!HymnIds.isValid(hymnId)) {
       throw new PortFailure(Kind.Unexpected, "HYMN_ID_INVALID");
@@ -188,7 +185,7 @@ public final class HymnStore implements HymnStorePort {
     return service.send(request, code(kind));
   }
 
-  /** The failure of a reply that is not a success (C2, C11, S4). */
+  /** The failure of a reply that is not a success. */
   private PortFailure failure(ShareKind kind, HttpResponse<byte[]> reply) {
     int status = reply.statusCode();
     String code = code(kind) + "_" + status;

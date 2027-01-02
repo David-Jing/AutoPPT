@@ -1,4 +1,4 @@
-# Keeps the pinned GitHub Actions up to date (cicd-pipeline.md).
+# Keeps the pinned GitHub Actions up to date.
 # Library upgrades stay deliberate changes to the version catalog and lock files,
 # so the gradle ecosystem is not listed here.
 version: 2

@@ -16,11 +16,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Reads the configuration files from the library cache (contract C7), or from the developer's
- * configuration folder when one is set ({@link DevConfigFolder}, added 2026-12-05). Read-only in
- * the app (FR13.3). Only presets/normal.yaml is read of the presets. A file that is too new and has
- * no readable cached copy blocks the configuration as {@code NeedsAppUpdate} (R9): the cache never
- * replaces a readable copy with a too-new one, so finding one here means no readable copy exists.
+ * Reads the configuration files from the library cache, or from the developer's configuration
+ * folder when one is set ({@link DevConfigFolder}). Read-only in the app. Only presets/normal.yaml
+ * is read of the presets. A file that is too new and has no readable cached copy blocks the
+ * configuration as {@code NeedsAppUpdate}: the cache never replaces a readable copy with a too-new
+ * one, so finding one here means no readable copy exists.
  */
 public final class Configuration {
 
@@ -83,8 +83,7 @@ public final class Configuration {
     if (templates.isEmpty()) {
       throw new PortFailure(Kind.Malformed, "CONFIG_NO_TEMPLATE");
     }
-    // A missing pptName never fails the load; the settings check reports it at Make slides (Added
-    // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27).
+    // A missing pptName never fails the load; the settings check reports it at Make slides.
     return new AppConfig(templates, optionalText(root, "pptName"));
   }
 
@@ -113,7 +112,6 @@ public final class Configuration {
                 optionalWholeNumber(node, "titleMaxLength"),
                 optionalScale(node, "titleSmallScale"),
                 optionalBoolean(node, "numberedItems"),
-                // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
                 optionalText(node, "passageTag")));
       } catch (IllegalArgumentException e) {
         throw new PortFailure(Kind.Malformed, "CONFIG_BAD_SLIDE_TYPE", e);
@@ -173,8 +171,8 @@ public final class Configuration {
   }
 
   /**
-   * Every layout value as given or missing, with no fallback (BR8.1); a missing one is reported at
-   * Make slides by {@link SettingsCheck}, so the app still opens. sourceIndent is not read.
+   * Every layout value as given or missing, with no fallback; a missing one is reported at Make
+   * slides by {@link SettingsCheck}, so the app still opens. sourceIndent is not read.
    */
   private static LayoutSettings layout(JsonNode root) throws PortFailure {
     try {
@@ -224,7 +222,7 @@ public final class Configuration {
 
   /**
    * One font's {@code lineHeight} (a multiple of the font size) and {@code widthScale}, each as
-   * given or missing with no fallback (BR8.1); additive, so schemaVersion stays 1.
+   * given or missing with no fallback; additive, so schemaVersion stays 1.
    */
   private static FontMetrics metrics(JsonNode node) throws PortFailure {
     if (!node.isObject()) {

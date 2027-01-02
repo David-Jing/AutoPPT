@@ -5,15 +5,15 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The only exception that crosses a port (contract C2). Every port converts what its service
- * returns into one of the {@link Kind}s. The message holds only the kind and the stable code, never
- * a reply body, a secret or user text.
+ * The only exception that crosses a port. Every port converts what its service returns into one of
+ * the {@link Kind}s. The message holds only the kind and the stable code, never a reply body, a
+ * secret or user text.
  */
 public final class PortFailure extends Exception {
 
   private static final long serialVersionUID = 1L;
 
-  /** The failure kinds of contract C2. */
+  /** The failure kinds. */
   public enum Kind {
     /** The probe failed, or a real network failure (not a timeout). */
     ConnectionLost,

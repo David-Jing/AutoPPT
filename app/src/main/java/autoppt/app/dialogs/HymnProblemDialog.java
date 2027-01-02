@@ -10,10 +10,9 @@ import javax.swing.JDialog;
 import javax.swing.JRootPane;
 
 /**
- * "Hymn not saved" or "Hymn not deleted" (U5 frontend-components HymnProblemDialog, R10): the
- * problem's text, and Close and Check for updates, the default, when someone else was first, else
- * OK. Escape closes it. The caller then gives the focus back to the button that started the action.
- * Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 15.
+ * "Hymn not saved" or "Hymn not deleted": the problem's text, and Close and Check for updates, the
+ * default, when someone else was first, else OK. Escape closes it. The caller then gives the focus
+ * back to the button that started the action.
  */
 public final class HymnProblemDialog {
 

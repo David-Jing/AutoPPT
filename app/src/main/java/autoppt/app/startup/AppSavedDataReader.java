@@ -9,9 +9,9 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 /**
- * What is saved on this computer (functional-spec R7, R8): a readable secrets.json with all five
- * keys, a saved name, a Google refresh token, and a library cache with its marker. Local reads
- * only; called inside background tasks.
+ * What is saved on this computer: a readable secrets.json with all five keys, a saved name, a
+ * Google refresh token, and a library cache with its marker. Local reads only; called inside
+ * background tasks.
  */
 public final class AppSavedDataReader implements SavedDataReader {
 

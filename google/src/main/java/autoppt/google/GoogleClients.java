@@ -22,9 +22,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Each request gets a valid access token from {@link GoogleAuthPort}; a failure of that refresh
  * (for example {@code KeyRejected}) ends the call with that kind before anything is sent. Every
- * request has the ordinary timeouts below (performance-design D2, Changed 2026-12-06,
- * simplification); there is no whole-call deadline. The library's own retries and redirects are
- * off: the run decides what to retry (contract C2).
+ * request has the ordinary timeouts below; there is no whole-call deadline. The library's own
+ * retries and redirects are off: the run decides what to retry.
  */
 public final class GoogleClients {
 
@@ -36,10 +35,10 @@ public final class GoogleClients {
 
   static final JsonFactory JSON = GsonFactory.getDefaultInstance();
 
-  /** Connect timeout of every Google request (NFR2.4). */
+  /** Connect timeout of every Google request. */
   static final int CONNECT_TIMEOUT_MILLIS = 10_000;
 
-  /** Read timeout of every Google request (NFR2.7). */
+  /** Read timeout of every Google request. */
   static final int READ_TIMEOUT_MILLIS = 30_000;
 
   private static final String APPLICATION = "AutoPPT";

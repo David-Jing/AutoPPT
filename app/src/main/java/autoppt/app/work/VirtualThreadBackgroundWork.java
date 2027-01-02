@@ -11,10 +11,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * {@link BackgroundWork} on virtual threads (performance-design D1). The kind is freed before the
- * end is posted to the UI thread, so a listener may start the next task of the same kind, for
- * example Try again. {@code SwingWorker} is not used, because it would tie the view models to
- * Swing.
+ * {@link BackgroundWork} on virtual threads. The kind is freed before the end is posted to the UI
+ * thread, so a listener may start the next task of the same kind, for example Try again. {@code
+ * SwingWorker} is not used, because it would tie the view models to Swing.
  */
 @Singleton
 public final class VirtualThreadBackgroundWork implements BackgroundWork {

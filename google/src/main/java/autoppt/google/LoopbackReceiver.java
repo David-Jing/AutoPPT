@@ -25,8 +25,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * The sign-in's own loopback server (security-design S4): the JDK's {@code HttpServer} on {@code
- * 127.0.0.1}, a random free port, one thread, and the paths {@code /callback} and {@code /done}.
+ * The sign-in's own loopback server: the JDK's {@code HttpServer} on {@code 127.0.0.1}, a random
+ * free port, one thread, and the paths {@code /callback} and {@code /done}.
  *
  * <ul>
  *   <li>A request whose {@code Host} is not {@code 127.0.0.1:<port>}, another path, a missing or
@@ -65,7 +65,7 @@ final class LoopbackReceiver {
   /**
    * Set only once a valid callback (a code or an error with the right state) has been answered, so
    * a {@code /done} request that comes earlier is refused and cannot use up the grace that {@link
-   * #stopAfterDone()} gives the real browser (review R6-06).
+   * #stopAfterDone()} gives the real browser.
    */
   private volatile boolean callbackAccepted;
 
@@ -172,7 +172,7 @@ final class LoopbackReceiver {
     }
     String code = query.get("code");
     if (query.containsKey("error")) {
-      // The 303 goes out before the wait ends, so the sign-in still serves /done (review R6-02).
+      // The 303 goes out before the wait ends, so the sign-in still serves /done.
       callbackAccepted = true;
       try {
         redirectToDone(exchange);

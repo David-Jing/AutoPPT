@@ -9,10 +9,8 @@ import java.util.Set;
 /**
  * What a row still needs typed before it can be made: one rule for the slide list's warning and the
  * run's Problem, so both use the same words. Each rule is for one editor and reads what the row
- * hands the run; a blank value counts as none. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 9. The catechism body and the quote are Markdown, so one that
- * shows nothing on a slide counts as none too ({@link TextBlockLayout#hasVisibleText}; Changed
- * 2026-12-26, u4-service-builder code-generation, Step 20 review answers).
+ * hands the run; a blank value counts as none. The catechism body and the quote are Markdown, so
+ * one that shows nothing on a slide counts as none too ({@link TextBlockLayout#hasVisibleText}).
  */
 public enum MissingContent {
   /** A catechism whose body shows nothing. */
@@ -37,10 +35,8 @@ public enum MissingContent {
 
   /**
    * What this row of a type with this editor still needs, or empty. A text-blocks row needs
-   * nothing: with no item that has text it makes no slides (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 10-11). A schedule needs a name under one of the template's
-   * roles; with no name at all, none is typed (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes).
+   * nothing: with no item that has text it makes no slides. A schedule needs a name under one of
+   * the template's roles; with no name at all, none is typed.
    *
    * @param roleKeys the placeholder keys of the template's schedule roles; empty when they are not
    *     known, and then every name the row holds counts

@@ -16,7 +16,6 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 1. */
 class LegacyDatabaseTest {
 
   @TempDir Path temp;

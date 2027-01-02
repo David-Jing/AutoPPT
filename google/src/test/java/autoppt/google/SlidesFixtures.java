@@ -3,8 +3,8 @@ package autoppt.google;
 import java.util.List;
 
 /**
- * A small template as {@code presentations.get} returns it (Slides API shapes), with the tags of
- * contract C10 in the speaker notes. A copy of the template has the same object ids.
+ * A small template as {@code presentations.get} returns it (Slides API shapes), with tags in the
+ * speaker notes. A copy of the template has the same object ids.
  *
  * <ul>
  *   <li>s1 {@code autoppt:title-text 2}: {@code {Title}} (600 x 80 pt, 40 pt Century Gothic),
@@ -12,8 +12,8 @@ import java.util.List;
  *       a caption
  *   <li>s2 and s3 {@code autoppt:hymn-background}: a {@code {Text}} with no font size
  *   <li>s4 {@code autoppt:schedule}: one table, as on the real template: {@code {Date}} in its
- *       first row's first cell, beside an empty cell, then the roles. No shape holds {@code {Date}}
- *       (Changed 2026-12-25, u4-service-builder code-generation, Step 20 demo fix).
+ *       first row's first cell, beside an empty cell, then the roles. No shape holds {@code
+ *       {Date}}.
  *   <li>s5: no notes at all
  *   <li>s6 {@code autoppt:title-text 2} again, so the tag is not unique
  * </ul>
@@ -122,8 +122,7 @@ final class SlidesFixtures {
   /**
    * As {@link #parentPlaceholder(String, String, String...)}, the paragraph marker of level n
    * styled with {@code paragraphStyles[n]} ({@code {}} past the end of the array). A zero index or
-   * level is left out, as the API does (Changed 2026-12-25, u4-service-builder code-generation,
-   * Step 20 review fixes).
+   * level is left out, as the API does.
    */
   static String parentPlaceholder(
       String id, String parentId, String[] paragraphStyles, String... levelStyles) {
@@ -221,7 +220,7 @@ final class SlidesFixtures {
             size(9_777_600, 3_889_800, "EMU"),
             "p3_i25",
             style(30.0, null, true),
-            // The export's lnSpc spcPct 105000 on the slide's paragraph (manual test 2026-12-05).
+            // The export's lnSpc spcPct 105000 on the slide's paragraph.
             lineSpacing(105.0));
     return inheriting(text, layout, master);
   }
@@ -283,8 +282,7 @@ final class SlidesFixtures {
 
   /**
    * A table cell with its location, as the API returns it: a zero index is left out, so the first
-   * cell's location is empty (Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * review fixes). An empty content gives no text.
+   * cell's location is empty. An empty content gives no text.
    */
   private static String cell(int row, int column, String content) {
     String text = content.isEmpty() ? "" : ", \"text\": " + text(content);

@@ -4,7 +4,7 @@ import javax.swing.SwingUtilities;
 
 /**
  * The thread every screen event runs on. In the app it is the Swing event thread; a test gives its
- * own, so view models run without Swing (performance-design D1).
+ * own, so view models run without Swing.
  */
 @FunctionalInterface
 public interface UiThread {

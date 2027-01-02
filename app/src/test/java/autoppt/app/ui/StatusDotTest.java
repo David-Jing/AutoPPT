@@ -11,10 +11,7 @@ import java.util.Map;
 import javax.swing.Icon;
 import org.junit.jupiter.api.Test;
 
-/**
- * The sign-in status dots, painted into images so they run headless. Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 4.
- */
+/** The sign-in status dots, painted into images so they run headless. */
 class StatusDotTest {
 
   private static final Map<StatusDot, Integer> COLOURS =

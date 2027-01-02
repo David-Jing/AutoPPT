@@ -5,9 +5,8 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * What the hymn editor asks the operator in a dialog (U5 frontend-components HymnConfirmDialog,
- * NewHymnDialog). Each dialog gives the focus back to the control that opened it (R18). Added
- * 2026-12-30, u5-hymns-and-sharing code-generation, Step 15.
+ * What the hymn editor asks the operator in a dialog (the confirm questions and the New hymn
+ * dialog). Each dialog gives the focus back to the control that opened it.
  */
 public interface HymnAsker {
 

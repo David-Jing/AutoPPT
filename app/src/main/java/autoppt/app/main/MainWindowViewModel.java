@@ -63,33 +63,27 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The main window, with no Swing in it (functional-spec W1, W3 to W5, W8; performance-design D1, D3
- * to D5). Added 2026-12-25, u4-service-builder code-generation, Step 13.
+ * The main window, with no Swing in it.
  *
- * <p>It is the only caller of {@link ServiceBuilder} (D5). Every method runs on the Swing thread;
- * every slow task (reading and saving the service, a passage check, Check for updates) runs through
+ * <p>It is the only caller of {@link ServiceBuilder}. Every method runs on the Swing thread; every
+ * slow task (reading and saving the service, a passage check, Check for updates) runs through
  * {@link BackgroundWork}, and its end comes back on the Swing thread. After each change it tells
  * the view the whole state again.
  *
  * <p>It keeps the service from before each of the operator's changes, so {@link #undo()} and {@link
  * #redo()} can go back and forward through them; opening, selecting, passage check results and the
- * hymn refresh after Check for updates are not steps. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback.
+ * hymn refresh after Check for updates are not steps.
  *
  * <p>Check for updates is asked for in Settings, through {@link UpdateChecks}: its line and whether
  * it runs go there, not to the bottom bar. The bottom bar's right end shows the {@link
- * SignInStatus} instead of a greeting. Changed 2026-12-25, u4-service-builder code-generation, Step
- * 20 feedback 4.
+ * SignInStatus} instead of a greeting.
  */
 public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /** One row as the slide list shows it. */
   public record RowView(RowId id, String name, String summary, Optional<String> warning) {}
 
-  /**
-   * The sign-in status at the bottom bar's right end. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 4.
-   */
+  /** The sign-in status at the bottom bar's right end. */
   public enum SignInStatus {
     /** Signed in with Google. */
     SIGNED_IN,
@@ -97,8 +91,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     OFFLINE,
     /**
      * A run stopped because the sign-in expired, and since then neither signing in again has worked
-     * nor a run has finished. Changed 2026-12-25, u4-service-builder code-generation, Step 20
-     * feedback 4.
+     * nor a run has finished.
      */
     SIGN_IN_NEEDED
   }
@@ -106,19 +99,15 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   /**
    * What the main window shows.
    *
-   * @param pastDateLine the line under the date when it has passed (R7); empty otherwise
+   * @param pastDateLine the line under the date when it has passed; empty otherwise
    * @param emptyService the panel's text when the service has no rows; empty otherwise
    * @param bottomNote the one note in the bottom bar; empty for none
-   * @param signInStatus the status at the bottom bar's right end (Changed 2026-12-25,
-   *     u4-service-builder code-generation, Step 20 feedback 4)
-   * @param downloading the full download runs, so its dialog shows (W8 step 2)
-   * @param makeSlidesEnabled off while there are no rows, while a run goes, while any row warns
-   *     (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) and while
-   *     no row has anything to make (Changed 2026-12-25, u4-service-builder code-generation, Step
-   *     20 feedback 12)
+   * @param signInStatus the status at the bottom bar's right end
+   * @param downloading the full download runs, so its dialog shows
+   * @param makeSlidesEnabled off while there are no rows, while a run goes, while any row warns and
+   *     while no row has anything to make
    * @param makeSlidesTip Make slides' tooltip while a warned row or nothing to make keeps it off,
-   *     the warning's first; empty otherwise (Changed 2026-12-25, u4-service-builder
-   *     code-generation, Step 20 feedback 10-11 and feedback 12)
+   *     the warning's first; empty otherwise
    */
   public record State(
       boolean opened,
@@ -139,8 +128,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   /**
-   * What the "Hymn not saved" or "Hymn not deleted" dialog shows (U5 functional-spec R10). Added
-   * 2026-12-30, u5-hymns-and-sharing code-generation, Step 14.
+   * What the "Hymn not saved" or "Hymn not deleted" dialog shows.
    *
    * @param row the row the action started in
    * @param kind the action, so the view can give the focus back to its button
@@ -155,45 +143,42 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   public interface Listener {
     void changed(State state);
 
-    /** Opens the error dialog (R28). */
+    /** Opens the error dialog. */
     void showError(ErrorModel.Problem problem, String supportText);
 
-    /** Opens the progress dialog of a run over the main window, blocking it (W6 step 2, M4). */
+    /** Opens the progress dialog of a run over the main window, blocking it. */
     void openProgress(ProgressViewModel progress);
 
-    /** A run finished with a PPT: open it in the default browser (W6 step 5, AC12.1.1). */
+    /** A run finished with a PPT: open it in the default browser. */
     void openLink(URI link);
 
     /**
      * Sign in again was chosen after a sign-in stop and the sign-out is done: open the
-     * sign-in-again step (M8b, R20, R23).
+     * sign-in-again step.
      */
     void openSignInAgain();
 
     /**
      * The saved settings were read: apply the theme and place the window at its saved size and
-     * position, if any, then show it (W1 steps 4 and 5). Added 2026-12-25, Step 18.
+     * position, if any, then show it.
      */
     void place(Theme theme, Optional<WindowBounds> bounds);
 
     /**
      * The saved service could not be opened, so a new one was started: say {@code line} once, in a
      * small dialog over the main window. Called at most once, after the window shows the new
-     * service. Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
+     * service.
      */
     void showServiceRecovered(String line);
 
     /**
      * A hymn action was refused or failed: open "Hymn not saved" or "Hymn not deleted" over the
-     * main window (U5 R10). Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14.
+     * main window.
      */
     void showHymnProblem(HymnProblem problem);
   }
 
-  /**
-   * What closing asks of the screen flow (W5 step 4, D3, R31). Added 2026-12-25, u4-service-builder
-   * code-generation, Step 18.
-   */
+  /** What closing asks of the screen flow. */
   public interface Closing {
     /** A run is going: ask "Slides are being made. Quit anyway?"; true for Quit anyway. */
     boolean quitAnyway();
@@ -204,7 +189,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   private static final Logger LOG = LoggerFactory.getLogger(MainWindowViewModel.class);
 
-  /** The template language of the one template today (as U2's slice window). */
+  /** The template language of the one template today. */
   static final String LANGUAGE = "en";
 
   private final BackgroundWork work;
@@ -223,13 +208,15 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   private Listener listener;
 
-  // Closing (D3): set once the window closes; edits are then ignored and no save is queued.
+  // Closing: set once the window closes; edits are then ignored and no save is queued.
   private Closing closing;
   private WindowBounds closingBounds;
   private boolean signingOut;
   private ServiceBuilder builder;
 
-  /** The configuration in use: the one opened with, or the one read again by W8. */
+  /**
+   * The configuration in use: the one opened with, or the one read again after a library reload.
+   */
   private ConfigurationSnapshot current;
 
   private boolean opened;
@@ -237,34 +224,30 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   private String note = "";
   private List<Hymn> hymns = List.of();
 
-  // Set once the recovered-service line has been said; it is never said again in this session
-  // (Added 2026-12-26, u4-service-builder code-generation, review-02 answers).
+  // Set once the recovered-service line has been said; it is never said again in this session.
   private boolean serviceRecoveredShown;
 
   // Undo and redo, for as long as the window is open; never saved.
   private final UndoHistory history = new UndoHistory();
 
-  // The text field that last had the focus, to tell one visit from the next (Added 2026-12-25,
-  // u4-service-builder code-generation, Step 20 review fixes).
+  // The text field that last had the focus, to tell one visit from the next.
   private Object focusedField;
 
-  // Saving (D3).
-  // Set when the hymns or settings read threw before service.json was read. It is then not written
-  // for the rest of the session: a service.json that was never read is never replaced. The
-  // operator's changes only bring up "Changes not saved" (review-01).
+  // Saving. Set when the hymns or settings read threw before service.json was read. It is then not
+  // written for the rest of the session: a service.json that was never read is never replaced. The
+  // operator's changes only bring up "Changes not saved".
   private boolean serviceNeverRead;
   // Set while a service save runs, until its end reaches the Swing thread. The background work
-  // frees the kind before that, so asking whether it runs would miss it (Added 2026-12-25,
-  // u4-service-builder code-generation, Step 20 review fixes).
+  // frees the kind before that, so asking whether it runs would miss it.
   private boolean savePending;
   private boolean changedSinceSaveStarted;
   private boolean saveFailing;
 
-  // Passage checks (D4): the latest text of each row waiting to be checked.
+  // Passage checks: the latest text of each row waiting to be checked.
   private final Map<RowId, String> waitingChecks = new LinkedHashMap<>();
 
-  // Hymn actions (U5 D3, R11; added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14).
-  // The row whose save or delete runs; at most one action runs at a time.
+  // Hymn actions. The row whose save or delete runs; at most one action runs at
+  // a time.
   private Optional<RowId> sharingRow = Optional.empty();
   // The line under the hymn buttons, and the row it belongs to.
   private String actionLine = "";
@@ -273,16 +256,15 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   private Optional<RowId> problemRow = Optional.empty();
   private boolean checkingFromProblem;
 
-  // Check for updates (W8). The line and the flag are Settings' (UpdateChecks); they are kept for
-  // as long as the app runs.
+  // Check for updates. The line and the flag are Settings' (UpdateChecks); they are kept for as
+  // long as the app runs.
   private boolean downloading;
   private double downloadProgress;
   private String updateLine = "";
   private boolean checkingUpdates;
   private Consumer<UpdateChecks.Status> updateWatcher = status -> {};
 
-  // Settings' Reload all hymns button follows the check and the hymn actions (U5 R16; added
-  // 2026-12-30, u5-hymns-and-sharing code-generation, Step 17).
+  // Settings' Reload all hymns button follows the check and the hymn actions.
   private Runnable reloadWatcher = () -> {};
 
   // A run stopped because the sign-in expired, and since then neither signing in again has worked
@@ -348,8 +330,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     this.errors = errors;
     this.text = text;
     this.clock = clock;
-    // The sign-in status follows the connection (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 4).
+    // The sign-in status follows the connection.
     monitor.addListener(
         new ConnectionMonitor.Listener() {
           @Override
@@ -364,12 +345,11 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
         });
   }
 
-  // Opening the main window (W1).
+  // Opening the main window.
 
   /**
    * What the opening task read, off the Swing thread: the service, or the unexpected failure that
-   * stopped it being read; the hymns, the theme and the window's saved place. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 4.
+   * stopped it being read; the hymns, the theme and the window's saved place.
    */
   private record Opened(
       Optional<ServiceLoad> service,
@@ -386,16 +366,15 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     try {
       return new Opened(Optional.of(store.load()), Optional.empty(), cached, theme, bounds);
     } catch (RuntimeException e) {
-      // Only the class is logged, never a message (S1).
+      // Only the class is logged, never a message.
       LOG.warn("service not read class={}", e.getClass().getName());
       return new Opened(Optional.empty(), Optional.of(e), cached, theme, bounds);
     }
   }
 
   /**
-   * Opens the window with the configuration and start-up's note (W1). The service and the hymns are
-   * read in the background; until then the window shows no rows. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 4.
+   * Opens the window with the configuration and start-up's note. The service and the hymns are read
+   * in the background; until then the window shows no rows.
    */
   public void open(
       Listener viewListener, ConfigurationSnapshot snapshot, Optional<String> startNote) {
@@ -441,7 +420,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
    * error dialog. The new service is saved only when service.json itself failed to read. When the
    * hymns or settings read threw first, service.json was never read, and {@code serviceNeverRead}
    * keeps it from being written; opening is not the operator's change, so the bottom bar does not
-   * say "Changes not saved" yet. Changed 2026-12-25, u4-service-builder code-generation, review-01.
+   * say "Changes not saved" yet.
    */
   private void unreadable(Opened read) {
     hymns = read.hymns();
@@ -477,25 +456,21 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
       save();
     }
     // The saved service could not be opened: said once, in its own dialog over the window now
-    // shown, and the bottom bar keeps start-up's note (Changed 2026-12-26, u4-service-builder
-    // code-generation, review-02 answers).
+    // shown, and the bottom bar keeps start-up's note.
     if (load.recovered() && !serviceRecoveredShown) {
       serviceRecoveredShown = true;
       listener.showServiceRecovered(text.get("main.serviceRecovered"));
     }
   }
 
-  // Editing the service (W2, W3). Each change is shown and saved.
+  // Editing the service. Each change is shown and saved.
 
-  /**
-   * Whether edits are refused: before the service is read, and once the window is closing (D3;
-   * Changed 2026-12-25, Step 18).
-   */
+  /** Whether edits are refused: before the service is read, and once the window is closing. */
   private boolean refused() {
     return !opened || closing != null;
   }
 
-  /** New service, after the user confirmed it (R3). */
+  /** New service, after the user confirmed it. */
   public void newService() {
     if (refused()) {
       return;
@@ -511,10 +486,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     edited();
   }
 
-  /**
-   * Selects the row. Typing after another row was selected is a new undo step (Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 review fixes).
-   */
+  /** Selects the row. Typing after another row was selected is a new undo step. */
   public void select(RowId row) {
     if (!selected.equals(Optional.of(row))) {
       history.endRun();
@@ -525,8 +497,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * A text field got the focus for good. Another field than the last ends the run of typing, so
-   * typing on two visits to a field is never one undo step. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes.
+   * typing on two visits to a field is never one undo step.
    */
   public void fieldFocused(Object field) {
     if (field != focusedField) {
@@ -537,8 +508,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * The template's schedule roles were read: the schedule's warning then counts only the names
-   * saved under them, as the run does. Added 2026-12-25, u4-service-builder code-generation, Step
-   * 20 review fixes.
+   * saved under them, as the run does.
    */
   public void templateRolesRead(List<ScheduleRole> roles) {
     if (builder == null) {
@@ -548,7 +518,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     changed();
   }
 
-  /** Adds a row of the type after the selected row, and selects it (W3). */
+  /** Adds a row of the type after the selected row, and selects it. */
   public void add(String typeKey) {
     if (refused()) {
       return;
@@ -557,7 +527,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     edited();
   }
 
-  /** Removes the row at once and selects the next one (R3). */
+  /** Removes the row at once and selects the next one. */
   public void remove(RowId row) {
     if (refused()) {
       return;
@@ -601,9 +571,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * "Edit all…": the row's whole item list replaced, as one change and so one undo step of its own;
-   * nothing happens when the list is the same. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 10-11. Changed 2026-12-26, u4-service-builder
-   * code-generation, Step 20 feedback 15-20: it replaces the items, where it added to them.
+   * nothing happens when the list is the same.
    */
   public void setAllItems(RowId row, List<String> items) {
     if (refused() || row(row).map(RowSnapshot::items).filter(items::equals).isPresent()) {
@@ -631,10 +599,9 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     edit(field(row, "speaker"), () -> builder.setSpeaker(row, speaker));
   }
 
-  // The hymn editor (U5 W1, W3, W4 steps 1 to 3, W6, W7; added 2026-12-30, u5-hymns-and-sharing
-  // code-generation, Step 13).
+  // The hymn editor: search, pick and lyrics.
 
-  /** The lyrics box as typed (W1); a run of typing is one undo step (R14). */
+  /** The lyrics box as typed; a run of typing is one undo step. */
   public void editHymnLyrics(RowId row, String typed) {
     clearActionLine();
     edit(field(row, "lyrics"), () -> builder.editLyrics(row, typed));
@@ -642,9 +609,9 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * The hymn picked in the drop-down. When the pick would lose typed lyrics, nothing changes and
-   * the row's title is returned, so the view asks "Choose another hymn?" (W6, R13) and then calls
-   * {@link #chooseHymnConfirmed}; else the hymn is chosen and nothing is returned. Picking the
-   * row's own hymn does nothing.
+   * the row's title is returned, so the view asks "Choose another hymn?" and then calls {@link
+   * #chooseHymnConfirmed}; else the hymn is chosen and nothing is returned. Picking the row's own
+   * hymn does nothing.
    */
   public Optional<String> chooseHymn(RowId row, Hymn hymn) {
     if (refused() || row(row).flatMap(RowSnapshot::hymnId).equals(Optional.of(hymn.hymnId()))) {
@@ -657,7 +624,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     return unsaved;
   }
 
-  /** The hymn takes the row's place, edit and all; undo brings them back (W6 step 3). */
+  /** The hymn takes the row's place, edit and all; undo brings them back. */
   public void chooseHymnConfirmed(RowId row, Hymn hymn) {
     clearActionLine();
     edit(Optional.empty(), () -> builder.chooseHymn(row, hymn));
@@ -665,21 +632,21 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * "New hymn\u2026" was picked: the row's title when the view must ask "Choose another hymn?"
-   * before the New hymn dialog, else nothing (W4 step 1, R13).
+   * before the New hymn dialog, else nothing.
    */
   public Optional<String> askNewHymn(RowId row) {
     return refused() ? Optional.empty() : builder.unsavedHymnTitle(row);
   }
 
-  /** Add hymn in the New hymn dialog: the new hymn goes in this row only (W4 step 3). */
+  /** Add hymn in the New hymn dialog: the new hymn goes in this row only. */
   public void addNewHymn(RowId row, String title, String lyrics) {
     clearActionLine();
     edit(Optional.empty(), () -> builder.addNewHymn(row, title, lyrics));
   }
 
   /**
-   * Discard my changes, after the view's confirmation (W3). It is not an undo step, and it clears
-   * the undo history, so undo never brings the discarded text back (R14).
+   * Discard my changes, after the view's confirmation. It is not an undo step, and it clears the
+   * undo history, so undo never brings the discarded text back.
    */
   public void discardHymnEdit(RowId row) {
     if (refused()) {
@@ -690,13 +657,12 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     edited();
   }
 
-  /** Use my text on the newer version (W7 step 3). */
+  /** Use my text on the newer version. */
   public void useMyTextOnNewer(RowId row) {
     edit(Optional.empty(), () -> builder.useMyTextOnNewer(row));
   }
 
-  // Save, Add and Delete for everyone (U5 W2, W4 steps 4 to 6, W5, W7 step 6, R6 to R11; added
-  // 2026-12-30, u5-hymns-and-sharing code-generation, Step 14).
+  // Save, Add and Delete for everyone.
 
   /** What a hymn action left behind, read off the Swing thread. */
   private record Shared(HymnShareRequest request, ShareOutcome outcome, List<Hymn> hymns) {}
@@ -705,7 +671,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
    * Save for everyone (a new hymn's first save is {@code ADD}) or Delete for everyone, after the
    * view's confirmation. The row is frozen into the request here; the saved name is added in the
    * task, because settings are never read on the Swing thread. Nothing happens while another action
-   * runs (D2, D3).
+   * runs.
    */
   public void shareHymn(RowId row, ShareKind kind) {
     if (refused() || sharingRow.isPresent()) {
@@ -744,8 +710,8 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   /**
-   * The action ended: the row it started in changes if it still holds the same hymn (D4), every
-   * other row of the hymn follows the library, and a refusal or a failure opens its dialog.
+   * The action ended: the row it started in changes if it still holds the same hymn, every other
+   * row of the hymn follows the library, and a refusal or a failure opens its dialog.
    */
   private void hymnShared(Shared done) {
     HymnShareRequest request = done.request();
@@ -762,7 +728,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     }
     showActionLine(request.row(), line);
     if (problem.isEmpty()) {
-      // Undo never brings back a saved edit or a deleted version (R14).
+      // Undo never brings back a saved edit or a deleted version.
       history.clear();
       edited();
       return;
@@ -782,7 +748,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
             done.outcome() instanceof ShareOutcome.Refused));
   }
 
-  /** The message of R10 for a refusal or a failure; none when the action worked. */
+  /** The message for a refused or failed hymn action; none when the action worked. */
   private static Optional<String> problemKey(ShareKind kind, ShareOutcome outcome) {
     return switch (outcome) {
       case ShareOutcome.Saved saved -> Optional.empty();
@@ -807,7 +773,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * Check for updates from the "Hymn not saved" or "Hymn not deleted" dialog: Settings' check, with
-   * the line under the row's hymn buttons saying it runs and, when it fails, why (W7 step 6).
+   * the line under the row's hymn buttons saying it runs and, when it fails, why.
    */
   public void checkForUpdatesFromProblem() {
     if (refused() || problemRow.isEmpty()) {
@@ -834,8 +800,8 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   /**
-   * Takes a finished line away: the operator typed, chose a hymn or selected another row (R11). The
-   * line of an action or a check that still runs stays.
+   * Takes a finished line away: the operator typed, chose a hymn or selected another row. The line
+   * of an action or a check that still runs stays.
    */
   private void clearActionLine() {
     if (!checkingFromProblem && !actionLineRow.equals(sharingRow)) {
@@ -844,7 +810,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     }
   }
 
-  /** The row's mark and buttons; the row whose action runs has Discard off too (D3, R11). */
+  /** The row's mark and buttons; the row whose action runs has Discard off too. */
   private HymnRowState hymnStateOf(RowId row) {
     HymnRowState state = builder.state(row, sharingRow.isPresent());
     if (!sharingRow.equals(Optional.of(row))) {
@@ -862,7 +828,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * One change of the service, shown and saved; refused while closing. Typing with the same edit
-   * key is one undo step. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   * key is one undo step.
    */
   private void edit(Optional<String> editKey, Runnable change) {
     if (refused()) {
@@ -872,28 +838,21 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     edited();
   }
 
-  // Undo and redo (added 2026-12-25, u4-service-builder code-generation, Step 20 feedback).
+  // Undo and redo.
 
-  /**
-   * Takes back the operator's last change of the service; it is saved like any other change.
-   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
-   */
+  /** Takes back the operator's last change of the service; it is saved like any other change. */
   public void undo() {
     goTo(history::undo);
   }
 
-  /**
-   * Makes again the change the last undo took back. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback.
-   */
+  /** Makes again the change the last undo took back. */
   public void redo() {
     goTo(history::redo);
   }
 
   /**
    * Shows and saves the service the history gives for the one there is now. The selected row stays
-   * when it is still there; else the row now at its place, or the last one, is selected. Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   * when it is still there; else the row now at its place, or the last one, is selected.
    */
   private void goTo(Function<ServiceSnapshot, Optional<ServiceSnapshot>> step) {
     if (refused()) {
@@ -918,8 +877,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * Runs one change by the operator and keeps the service as it was before it for undo, unless the
-   * change left it as it was. Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback.
+   * change left it as it was.
    */
   private void record(Optional<String> editKey, Runnable change) {
     ServiceSnapshot before = builder.snapshot();
@@ -929,18 +887,14 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     }
   }
 
-  /**
-   * The edit key of one field of one row. Changed 2026-12-25, u4-service-builder code-generation,
-   * Step 20 feedback.
-   */
+  /** The edit key of one field of one row. */
   private static Optional<String> field(RowId row, String name) {
     return Optional.of(row.value() + "/" + name);
   }
 
   /**
    * Typing changes one item's text, and that item is the field. Adding, moving or removing an item
-   * changes more than that, so it has no key and is an undo step of its own. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback.
+   * changes more than that, so it has no key and is an undo step of its own.
    */
   private Optional<String> itemField(RowId row, List<String> items) {
     List<String> now = row(row).map(RowSnapshot::items).orElse(List.of());
@@ -955,10 +909,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     return changed.size() == 1 ? field(row, "items/" + changed.getFirst()) : Optional.empty();
   }
 
-  /**
-   * The row's place in the list; -1 when it is not in the service. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback.
-   */
+  /** The row's place in the list; -1 when it is not in the service. */
   private int placeOf(RowId id) {
     List<RowSnapshot> rows = builder.rows();
     for (int i = 0; i < rows.size(); i++) {
@@ -969,10 +920,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     return -1;
   }
 
-  /**
-   * Signing in again worked: the status no longer asks for it (W9 step 6). Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 4.
-   */
+  /** Signing in again worked: the status no longer asks for it. */
   public void signedInAgain() {
     signInNeeded = false;
     changed();
@@ -988,30 +936,26 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     return builder.rows().stream().filter(r -> r.id().equals(id)).findFirst();
   }
 
-  // What the slide list and the editor panel show (Step 16; R6, R10, R11, R12).
+  // What the slide list and the editor panel show.
 
-  /**
-   * The slide types' names, for the slide list's least width; none before the list opens. Added
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
-   */
+  /** The slide types' names, for the slide list's least width; none before the list opens. */
   public List<String> slideTypeNames() {
     return builder == null ? List.of() : builder.typeNames();
   }
 
-  /** "+ Add slide": the named types in file order, the static ones apart (R11). */
+  /** "+ Add slide": the named types in file order, the static ones apart. */
   public AddSlideMenu addSlideMenu() {
     return builder.addSlideMenu();
   }
 
-  /** The `?` pop-up of a passage field (M3c, AC5.2.2). */
+  /** The `?` pop-up of a passage field. */
   public String passageHelp() {
     return text.get("passage.help");
   }
 
   /**
    * What an empty schedule role shows on the slide, for the schedule editor's note; empty when
-   * layout.yaml has none. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-   * 13-14.
+   * layout.yaml has none.
    */
   public Optional<String> emptyRoleText() {
     return current.layout().emptyRoleText();
@@ -1026,8 +970,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     Optional<SlideType> type = current.slideType(row.type());
     Optional<EditorKind> kind = type.flatMap(SlideType::editorKind);
     boolean hymn = kind.equals(Optional.of(EditorKind.HYMN));
-    // The type's name, hymn rows included (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 3).
+    // The type's name, hymn rows included.
     String heading = builder.listName(row);
     LocalDate nextSunday = builder.serviceDate().plusWeeks(1);
     Optional<HymnRowState> hymnState = hymn ? Optional.of(hymnStateOf(row.id())) : Optional.empty();
@@ -1044,9 +987,8 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
         builder.warning(row).map(warning -> text.get("editor.warning", warning)).orElse(""),
         text.get("schedule.date", Dates.display(nextSunday)),
         templateId(),
-        // Added 2026-12-30, u5-hymns-and-sharing code-generation, Steps 13 and 14.
         hymnState,
-        // A row with a hymn, and no action of its own (R11).
+        // A row with a hymn, and no action of its own.
         hymnState.isPresent()
             && !sharingRow.equals(Optional.of(row.id()))
             && (row.hymnId().isPresent() || hymnState.get().isNewHymn()),
@@ -1059,8 +1001,8 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   /**
-   * A row dragged to a place in the list (W3, FR3.4): {@code dropIndex} is where the drop line was,
-   * counted in the list before the move. Saved once.
+   * A row dragged to a place in the list: {@code dropIndex} is where the drop line was, counted in
+   * the list before the move. Saved once.
    */
   public void moveTo(RowId row, int dropIndex) {
     if (refused()) {
@@ -1094,23 +1036,21 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     save();
   }
 
-  // Saving (W5, D3, R13).
+  // Saving.
 
   /**
    * One save at a time; a change while one runs gets one more save right after it. Nothing is
    * written while service.json was never read: a change then only brings up "Changes not saved" in
-   * the bottom bar, for the rest of the session, with no dialog. Changed 2026-12-25,
-   * u4-service-builder code-generation, review-01. A save runs until its end arrives (Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+   * the bottom bar, for the rest of the session, with no dialog. A save runs until its end arrives.
    */
   private void save() {
     if (closing != null) {
-      // While closing only the final save runs (D3).
+      // While closing only the final save runs.
       return;
     }
     if (serviceNeverRead) {
       // A service.json that was never read is never replaced. No save runs in this session, so
-      // saveEnded never clears the line or opens the save-failed dialog (R13).
+      // saveEnded never clears the line or opens the save-failed dialog.
       saveFailing = true;
       changed();
       return;
@@ -1167,17 +1107,15 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     }
   }
 
-  // Closing the window (W5 step 4, D3 closing, R31; added 2026-12-25, Step 18).
+  // Closing the window.
 
   /**
    * The window is closed: during a run the quit question first, and Keep making slides changes
    * nothing. Then edits are refused, the final service save runs (after any save already running),
    * then the settings save with the window's size and position, and then the app quits. A failed
-   * save is logged and does not stop the quit; the last good file stays (NFR11.1). When
-   * service.json was never read there is no final service save. Changed 2026-12-25,
-   * u4-service-builder code-generation, review-01. A save whose end has not arrived is still
-   * running, so the final save waits for it and runs once (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes).
+   * save is logged and does not stop the quit; the last good file stays. When service.json was
+   * never read there is no final service save. A save whose end has not arrived is still running,
+   * so the final save waits for it and runs once.
    */
   public void close(WindowBounds bounds, Closing host) {
     Objects.requireNonNull(bounds, "bounds");
@@ -1230,11 +1168,10 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   /**
-   * The settings save with the window's place, after the final service save (D3). When Settings'
-   * own save still runs, the same kind is refused; the window's place is then saved as the next
-   * task of the service-save kind, which the final save has just freed. `UserSettings` writes one
-   * change at a time, so the two saves never lose each other's change (Changed 2026-12-25, after
-   * the code-generation review: the window's place used to go unsaved then).
+   * The settings save with the window's place, after the final service save. When Settings' own
+   * save still runs, the same kind is refused; the window's place is then saved as the next task of
+   * the service-save kind, which the final save has just freed. `UserSettings` writes one change at
+   * a time, so the two saves never lose each other's change.
    */
   private void settingsSave() {
     if (!boundsSave(TaskKind.SETTINGS_SAVE) && !boundsSave(TaskKind.SERVICE_SAVE)) {
@@ -1269,7 +1206,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     return closing != null;
   }
 
-  // Passage checks (W4, D4, R8).
+  // Passage checks.
 
   /** A passage field lost focus: its text is checked, one check at a time. */
   public void passageFieldLeft(RowId row) {
@@ -1351,28 +1288,23 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     check(next, field);
   }
 
-  // Check for updates (W8).
+  // Check for updates.
 
   /** What the update check found, off the Swing thread. */
   private record Updated(
       RefreshResult result, Optional<ConfigurationSnapshot> config, List<Hymn> hymns) {}
 
-  /**
-   * The update check as Settings shows it. Added 2026-12-25, u4-service-builder code-generation,
-   * Step 20 feedback 4.
-   */
+  /** The update check as Settings shows it. */
   @Override
   public UpdateChecks.Status updateStatus() {
     return new UpdateChecks.Status(updateLine, checkingUpdates);
   }
 
   /**
-   * Tells the watcher the update check's status now and after each change. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 4. Settings watches each time it opens, so
-   * the line starts empty; only a check that ends while it is open shows there (Changed 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 15-20). While a check is still running,
-   * the line starts with the same "Checking for updates…" the check shows (Changed 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 15-20 follow-up).
+   * Tells the watcher the update check's status now and after each change. Settings watches each
+   * time it opens, so the line starts empty; only a check that ends while it is open shows there.
+   * While a check is still running, the line starts with the same "Checking for updates…" the check
+   * shows.
    */
   @Override
   public void watchUpdates(Consumer<UpdateChecks.Status> watcher) {
@@ -1381,16 +1313,12 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     updateWatcher.accept(updateStatus());
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Override
   public void stopWatchingUpdates() {
     updateWatcher = status -> {};
   }
 
-  /**
-   * Keeps the update check's line and whether it runs, and tells the watcher. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 4.
-   */
+  /** Keeps the update check's line and whether it runs, and tells the watcher. */
   private void updateCheck(String line, boolean running) {
     updateLine = line;
     checkingUpdates = running;
@@ -1399,13 +1327,12 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   /**
-   * Check for updates (W8): while it runs, Settings says so and its button is off. A check that
-   * works takes the "Couldn't check for hymn updates" note off the bottom bar; any other note
-   * stays. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
+   * Check for updates: while it runs, Settings says so and its button is off. A check that works
+   * takes the "Couldn't check for hymn updates" note off the bottom bar; any other note stays.
    */
   @Override
   public void checkForUpdates() {
-    // Not while Reload all hymns runs: both write the same copy of the library (U5 Step 17).
+    // Not while Reload all hymns runs: both write the same copy of the library.
     if (refused()
         || work.isRunning(TaskKind.CHECK_FOR_UPDATES)
         || work.isRunning(TaskKind.HYMN_RELOAD)) {
@@ -1478,9 +1405,9 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   /**
-   * This computer's copy of the library was read again (W8 steps 4 and 6): a changed configuration
-   * is used, every hymn row is matched again, and start-up's note that the updates could not be
-   * checked goes.
+   * This computer's copy of the library was read again (after Check for updates or Reset all): a
+   * changed configuration is used, every hymn row is matched again, and start-up's note that the
+   * updates could not be checked goes.
    */
   private void libraryRead(Optional<ConfigurationSnapshot> config, List<Hymn> read) {
     config.ifPresent(
@@ -1490,15 +1417,13 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
         });
     hymns = read;
     builder.matchHymns(hymns);
-    // Start-up's note that the updates could not be checked is no longer true (Changed
-    // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5).
+    // Start-up's note that the updates could not be checked is no longer true.
     if (note.equals(text.get("note.couldNotCheckUpdates"))) {
       note = "";
     }
   }
 
-  // Reload all hymns, asked for in Settings (U5 W8, R15; added 2026-12-30, u5-hymns-and-sharing
-  // code-generation, Step 17).
+  // Reload all hymns, asked for in Settings.
 
   @Override
   public boolean reloadBlocked() {
@@ -1515,7 +1440,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     reloadWatcher = () -> {};
   }
 
-  /** Every edit goes, and undo never brings one back (R14, R15). */
+  /** Every edit goes, and undo never brings one back. */
   @Override
   public void hymnsReloaded(Optional<ConfigurationSnapshot> configurationRead, List<Hymn> read) {
     if (refused()) {
@@ -1530,15 +1455,12 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     }
   }
 
-  // Making slides (W6, R16; D8). The name suggestions (R27) are removed (Changed 2026-12-25,
-  // u4-service-builder code-generation, Step 20 feedback 6-8).
+  // Making slides.
 
   /**
-   * Make slides (W6): the service as it is now goes to one {@code RUN} task, and the progress
-   * dialog shows the run. Nothing happens while the button is off (R16), so no run starts while a
-   * row warns (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11) or
-   * while there is nothing to make (Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback 12).
+   * Make slides: the service as it is now goes to one {@code RUN} task, and the progress dialog
+   * shows the run. Nothing happens while the button is off, so no run starts while a row warns or
+   * while there is nothing to make.
    */
   public void makeSlides() {
     if (!state().makeSlidesEnabled()) {
@@ -1558,8 +1480,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     RunRequest built = builder.toRunRequest(service, template.get(), false);
     List<ProgressViewModel.Row> rows = new ArrayList<>();
     for (RowSnapshot row : service.rows()) {
-      // Named as in the slide list, with no "✎" for Chinese Monthly Scripture (Changed 2026-12-25,
-      // u4-service-builder code-generation, Step 20 feedback 5).
+      // Named as in the slide list, with no "✎" for Chinese Monthly Scripture.
       rows.add(
           new ProgressViewModel.Row(
               row.id(), builder.listName(row), builder.progressSummary(row), row.passage()));
@@ -1611,10 +1532,9 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   /**
-   * Sign in again after a sign-in stop (R20, R23): the saved sign-in is removed first, off the
-   * Swing thread, because the sign-out waits for any token refresh in flight; when it is done the
-   * sign-in-again step opens. The service stays as it is. As U2's slice window did (Changed
-   * 2026-12-25, Step 18).
+   * Sign in again after a sign-in stop: the saved sign-in is removed first, off the Swing thread,
+   * because the sign-out waits for any token refresh in flight; when it is done the sign-in-again
+   * step opens. The service stays as it is.
    */
   void signOutThenSignInAgain() {
     if (signingOut || closing != null) {
@@ -1656,8 +1576,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
       monitor.reportLost();
     }
     // The status asks to sign in again until that works, or until a run finishes, which has used
-    // Google; any other end leaves it as it is (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 4).
+    // Google; any other end leaves it as it is.
     if (outcome.kind() == RunOutcome.Kind.FINISHED) {
       signInNeeded = false;
     } else if (outcome.stopReason().filter(kind -> kind == Kind.SignInExpired).isPresent()) {
@@ -1694,10 +1613,8 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
               row.id(), builder.listName(row), builder.rowSummary(row), builder.warning(row)));
     }
     boolean empty = opened && rows.isEmpty();
-    // A warned row keeps Make slides off, and then only the tooltip says why (Changed 2026-12-25,
-    // u4-service-builder code-generation, Step 20 feedback 10-11). So does a service with nothing
-    // to make; a warning's words win (Changed 2026-12-25, u4-service-builder code-generation, Step
-    // 20 feedback 12).
+    // A warned row keeps Make slides off, and then only the tooltip says why. So does a service
+    // with nothing to make; a warning's words win.
     boolean ready = opened && closing == null && !rows.isEmpty() && !work.isRunning(TaskKind.RUN);
     boolean warned = rows.stream().anyMatch(row -> row.warning().isPresent());
     boolean nothing = builder.rows().stream().allMatch(builder::makesNoSlides);
@@ -1722,10 +1639,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
         tip);
   }
 
-  /**
-   * Offline wins while the connection is lost. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 4.
-   */
+  /** Offline wins while the connection is lost. */
   private SignInStatus signInStatus() {
     if (!monitor.isConnected()) {
       return SignInStatus.OFFLINE;
@@ -1744,7 +1658,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   }
 
   private void changed() {
-    // Another row is selected, however it came to be (U5 R11).
+    // Another row is selected, however it came to be.
     if (!actionLineRow.equals(selected)) {
       clearActionLine();
     }

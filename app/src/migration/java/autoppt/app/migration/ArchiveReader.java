@@ -23,9 +23,8 @@ import org.apache.poi.xslf.usermodel.XSLFSlide;
 
 /**
  * Reads the archive of past services: the Sunday folders in date order, and in each every PPT the
- * tool reads (FR8.1, FR8.2; functional-spec W9 steps 3 and 4). One PPT is open at a time and only
- * its hymns are kept (NFR3.4). The archive is only read. Added 2026-12-30, u5-hymns-and-sharing
- * code-generation, Step 19.
+ * tool reads. One PPT is open at a time and only its hymns are kept, to limit memory use. The
+ * archive is only read.
  */
 final class ArchiveReader {
 
@@ -152,7 +151,10 @@ final class ArchiveReader {
         && NOT_READ.stream().noneMatch(name::contains);
   }
 
-  /** The first pass, for the bare titles of M2. The second pass reports what cannot be read. */
+  /**
+   * The first pass, for the titles that carry a counter. The second pass reports what cannot be
+   * read.
+   */
   private static Set<String> countedTitles(List<SundayFolder> folders) throws IOException {
     Set<String> titles = new HashSet<>();
     for (SundayFolder folder : folders) {

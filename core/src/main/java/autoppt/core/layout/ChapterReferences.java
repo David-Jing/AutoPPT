@@ -9,10 +9,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The reference of each chapter of a piece, without the leading dash (BR2.7): always the full
- * chapter and verses, worked out from the ranges ESV parsed the piece as, never from gaps in the
- * returned verse numbers (U3 Q28). A dash between two verse numbers is an en dash; a title writes
- * it as a hyphen.
+ * The reference of each chapter of a piece, without the leading dash: always the full chapter and
+ * verses, worked out from the ranges ESV parsed the piece as, never from gaps in the returned verse
+ * numbers. A dash between two verse numbers is an en dash; a title writes it as a hyphen.
  *
  * <ul>
  *   <li>A piece within one chapter that ESV parsed as more than one range keeps ESV's reference
@@ -53,7 +52,7 @@ final class ChapterReferences {
           continue;
         }
         int from = chapter == firstChapter ? verseOf(range.first()) : 1;
-        // Clipped to the chapter (BR2.7): never past the last verse ESV returned in it, also when
+        // Clipped to the chapter: never past the last verse ESV returned in it, also when
         // ESV parsed the range past the chapter's end ("Psalm 23:1-10" gives "Psalm 23:1-6").
         int lastReturned = verses.getLast().number();
         int to =
@@ -84,7 +83,7 @@ final class ChapterReferences {
 
   /**
    * True when the ranges ESV parsed a piece as run from one book into another, read from the book
-   * part of the verse ids BBCCCVVV (BR2.9, Q22).
+   * part of the verse ids BBCCCVVV.
    */
   static boolean crossesBooks(List<VerseRange> ranges) {
     if (ranges.isEmpty()) {

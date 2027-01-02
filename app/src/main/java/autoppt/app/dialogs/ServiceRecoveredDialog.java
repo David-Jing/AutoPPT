@@ -13,7 +13,7 @@ import javax.swing.SwingUtilities;
 /**
  * Said once when the saved service couldn't be opened and a new one was started: the line, with OK
  * as the default with the focus; Escape and the close button close it too. A modal dialog over the
- * main window, 440 by 160. Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
+ * main window, 440 by 160.
  */
 public final class ServiceRecoveredDialog {
 

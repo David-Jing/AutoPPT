@@ -29,9 +29,9 @@ import org.commonmark.parser.Parser;
 import org.junit.jupiter.api.Test;
 
 /**
- * The text-block layout (plan Step 9; W4, BR5.1 to BR5.6, Q7 B, Q8 B): whole paragraphs as units, a
- * paragraph taller than a slide split at sentences into even parts, plain-text numbers, Google's
- * bullets with U3's indents, unsupported Markdown as plain text, and the quote's source line last.
+ * The text-block layout: whole paragraphs as units, a paragraph taller than a slide split at
+ * sentences into even parts, plain-text numbers, Google's bullets with their indents, unsupported
+ * Markdown as plain text, and the quote's source line last.
  */
 class TextBlockLayoutTest {
 
@@ -296,8 +296,8 @@ class TextBlockLayoutTest {
     assertThat(texts(announcement(text, WIDE, 10))).containsExactly(text);
   }
 
-  // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback 34: the box now
-  // holds 4 lines, less than a line more than the text, so there is no room for a blank line.
+  // The box holds 4 lines, less than a line more than the text, so there is no room for a blank
+  // line.
   @Test
   void theQuotesSourceLineComesLastAlignedToTheEndWithTheGapAbove() throws LayoutException {
     PlannedSlide slide =
@@ -319,8 +319,7 @@ class TextBlockLayoutTest {
     assertThat(texts(row)).containsExactly("Aaaa bbbb.", "Cccc dddd.\n\u2014 S");
   }
 
-  // A blank line before the source line when it fits (Changed 2026-12-26, u4-service-builder
-  // code-generation, passage layout feedback 34; written before the code).
+  // A blank line before the source line when it fits.
 
   @Test
   void aShortQuoteWithRoomGetsABlankLineBeforeTheSourceAndNoSpaceAboveThere()
@@ -406,8 +405,7 @@ class TextBlockLayoutTest {
         .containsExactly(new StyledRange("{Text}", 11, 19, new Style.SpaceAbove(6)));
   }
 
-  // Each item starts its own slide (Added 2026-12-25, u4-service-builder code-generation, Step 20
-  // feedback 5; written before the code).
+  // Each item starts its own slide.
 
   private PlannedRow itemised(List<String> items, double width, int lines) throws LayoutException {
     return new TextBlockLayout(measurer, settings(Optional.of(0.0)), FONTS)
@@ -472,8 +470,7 @@ class TextBlockLayoutTest {
     assertThat(texts(itemised(List.of(""), WIDE, 10))).containsExactly("");
   }
 
-  // A numbered item keeps its number whatever it starts with (Added 2026-12-25,
-  // u4-service-builder code-generation, Step 20 review fixes; written before the code).
+  // A numbered item keeps its number whatever it starts with.
 
   @Test
   void aNumberedItemThatStartsWithAQuoteOrAHeadingKeepsItsNumberAndHangs() throws LayoutException {
@@ -572,8 +569,7 @@ class TextBlockLayoutTest {
             markdown -> assertThat(TextBlockLayout.hasVisibleText(markdown)).as(markdown).isTrue());
   }
 
-  // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: a direct test of the
-  // rule for one part of a line, which the editor's text warning uses.
+  // A direct test of the rule for one part of a line, which the editor's text warning uses.
   @Test
   void aLinkBoldOrItalicPartWithWordsHasSomethingToSee() {
     assertThat(List.of("[word](x)", "**bold**", "*it*"))

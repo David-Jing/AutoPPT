@@ -3,7 +3,7 @@ package autoppt.core.model;
 import java.util.Objects;
 
 /**
- * One cached file of the shared library (contract C5).
+ * One cached file of the shared library.
  *
  * @param path the path in the library, for example "config/app.yaml"
  * @param sha the version of the file

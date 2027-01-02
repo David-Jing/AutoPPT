@@ -6,10 +6,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Removes secrets from text before it reaches the log or the support details (functional-spec R3,
- * security-design S3). It holds a thread-safe set of the secret values the app registers, each
- * replaced by {@code [removed]} wherever it appears. A string that only looks like a secret and was
- * never registered is not changed (Changed 2026-12-06, S9).
+ * Removes secrets from text before it reaches the log or the support details. It holds a
+ * thread-safe set of the secret values the app registers, each replaced by {@code [removed]}
+ * wherever it appears. A string that only looks like a secret and was never registered is not
+ * changed.
  */
 public final class Redactor {
 

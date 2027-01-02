@@ -16,7 +16,7 @@ subprojects {
     apply(plugin = "jacoco")
     apply(plugin = "com.diffplug.spotless")
 
-    // The version comes from gradle.properties (u7-packaging code-generation, Step 7).
+    // The version comes from gradle.properties.
     group = "autoppt"
 
     extensions.configure<JavaPluginExtension> {
@@ -29,7 +29,7 @@ subprojects {
         mavenCentral()
     }
 
-    // Every configuration is locked; refresh with `./gradlew dependencies --write-locks`.
+    // Every configuration is locked; refresh with each module's `dependencies --write-locks` (AGENTS.md).
     dependencyLocking {
         lockAllConfigurations()
     }
@@ -59,7 +59,7 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         useJUnitPlatform {
-            // `./gradlew test -PincludeTags=u2` runs only tests tagged u2.
+            // `./gradlew test -PincludeTags=<tag>` runs only tests with that JUnit tag.
             val tags = providers.gradleProperty("includeTags").orNull
             if (!tags.isNullOrBlank()) {
                 includeTags(*tags.split(",").map { it.trim() }.toTypedArray())

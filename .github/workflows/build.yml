@@ -1,4 +1,4 @@
-# Builds and tests AutoPPT on every supported system (cicd-pipeline.md).
+# Builds and tests AutoPPT on every supported system.
 # `./gradlew build` is the same verification command the developer runs locally:
 # dependency lock check, compile, Spotless, tests, the core coverage floor and the font check.
 name: Build
@@ -66,7 +66,7 @@ jobs:
           if-no-files-found: ignore
 
   # Sends the app's libraries to GitHub's dependency graph, so the Dependabot security alerts
-  # can see them; GitHub does not read the Gradle build by itself (ci-pipeline, Q3 B). Runs on a
+  # can see them; GitHub does not read the Gradle build by itself. Runs on a
   # push to main only, never on a pull request. The only job that can write.
   dependency-submission:
     name: Dependency submission

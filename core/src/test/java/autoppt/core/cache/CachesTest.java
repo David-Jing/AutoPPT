@@ -11,13 +11,11 @@ import autoppt.core.model.Verse;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.TemplateReaderPort;
-import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
-@U2
 class CachesTest {
 
   private static Passage passage(String reference, int verses) {

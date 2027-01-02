@@ -54,7 +54,6 @@ import autoppt.core.settings.UserSettings;
 import autoppt.core.settings.UserSettings.Theme;
 import autoppt.core.settings.UserSettings.WindowBounds;
 import autoppt.core.testing.ConfigFiles;
-import autoppt.core.testing.U2;
 import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import java.io.IOException;
@@ -75,14 +74,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * No port call, and no read or write of the user settings or the service file, is made on the UI
- * thread (contract C1, NFR2.1; review R8-08). The guard is checked once, then one end-to-end flow
- * of the main window (opening, a passage check, the saves, Make slides, Sign in again after a
- * sign-in stop, Check for updates, a lost connection and closing) runs on {@link
+ * thread, so that the window never freezes. The guard is checked once, then one end-to-end flow of
+ * the main window (opening, a passage check, the saves, Make slides, Sign in again after a sign-in
+ * stop, Check for updates, a lost connection and closing) runs on {@link
  * VirtualThreadBackgroundWork} with a {@link TestUiThread}, as in the app, with every port it
- * reaches wrapped by {@link UiThreadGuard} (Changed 2026-12-25, u4-service-builder code-generation,
- * Step 18: rewritten for the main window when the slice window was removed).
+ * reaches wrapped by {@link UiThreadGuard}.
  */
-@U2
 class PortCallsOffUiThreadTest {
 
   private static final Duration LIMIT = Duration.ofSeconds(5);
@@ -301,7 +298,6 @@ class PortCallsOffUiThreadTest {
             monitor,
             runs,
             auth,
-            // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14.
             new ShareHymn(
                 guard.guard(HymnStorePort.class, new FakeHymnStore()),
                 library,
@@ -329,7 +325,6 @@ class PortCallsOffUiThreadTest {
     onUi(() -> progress.get().signInAgain());
     await(() -> events.contains("sign in again"), "the sign-out");
 
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
     AtomicReference<UpdateChecks.Status> updates = new AtomicReference<>();
     onUi(() -> model.watchUpdates(updates::set));
     onUi(model::checkForUpdates);
@@ -337,8 +332,7 @@ class PortCallsOffUiThreadTest {
         () -> guard.called().contains("LibrarySyncPort.refresh") && !updates.get().running(),
         "Check for updates");
 
-    // A new hymn saved for everyone (Added 2026-12-30, u5-hymns-and-sharing code-generation, Step
-    // 14): the name is read and the hymn sent in the task.
+    // A new hymn saved for everyone: the name is read and the hymn sent in the task.
     onUi(() -> model.addNewHymn(row, "Love Incarnate", "Love came down"));
     onUi(() -> model.shareHymn(row, ShareKind.ADD));
     await(
@@ -375,14 +369,9 @@ class PortCallsOffUiThreadTest {
         "UserSettings.name",
         "HymnStorePort.create",
         "LibrarySyncPort.recordWritten",
-        // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4: the main
-        // window reads the name only for a hymn action (Changed 2026-12-30,
-        // u5-hymns-and-sharing Step 14).
         "UserSettings.theme",
         "UserSettings.windowBounds",
         "UserSettings.deleteLastWeeks",
-        // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: a run no
-        // longer saves name suggestions.
         "UserSettings.saveWindowBounds",
         "LibrarySyncPort.cachedHymns",
         "LibrarySyncPort.refresh",

@@ -12,10 +12,9 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Prints Check template's report (functional-spec, The report's lines; BR5.4): one line for each
- * problem, then the heads-ups under their heading, then passed or the number of problems. Each line
- * is built from the report's fields only, so it holds no slide text and no secret (BR5.5,
- * security-design S2).
+ * Prints Check template's report: one line for each problem, then the heads-ups under their
+ * heading, then passed or the number of problems. Each line is built from the report's fields only,
+ * so it holds no slide text and no secret.
  */
 final class CheckReportPrinter {
 

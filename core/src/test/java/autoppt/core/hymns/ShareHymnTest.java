@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/** Save for everyone, Add and Delete for everyone (U5 plan Steps 7 and 8). */
+/** Save for everyone, Add and Delete for everyone. */
 class ShareHymnTest {
 
   private static final RowId ROW = new RowId("row-1");

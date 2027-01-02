@@ -32,28 +32,19 @@ import javax.swing.text.JTextComponent;
 
 /**
  * The small Swing parts every editor is built from: a heading, labelled fields that tell the view
- * model each change, notes and warning lines (mockups M3, frontend-components). Only FlatLaf's own
- * fonts and colours are used. Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ * model each change, notes and warning lines. Only FlatLaf's own fonts and colours are used.
  *
  * <p>Every editor has the same vertical spacing, which only {@link #line}, {@link #group} and
- * {@link #gridInsets} give: an editor adds no space of its own. Added 2026-12-26,
- * u4-service-builder code-generation, Step 20 feedback 29.
+ * {@link #gridInsets} give: an editor adds no space of its own.
  *
- * <p>The class is public only for {@link #emptyNote}, which a dialog uses too. Changed 2026-12-26,
- * u4-service-builder code-generation, review-03 answers.
+ * <p>The class is public only for {@link #emptyNote}, which a dialog uses too.
  */
 public final class EditorParts {
 
-  /**
-   * The heading to the first label or line, and one field group or line to the next, in pixels.
-   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
-   */
+  /** The heading to the first label or line, and one field group or line to the next, in pixels. */
   private static final int GROUP_GAP = 12;
 
-  /**
-   * A label to its field, and a field to its grey note or ⚠ warning line, in pixels. Added
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
-   */
+  /** A label to its field, and a field to its grey note or ⚠ warning line, in pixels. */
   static final int PART_GAP = 4;
 
   /** Set while the view writes the model's text into a field, so the write is not a change. */
@@ -61,7 +52,7 @@ public final class EditorParts {
 
   /**
    * The least contrast of an empty-field note on the editor (WCAG 1.4.3), as the slide list's
-   * setting has. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14.
+   * setting has.
    */
   private static final double LEAST_CONTRAST = 4.5;
 
@@ -78,7 +69,6 @@ public final class EditorParts {
   /**
    * Adds a part that starts a line of its own (the heading, a line of plain text, a button row, an
    * item's box): {@link #GROUP_GAP} under what is above it, and nothing at the top of the column.
-   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
    */
   static void line(JPanel column, JComponent part) {
     if (column.getComponentCount() > 0) {
@@ -89,10 +79,8 @@ public final class EditorParts {
 
   /**
    * Adds one field group: {@code head}, usually the label, which starts a line as {@link #line}
-   * does, then the field and its notes, each {@link #PART_GAP} under what is above it. Added
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29. Changed 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 31: the row's warning line is under the
-   * heading, in no group.
+   * does, then the field and its notes, each {@link #PART_GAP} under what is above it. The row's
+   * warning line is under the heading, in no group.
    */
   static void group(JPanel column, JComponent head, JComponent... rest) {
     line(column, head);
@@ -109,8 +97,7 @@ public final class EditorParts {
 
   /**
    * The space around one cell of a grid of fields: {@link #GROUP_GAP} between its lines and none
-   * above the first or under the last, with {@code right} pixels at its right. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 29.
+   * above the first or under the last, with {@code right} pixels at its right.
    */
   static Insets gridInsets(int line, int right) {
     return new Insets(line == 0 ? 0 : GROUP_GAP, 0, 0, right);
@@ -124,7 +111,7 @@ public final class EditorParts {
     return heading;
   }
 
-  /** A visible label above the field it names (M3: "Every field has a visible label above it"). */
+  /** A visible label above the field it names (every field has one). */
   static JLabel label(String text, JComponent field) {
     JLabel label = new JLabel(text);
     label.setLabelFor(field);
@@ -142,8 +129,7 @@ public final class EditorParts {
 
   /**
    * A field whose length is limited to the type's most characters, counted as code points. Public
-   * for the New hymn dialog's title (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step
-   * 15).
+   * for the New hymn dialog's title.
    */
   public static JTextField titleField(String name, OptionalInt most, Consumer<String> typed) {
     JTextField field = field(name, typed);
@@ -162,10 +148,8 @@ public final class EditorParts {
 
   /**
    * The note under a field that may be left empty, saying what an empty field does on the slides:
-   * the {@code key}'s text, with the key for its name, in the slide list's muted grey. Added
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 13-14. Public for the grey
-   * note under the box of "Edit all…" (Changed 2026-12-26, u4-service-builder code-generation,
-   * review-03 answers).
+   * the {@code key}'s text, with the key for its name, in the slide list's muted grey. Public for
+   * the grey note under the box of "Edit all…".
    */
   public static JTextArea emptyNote(UiText text, String key, Object... arguments) {
     JTextArea note = note(key, text.get(key, arguments));
@@ -191,9 +175,7 @@ public final class EditorParts {
   /**
    * The scroll pane of a text box inside the editor's own scroll pane. A wheel turn or swipe over
    * it goes on to the editor while the box shows no vertical scroll bar; a box that shows one
-   * scrolls itself. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
-   * The boxes wrap their lines, and the pane never shows a horizontal scroll bar (Changed
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21).
+   * scrolls itself. The boxes wrap their lines, and the pane never shows a horizontal scroll bar.
    */
   static JScrollPane scrollBox(JComponent box) {
     JScrollPane scroll = new JScrollPane(box);
@@ -226,8 +208,7 @@ public final class EditorParts {
   /**
    * Tells {@code typed} each change the user makes; writes by {@link #setQuietly} are not told.
    * Every editable field of the editors comes through here, so here it also gets its own undo and
-   * redo ({@link FieldUndo}). Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback.
+   * redo ({@link FieldUndo}).
    */
   static void onChange(JTextComponent field, Consumer<String> typed) {
     FieldUndo.install(field);
@@ -236,8 +217,7 @@ public final class EditorParts {
 
   /**
    * As {@link #onChange}, for a search field: with nothing of its own to undo or redo, its keys go
-   * on to the window ({@link FieldUndo#installPassingOn}). Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback 2.
+   * on to the window ({@link FieldUndo#installPassingOn}).
    */
   static void onSearch(JTextComponent field, Consumer<String> typed) {
     FieldUndo.installPassingOn(field);
@@ -274,8 +254,7 @@ public final class EditorParts {
 
   /**
    * Shows the model's text without telling it back, and only when it differs, so the caret stays.
-   * The field's undo history is then dropped, since it belonged to the text before. Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
+   * The field's undo history is then dropped, since it belonged to the text before.
    */
   static void setQuietly(JTextComponent field, String text) {
     if (field.getText().equals(text)) {
@@ -293,7 +272,6 @@ public final class EditorParts {
   /**
    * The space above a part. It takes no height while the part is hidden, so an empty warning line
    * or a hidden note adds no space. A part under a hidden {@code head} starts the group itself.
-   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 29.
    */
   private static final class Gap extends Box.Filler {
     private static final long serialVersionUID = 1L;
@@ -331,7 +309,7 @@ public final class EditorParts {
     }
   }
 
-  /** Refuses typing past the most characters, counted as code points (R10). */
+  /** Refuses typing past the most characters, counted as code points. */
   private static final class Limit extends DocumentFilter {
     private final int most;
 

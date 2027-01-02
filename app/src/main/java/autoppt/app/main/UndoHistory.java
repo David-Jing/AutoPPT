@@ -8,9 +8,7 @@ import java.util.Optional;
 /**
  * The undo and redo steps of the service: copies of it, in memory only, never saved. At most
  * {@value #LIMIT} steps are kept; the oldest goes first. Used on the Swing thread only, and only by
- * the main window's view model. Added 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback. A run of typing is ended on request, and canUndo and canRedo, which only tests used,
- * are gone (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+ * the main window's view model. A run of typing is ended on request.
  */
 final class UndoHistory {
 
@@ -22,17 +20,13 @@ final class UndoHistory {
   /** The service before each undo, the latest first. */
   private final Deque<ServiceSnapshot> redo = new ArrayDeque<>();
 
-  /**
-   * The edit key of the last change recorded; empty after an undo, a redo or the end of a run.
-   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
-   */
+  /** The edit key of the last change recorded; empty after an undo, a redo or the end of a run. */
   private Optional<String> lastKey = Optional.empty();
 
   /**
    * Keeps {@code before}, the service as it was before a change just made, and forgets what could
    * be redone. Changes one after the other with the same edit key, such as typing in one field, are
    * one step, which keeps the service from before the first of them, until {@link #endRun}.
-   * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.)
    */
   void record(ServiceSnapshot before, Optional<String> editKey) {
     redo.clear();
@@ -49,7 +43,7 @@ final class UndoHistory {
 
   /**
    * The next change is a step of its own, whatever its key, so typing on two visits to a field is
-   * never one step. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * never one step.
    */
   void endRun() {
     lastKey = Optional.empty();

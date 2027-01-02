@@ -4,8 +4,8 @@ import java.io.IOException;
 import java.util.Optional;
 
 /**
- * The only writer of secrets.json (contract C8, NFR9.3). Every value it loads or saves is given to
- * the Redactor first. The file carries no version number (changed 2026-12-06, S11).
+ * The only writer of secrets.json. Every value it loads or saves is given to the Redactor first.
+ * The file carries no version number.
  */
 public interface SecretStore {
 
@@ -18,6 +18,6 @@ public interface SecretStore {
   /** Saves the Google refresh token; the keys must already be saved. */
   void saveRefreshToken(String refreshToken) throws IOException;
 
-  /** Removes the Google refresh token (sign-out, W7). */
+  /** Removes the Google refresh token (sign-out). */
   void removeRefreshToken() throws IOException;
 }

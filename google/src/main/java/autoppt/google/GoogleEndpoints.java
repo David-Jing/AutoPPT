@@ -4,9 +4,9 @@ import java.net.URI;
 import java.util.Objects;
 
 /**
- * The fixed Google addresses (security-design S5: each adapter has its fixed base address and no
- * address comes from user input). Production binds only {@link #production()}; tests point every
- * address at an in-process fake server.
+ * The fixed Google addresses (each adapter has its fixed base address and no address comes from
+ * user input). Production binds only {@link #production()}; tests point every address at an
+ * in-process fake server.
  *
  * @param authorization the consent page the browser opens
  * @param token the token endpoint for the code exchange and the refresh

@@ -6,11 +6,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Where the main window opens (W1 step 4, interaction-spec Window size): at its saved size and
- * position, or 1100 by 700 centred on the main screen the first time; never smaller than 900 by
- * 600; and a saved position that is off every screen is moved onto the main screen, keeping its
- * size where it fits. Pure, so it is tested without a screen. Added 2026-12-25, u4-service-builder
- * code-generation, Step 18.
+ * Where the main window opens: at its saved size and position, or 1100 by 700 centred on the main
+ * screen the first time; never smaller than 900 by 600; and a saved position that is off every
+ * screen is moved onto the main screen, keeping its size where it fits. Pure, so it is tested
+ * without a screen.
  */
 public final class WindowPlace {
 

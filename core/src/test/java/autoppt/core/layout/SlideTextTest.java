@@ -10,9 +10,9 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * The fixed text the layouts write on the slides (plan Step 14; S6, NFR18.1): what each one is, and
- * that none holds a word the operators should not see. {@code messages.properties} is covered by
- * the app's {@code WordingTest}.
+ * The fixed text the layouts write on the slides: what each one is, and that none holds a word the
+ * operators should not see. {@code messages.properties} is covered by the app's {@code
+ * WordingTest}.
  */
 class SlideTextTest {
 

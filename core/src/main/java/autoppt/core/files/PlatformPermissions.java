@@ -10,10 +10,9 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Set;
 
 /**
- * Owner-only access for the app's folders and files (security-design S1): folders {@code rwx------}
- * and files {@code rw-------} where the file system has POSIX permissions (macOS). Where it has not
- * (Windows), folders and files are made normally and keep the access they inherit from the profile
- * (Changed 2026-12-06, simplification, HLD D27 and D33).
+ * Owner-only access for the app's folders and files: folders {@code rwx------} and files {@code
+ * rw-------} where the file system has POSIX permissions (macOS). Where it has not (Windows),
+ * folders and files are made normally and keep the access they inherit from the profile.
  */
 public final class PlatformPermissions {
 

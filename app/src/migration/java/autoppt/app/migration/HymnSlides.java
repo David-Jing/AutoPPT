@@ -18,10 +18,7 @@ import org.apache.poi.xslf.usermodel.XSLFSlide;
 import org.apache.poi.xslf.usermodel.XSLFTextParagraph;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
 
-/**
- * The hymn slides of one PPT, found by their titles and never by their position (FR8.3, FR8.4;
- * functional-spec M1 to M3). Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 19.
- */
+/** The hymn slides of one PPT, found by their titles and never by their position. */
 final class HymnSlides {
 
   /**
@@ -65,8 +62,7 @@ final class HymnSlides {
    * The title placeholder's text and the body placeholder's paragraphs. A second body box starts
    * after an empty paragraph, so its text is a block of its own. When no body placeholder holds
    * text, the paragraphs are those of the other text shape with the most visible characters, the
-   * title aside, as in a slide exported from Google Slides (Changed 2026-12-30,
-   * u5-hymns-and-sharing code-generation, Step 22).
+   * title aside, as in a slide exported from Google Slides.
    */
   static SlideText read(XSLFSlide slide, int number) {
     String title = "";
@@ -104,12 +100,14 @@ final class HymnSlides {
     return visible.codePointCount(0, visible.length());
   }
 
-  /** What two titles are compared by: no counter, case, spaces or punctuation (M1). */
+  /** What two titles are compared by: no counter, case, spaces or punctuation. */
   static String key(String title) {
     return NOT_COMPARED.matcher(withoutCounter(title).toLowerCase(Locale.ROOT)).replaceAll("");
   }
 
-  /** The keys of the titles that carry a counter on these slides (M2's first pass). */
+  /**
+   * The keys of the titles that carry a counter on these slides (the first pass over the archive).
+   */
   static Set<String> countedTitles(List<SlideText> slides) {
     return slides.stream()
         .map(SlideText::title)
@@ -120,9 +118,9 @@ final class HymnSlides {
 
   /**
    * The hymns of one PPT, in the order first sung. A slide is a hymn slide when its title has a
-   * counter, or is a title that has one somewhere in the archive (M1, M2). Consecutive hymn slides
-   * with the same title are one hymn. A title sung in two separate places gives the longer of the
-   * two, the first when they are as long, so a repeated last chorus does not replace the hymn.
+   * counter, or is a title that has one somewhere in the archive. Consecutive hymn slides with the
+   * same title are one hymn. A title sung in two separate places gives the longer of the two, the
+   * first when they are as long, so a repeated last chorus does not replace the hymn.
    */
   static Found find(List<SlideText> slides, Set<String> countedTitles) {
     Map<String, PptHymn> hymns = new LinkedHashMap<>();
@@ -170,7 +168,7 @@ final class HymnSlides {
 
   /**
    * One slide's blocks, or a database hymn's: an empty paragraph or line ends a block, and each
-   * line is as written but for the white space at its ends (M3).
+   * line is as written but for the white space at its ends.
    */
   static List<HymnBlock> blocks(List<String> paragraphs) {
     String lines =

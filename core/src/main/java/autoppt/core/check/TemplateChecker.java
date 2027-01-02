@@ -30,10 +30,9 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Compares the template with the configuration and reports every mistake in one run (FR13.4): the
- * tags (BR1.1 to BR1.4), the placeholders each layout kind needs (BR2.2, BR2.3), the hymn title's
- * anchoring (BR3.2), the fonts (BR3.1, BR3.3), the settings (BR4.1) and sharing (BR4.2), in the
- * report's order (BR5.4). It reads nothing itself and changes nothing.
+ * Compares the template with the configuration and reports every mistake in one run: the tags, the
+ * placeholders each layout kind needs, the hymn title's anchoring, the fonts, the settings and
+ * sharing, in the report's order. It reads nothing itself and changes nothing.
  */
 public final class TemplateChecker {
 
@@ -47,9 +46,9 @@ public final class TemplateChecker {
   private static final String COPY_SETTING = "copyRequiresWriterPermission";
 
   /**
-   * BR5.4: by group; in a group, problems with no slide number first (they sort as slide 0), then
-   * by lowest slide number; then by what they name (a file, a slide type, then the tag,
-   * placeholder, font or setting); then by kind.
+   * The report's order: by group; in a group, problems with no slide number first (they sort as
+   * slide 0), then by lowest slide number; then by what they name (a file, a slide type, then the
+   * tag, placeholder, font or setting); then by kind.
    */
   private static final Comparator<Problem> REPORT_ORDER =
       Comparator.comparing((Problem p) -> p.kind().group())
@@ -88,8 +87,8 @@ public final class TemplateChecker {
   }
 
   /**
-   * Each tag a slide type names, with the types that name it, in configuration order (BR1.1). A
-   * passageTag counts for the sermon kind only, the one kind that writes on it.
+   * Each tag a slide type names, with the types that name it, in configuration order. A passageTag
+   * counts for the sermon kind only, the one kind that writes on it.
    */
   private static Map<String, List<SlideType>> namedTags(List<SlideType> types) {
     Map<String, List<SlideType>> named = new LinkedHashMap<>();
@@ -105,7 +104,7 @@ public final class TemplateChecker {
     return named;
   }
 
-  /** BR1.1, BR1.2 and BR1.4. */
+  /** Every named tag is in the template, on one slide only. */
   private static void checkTags(
       Map<String, List<SlideType>> named, List<TemplateSlide> slides, List<Problem> problems) {
     named.forEach(
@@ -136,8 +135,9 @@ public final class TemplateChecker {
   }
 
   /**
-   * BR2.1 to BR2.3, for each named tag found: on its first slide, as the run uses that one, and on
-   * every hymn background. A tag several types share is checked once, for all they need.
+   * The placeholders each layout kind needs, for each named tag found: on its first slide, as the
+   * run uses that one, and on every hymn background. A tag several types share is checked once, for
+   * all they need.
    */
   private static void checkPlaceholders(
       Map<String, List<SlideType>> named, TemplateInfo template, List<Problem> problems) {
@@ -181,7 +181,7 @@ public final class TemplateChecker {
     }
   }
 
-  /** BR3.2: a title box that says nothing about its anchoring is drawn at the top. */
+  /** A title box that says nothing about its anchoring is drawn at the top. */
   private static void checkHymnTitles(List<TemplateSlide> slides, List<Problem> problems) {
     for (int number : slidesWith(slides, HYMN_BACKGROUND)) {
       slides
@@ -194,8 +194,8 @@ public final class TemplateChecker {
   }
 
   /**
-   * BR3.1: each font key the layouts look up has a measurement font. BR3.3: each of those is one
-   * the app has; one problem for each it does not, with every checked font key that names it.
+   * Each font key the layouts look up has a measurement font. Each of those is one the app has; one
+   * problem for each it does not, with every checked font key that names it.
    */
   private void checkFonts(
       Map<String, List<SlideType>> named,
@@ -274,7 +274,7 @@ public final class TemplateChecker {
         .isPresent();
   }
 
-  /** BR4.1: Make slides' own settings check, over every slide type. */
+  /** Make slides' own settings check, over every slide type. */
   private static void checkSettings(ConfigurationSnapshot config, List<Problem> problems) {
     for (SettingsCheck.Missing missing : SettingsCheck.missing(config, config.slideTypes())) {
       // SettingsCheck gives an unknown layout kind as the setting, so tell the two apart here.
@@ -297,7 +297,7 @@ public final class TemplateChecker {
     }
   }
 
-  /** BR1.3: each tag no slide type names, once for each slide it is on; by slide, then tag. */
+  /** Each tag no slide type names, once for each slide it is on; by slide, then tag. */
   private static List<Notice> unusedTags(
       Map<String, List<SlideType>> named, List<TemplateSlide> slides) {
     List<Notice> notices = new ArrayList<>();

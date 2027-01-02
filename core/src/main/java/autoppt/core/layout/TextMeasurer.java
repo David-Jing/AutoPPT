@@ -13,8 +13,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Measures text with the bundled TeX Gyre Adventor (NFR15), the measurement font that stands in for
- * Century Gothic (fonts.yaml). Sizes and widths are in points.
+ * Measures text with the bundled TeX Gyre Adventor, the measurement font that stands in for Century
+ * Gothic (fonts.yaml). Sizes and widths are in points.
  */
 public final class TextMeasurer {
 

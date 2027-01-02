@@ -8,8 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The session's passages, in memory only (performance-design D4, FR5.11): at most 500 verses in
- * all, the oldest dropped first, keyed by the reference as typed. Failures are never cached.
+ * The session's passages, in memory only: at most 500 verses in all, the oldest dropped first,
+ * keyed by the reference as typed. Failures are never cached.
  */
 public final class PassageCache implements BibleSource {
 

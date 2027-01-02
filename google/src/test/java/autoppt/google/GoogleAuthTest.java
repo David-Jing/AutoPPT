@@ -13,7 +13,6 @@ import autoppt.core.log.Redactor;
 import autoppt.core.model.AccessToken;
 import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.ports.SignInResult;
-import autoppt.core.testing.U2;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.sun.net.httpserver.HttpServer;
 import java.io.BufferedReader;
@@ -44,7 +43,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-@U2
 class GoogleAuthTest {
 
   private static final String BOTH_SCOPES = GoogleAuth.PRESENTATIONS + " " + GoogleAuth.DRIVE;
@@ -278,7 +276,7 @@ class GoogleAuthTest {
               + error
               + "\", \"error_description\": \"The OAuth client was deleted.\"}");
 
-      // A 401's body does not reach the token library: the code is the status (overrides item 17).
+      // A 401's body does not reach the token library: the code is the status.
       assertKind(
           () -> auth(consentingBrowser("&code=c")).signIn(),
           Kind.KeyRejected,
@@ -309,7 +307,7 @@ class GoogleAuthTest {
   void aRejectedClientAtTheRefreshIsKeyRejectedAndNoSavedTokenIsSignInExpired() {
     secrets.withRefreshToken(REFRESH);
     // Google answers these with a 401, whose body the standard transport does not pass on, so
-    // the code is the status (overrides item 17). A 400 with the same error is read by name.
+    // the code is the status. A 400 with the same error is read by name.
     for (String error : List.of("invalid_client", "unauthorized_client", "deleted_client")) {
       stubToken(401, "{\"error\": \"" + error + "\"}");
       assertKind(

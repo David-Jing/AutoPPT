@@ -18,10 +18,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Wizard step 1 and Replace setup file (functional-spec W2, R10, R11; security-design S2). The file
- * is parsed safely and every value in it is registered with the Redactor first. The CANDIDATE key
- * and token are checked before anything is saved; the keys are saved only when both checks pass, so
- * the old keys stay in use until then.
+ * The setup wizard's first step, and Replace setup file. The file is parsed safely and every value
+ * in it is registered with the Redactor first. The CANDIDATE key and token are checked before
+ * anything is saved; the keys are saved only when both checks pass, so the old keys stay in use
+ * until then.
  */
 public final class SetupService {
 
@@ -65,7 +65,7 @@ public final class SetupService {
     return check;
   }
 
-  /** Deletes the setup file permanently, never to the Trash (NFR9.8a). */
+  /** Deletes the setup file permanently, never to the Trash. */
   public void deleteSetupFile(Path setupFile) throws IOException {
     Files.delete(setupFile);
   }

@@ -35,33 +35,27 @@ import javax.swing.ListSelectionModel;
 import javax.swing.TransferHandler;
 
 /**
- * The slide list on the left of the main window (frontend-components SlideList, M2, R30): the rows
- * in list order with {@link RowRenderer}, "(no rows)" when the service is empty, and under it "+
- * Add slide", Remove, Move up and Move down. Up and Down select; Alt+Up and Alt+Down move; Delete
- * removes; Enter moves the focus to the editor. A row is dragged by a {@link TransferHandler}, with
- * the list's own line where the row will drop. Every change goes to {@link MainWindowViewModel}.
- * Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ * The slide list on the left of the main window: the rows in list order with {@link RowRenderer},
+ * "(no rows)" when the service is empty, and under it "+ Add slide", Remove, Move up and Move down.
+ * Up and Down select; Alt+Up and Alt+Down move; Delete removes; Enter moves the focus to the
+ * editor. A row is dragged by a {@link TransferHandler}, with the list's own line where the row
+ * will drop. Every change goes to {@link MainWindowViewModel}.
  *
  * <p>The list is as wide as its widest row, between its least width ({@link #fitWidth}) and {@link
  * #MOST_WIDTH}, and never scrolls sideways; a row wider than that keeps its name whole and has its
- * summary cut with "…". Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
- * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8.
+ * summary cut with "…".
  */
 final class SlideList {
 
   private static final String LIST = "list";
   private static final String EMPTY = "empty";
 
-  /**
-   * The design's width, which fits the buttons under the list. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback.
-   */
+  /** The usual width, which fits the buttons under the list. */
   private static final int LEAST_WIDTH = 320;
 
   /**
    * Half of the smallest window ({@link WindowPlace#MIN_WIDTH}): the other half still holds the
-   * editor's heading and its one-line fields. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback.
+   * editor's heading and its one-line fields.
    */
   private static final int MOST_WIDTH = WindowPlace.MIN_WIDTH / 2;
 
@@ -69,7 +63,7 @@ final class SlideList {
 
   /**
    * A 20-character setting, the most the list draws, that the least width holds beside the longest
-   * type name. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
+   * type name.
    */
   private static final String SAMPLE_SETTING = "1 Corinthians 13:4-7";
 
@@ -141,8 +135,7 @@ final class SlideList {
 
   /**
    * A list whose rows are always as wide as its view, so there is nothing to scroll sideways. Built
-   * apart from the panel so it can be tested with no window. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback and Step 20 review fixes.
+   * apart from the panel so it can be tested with no window.
    */
   static <E> JList<E> rowList(ListModel<E> rows) {
     return new JList<>(rows) {
@@ -155,10 +148,7 @@ final class SlideList {
     };
   }
 
-  /**
-   * The list's scroll pane, which scrolls up and down only. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes.
-   */
+  /** The list's scroll pane, which scrolls up and down only. */
   static JScrollPane rowScroll(JList<?> list) {
     JScrollPane scroll = new JScrollPane(list);
     scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -265,14 +255,11 @@ final class SlideList {
   /**
    * Widens or narrows the panel to the widest row, drawn as it is widest (selected and focused),
    * with room for the vertical scroll bar and the borders. The window is laid out again only when
-   * the width changes. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback.
-   * Static, so it can be tested with no window (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes).
+   * the width changes. Static, so it can be tested with no window.
    *
    * <p>The least width also holds a row of the longest slide type name with a setting of {@value
    * #SAMPLE_SETTING}, so a long passage seldom widens the list; when that is wider than {@link
-   * #MOST_WIDTH}, it wins. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-   * 15-20.
+   * #MOST_WIDTH}, it wins.
    */
   static void fitWidth(
       JComponent panel,
@@ -314,7 +301,7 @@ final class SlideList {
         .width;
   }
 
-  /** Drag and drop inside the list: the dragged row's id goes to {@code moveTo} (W3, FR3.4). */
+  /** Drag and drop inside the list: the dragged row's id goes to {@code moveTo}. */
   private final class MoveHandler extends TransferHandler {
     private static final long serialVersionUID = 1L;
 

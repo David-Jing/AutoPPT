@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * What each layout kind needs on its template slides: one fixed table (u6-template-check BR2.1),
- * beside the layouts because it follows what they write into and measure. A change to a layout's
- * placeholders belongs here too.
+ * What each layout kind needs on its template slides: one fixed table, beside the layouts because
+ * it follows what they write into and measure. A change to a layout's placeholders belongs here
+ * too.
  *
  * @param placeholders the placeholders the slide needs, {Title}, {Text} and {Date} in that order
  * @param scheduleRole whether the slide needs at least one schedule role in its table
@@ -51,7 +51,7 @@ public record KindNeeds(List<Need> placeholders, boolean scheduleRole) {
   /**
    * What the slide tagged {@code tag} needs for {@code type}: {@code tag} is one of the type's tags
    * or its passageTag. Nothing for a tag the type's kind writes nothing on, and for a layout kind
-   * that is not known, which {@link SettingsCheck} reports (BR4.1).
+   * that is not known, which {@link SettingsCheck} reports.
    */
   public static KindNeeds of(SlideType type, String tag) {
     return LayoutKind.of(type.layoutKind()).map(kind -> of(kind, type, tag)).orElse(NOTHING);

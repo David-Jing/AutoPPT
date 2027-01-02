@@ -13,14 +13,13 @@ public interface GoogleAuthPort {
    * sign-in step). After the code exchange it checks the granted scopes: when presentations or
    * drive is missing it saves nothing and returns MISSING_ACCESS. Saves the refresh token through
    * SecretStore only when it returns SIGNED_IN. KeyRejected when the token endpoint answers
-   * invalid_client, unauthorized_client or deleted_client (FR2.7). (Changed 2026-12-05, reviews
-   * S-01 and S-02.)
+   * invalid_client, unauthorized_client or deleted_client.
    */
   SignInResult signIn() throws PortFailure;
 
   /**
    * Ends a waiting {@link #signIn()} as CANCELLED and stops the loopback server. Local only; does
-   * nothing when no sign-in is waiting. (Added 2026-12-05, review S-01.)
+   * nothing when no sign-in is waiting.
    */
   void cancelSignIn();
 
@@ -31,6 +30,6 @@ public interface GoogleAuthPort {
    */
   AccessToken accessToken() throws PortFailure;
 
-  /** Removes the refresh token through SecretStore (FR14.2). Local only. */
+  /** Removes the refresh token through SecretStore. Local only. */
   void signOut();
 }

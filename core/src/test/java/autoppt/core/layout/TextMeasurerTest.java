@@ -2,11 +2,9 @@ package autoppt.core.layout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import autoppt.core.testing.U2;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-@U2
 class TextMeasurerTest {
 
   private final TextMeasurer measurer = TextMeasurer.bundled();

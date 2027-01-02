@@ -4,8 +4,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The fonts.yaml map from a font used in a placeholder box to its measurement font (C7, FR13.4),
- * and the metrics of each font (added 2026-12-05; no fallback since U3, BR8.1).
+ * The fonts.yaml map from a font used in a placeholder box to its measurement font, and the metrics
+ * of each font. A missing metric has no fallback.
  *
  * @param fonts the measurement font of each template font
  * @param metrics the metrics of a template font, for the fonts that have them; every key is also a

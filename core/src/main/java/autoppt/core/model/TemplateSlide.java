@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * One slide of the template as {@code TemplateReader} reads it (contract C5).
+ * One slide of the template as {@code TemplateReader} reads it.
  *
  * @param objectId the slide's object id in the template
  * @param tags the tags in its speaker notes, as written, duplicates kept

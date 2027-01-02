@@ -18,18 +18,16 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * The internet check (contract C1, functional-spec R5): one HTTPS request to a Google endpoint that
- * answers 204 with no body, within the start-up short limit. Anything else is "not connected": no
- * answer, a timeout, a blocked network, and a captive portal, which answers the request itself with
- * a page or a redirect. Redirects are not followed. It never throws. {@link
- * StartupTimeLimit#SHORT_CALL} is the connect timeout, the request timeout and a whole-call limit
- * ({@code sendAsync(...).get(limit)}), so the answer always comes within it (FR1.2; Changed
- * 2026-12-06, simplification; Changed 2026-12-31, u7-packaging code-generation, Step 1: the limit
- * is the one shared with the update check).
+ * The internet check: one HTTPS request to a Google endpoint that answers 204 with no body, within
+ * the start-up short limit. Anything else is "not connected": no answer, a timeout, a blocked
+ * network, and a captive portal, which answers the request itself with a page or a redirect.
+ * Redirects are not followed. It never throws. {@link StartupTimeLimit#SHORT_CALL} is the connect
+ * timeout, the request timeout and a whole-call limit ({@code sendAsync(...).get(limit)}), so the
+ * answer always comes within it. The limit is the one shared with the update check.
  */
 public final class HttpsConnectivityProbe implements ConnectivityProbe {
 
-  /** The probe's connect, request and whole-call limit (FR1.2, NFR2.1). */
+  /** The probe's connect, request and whole-call limit. */
   private static final Duration LIMIT = StartupTimeLimit.SHORT_CALL;
 
   private static final Logger LOG = LoggerFactory.getLogger(HttpsConnectivityProbe.class);

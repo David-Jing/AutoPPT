@@ -6,10 +6,7 @@ import java.awt.Component;
 import java.util.Optional;
 import java.util.OptionalInt;
 
-/**
- * The hymn editor's questions, asked in {@link HymnConfirmDialog} and {@link NewHymnDialog}. Added
- * 2026-12-30, u5-hymns-and-sharing code-generation, Step 16.
- */
+/** The hymn editor's questions, asked in {@link HymnConfirmDialog} and {@link NewHymnDialog}. */
 public final class HymnDialogs implements HymnAsker {
 
   private final UiText text;

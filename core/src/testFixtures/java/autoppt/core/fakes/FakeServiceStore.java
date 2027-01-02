@@ -14,7 +14,6 @@ import java.util.List;
 /**
  * An in-memory service file for the app's tests: what {@code load} returns is set by the test, each
  * save is kept in order, and saves can be made to fail. Nothing is read from or written to disk.
- * Added 2026-12-25, u4-service-builder code-generation, Step 12.
  */
 public final class FakeServiceStore extends ServiceStore {
 
@@ -43,10 +42,7 @@ public final class FakeServiceStore extends ServiceStore {
     savesFail = fail;
   }
 
-  /**
-   * Every load throws an unexpected error until set back to false. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 13.
-   */
+  /** Every load throws an unexpected error until set back to false. */
   public synchronized void loadFails(boolean fail) {
     loadFails = fail;
   }

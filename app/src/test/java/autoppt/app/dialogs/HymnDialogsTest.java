@@ -22,10 +22,7 @@ import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
 import org.junit.jupiter.api.Test;
 
-/**
- * The hymn dialogs' buttons, texts and Escape, built with no window. Added 2026-12-30,
- * u5-hymns-and-sharing code-generation, Step 15; written after the code.
- */
+/** The hymn dialogs' buttons, texts and Escape, built with no window. */
 class HymnDialogsTest {
 
   private final UiText text = new UiText();
@@ -192,7 +189,6 @@ class HymnDialogsTest {
     assertThat(parts.add().isEnabled()).isFalse();
   }
 
-  /** Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17. */
   @Test
   void theReloadProgressHasCloseOffAndNoDefaultOrEscape() {
     JRootPane root = new JRootPane();
@@ -206,7 +202,6 @@ class HymnDialogsTest {
         .isEqualTo("Downloading every hymn from the shared library\u2026");
   }
 
-  /** Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17. */
   @Test
   void theReloadFailureHasOkAsTheDefaultAndEscapeCloses() {
     JRootPane root = new JRootPane();

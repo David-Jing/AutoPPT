@@ -4,12 +4,11 @@ import autoppt.core.errors.ErrorModel;
 import java.util.Objects;
 
 /**
- * The error dialog (functional-spec R28, frontend-components ErrorDialog M5), with no Swing in it.
- * Added 2026-12-25, u4-service-builder code-generation, Step 15.
+ * The error dialog, with no Swing in it.
  *
  * <p>It shows a problem from {@link ErrorModel}: the plain summary with its warning sign and the
- * line saying what to try. Copy details for support puts the support text (R26) on the clipboard,
- * Open log folder opens the logs folder, and OK (the default, and Escape) closes the dialog.
+ * line saying what to try. Copy details for support puts the support text on the clipboard, Open
+ * log folder opens the logs folder, and OK (the default, and Escape) closes the dialog.
  */
 public final class ErrorViewModel {
 

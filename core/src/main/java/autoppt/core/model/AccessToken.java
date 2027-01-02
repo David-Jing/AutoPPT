@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * A Google access token (contract C5). The value is given to the Redactor and never logged, so
- * {@link #toString()} leaves it out.
+ * A Google access token. The value is given to the Redactor and never logged, so {@link
+ * #toString()} leaves it out.
  */
 public record AccessToken(String value, Instant expiresAt) {
   public AccessToken {

@@ -10,8 +10,7 @@ import java.util.Properties;
  * The app's own version, shown on the start-up screen and in Settings, written in the support
  * details and sent to the update check. It is read from {@code autoppt/app/version.properties},
  * which the build fills in from the one version in {@code gradle.properties}; the release tag is
- * {@code v} and this (NFR17.1; Changed 2026-12-31, u7-packaging code-generation, Step 7: was typed
- * here).
+ * {@code v} and this.
  */
 public final class AppInfo {
 

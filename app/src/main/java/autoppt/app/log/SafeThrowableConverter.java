@@ -8,10 +8,10 @@ import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.classic.spi.ThrowableProxy;
 
 /**
- * The safe text of a logged exception (security-design S3): {@code core}'s {@link
- * SafeThrowableFormatter}, so the code, kind, class names and frames are written and no exception
- * message is. It extends {@link ThrowableHandlingConverter}, so {@code PatternLayout} adds no
- * default {@code %throwable}, which would write the messages after the safe text (review S-06).
+ * The safe text of a logged exception: {@code core}'s {@link SafeThrowableFormatter}, so the code,
+ * kind, class names and frames are written and no exception message is. It extends {@link
+ * ThrowableHandlingConverter}, so {@code PatternLayout} adds no default {@code %throwable}, which
+ * would write the messages after the safe text.
  */
 public final class SafeThrowableConverter extends ThrowableHandlingConverter {
 

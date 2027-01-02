@@ -37,14 +37,12 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 /**
- * The wizard window (mockups M1, M8b; frontend-components WizardWindow): a fixed full window with
- * one step on each card, "Step n of 4" at the top, Back at the bottom left and Next or Finish at
- * the right. Escape does nothing on any step and closing the window quits the app. The focus
- * orders, initial focus and default buttons follow the keyboard table of frontend-components.md.
- * Built and used on the Swing thread only; every action goes to {@link WizardViewModel}, which runs
- * the port calls off this thread. A status line's ⚠ or ✔ shows as a colour icon. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2. The name field has its own
- * undo (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+ * The wizard window: a fixed full window with one step on each card, "Step n of 4" at the top, Back
+ * at the bottom left and Next or Finish at the right. Escape does nothing on any step and closing
+ * the window quits the app. The focus orders, initial focus and default buttons follow a fixed
+ * keyboard table for each step. Built and used on the Swing thread only; every action goes to
+ * {@link WizardViewModel}, which runs the port calls off this thread. A status line's ⚠ or ✔ shows
+ * as a colour icon. The name field has its own undo.
  */
 public final class WizardWindow {
 
@@ -153,7 +151,7 @@ public final class WizardWindow {
 
   /**
    * The name field of step 2, with its own undo and redo. Built apart from the window so it can be
-   * tested with none. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * tested with none.
    */
   static JTextField nameField() {
     JTextField field = new JTextField(24);
@@ -164,7 +162,7 @@ public final class WizardWindow {
 
   /**
    * Shows the name the view model holds. A name the app writes is not typing, so undo must not
-   * blank it. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * blank it.
    */
   static void showName(JTextField field, String name) {
     if (!field.getText().equals(name)) {
@@ -230,7 +228,7 @@ public final class WizardWindow {
         againLine, signIn, new JLabel(text.get("wizard.signInHint")), signInLine, signInCancel);
   }
 
-  /** Step 3's card (mockup M1c), built without a frame so its layout can be tested headless. */
+  /** Step 3's card, built without a frame so its layout can be tested headless. */
   static JPanel signInStep(
       JComponent againLine, JButton signIn, JLabel hint, JComponent signInLine, JButton cancel) {
     JPanel panel = column();
@@ -365,8 +363,7 @@ public final class WizardWindow {
   }
 
   /**
-   * Applies the step's tab order, default button and focus, as {@link WizardKeyboard} decides them
-   * (frontend-components).
+   * Applies the step's tab order, default button and focus, as {@link WizardKeyboard} decides them.
    */
   private void applyKeyboard(WizardViewModel.State state) {
     WizardKeyboard.Keyboard keyboard = WizardKeyboard.of(state);

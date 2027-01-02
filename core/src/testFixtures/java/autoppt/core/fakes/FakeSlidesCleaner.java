@@ -11,8 +11,7 @@ import java.util.Optional;
 /**
  * The user's own Drive files as the cleaner sees them, each with its marker. Only files marked
  * FINISHED are last week's, the newest added last, and moving a file that is already gone counts as
- * success (contract C1). Changed 2026-12-25 (u4-service-builder code-generation, Step 6): the finds
- * return the file's id and name.
+ * success.
  */
 public final class FakeSlidesCleaner implements SlidesCleanerPort {
 

@@ -15,10 +15,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * secrets.json in the app-data folder, written only here through {@link PrivateFiles} (S1). Every
- * value read is registered with the {@link Redactor} before any key is returned, and every value
- * saved before it is written. A rewrite keeps every key this app does not know, unchanged. The file
- * carries no version number (contract C8 and the versioning policy; changed 2026-12-06, S11).
+ * secrets.json in the app-data folder, written only here through {@link PrivateFiles}. Every value
+ * read is registered with the {@link Redactor} before any key is returned, and every value saved
+ * before it is written. A rewrite keeps every key this app does not know, unchanged. The file
+ * carries no version number.
  */
 public final class FileSecretStore implements SecretStore {
 
@@ -79,8 +79,8 @@ public final class FileSecretStore implements SecretStore {
   }
 
   /**
-   * The saved file's fields when it can be read, so a rewrite keeps every key it does not know
-   * (contract C8, review A-02); otherwise an empty object.
+   * The saved file's fields when it can be read, so a rewrite keeps every key it does not know;
+   * otherwise an empty object.
    */
   private ObjectNode existingFields() {
     if (!Files.isRegularFile(file)) {
@@ -98,9 +98,9 @@ public final class FileSecretStore implements SecretStore {
 
   /**
    * Registers every string value in the tree with the {@link Redactor}, at any depth, in objects
-   * and arrays alike, so a secret kept in a key this app does not know is still removed from logs
-   * (contract C8; review R5a-01). Numbers, booleans and nulls are not secrets and are skipped. The
-   * depth is bounded by the safe parser's nesting limit.
+   * and arrays alike, so a secret kept in a key this app does not know is still removed from logs.
+   * Numbers, booleans and nulls are not secrets and are skipped. The depth is bounded by the safe
+   * parser's nesting limit.
    */
   private void registerEveryString(JsonNode node) {
     if (node.isTextual()) {

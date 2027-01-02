@@ -23,19 +23,17 @@ import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 /**
- * The connection cover (mockup M2d; frontend-components ConnectionCover): a modal layer over the
- * whole window, so nothing behind it takes input. Try again is the default button with the focus,
- * and Escape does nothing. When it closes, the focus returns to the control that had it before.
- * Built and used on the Swing thread only; it shows what {@link CoverViewModel} says, its ⚠ as the
- * warning icon. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * The connection cover: a modal layer over the whole window, so nothing behind it takes input. Try
+ * again is the default button with the focus, and Escape does nothing. When it closes, the focus
+ * returns to the control that had it before. Built and used on the Swing thread only; it shows what
+ * {@link CoverViewModel} says, its ⚠ as the warning icon.
  *
  * <p>It is application modal and belongs to the dialog showing on top of the window, so it can be
  * used while Settings or another modal dialog is open, and it takes the theme in use each time it
- * shows. Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+ * shows.
  */
 public final class ConnectionCover {
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   static final Dialog.ModalityType MODALITY = Dialog.ModalityType.APPLICATION_MODAL;
 
   private final CoverViewModel model;
@@ -77,12 +75,10 @@ public final class ConnectionCover {
     focusBefore = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
     // Shown from a later event: a modal dialog's setVisible waits until it is hidden, and a dialog
     // that closes in this event, as the full download does when the connection is lost, is then not
-    // chosen as the owner (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review
-    // fixes).
+    // chosen as the owner.
     SwingUtilities.invokeLater(() -> show(over));
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   private void show(JFrame over) {
     if (!covering || dialog != null) {
       return;
@@ -118,8 +114,7 @@ public final class ConnectionCover {
 
   /**
    * The cover's message and buttons, in the theme in use now: they are kept from one cover to the
-   * next, and a theme switch does not reach them between. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes.
+   * next, and a theme switch does not reach them between.
    */
   JPanel content() {
     JPanel panel = new JPanel(new BorderLayout(0, 12));
@@ -136,7 +131,7 @@ public final class ConnectionCover {
   /**
    * The window the cover belongs to: {@code window}, or the showing modal dialog on top of it, the
    * one made last where there are several. Built apart from the windows so it can be tested with
-   * none. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * none.
    */
   static <W> W topmost(
       W window,

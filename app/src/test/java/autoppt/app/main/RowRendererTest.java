@@ -26,13 +26,7 @@ import javax.swing.UIManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * One line of the slide list, drawn without a frame so it runs headless. Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 2. Written after the code. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the Done icon takes the place
- * of the handle mark. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8:
- * the name is never cut and the setting is muted.
- */
+/** One line of the slide list, drawn without a frame so it runs headless. */
 class RowRendererTest {
 
   private static final String LONG_SETTING = "A sermon title long enough to need cutting short";
@@ -40,7 +34,6 @@ class RowRendererTest {
   private final RowRenderer renderer = new RowRenderer(new UiText());
   private final LookAndFeel before = UIManager.getLookAndFeel();
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8. */
   @AfterEach
   void restore() throws Exception {
     UIManager.put("Spinner.editorAlignment", null);
@@ -106,14 +99,11 @@ class RowRendererTest {
     assertThat(line.getAccessibleContext().getAccessibleName()).isEqualTo("Done Bible Passage");
   }
 
-  // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9.
-
   @Test
   void aSettingOfUpTo20CharactersIsShownWholeAndALongerOneIsCutAt20() {
     String twenty = "abcdefghij".repeat(2);
 
-    // The cut is shared with the progress dialog (Changed 2026-12-26, u4-service-builder
-    // code-generation, Step 20 feedback 25).
+    // The cut is shared with the progress dialog.
     assertThat(SettingText.shortened("")).isEmpty();
     assertThat(SettingText.shortened(twenty)).isEqualTo(twenty);
     assertThat(SettingText.shortened(twenty + "k")).isEqualTo(twenty + "\u2026");
@@ -138,8 +128,6 @@ class RowRendererTest {
     assertThat(line.getAccessibleContext().getAccessibleName())
         .isEqualTo("Done Bible Passage " + LONG_SETTING);
   }
-
-  // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8.
 
   private static JLabel labelled(Container line, String text) {
     return labels(line).stream()
@@ -166,8 +154,7 @@ class RowRendererTest {
     layOut(line);
 
     JLabel name = labelled(line, " Bible Passage");
-    // The setting is drawn already cut at 20 characters (Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 9).
+    // The setting is drawn already cut at 20 characters.
     JLabel setting = labelled(line, "A sermon title long \u2026");
     assertThat(name.getWidth()).isEqualTo(name.getPreferredSize().width);
     assertThat(setting.getWidth()).isPositive().isLessThan(setting.getPreferredSize().width);

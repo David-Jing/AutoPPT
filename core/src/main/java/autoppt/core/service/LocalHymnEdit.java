@@ -4,8 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A hymn row's local edit, not yet saved for everyone (functional-spec "Data the Unit keeps", R1).
- * Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 2.
+ * A hymn row's local edit, not yet saved for everyone.
  *
  * @param lyrics the lyrics box text as typed
  * @param basedOnSha the version of the shared hymn the edit was made from; none for a new hymn

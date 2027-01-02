@@ -3,11 +3,10 @@ package autoppt.app.work;
 import autoppt.core.ports.PortFailure;
 
 /**
- * Runs every port call and every other slow task off the Swing thread (performance-design D1,
- * contract C1: a port call blocks its thread and is never made on the Swing thread). Each task runs
- * on its own virtual thread; its result, its failure and every event it sends with {@link
- * TaskContext#toUi} reach the view model on the UI thread. At most one task of each {@link
- * TaskKind} runs at once.
+ * Runs every port call and every other slow task off the Swing thread (a port call blocks its
+ * thread, so it is never made on the Swing thread). Each task runs on its own virtual thread; its
+ * result, its failure and every event it sends with {@link TaskContext#toUi} reach the view model
+ * on the UI thread. At most one task of each {@link TaskKind} runs at once.
  */
 public interface BackgroundWork {
 

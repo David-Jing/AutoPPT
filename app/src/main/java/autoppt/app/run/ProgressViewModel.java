@@ -16,9 +16,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The progress dialog of one Make slides run, with no Swing in it (functional-spec R17 to R21,
- * frontend-components ProgressDialog, contract C3, performance-design D8). Added 2026-12-25,
- * u4-service-builder code-generation, Step 14.
+ * The progress dialog of one Make slides run, with no Swing in it.
  *
  * <p>It runs on the Swing thread only: the row events arrive there through {@link ToUi}, and the
  * end through the run task's end. It keeps each row's state and the outcome, shows the run's own
@@ -29,7 +27,6 @@ public final class ProgressViewModel implements RunListener {
   /**
    * One row of the service, named as the slide list names it: its type's name and its main setting
    * (empty for none, and for Chinese Monthly Scripture, whose "✎" is only the slide list's mark).
-   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 5.
    */
   public record Row(RowId id, String name, String summary, String passageField) {
     public Row {
@@ -40,7 +37,7 @@ public final class ProgressViewModel implements RunListener {
     }
   }
 
-  /** A row's state (R17). */
+  /** A row's state. */
   public enum RowState {
     WAITING(""),
     IN_PROGRESS("\u27f3"),
@@ -57,14 +54,11 @@ public final class ProgressViewModel implements RunListener {
   }
 
   /**
-   * One line of the row list. Changed 2026-12-25, u4-service-builder code-generation, Step 20
-   * feedback 5.
+   * One line of the row list.
    *
    * @param summary the row's whole main setting, shown at the right of its line and cut there;
-   *     empty for none (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-   *     25)
-   * @param detail the Problem's plain reason; empty otherwise (Changed 2026-12-26,
-   *     u4-service-builder code-generation, Step 20 feedback 26-27)
+   *     empty for none
+   * @param detail the Problem's plain reason; empty otherwise
    */
   public record RowLine(
       RowId id,
@@ -77,12 +71,12 @@ public final class ProgressViewModel implements RunListener {
 
   /**
    * What the dialog shows. A button that is off is not shown, except Close, which is off during the
-   * run (R20).
+   * run.
    *
-   * @param firstLine empty while the run goes and after a run that made a PPT (R18, R19)
+   * @param firstLine empty while the run goes and after a run that made a PPT
    * @param nothingToMake the run ended with every row empty, so the first line says that and has no
-   *     icon (R37; Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12)
-   * @param summaryLines the run's notices, the stop's message left out after a stop (R21)
+   *     icon
+   * @param summaryLines the run's notices, the stop's message left out after a stop
    */
   public record State(
       boolean running,
@@ -125,10 +119,10 @@ public final class ProgressViewModel implements RunListener {
 
   /** What the main window does for Try again and Sign in again, after the dialog closes. */
   public interface Window {
-    /** Make slides again with the service as it is now (R20). */
+    /** Make slides again with the service as it is now. */
     void tryAgain();
 
-    /** Opens the sign-in-again step (M8b, R20). */
+    /** Opens the sign-in-again step. */
     void signInAgain();
   }
 
@@ -204,12 +198,11 @@ public final class ProgressViewModel implements RunListener {
     List<String> notices = outcome.notices();
     String firstLine = "";
     List<String> summary = notices;
-    // A finished run with no PPT and no Problem row had nothing to make (R37, contract C3; Added
-    // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 12).
+    // A finished run with no PPT and no Problem row had nothing to make.
     boolean nothingToMake =
         !stopped && !made && shown.stream().noneMatch(line -> line.state() == RowState.PROBLEM);
     if (stopped) {
-      // The stop's message shows only in the first line (R21).
+      // The stop's message shows only in the first line.
       firstLine = text.get("progress.stopped", notices.isEmpty() ? "" : plain(notices.getFirst()));
       summary = notices.isEmpty() ? List.of() : notices.subList(1, notices.size());
     } else if (nothingToMake) {
@@ -235,7 +228,7 @@ public final class ProgressViewModel implements RunListener {
         true);
   }
 
-  // The run's events, on the Swing thread (contract C3).
+  // The run's events, on the Swing thread.
 
   @Override
   public void rowStarted(RowId row) {
@@ -263,7 +256,7 @@ public final class ProgressViewModel implements RunListener {
     changed();
   }
 
-  // The buttons (R20). Each does nothing while it is off.
+  // The buttons. Each does nothing while it is off.
 
   public void openInBrowser() {
     if (state().openInBrowser()) {
@@ -277,7 +270,10 @@ public final class ProgressViewModel implements RunListener {
     }
   }
 
-  /** The support text of R26, from the run's facts and the row they name. */
+  /**
+   * The text Copy details puts on the clipboard for support, from the run's facts and the row they
+   * name.
+   */
   public void copySupportDetails() {
     if (state().copySupportDetails()) {
       listener.copy(supportText());
@@ -306,7 +302,7 @@ public final class ProgressViewModel implements RunListener {
     }
   }
 
-  /** Try again: the dialog closes and the main window makes slides again (R20). */
+  /** Try again: the dialog closes and the main window makes slides again. */
   public void tryAgain() {
     if (state().tryAgain()) {
       listener.close();
@@ -314,7 +310,7 @@ public final class ProgressViewModel implements RunListener {
     }
   }
 
-  /** Sign in again: the dialog closes and the sign-in-again step opens (R20). */
+  /** Sign in again: the dialog closes and the sign-in-again step opens. */
   public void signInAgain() {
     if (state().signInAgain()) {
       listener.close();
@@ -322,7 +318,7 @@ public final class ProgressViewModel implements RunListener {
     }
   }
 
-  /** Close, or Escape: nothing while the run goes (R20). */
+  /** Close, or Escape: nothing while the run goes. */
   public void close() {
     if (state().close()) {
       listener.close();
@@ -330,8 +326,8 @@ public final class ProgressViewModel implements RunListener {
   }
 
   /**
-   * The stop's message without its own leading warning sign, since the first line has one (R19: "⚠
-   * The run stopped: Please sign in with Google again.").
+   * The stop's message without its own leading warning sign, since the first line has one ("⚠ The
+   * run stopped: Please sign in with Google again.").
    */
   private static String plain(String message) {
     return message.startsWith(WARNING) ? message.substring(WARNING.length()) : message;

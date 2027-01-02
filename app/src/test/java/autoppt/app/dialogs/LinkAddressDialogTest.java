@@ -8,10 +8,7 @@ import javax.swing.JComponent;
 import javax.swing.JTextField;
 import org.junit.jupiter.api.Test;
 
-/**
- * The address field of the Link dialog, built with no window. Added 2026-12-25, u4-service-builder
- * code-generation, Step 20 review fixes; written before the code.
- */
+/** The address field of the Link dialog, built with no window. */
 class LinkAddressDialogTest {
 
   @Test

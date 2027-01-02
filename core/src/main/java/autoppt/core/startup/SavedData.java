@@ -1,7 +1,7 @@
 package autoppt.core.startup;
 
 /**
- * What start-up finds saved (functional-spec R7, R8).
+ * What start-up finds saved.
  *
  * @param keys a readable secrets.json with all five keys
  * @param name a saved user name

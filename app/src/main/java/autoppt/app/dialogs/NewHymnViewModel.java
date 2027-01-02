@@ -5,10 +5,8 @@ import autoppt.core.hymns.HymnLyrics;
 import java.util.OptionalInt;
 
 /**
- * The New hymn dialog's rules (U5 frontend-components NewHymnDialog): Add hymn is on once the title
- * and the lyrics both have something that shows, and the title stops at the hymn slide type's most
- * characters, counted as code points. Added 2026-12-30, u5-hymns-and-sharing code-generation, Step
- * 15.
+ * The New hymn dialog's rules: Add hymn is on once the title and the lyrics both have something
+ * that shows, and the title stops at the hymn slide type's most characters, counted as code points.
  */
 final class NewHymnViewModel {
 

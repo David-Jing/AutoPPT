@@ -9,10 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * The read-only hymn picker's search and lyrics (frontend-components HymnPicker, AC7.1.1). Added
- * 2026-12-25, u4-service-builder code-generation, Step 16. Written after the code.
- */
+/** The read-only hymn picker's search and lyrics. */
 class HymnSearchTest {
 
   private static Hymn hymn(String id, String title, List<String> aliases, String firstLine) {

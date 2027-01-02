@@ -12,11 +12,9 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The run's listener on its background thread (performance-design D8, contract C3): each row event
- * is moved to the UI thread and handed to {@code target} there. The run's end is kept and returned
- * by the task, so it reaches the window through the task's own end, after the {@link TaskKind#RUN}
- * kind is freed (review R8-03). Moved 2026-12-25 from {@code SliceViewModel.ToUi},
- * u4-service-builder code-generation, Step 14; what it does is unchanged.
+ * The run's listener on its background thread: each row event is moved to the UI thread and handed
+ * to {@code target} there. The run's end is kept and returned by the task, so it reaches the window
+ * through the task's own end, after the {@link TaskKind#RUN} kind is freed.
  */
 public final class ToUi implements RunListener {
 

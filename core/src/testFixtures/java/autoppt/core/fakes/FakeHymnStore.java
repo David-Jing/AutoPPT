@@ -14,7 +14,7 @@ import java.util.Optional;
 
 /**
  * A hymn store with first-save-wins: a save or delete with a stale SHA, or a create of an id that
- * exists, is {@code Conflict} (contract C1, C11). Every call is recorded, a failed one too.
+ * exists, is {@code Conflict}. Every call is recorded, a failed one too.
  */
 public final class FakeHymnStore implements HymnStorePort {
 

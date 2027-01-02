@@ -19,13 +19,11 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 /**
- * The main window's right panel (frontend-components EditorPanel): one editor at a time, for the
- * selected row, chosen by the row's {@link EditorKind}, or the empty-service text. It is always as
- * wide as the window leaves it and scrolls only up and down (Changed 2026-12-26, u4-service-builder
- * code-generation, Step 20 feedback 21). An editor is built when another row is selected and only
- * updated while the same row changes, so typing keeps its place. Added 2026-12-25,
- * u4-service-builder code-generation, Step 16. Parts kept across a theme switch take the new theme
- * before they show (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+ * The main window's right panel: one editor at a time, for the selected row, chosen by the row's
+ * {@link EditorKind}, or the empty-service text. It is always as wide as the window leaves it and
+ * scrolls only up and down. An editor is built when another row is selected and only updated while
+ * the same row changes, so typing keeps its place. Parts kept across a theme switch take the new
+ * theme before they show.
  */
 public final class EditorPanel {
 
@@ -44,17 +42,11 @@ public final class EditorPanel {
   private Optional<EditorKind> shownKind = Optional.empty();
   private boolean shownGone;
 
-  /**
-   * The look and feel the panel's parts have. Added 2026-12-25, u4-service-builder code-generation,
-   * Step 20 review fixes.
-   */
+  /** The look and feel the panel's parts have. */
   private LookAndFeel themed = UIManager.getLookAndFeel();
 
   /**
-   * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: {@code paste}
-   * asks for the text of "Edit all…" (Changed 2026-12-26, u4-service-builder code-generation, Step
-   * 20 feedback 15-20: it was "Paste several…"). {@code hymns} asks the hymn editor's questions
-   * (Changed 2026-12-30, u5-hymns-and-sharing code-generation, Step 16).
+   * {@code paste} asks for the text of "Edit all…". {@code hymns} asks the hymn editor's questions.
    */
   public EditorPanel(
       MainWindowViewModel model,
@@ -72,7 +64,6 @@ public final class EditorPanel {
     this.warnings = new TextWarning(text);
     scroll.setName("main.editorPanel");
     scroll.setBorder(BorderFactory.createEmptyBorder());
-    // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21.
     scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
     scroll.getVerticalScrollBar().setUnitIncrement(16);
     empty.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
@@ -125,8 +116,7 @@ public final class EditorPanel {
 
   /**
    * After the "Hymn not saved" or "Hymn not deleted" dialog: the focus goes back to the button that
-   * started the action in this row, or to the lyrics box; nothing when another row is shown (U5
-   * R18). Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 16.
+   * started the action in this row, or to the lyrics box; nothing when another row is shown.
    */
   public void focusAfterHymnProblem(RowId row, ShareKind kind) {
     if (editor instanceof HymnEditor hymn && row.equals(shownRow)) {
@@ -149,7 +139,6 @@ public final class EditorPanel {
       case QUOTE -> new QuoteEditor(model, text, warnings, link, view);
       case SCHEDULE -> new ScheduleEditor(model, text, roles, view);
       case HEADER -> new HeaderEditor(model, text, view);
-      // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
       case SERMON -> new SermonEditor(model, text, view);
       case TITLE_ONLY -> new TitleOnlyEditor(model, text, view);
       case STATIC -> new StaticNote(text, view);
@@ -171,8 +160,7 @@ public final class EditorPanel {
 
   /**
    * Gives the parts the theme now in use before they show: a theme switch only reaches parts in a
-   * window, so not the empty-service text while it is away. Added 2026-12-25, u4-service-builder
-   * code-generation, Step 20 review fixes.
+   * window, so not the empty-service text while it is away.
    */
   private void retheme() {
     if (UIManager.getLookAndFeel() != themed) {

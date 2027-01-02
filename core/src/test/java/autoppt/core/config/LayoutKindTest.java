@@ -6,7 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** The layout kinds of slide-types.yaml (contract C7, plan Step 3). */
+/** The layout kinds of slide-types.yaml. */
 class LayoutKindTest {
 
   @ParameterizedTest
@@ -20,7 +20,6 @@ class LayoutKindTest {
     "static, STATIC",
     "schedule, SCHEDULE",
     "title-only, TITLE_ONLY",
-    // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
     "sermon, SERMON"
   })
   void eachKindIsReadFromItsSlideTypesString(String written, LayoutKind kind) {

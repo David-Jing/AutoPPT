@@ -40,28 +40,22 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 /**
- * The progress dialog of a Make slides run (M4a to M4e, frontend-components ProgressDialog), a thin
- * view over {@link ProgressViewModel}. It is modal over the main window. The first line, each row
- * with its state, the bar and "[n] of [N] rows finished", the summary lines and the buttons all
- * come from the view model's state. During the run every button and Close are off and Escape does
- * nothing; after it Close is the default and Escape closes. Copy link says "Link copied" beside the
- * button. Added 2026-12-25, u4-service-builder code-generation, Step 17.
+ * The progress dialog of a Make slides run, a thin view over {@link ProgressViewModel}. It is modal
+ * over the main window. The first line, each row with its state, the bar and "[n] of [N] rows
+ * finished", the summary lines and the buttons all come from the view model's state. During the run
+ * every button and Close are off and Escape does nothing; after it Close is the default and Escape
+ * closes. Copy link says "Link copied" beside the button.
  *
  * <p>Done and Problem rows have their colour icons, the first line (a stopped run, or no slides
- * made) has the red cross (the line for nothing to make has no icon; Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 12), and every summary line has the amber
- * warning icon, with its text wrapping beside it (Changed 2026-12-26, u4-service-builder
- * code-generation, Step 20 feedback 23). The view model's text is unchanged. Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 2. The word of every row's state starts at
- * the same place (Changed 2026-12-25, u4-service-builder code-generation, Step 20 review fixes).
+ * made) has the red cross (the line for nothing to make has no icon), and every summary line has
+ * the amber warning icon, with its text wrapping beside it. The word of every row's state starts at
+ * the same place.
  *
  * <p>Every notice has one place, under the bar and its count: the first line, then the summary
- * lines, with a gap above the block when it holds any line. Nothing is above the rows. Changed
- * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24.
+ * lines, with a gap above the block when it holds any line. Nothing is above the rows.
  *
  * <p>After its state, a row reads like a line of the slide list: the name at the left and the
- * setting at the right, with any reason or instruction under them. Changed 2026-12-26,
- * u4-service-builder code-generation, Step 20 feedback 25.
+ * setting at the right, with any reason or instruction under them.
  */
 public final class ProgressDialog implements ProgressViewModel.Listener {
 
@@ -74,28 +68,16 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   private final JProgressBar bar = new JProgressBar();
   private final JLabel count = new JLabel();
 
-  /**
-   * Between the bar and the notices under it. Changed 2026-12-26, u4-service-builder
-   * code-generation, Step 20 feedback 24.
-   */
+  /** Between the bar and the notices under it. */
   private static final int NOTICES_GAP = 12;
 
-  /**
-   * Between one notice line and the next. Added 2026-12-26, u4-service-builder code-generation,
-   * Step 20 feedback 24.
-   */
+  /** Between one notice line and the next. */
   private static final int LINE_GAP = 5;
 
-  /**
-   * One status line for each summary line, "progress.summary.0" and on. Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 2.
-   */
+  /** One status line for each summary line, "progress.summary.0" and on. */
   private final JPanel summary = new JPanel();
 
-  /**
-   * The first line, then the summary lines. Added 2026-12-26, u4-service-builder code-generation,
-   * Step 20 feedback 24.
-   */
+  /** The first line, then the summary lines. */
   private final JPanel notices = new JPanel();
 
   private final JButton copySupport;
@@ -136,8 +118,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     notices.setName("progress.notices");
     notices.setLayout(new BoxLayout(notices, BoxLayout.Y_AXIS));
 
-    // As wide as the dialog leaves it, so long row names wrap: the list scrolls only up and down
-    // (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21).
+    // As wide as the dialog leaves it, so long row names wrap: the list scrolls only up and down.
     JPanel list = new WidthFollowingPanel(new BorderLayout());
     list.add(rows, BorderLayout.NORTH);
     JScrollPane scroll = new JScrollPane(list);
@@ -161,7 +142,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     buttons.add(help, BorderLayout.NORTH);
     buttons.add(last, BorderLayout.SOUTH);
 
-    // Escape goes to the view model, which does nothing while the run goes (R20).
+    // Escape goes to the view model, which does nothing while the run goes.
     Dialogs.finish(dialog, content, buttons, close, model::close, null, new Dimension(520, 420));
   }
 
@@ -177,8 +158,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   /**
    * A row's state in the left column: the word, after the colour icon of Done or Problem, else
    * after a cell of the same size holding the state's text symbol (nothing for Waiting), so every
-   * word starts at the same place. Added 2026-12-25, u4-service-builder code-generation, Step 20
-   * review fixes.
+   * word starts at the same place.
    */
   static void showState(JLabel label, ProgressViewModel.RowLine line) {
     if (line.state() == ProgressViewModel.RowState.PROBLEM) {
@@ -197,8 +177,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
    * A row after its state: the name at the left, wrapping in a narrow dialog, and the setting at
    * the right edge of the first line, muted and cut as in the slide list ({@link SettingText}). The
    * reason of a Problem row goes under them. A screen reader hears the state, the name and the
-   * whole setting. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 25.
-   * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: no To do rows.
+   * whole setting.
    */
   static JPanel rowBody(ProgressViewModel.RowLine line, int index, UiText text) {
     JPanel body = new JPanel(new BorderLayout(8, 0));
@@ -227,10 +206,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
     return body;
   }
 
-  /**
-   * A symbol drawn in a square as large as a status icon, in the label's font and colour. Added
-   * 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
-   */
+  /** A symbol drawn in a square as large as a status icon, in the label's font and colour. */
   private record SymbolCell(String symbol, int size) implements Icon {
     @Override
     public void paintIcon(Component component, Graphics graphics, int x, int y) {
@@ -263,8 +239,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
 
   /**
    * The dialog's content: the rows, which take the spare height, and under them the bar with its
-   * count, then the notices. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-   * 24.
+   * count, then the notices.
    */
   static JPanel content(Component rows, JProgressBar bar, JLabel count, JPanel notices) {
     JPanel counted = new JPanel(new BorderLayout(8, 0));
@@ -283,8 +258,7 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
   /**
    * Fills the notices: the first line, then the summary lines. The first line is a stopped run or
    * no slides made, both failures with the red cross, or nothing to make, which is not one and has
-   * no icon (feedback 12). The block is hidden, gap and all, with neither. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 24.
+   * no icon. The block is hidden, gap and all, with neither.
    */
   static void showNotices(
       JPanel notices,
@@ -311,9 +285,8 @@ public final class ProgressDialog implements ProgressViewModel.Listener {
 
   /**
    * One status line for each summary line, each after the amber warning icon, whatever symbol it
-   * starts with; its later lines start under its first one. The panel is hidden with no lines.
-   * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 23. A gap separates the
-   * lines (Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 24).
+   * starts with; its later lines start under its first one. The panel is hidden with no lines. A
+   * gap separates the lines.
    */
   static void showSummary(JPanel summary, List<String> lines) {
     summary.removeAll();

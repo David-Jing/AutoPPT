@@ -9,8 +9,7 @@ import javax.swing.JPanel;
 
 /**
  * Parts side by side that go on to the next line when the editor is too narrow for them, so the
- * editor never needs a sideways scroll. A hidden part takes no room. Added 2026-12-30,
- * u5-hymns-and-sharing code-generation, Step 16.
+ * editor never needs a sideways scroll. A hidden part takes no room.
  */
 final class WrapRow extends JPanel {
 

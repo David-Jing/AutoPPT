@@ -4,7 +4,10 @@ import javax.swing.BorderFactory;
 import javax.swing.JTextArea;
 import javax.swing.UIManager;
 
-/** A read-only text line that wraps, takes no focus and uses the theme's text colour (D8). */
+/**
+ * A read-only text line that wraps, takes no focus and uses the theme's text colour, so it keeps
+ * the theme's contrast.
+ */
 public final class Lines {
 
   private Lines() {}

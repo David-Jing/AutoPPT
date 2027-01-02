@@ -29,10 +29,10 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 
 /**
- * The hymn layout (functional-spec W2; BR4.1 to BR4.7, BR6.2).
+ * The hymn layout.
  *
  * <ol>
- *   <li>The blocks are taken in file order, as written (Q6): a chorus written twice is shown twice,
+ *   <li>The blocks are taken in file order, as written: a chorus written twice is shown twice,
  *       nothing is collapsed or merged, and no credits are added.
  *   <li>A lyric line too wide for the {Text} box is split after the last comma, semicolon,
  *       exclamation mark or full stop between hymnSplitFrom and hymnSplitTo of its length, else at
@@ -59,7 +59,7 @@ public final class HymnLayout {
   /** The placeholder the title goes into. */
   public static final String TITLE = "{Title}";
 
-  /** What the title is measured with, whatever the hymn's slide count turns out to be (BR4.5). */
+  /** What the title is measured with, whatever the hymn's slide count turns out to be. */
   private static final String MEASURED_COUNTER = SlideText.MEASURED_HYMN_COUNTER;
 
   private static final String PUNCTUATION = ",;!.";
@@ -89,7 +89,7 @@ public final class HymnLayout {
    * The hymn's slides.
    *
    * @param tag the hymn slide type's tag, "autoppt:hymn-background"
-   * @param titleSmallScale the hymn slide type's titleSmallScale, used for a title on 2 lines (Q13)
+   * @param titleSmallScale the hymn slide type's titleSmallScale, used for a title on 2 lines
    * @throws LayoutException with the plain reason when the slide cannot be measured or the template
    *     has no hymn background
    */
@@ -154,12 +154,12 @@ public final class HymnLayout {
     return new PlannedRow(row, slides);
   }
 
-  /** The blocks in file order, which is the sung order (Q6); a block with no lines is left out. */
+  /** The blocks in file order, which is the sung order; a block with no lines is left out. */
   private static List<HymnBlock> ordered(Hymn hymn) {
     return hymn.blocks().stream().filter(b -> !b.lines().isEmpty()).toList();
   }
 
-  /** The lyric line, split until every part fits on one line of the box (BR4.2). */
+  /** The lyric line, split until every part fits on one line of the box. */
   private List<String> split(
       String family, String lyric, double size, double width, double from, double to) {
     if (lyric.isEmpty() || measurer.wrapLines(family, lyric, size, width).size() <= 1) {
@@ -170,7 +170,7 @@ public final class HymnLayout {
       at = spaceNearestTheMiddle(lyric);
     }
     if (at < 0) {
-      // One word too wide: broken at a character boundary (BR5.6).
+      // One word too wide: broken at a character boundary.
       return measurer.wrap(family, lyric, size, width);
     }
     List<String> parts = new ArrayList<>();
@@ -204,7 +204,7 @@ public final class HymnLayout {
 
   /**
    * The block's lines as one unit, or, when taller than an empty slide, as the fewest parts that
-   * fit, their line counts differing by at most one (BR4.1). Later parts are continuations.
+   * fit, their line counts differing by at most one. Later parts are continuations.
    */
   private static List<Block> evenParts(List<String> lines, int perSlide) {
     int parts = (lines.size() + perSlide - 1) / perSlide;
@@ -235,7 +235,7 @@ public final class HymnLayout {
     return index;
   }
 
-  /** One title line at {@code size}, by the title font's lineHeight and line spacing (BR4.5). */
+  /** One title line at {@code size}, by the title font's lineHeight and line spacing. */
   private double titleLine(TemplateSlide slide, double size) throws LayoutException {
     Placeholder title =
         slide

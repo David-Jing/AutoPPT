@@ -13,7 +13,7 @@ import java.util.Optional;
  * @param bold whether the placeholder's text is bold; false when the template does not say
  * @param lineSpacingPercent the paragraph line spacing in percent, as the Slides {@code
  *     ParagraphStyle.lineSpacing} gives it (100 is single spacing); {@link #SINGLE_SPACING} when
- *     the template does not say (added 2026-12-05, manual test)
+ *     the template does not say
  * @param anchor where the box anchors its text vertically; empty when the template does not say
  */
 public record Placeholder(

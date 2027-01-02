@@ -7,13 +7,11 @@ import autoppt.core.fakes.FakeLibrarySync;
 import autoppt.core.model.LibraryFile;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.U2;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-@U2
 class ConfigurationTest {
 
   static final String APP =
@@ -68,8 +66,7 @@ class ConfigurationTest {
     assertThat(config.app().templates().getFirst().language()).isEqualTo("en");
   }
 
-  // The name of each PPT made. Added 2026-12-26, u4-service-builder code-generation, Step 20
-  // feedback 26-27.
+  // The name of each PPT made.
 
   @Test
   void pptNameIsReadAsWritten() throws PortFailure {
@@ -133,8 +130,8 @@ class ConfigurationTest {
     assertThat(config.fonts().measurementFont("Century Gothic")).contains("TeX Gyre Adventor");
   }
 
-  // No layout or font value has a fallback any more (BR8.1, plan Step 3): an absent value is
-  // read as missing, and the settings check reports it at Make slides.
+  // No layout or font value has a fallback: an absent value is read as missing, and the settings
+  // check reports it at Make slides.
 
   @Test
   void aLayoutFileWithNoValuesStillLoadsWithEveryValueMissing() throws PortFailure {
@@ -166,8 +163,6 @@ class ConfigurationTest {
         LAYOUT
             + "blockGap: 5\nparagraphGap: 6\nsideInset: 7.2\nreferenceRightIndent: 36\n"
             + "verseTextStart: 0\nverseNumberScale: 0.65\nhymnSplitFrom: 0.4\nhymnSplitTo: 0.8\n"
-            // Changed 2026-12-26, u4-service-builder code-generation, passage layout feedback
-            // 32-33.
             + "verseNumberGap: 2\nwideVerseNumberGap: 1\n";
 
     LayoutSettings layout =
@@ -276,8 +271,7 @@ class ConfigurationTest {
     }
   }
 
-  // A slide type's name and numberedItems (Changed 2026-12-25, u4-service-builder
-  // code-generation, Step 1; Q9 A, Q10 A): both optional when read, so an older file still loads.
+  // A slide type's name and numberedItems: both optional when read, so an older file still loads.
 
   @Test
   void aNameIsReadWhenGivenAndMissingWhenAbsentOrBlank() throws PortFailure {
@@ -335,7 +329,7 @@ class ConfigurationTest {
     }
   }
 
-  // Font metrics (added 2026-12-05): how a template font renders against its measurement font.
+  // Font metrics: how a template font renders against its measurement font.
 
   private static FakeLibrarySync withFonts(String fonts) {
     return library().withFile(file(Configuration.FONTS, fonts));

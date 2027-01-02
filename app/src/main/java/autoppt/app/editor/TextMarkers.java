@@ -5,8 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The Markdown markers the text box's buttons write (frontend-components TextEditor, U3 Q1 A,
- * FR9.6). Added 2026-12-25, u4-service-builder code-generation, Step 15.
+ * The Markdown markers the text box's buttons write.
  *
  * <p>Each method takes the box's text and its selection and returns the new text and selection. The
  * box shows the markers as typed. Nothing here knows Swing: the view reads the text area and writes
@@ -50,16 +49,15 @@ public final class TextMarkers {
   /**
    * Numbered list: {@code 1. }, {@code 2. }, ... at the start of the selected lines, counting from
    * 1. A line that already starts with a number and a dot is renumbered, so pressing it again after
-   * moving lines puts the numbers back in order (FR9.6).
+   * moving lines puts the numbers back in order.
    */
   public static Edit numberedList(Edit edit) {
     return eachLine(edit, (line, index) -> (index + 1) + ". " + withoutNumber(line));
   }
 
   /**
-   * Link: {@code [selected words](address)} in place of the selection, with the cursor after it
-   * (frontend-components TextEditor). The address is the one {@link LinkAddress} accepted. Added
-   * 2026-12-25, Step 16.
+   * Link: {@code [selected words](address)} in place of the selection, with the cursor after it.
+   * The address is the one {@link LinkAddress} accepted.
    */
   public static Edit link(Edit edit, String address) {
     String text = edit.text();

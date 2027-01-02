@@ -1,8 +1,8 @@
 package autoppt.core.model;
 
 /**
- * The size of a placeholder box and the font size of its text, in points (the additive field of
- * contract C5 that the thin layout rule R20 needs).
+ * The size of a placeholder box and the font size of its text, in points, which the layout needs to
+ * decide what fits.
  */
 public record BoxSize(double widthPt, double heightPt, double fontSizePt) {
   public BoxSize {

@@ -3,12 +3,10 @@ package autoppt.core.log;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.core.ports.PortFailure;
-import autoppt.core.testing.U2;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-@U2
 class RedactorTest {
 
   private final Redactor redactor = new Redactor();

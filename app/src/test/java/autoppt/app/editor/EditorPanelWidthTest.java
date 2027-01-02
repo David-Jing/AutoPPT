@@ -49,7 +49,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The editors are as wide as the window leaves them and scroll only up and down, with no window.
- * Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21.
  */
 class EditorPanelWidthTest {
 
@@ -180,7 +179,6 @@ class EditorPanelWidthTest {
     }
   }
 
-  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
   @Test
   void theHymnMessagesWrapUnderTheButtonsWhenTheEditorIsNarrow() {
     model.add("hymn");
@@ -240,7 +238,6 @@ class EditorPanelWidthTest {
     }
   }
 
-  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 16.
   @Test
   void theHymnEditorsButtonsGoOnToMoreLinesWhenTheEditorIsNarrow() {
     JScrollPane editor = shown("hymn");
@@ -264,7 +261,6 @@ class EditorPanelWidthTest {
     assertThat(delete.getY() + delete.getHeight()).isLessThanOrEqualTo(row.getHeight());
   }
 
-  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 1.
   @Test
   void theHymnDropDownNarrowsAndNewHymnStaysBesideIt() {
     library.withHymn(
@@ -310,7 +306,7 @@ class EditorPanelWidthTest {
     if (type.equals("announcements")) {
       model.setItems(row, List.of(LONG, "Lunch"));
     } else if (type.equals("hymn")) {
-      // A new hymn, so the box, the mark and the buttons are on (U5 Step 16).
+      // A new hymn, so the box, the mark and the buttons are on.
       model.addNewHymn(row, "Grace", LONG);
     } else {
       model.setText(row, LONG);

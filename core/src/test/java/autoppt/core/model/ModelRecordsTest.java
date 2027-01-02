@@ -11,7 +11,7 @@ import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 /**
- * The checks of the shared model records U3 changes (plan Step 4): {@link Verse#chapter}, {@link
+ * The checks of the shared model records the layouts use: {@link Verse#chapter}, {@link
  * Passage#parsedRanges}, {@link PlannedSlide}'s title size and text box shift, and {@link
  * Style.BulletList}.
  */

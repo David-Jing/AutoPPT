@@ -9,10 +9,9 @@ import javax.swing.JDialog;
 import javax.swing.JTextArea;
 
 /**
- * The New service confirmation (M7, frontend-components ConfirmDialog, R3): "Start a new service?"
- * as its title, "Everything typed in this service will be cleared.", and Cancel, the default with
- * the focus, and New service. Escape and the close button cancel. Added 2026-12-25,
- * u4-service-builder code-generation, Step 17.
+ * The New service confirmation: "Start a new service?" as its title, "Everything typed in this
+ * service will be cleared.", and Cancel, the default with the focus, and New service. Escape and
+ * the close button cancel.
  */
 public final class ConfirmDialog {
 

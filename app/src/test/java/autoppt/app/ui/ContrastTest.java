@@ -6,10 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import java.awt.Color;
 import org.junit.jupiter.api.Test;
 
-/**
- * The WCAG contrast maths behind the slide list's muted setting. Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 6-8.
- */
+/** The WCAG contrast maths behind the slide list's muted setting. */
 class ContrastTest {
 
   private static final Color MID_GREY = new Color(0x80, 0x80, 0x80);

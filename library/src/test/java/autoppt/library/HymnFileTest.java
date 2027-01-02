@@ -12,9 +12,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * The hymn file format of contract C6 as changed by U3 Q6: front matter, then the lyrics as pasted,
- * in sung order, blocks separated by one or more blank lines, with no header lines and no
- * arrangement.
+ * The hymn file format: front matter, then the lyrics as pasted, in sung order, blocks separated by
+ * one or more blank lines, with no header lines and no arrangement.
  */
 class HymnFileTest {
 

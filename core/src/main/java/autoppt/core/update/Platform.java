@@ -3,10 +3,7 @@ package autoppt.core.update;
 import autoppt.core.model.Version;
 import java.util.Optional;
 
-/**
- * The three computers a release has a zip for, and this computer's zip name (NFR4.1, NFR10.1;
- * security-design S2 item 3). Added 2026-12-31, u7-packaging code-generation, Step 2.
- */
+/** The three computers a release has a zip for, and this computer's zip name. */
 public enum Platform {
   WINDOWS_X64("windows-x64"),
   MACOS_ARM64("macos-arm64"),

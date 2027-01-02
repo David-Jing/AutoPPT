@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import autoppt.app.ui.UiText;
 import autoppt.core.files.PlatformPermissions;
-import autoppt.core.testing.U2;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -15,7 +14,6 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
-@U2
 class SingleInstanceGuardTest {
 
   @TempDir Path dir;

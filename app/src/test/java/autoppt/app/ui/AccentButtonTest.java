@@ -15,10 +15,7 @@ import javax.swing.UIManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The accent-coloured button under either theme, built without a frame so it runs headless. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 9. Written before the code.
- */
+/** The accent-coloured button under either theme, built without a frame so it runs headless. */
 class AccentButtonTest {
 
   private final LookAndFeel before = UIManager.getLookAndFeel();
@@ -123,10 +120,7 @@ class AccentButtonTest {
     }
   }
 
-  /**
-   * A ring in a colour that stands out from the window shows where the focus is. Added 2026-12-25,
-   * u4-service-builder code-generation, Step 20 review fixes; written before the code.
-   */
+  /** A ring in a colour that stands out from the window shows where the focus is. */
   @Test
   void itsFocusRingStandsOutFromTheWindowInBothThemes() {
     for (Theme theme : Theme.values()) {

@@ -5,11 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * How "Edit all…" (first "Paste several…") splits the box's text into items and fills the box.
- * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11; written before the
- * code. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
- */
+/** How "Edit all…" splits the box's text into items and fills the box. */
 class PastedItemsTest {
 
   @Test
@@ -52,7 +48,6 @@ class PastedItemsTest {
     assertThat(PastedItems.split("  \n\n\t\r\n ")).isEmpty();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void joinedItemsSplitBackIntoTheSameItems() {
     List<String> items =
@@ -63,7 +58,6 @@ class PastedItemsTest {
     assertThat(PastedItems.split(PastedItems.join(items))).isEqualTo(items);
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void blankItemsAreLeftOutOfTheBox() {
     assertThat(PastedItems.join(List.of("Choir", "", "  \n\u00a0", "Tea")))
@@ -72,15 +66,13 @@ class PastedItemsTest {
     assertThat(PastedItems.join(List.of(""))).isEmpty();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void anItemWithABlankLineInsideOrSpacesAtItsEndsDoesNotComeBackAsItWas() {
     assertThat(PastedItems.split(PastedItems.join(List.of("Choir\n\nat 9", "  Tea  "))))
         .containsExactly("Choir", "at 9", "Tea");
   }
 
-  // Done in the "Edit all…" box (Changed 2026-12-26, u4-service-builder code-generation, review-03
-  // answers; written before the code).
+  // Done in the "Edit all…" box.
 
   @Test
   void doneWithTheBoxExactlyAsItOpenedChangesNothing() {
@@ -109,7 +101,6 @@ class PastedItemsTest {
     assertThat(PastedItems.edited(opened, opened + " ")).contains(items);
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void aLineOfNoBreakOtherUnicodeOrZeroWidthSpacesCountsAsBlank() {
     assertThat(
@@ -119,7 +110,6 @@ class PastedItemsTest {
     assertThat(PastedItems.split("\u00a0\n\n\u200b\n")).isEmpty();
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void thoseSpacesAreStrippedFromEachItemsEndsButKeptInsideIt() {
     assertThat(

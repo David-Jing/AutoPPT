@@ -51,24 +51,22 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Copies the template and writes rows into the copy (contracts C1, C10, C11; functional-spec W6).
+ * Copies the template and writes rows into the copy.
  *
  * <ul>
- *   <li>{@link #copyTemplate}: Drive {@code files.copy} with the given name (Changed 2026-12-26,
- *       u4-service-builder code-generation, Step 20 feedback 26-27) and the app property {@code
- *       autoppt = in-progress}; never retried, here or by the client library.
+ *   <li>{@link #copyTemplate}: Drive {@code files.copy} with the given name and the app property
+ *       {@code autoppt = in-progress}; never retried, here or by the client library.
  *   <li>{@link #clearNotes}: reads the copy once, keeps where each tagged slide is, then one {@code
  *       batchUpdate} of {@code deleteText} on every slide's notes shape that holds text.
  *   <li>{@link #writeRow}: one atomic {@code batchUpdate}: for each planned slide a {@code
  *       duplicateObject} whose {@code objectIds} map the slide and every element on it, the
  *       children of groups included, to derived ids ({@link DerivedIds}); {@code replaceAllText}
  *       scoped with {@code pageObjectIds} to the new slide; a 2-line title's size and the moved
- *       {@code {Text}} box; text and paragraph styles on the derived shape ids, the bullets last
- *       (security-design "How SlideWriter writes D6"). A retried write whose ids already exist
- *       fails ({@code Unexpected}), and the run moves the copy to the Trash. After the batch, each
- *       planned note is written into its new slide's empty speaker notes; a retry after a failed
- *       note does not send the batch again and writes the note only where the notes are still
- *       empty.
+ *       {@code {Text}} box; text and paragraph styles on the derived shape ids, the bullets last. A
+ *       retried write whose ids already exist fails ({@code Unexpected}), and the run moves the
+ *       copy to the Trash. After the batch, each planned note is written into its new slide's empty
+ *       speaker notes; a retry after a failed note does not send the batch again and writes the
+ *       note only where the notes are still empty.
  *   <li>{@link #finish}: one {@code batchUpdate}: one {@code updateSlidesPosition} per written
  *       slide in row order, then {@code deleteObject} for each original template slide.
  *   <li>{@link #markFinished}: Drive {@code files.update} with {@code autoppt = slides}.
@@ -77,15 +75,14 @@ import java.util.regex.Pattern;
  * </ul>
  *
  * <p>A style goes on the new slide's shape that holds its placeholder, or, when no shape does, on
- * the new table with the location of the cell that holds it (Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 demo fix).
+ * the new table with the location of the cell that holds it.
  *
  * <p>The tags live in the speaker notes, which {@link #clearNotes} empties, so the writer keeps the
  * copy's slides as read before clearing, for each copy it made ready. This is where to find a
  * tagged slide only; the order of slides comes from the refs the run passes to {@link #finish}.
  *
- * <p>One instance per app (review R6-03), so the copy made ready through {@link TemplateCopyPort}
- * is the one {@link SlideWriterPort} writes.
+ * <p>One instance per app, so the copy made ready through {@link TemplateCopyPort} is the one
+ * {@link SlideWriterPort} writes.
  */
 @Singleton
 public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
@@ -113,8 +110,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
     return clients.run(
         "DRIVE_COPY",
         () -> {
-          // Named at copy time (Changed 2026-12-26, u4-service-builder code-generation, Step 20
-          // feedback 26-27).
+          // Named at copy time.
           File copy =
               clients
                   .drive()
@@ -195,7 +191,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
       refs = List.copyOf(made);
       writtenRows.put(rowKey, refs);
     }
-    // The notes follow the row's batch; a retry after a failed note reaches them again (D6 item 4).
+    // The notes follow the row's batch; a retry after a failed note reaches them again.
     for (int i = 0; i < row.slides().size(); i++) {
       String note = row.slides().get(i).notes();
       if (!note.isEmpty()) {
@@ -276,7 +272,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
   }
 
   /**
-   * The link that opens the PPT, built only from a checked file id (NFR9.17).
+   * The link that opens the PPT, built only from a checked file id.
    *
    * @throws IllegalArgumentException when the id holds anything but {@code A-Z a-z 0-9 - _}
    */
@@ -293,8 +289,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
   }
 
   /**
-   * Where a text to style is on the new slide: a shape, or one cell of a table (Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 demo fix).
+   * Where a text to style is on the new slide: a shape, or one cell of a table.
    *
    * @param objectId the new shape's or table's object id
    * @param cell the cell's location in the table; empty for a shape
@@ -317,8 +312,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
    * Adds the requests of one planned slide and returns the new slide's id: the duplicate, the
    * replacements, the title size and the text box shift, every style but the bullets at the planned
    * offsets, then the bullets. A styled placeholder may be in a shape or in a table cell; the title
-   * size and the text box shift are for shapes only (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 demo fix).
+   * size and the text box shift are for shapes only.
    */
   private static String addSlide(
       List<Request> requests, List<SlideView> slides, PlannedRow row, int index)
@@ -377,7 +371,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
       requests.add(styleRequest(at, plannedRange(at, range, planned), range.style()));
     }
     // Bullets go last, from the last paragraph to the first: Google removes each bullet
-    // paragraph's leading tabs, which then moves no range still to be written (Q9 A).
+    // paragraph's leading tabs, which then moves no range still to be written.
     List<StyledRange> bullets =
         planned.styledRanges().stream()
             .filter(range -> range.style() instanceof Style.BulletList)
@@ -389,7 +383,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
       TextAt at = textAt(source, ids, range.placeholder());
       Range withTabs = plannedRange(at, range, planned);
       requests.add(styleRequest(at, withTabs, bullet));
-      // The list's own indents would replace U3's, so the level's indents follow (BR5.3).
+      // The list's own indents would replace the layout's, so the level's indents follow.
       Range withoutTabs =
           new Range()
               .setType("FIXED_RANGE")
@@ -413,7 +407,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
 
   /**
    * Where the styled placeholder is: the first shape that holds it, else the first table cell that
-   * holds it (Changed 2026-12-25, u4-service-builder code-generation, Step 20 demo fix).
+   * holds it.
    */
   private static TextAt textAt(SlideView source, Map<String, String> ids, String placeholder)
       throws PortFailure {
@@ -429,10 +423,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
     return new PortFailure(Kind.Unexpected, "SLIDES_WRITE_PLACEHOLDER_NOT_FOUND");
   }
 
-  /**
-   * The range's characters in the shape's or cell's text after the replacements (Changed
-   * 2026-12-25, u4-service-builder code-generation, Step 20 demo fix).
-   */
+  /** The range's characters in the shape's or cell's text after the replacements. */
   private static Range plannedRange(TextAt at, StyledRange range, PlannedSlide planned) {
     int offset =
         PresentationReading.offsetAfterReplacement(
@@ -444,8 +435,8 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
   }
 
   /**
-   * The box's transform with its top moved down by {@code shift} points and its bottom kept, in EMU
-   * (D6 item 3). The box is taken to be unrotated: there is no rotation check.
+   * The box's transform with its top moved down by {@code shift} points and its bottom kept, in
+   * EMU. The box is taken to be unrotated: there is no rotation check.
    */
   private static AffineTransform shiftedDown(Shape box, double shift) throws PortFailure {
     if (box.size().isEmpty()
@@ -477,8 +468,8 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
     return "PT".equals(unit) ? value * EMU_PER_POINT : value;
   }
 
-  // Each request names a shape, or a table and a cell in it (Changed 2026-12-25, u4-service-builder
-  // code-generation, Step 20 demo fix). A null cell location is left out of the request.
+  // Each request names a shape, or a table and a cell in it. A null cell location is left out of
+  // the request.
 
   private static Request styleRequest(TextAt at, Range range, Style style) {
     return switch (style) {
@@ -489,7 +480,7 @@ public final class SlideWriter implements TemplateCopyPort, SlideWriterPort {
       case Style.Link link ->
           text(at, range, new TextStyle().setLink(new Link().setUrl(link.url())), "link");
       case Style.AlignEnd a ->
-          // indentEnd, not trailing spaces, which Slides may trim (added 2026-12-05).
+          // indentEnd, not trailing spaces, which Slides may trim.
           paragraph(
               at,
               range,

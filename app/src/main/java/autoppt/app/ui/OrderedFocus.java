@@ -10,8 +10,7 @@ import javax.swing.JRootPane;
 import javax.swing.KeyStroke;
 
 /**
- * The tab order of a screen, as the keyboard table of frontend-components.md lists it
- * (performance-design D8). Tab and Shift+Tab move through the listed components in order and skip
+ * The tab order of a screen. Tab and Shift+Tab move through the listed components in order and skip
  * any that is hidden or off. Also holds the Escape binding helper.
  */
 public final class OrderedFocus extends FocusTraversalPolicy {

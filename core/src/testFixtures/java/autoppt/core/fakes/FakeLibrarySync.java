@@ -29,10 +29,7 @@ public final class FakeLibrarySync implements LibrarySyncPort {
   private Map<String, LibraryFile> downloadFiles = Map.of();
   private boolean hymnsFail;
 
-  /**
-   * Every read of the cached hymns throws an unexpected error until set back to false. Added
-   * 2026-12-25, u4-service-builder code-generation, review-01.
-   */
+  /** Every read of the cached hymns throws an unexpected error until set back to false. */
   public synchronized void cachedHymnsFail(boolean fail) {
     hymnsFail = fail;
   }

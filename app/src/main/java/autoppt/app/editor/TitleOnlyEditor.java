@@ -10,10 +10,8 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 /**
- * The Chinese Monthly Scripture editor (M3d, frontend-components TitleOnlyEditor): the Title and
- * the note about the picture added in Google Slides (AC11.1.1). Added 2026-12-25,
- * u4-service-builder code-generation, Step 16. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2.
+ * The Chinese Monthly Scripture editor: the Title and the note about the picture added in Google
+ * Slides.
  */
 final class TitleOnlyEditor implements Editor {
 
@@ -29,8 +27,7 @@ final class TitleOnlyEditor implements Editor {
             "editor.title", view.titleMaxLength(), typed -> model.setTitle(id, typed));
     EditorParts.line(panel, heading);
     EditorParts.line(panel, warning);
-    // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-    // 13-14.
+    // The note that says what an empty field does.
     EditorParts.group(
         panel,
         EditorParts.label(text.get("editor.title"), title),

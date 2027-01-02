@@ -5,9 +5,9 @@ import java.util.Objects;
 import org.slf4j.Logger;
 
 /**
- * The default uncaught-exception handler (security-design S3). It covers platform threads, virtual
- * threads and the Swing thread, and writes the exception's safe text to the log instead of printing
- * it to the console. Nothing is ever printed.
+ * The default uncaught-exception handler. It covers platform threads, virtual threads and the Swing
+ * thread, and writes the exception's safe text to the log instead of printing it to the console.
+ * Nothing is ever printed.
  */
 public final class SafeUncaughtExceptionHandler implements Thread.UncaughtExceptionHandler {
 

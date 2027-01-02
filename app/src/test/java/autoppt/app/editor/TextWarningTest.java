@@ -6,16 +6,12 @@ import autoppt.app.ui.UiText;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * The warning under a text box (FR9.2, AC9.1.2). Added 2026-12-25, u4-service-builder
- * code-generation, Step 15. Written after the code.
- */
+/** The warning under a text box. */
 class TextWarningTest {
 
   private static final String WARNING =
       "\u26a0 Some of this can't be shown on the slides and will appear as plain text.";
 
-  // Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30.
   private static final String HIDDEN_WARNING = "\u26a0 Some of this won't show on the slides.";
 
   private final TextWarning warning = new TextWarning(new UiText());
@@ -48,21 +44,17 @@ class TextWarningTest {
         .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(WARNING));
   }
 
-  // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 31: the slides show
-  // nothing for a horizontal line.
   @Test
   void aHorizontalLineShowsTheWontShowWarning() {
     assertThat(List.of("before\n\n---\n\nafter", "***", "* * *"))
         .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(HIDDEN_WARNING));
   }
 
-  // The tests for emphasis marks left as text and for parts that show nothing were added
-  // 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30, before the code.
+  // Emphasis marks left as text, and parts that show nothing.
 
   // Marks left as text are read for the whole box, as the slide writes it: in a box with words they
   // are plain text, a line of only marks included, since the slide writes that line as it is; in a
-  // box with no words they count as nothing to see, since the box makes nothing (Changed
-  // 2026-12-26, u4-service-builder code-generation, review-03 answers; written before the code).
+  // box with no words they count as nothing to see, since the box makes nothing.
 
   @Test
   void twoOrMoreEmphasisMarksInABoxWithWordsShowThePlainTextWarning() {
@@ -79,7 +71,6 @@ class TextWarningTest {
         .allSatisfy(text -> assertThat(warning.warning(text)).as(text).isEqualTo(WARNING));
   }
 
-  /** Changed 2026-12-26, u4-service-builder code-generation, review-03 answers. */
   @Test
   void marksInABoxWithNoWordsShowTheWontShowWarning() {
     assertThat(
@@ -121,9 +112,7 @@ class TextWarningTest {
 
   @Test
   void aBoxWithBothKindsShowsOnlyThePlainTextWarning() {
-    // The horizontal line was added 2026-12-26, u4-service-builder code-generation, Step 20
-    // feedback 31. The first two boxes, a line of only marks in a box with words or a heading:
-    // Changed 2026-12-26, u4-service-builder code-generation, review-03 answers.
+    // The first two boxes, a line of only marks in a box with words or a heading:
     assertThat(
             List.of(
                 "a ** b\n\n**",

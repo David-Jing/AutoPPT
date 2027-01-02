@@ -19,7 +19,6 @@ import autoppt.core.ports.PortFailure.Kind;
 import autoppt.core.secrets.SecretStore;
 import autoppt.core.secrets.Secrets;
 import autoppt.core.secrets.SetupKeys;
-import autoppt.core.testing.U2;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import java.net.URI;
@@ -30,7 +29,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-@U2
 class EsvClientTest {
 
   /** Only for the test about the limit: 10 s becomes 2 s. */
@@ -54,7 +52,7 @@ class EsvClientTest {
       """;
 
   // Bound to 127.0.0.1 and dialled there, as FakeGoogleServer is, so no other listener on the same
-  // port can answer a test (a 501 reached EsvClientTest once on 2026-12-06).
+  // port can answer a test (a 501 reached EsvClientTest once).
   private final WireMockServer esv =
       new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort().gzipDisabled(true));
 
@@ -198,7 +196,7 @@ class EsvClientTest {
     assertThat(passageFailure("Psalms").kind()).isEqualTo(Kind.TooLarge);
   }
 
-  // A reply that holds less than was asked (manual test 2026-12-05: "Psalms 1-100" made a PPT).
+  // A reply that holds less than was asked (seen with "Psalms 1-100", which made a PPT).
 
   /** A 200 reply: what ESV parsed the query as, and the passage it returned, by verse id. */
   private static String reply(String parsed, String canonical, int prevVerse, int nextVerse) {
@@ -255,7 +253,7 @@ class EsvClientTest {
     assertThat(client.passage("Psalm 23:1-10").canonicalReference()).isEqualTo("Psalm 23");
   }
 
-  // Chapters in the passage text (David's rule 2026-12-05: a new chapter starts a new slide).
+  // Chapters in the passage text (a new chapter starts a new slide).
 
   @Test
   void aChapterAndVerseNumberMarksTheFirstVerseOfANewChapter() {
@@ -274,7 +272,7 @@ class EsvClientTest {
             new Verse(4, 5, "a"), new Verse(4, 6, "b"), new Verse(5, 1, "c"), new Verse(5, 2, "d"));
   }
 
-  // Chapters from the ESV verse ids and the parsed ranges (Q28).
+  // Chapters from the ESV verse ids and the parsed ranges.
 
   private PortFailure malformed(String reply) {
     answer(200, reply);
@@ -391,7 +389,7 @@ class EsvClientTest {
 
   @Test
   void aReplyWithNoParsedRangeIsMalformedNotAVerseTheEsvLeavesOut() {
-    // Without the ranges ESV parsed, the layout would read every verse as left out (BR2.8).
+    // Without the ranges ESV parsed, the layout would read every verse as left out.
     PortFailure noParsed =
         malformed(
             """
@@ -412,7 +410,7 @@ class EsvClientTest {
     assertThat(emptyParsed.code()).isEqualTo("ESV_PASSAGE_NO_PARSED");
   }
 
-  // Psalm 119's acrostic headings (manual test 2026-12-05: "Beth" ended verse 8). ESV keeps them
+  // Psalm 119's acrostic headings ("Beth" once ended verse 8). ESV keeps them
   // in the text with include-headings=false, each on its own line between two stanzas.
 
   private static String psalm119(String canonical, String text) {
@@ -530,7 +528,7 @@ class EsvClientTest {
     assertThat(elapsed).isLessThan(BOUND_MILLIS);
   }
 
-  // The call line (FR15.4 as changed 2026-12-05): the typed reference and the canonical
+  // The call line: the typed reference and the canonical
   // reference may be logged; the passage text never; the key never.
 
   private final List<String> lines = new ArrayList<>();
@@ -582,7 +580,7 @@ class EsvClientTest {
 
   @Test
   void anUnreadableReplyIsMalformed() {
-    // The reply-size cap is removed (Changed 2026-12-06, simplification).
+    // There is no reply-size cap.
     answer(200, "{not json");
 
     assertThat(passageFailure("John 1:1").kind()).isEqualTo(Kind.Malformed);

@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** The hymn file the app writes (U5 security-design S5; contract C6). */
+/** The hymn file the app writes. */
 class HymnFileWriterTest {
 
   private static final LocalDate TODAY = LocalDate.of(2026, 12, 30);

@@ -8,11 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * Typed lyrics and their blocks (functional-spec R1, R5; FR7.6; the block rule of a hymn file,
- * contract C6). Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 2. Written before the
- * code.
- */
+/** Typed lyrics and their blocks, by the block rule of a hymn file. */
 class HymnLyricsTest {
 
   private static HymnBlock block(String... lines) {

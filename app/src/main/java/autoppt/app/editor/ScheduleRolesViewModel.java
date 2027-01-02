@@ -15,17 +15,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The schedule editor's roles (frontend-components ScheduleEditor M3j, FR10.2, performance-design
- * D1), with no Swing in it. Added 2026-12-25, u4-service-builder code-generation, Step 15.
+ * The schedule editor's roles, with no Swing in it.
  *
  * <p>The roles come from {@link TemplateReaderPort#read} off the Swing thread on {@code
  * SCHEDULE_ROLES} and are kept for the rest of the session. They are read ahead as the main window
  * opens ({@link #preload}), and again when a schedule row is shown and they are not kept. While a
  * shown row waits, the editor says so; a failure offers Try again, and a lost connection also shows
  * the cover. A preload that fails with no row waiting shows nothing. Every method runs on the Swing
- * thread. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the name
- * suggestions (R27) are removed. Changed 2026-12-26, u4-service-builder code-generation, Step 20
- * feedback 22: the preload.
+ * thread.
  */
 public final class ScheduleRolesViewModel {
 
@@ -61,16 +58,10 @@ public final class ScheduleRolesViewModel {
   private String line = "";
   private boolean failed;
 
-  /**
-   * A read is running: its end has not reached the Swing thread yet. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 22.
-   */
+  /** A read is running: its end has not reached the Swing thread yet. */
   private boolean reading;
 
-  /**
-   * The running read is a preload that no schedule row waits on. Added 2026-12-26,
-   * u4-service-builder code-generation, Step 20 feedback 22.
-   */
+  /** The running read is a preload that no schedule row waits on. */
   private boolean quiet;
 
   @Inject
@@ -85,8 +76,7 @@ public final class ScheduleRolesViewModel {
   /**
    * Reads the roles ahead of the first schedule row. The editor is told nothing while it runs, and
    * a failure that no row waits on is only logged, so the next {@link #show} reads again. Does
-   * nothing with no template, once the roles are kept, or while they are being read. Added
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
+   * nothing with no template, once the roles are kept, or while they are being read.
    *
    * @param templateId the presentation id of the template in use; empty when there is none
    */
@@ -101,8 +91,7 @@ public final class ScheduleRolesViewModel {
   }
 
   /**
-   * A schedule row is shown: the roles are read unless they are kept or being read. Changed
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
+   * A schedule row is shown: the roles are read unless they are kept or being read.
    *
    * @param templateId the presentation id of the template in use
    */
@@ -123,10 +112,7 @@ public final class ScheduleRolesViewModel {
     return new State(roles == null ? List.of() : roles, line, failed);
   }
 
-  /**
-   * Tells the editor where it stands, and reads the roles unless they are kept or being read.
-   * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22.
-   */
+  /** Tells the editor where it stands, and reads the roles unless they are kept or being read. */
   private void read() {
     if (roles != null) {
       changed();
@@ -142,7 +128,6 @@ public final class ScheduleRolesViewModel {
     }
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22. */
   private void start() {
     reading = true;
     String template = templateId;

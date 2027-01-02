@@ -7,7 +7,7 @@ import java.util.Optional;
 
 /**
  * One thing the template or the configuration gets wrong; any one makes the check fail. It holds
- * only names from the two (tags, placeholders, fonts, keys), never text from a slide (BR5.5).
+ * only names from the two (tags, placeholders, fonts, keys), never text from a slide.
  *
  * @param slideNumbers the template slides it is about, counted from 1, lowest first; empty when it
  *     is about the configuration or the whole template
@@ -97,7 +97,7 @@ public record Problem(
     }
   }
 
-  /** The report's groups, in the order it lists them (BR5.4). */
+  /** The report's groups, in the order it lists them. */
   enum Group {
     TAGS,
     PLACEHOLDERS,

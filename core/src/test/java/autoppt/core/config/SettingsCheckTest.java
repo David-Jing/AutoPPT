@@ -16,8 +16,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * The settings check of rule BR8.4 (plan Step 3): for each slide type the service uses, every
- * setting that type needs is present, and every layout kind is known.
+ * The settings check: for each slide type the service uses, every setting that type needs is
+ * present, and every layout kind is known.
  */
 class SettingsCheckTest {
 
@@ -25,7 +25,6 @@ class SettingsCheckTest {
   private static final String LAYOUT_FILE = Configuration.LAYOUT;
   private static final String FONTS_FILE = Configuration.FONTS;
 
-  // Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27: pptName.
   private static final String APP =
       "schemaVersion: 1\ntemplates:\n  - id: \"t1\"\n    language: en\n"
           + "pptName: \"Sunday Worship {date}\"\n";
@@ -34,10 +33,8 @@ class SettingsCheckTest {
   /**
    * One type of each layout kind; every titleMaxLength and name line is different so one can be
    * removed. The Catechism is laid out as text blocks but has its own editor, so it needs no
-   * numberedItems (Changed 2026-12-25, u4-service-builder code-generation, Step 1: names,
-   * numberedItems and the Catechism). The Sermon Header and Sermon Passage are one sermon type with
-   * a passageTag, and the reference-titled passage is Call to Worship (Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 feedback 3).
+   * numberedItems. The sermon type has a passageTag, and the reference-titled passage is Call to
+   * Worship.
    */
   private static final String TYPES =
       """
@@ -210,7 +207,6 @@ class SettingsCheckTest {
 
   /**
    * The spaces after a verse number, which every type that lays out passages needs, both of them.
-   * (Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33.)
    */
   private static Stream<Arguments> verseNumberGaps(String type) {
     return Stream.of(
@@ -218,7 +214,7 @@ class SettingsCheckTest {
         required(type, LAYOUT_FILE, "wideVerseNumberGap", "wideVerseNumberGap: 1"));
   }
 
-  /** The table of rule BR8.4: each slide type and each setting it needs. */
+  /** Each slide type and each setting it needs. */
   static Stream<Arguments> requiredSettings() {
     return Stream.of(
             verseNumberGaps("bible-passage"),
@@ -257,8 +253,7 @@ class SettingsCheckTest {
                     "call-to-worship", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
                 required("call-to-worship", LAYOUT_FILE, "verseGap", "verseGap: 12")),
             paged("call-to-worship"),
-            // Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3: the sermon
-            // needs its passageTag and what its passage slides need.
+            // The sermon needs its passageTag and what its passage slides need.
             Stream.of(
                 required(
                     "sermon", TYPES_FILE, "passageTag", "passageTag: \"autoppt:title-text 4\""),
@@ -326,7 +321,6 @@ class SettingsCheckTest {
     assertThat(SettingsCheck.missing(config, config.slideTypes())).isEmpty();
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33. */
   @Test
   void bothVerseNumberGapsAreReportedForAPassageTypeAndASermon() throws PortFailure {
     Map<String, String> files = files();
@@ -341,7 +335,6 @@ class SettingsCheckTest {
             new Missing(LAYOUT_FILE, "sermon", "wideVerseNumberGap"));
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, passage layout feedback 32-33. */
   @Test
   void aTypeThatLaysOutNoPassageNeedsNoVerseNumberGap() throws PortFailure {
     Map<String, String> files = files();
@@ -374,7 +367,6 @@ class SettingsCheckTest {
         .containsExactly(new Missing(file, type, key));
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 26-27. */
   @Test
   void aMissingOrBlankPptNameIsReportedWithAppYamlAndNoType() throws PortFailure {
     ConfigurationSnapshot missing =
@@ -423,16 +415,15 @@ class SettingsCheckTest {
 
   @Test
   void theOpeningPassageNeedsNoTitleValues() throws PortFailure {
-    // It has no titleSmallScale line in TYPES (Q13). Changed 2026-12-25, u4-service-builder
-    // code-generation, Step 20 feedback 3: the Sermon Header, the other such type, is gone.
+    // It has no titleSmallScale line in TYPES.
     ConfigurationSnapshot config = config();
 
     assertThat(config.slideType("opening-passage").orElseThrow().titleSmallScale()).isEmpty();
     assertThat(SettingsCheck.missing(config, service(config, "opening-passage"))).isEmpty();
   }
 
-  // The sermon's second tag (Added 2026-12-25, u4-service-builder code-generation, Step 20
-  // feedback 3). Whether each tag is in the template is checked by the layout when the row is made.
+  // The sermon's second tag. Whether each tag is in the template is checked by the layout when the
+  // row is made.
 
   @Test
   void aSermonWithoutItsPassageTagIsReportedWithTheFileTheTypeAndTheKey() throws PortFailure {
@@ -468,7 +459,6 @@ class SettingsCheckTest {
         .containsExactly(new Missing(TYPES_FILE, "sermon", "passageTag"));
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void aSermonEditorWithoutTheSermonLayoutStillNeedsItsPassageTag() throws PortFailure {
     Map<String, String> files = files();
@@ -511,7 +501,7 @@ class SettingsCheckTest {
         .isEmpty();
   }
 
-  /** Every type's name line in TYPES (Q10 A: every type needs a name, whatever its kind). */
+  /** Every type's name line in TYPES (every type needs a name, whatever its kind). */
   static Stream<Arguments> names() {
     return Stream.of(
         Arguments.of("opening-passage", "name: \"Opening Passage\""),
@@ -554,8 +544,8 @@ class SettingsCheckTest {
 
   @Test
   void numberedItemsIsNeededOnlyWhereTheEditorIsTextBlocks() throws PortFailure {
-    // The Catechism is laid out as text blocks but its editor is catechism (Q13), and the
-    // Spiritual Wisdom quote and every other type have no numberedItems line at all.
+    // The Catechism is laid out as text blocks but its editor is catechism, and the Spiritual
+    // Wisdom quote and every other type have no numberedItems line at all.
     ConfigurationSnapshot config = config();
 
     assertThat(config.slideType("announcements").orElseThrow().numberedItems()).contains(false);

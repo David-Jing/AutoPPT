@@ -10,7 +10,7 @@ import autoppt.core.ports.PortFailure.Kind;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** {@code viewersMayCopy} through the cache (U6 plan Step 2). */
+/** {@code viewersMayCopy} through the cache. */
 class TemplateInfoCacheTest {
 
   private final FakeGoogleSlides slides =

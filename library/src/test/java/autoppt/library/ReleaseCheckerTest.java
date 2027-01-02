@@ -25,10 +25,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The update check against recorded release replies (FR16.3, FR16.5; NFR9.1, NFR10.1). No test
- * calls the real address. Added 2026-12-31, u7-packaging code-generation, Step 4.
- */
+/** The update check against recorded release replies. No test calls the real address. */
 class ReleaseCheckerTest {
 
   private static final String PATH = "/repos/David-Jing/AutoPPT/releases/latest";

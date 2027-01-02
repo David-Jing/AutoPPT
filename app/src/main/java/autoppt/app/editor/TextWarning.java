@@ -22,9 +22,8 @@ import org.commonmark.node.ThematicBreak;
 import org.commonmark.parser.Parser;
 
 /**
- * The warning under a text box (FR9.2, U3 Q8 B, frontend-components TextEditor): it shows while the
- * box holds anything the layout writes as plain text, and goes away as soon as the text no longer
- * has one. Added 2026-12-25, u4-service-builder code-generation, Step 15.
+ * The warning under a text box: it shows while the box holds anything the layout writes as plain
+ * text, and goes away as soon as the text no longer has one.
  *
  * <p>The text is parsed with the same CommonMark parser as the layout (core's {@code
  * TextBlockLayout}), so the warning shows for exactly what the layout writes as plain text: a
@@ -36,13 +35,12 @@ import org.commonmark.parser.Parser;
  * (such as {@code ---}, or two bold marks around a space on a line of their own), a link, bold or
  * italic part with nothing to see, such as {@code [](example)}, and such marks in a box with no
  * words, such as a box holding only {@code **} or {@code __}. A box with both kinds shows only the
- * plain-text one. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30 and
- * 31, and review-03 answers.
+ * plain-text one.
  *
  * <p>Whether marks have words around them is decided for the whole box, by the layout's rule for
  * what shows ({@link TextBlockLayout#hasVisibleText}): a box with words is laid out, and then every
  * mark left as text is written on the slide, a line holding only {@code **} included; a box with no
- * words makes nothing. Changed 2026-12-26, u4-service-builder code-generation, review-03 answers.
+ * words makes nothing.
  */
 public final class TextWarning {
 
@@ -65,10 +63,7 @@ public final class TextWarning {
     this.text = Objects.requireNonNull(text, "text");
   }
 
-  /**
-   * The warning line for the box's text; empty when there is nothing to warn about. Changed
-   * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 30.
-   */
+  /** The warning line for the box's text; empty when there is nothing to warn about. */
   public String warning(String boxText) {
     if (boxText == null || boxText.isBlank()) {
       return "";
@@ -76,7 +71,6 @@ public final class TextWarning {
     String markdown = boxText.replace("\r\n", "\n").replace('\r', '\n');
     String[] lines = markdown.split("\n");
     Node document = PARSER.parse(markdown);
-    // Changed 2026-12-26, u4-service-builder code-generation, review-03 answers.
     boolean hasWords = TextBlockLayout.hasVisibleText(markdown);
     if (holdsPastedTable(lines) || holds(document, node -> showsAsPlainText(node, hasWords))) {
       return text.get("text.plainWarning");
@@ -116,24 +110,19 @@ public final class TextWarning {
     return PLAIN_TEXT.contains(node.getClass());
   }
 
-  /**
-   * Marks that paired are not in the text, so two in a row here did not pair. Changed 2026-12-26,
-   * u4-service-builder code-generation, review-03 answers.
-   */
+  /** Marks that paired are not in the text, so two in a row here did not pair. */
   private static boolean holdsMarks(Text words) {
     return words.getLiteral().contains("**") || words.getLiteral().contains("__");
   }
 
   private static boolean showsNothing(Node node, boolean hasWords) {
-    // Changed 2026-12-26, u4-service-builder code-generation, review-03 answers.
     if (node instanceof Text words) {
       return holdsMarks(words) && !hasWords;
     }
     if (node instanceof Link || node instanceof Emphasis || node instanceof StrongEmphasis) {
       return !TextBlockLayout.hasVisibleContent(node);
     }
-    // A horizontal line, an empty bold line such as "** **" among them (Changed 2026-12-26,
-    // u4-service-builder code-generation, Step 20 feedback 31).
+    // A horizontal line, an empty bold line such as "** **" among them.
     return node instanceof ThematicBreak;
   }
 }

@@ -3,10 +3,7 @@ package autoppt.app.ui;
 import java.util.Collection;
 import java.util.function.ToIntFunction;
 
-/**
- * How wide a control must be to show its text whole, with no Swing in it. Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback.
- */
+/** How wide a control must be to show its text whole, with no Swing in it. */
 public final class Widths {
 
   private Widths() {}
@@ -24,7 +21,7 @@ public final class Widths {
   /**
    * The text as it fits this width by this measure: whole when it fits, else the most of its first
    * code points that fit with "…" after them, with no space before the mark. Only "…" when nothing
-   * else fits. Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes.
+   * else fits.
    */
   public static String cut(String text, int width, ToIntFunction<String> measure) {
     if (measure.applyAsInt(text) <= width) {

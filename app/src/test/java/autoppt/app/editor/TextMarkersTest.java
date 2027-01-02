@@ -5,10 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import autoppt.app.editor.TextMarkers.Edit;
 import org.junit.jupiter.api.Test;
 
-/**
- * The markers the text box's buttons write (frontend-components TextEditor, FR9.6). Added
- * 2026-12-25, u4-service-builder code-generation, Step 15. Written after the code.
- */
+/** The markers the text box's buttons write. */
 class TextMarkersTest {
 
   @Test
@@ -57,7 +54,6 @@ class TextMarkersTest {
 
   @Test
   void linkWritesTheSelectedWordsAndTheAddressWithTheCursorAfterIt() {
-    // Added 2026-12-25, Step 16.
     Edit edit = TextMarkers.link(new Edit("Give online today", 0, 11), "https://example.org");
 
     assertThat(edit).isEqualTo(new Edit("[Give online](https://example.org) today", 34, 34));

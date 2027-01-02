@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** The table-cell placeholders and the anchoring U6 adds to the reader's model (plan Step 2). */
+/** The table-cell placeholders and the anchoring in the reader's model. */
 class TemplateSlideTest {
 
   @Test

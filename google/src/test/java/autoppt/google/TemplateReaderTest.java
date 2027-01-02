@@ -19,7 +19,6 @@ import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.U2;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import java.time.Duration;
 import java.util.Optional;
@@ -27,7 +26,6 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-@U2
 class TemplateReaderTest {
 
   private static final String PRESENTATION = "/v1/presentations/t1";
@@ -94,9 +92,9 @@ class TemplateReaderTest {
             new ScheduleRole("Preacher", "{Preacher}"),
             new ScheduleRole("Worship Leader", "{Worship Leader}"));
     // {Date} sits in a table cell, as on the real template, so it is not a sized placeholder:
-    // placeholders are read from shapes only (Changed 2026-12-25, Step 20 demo fix).
+    // placeholders are read from shapes only.
     assertThat(info.slides().get(3).placeholder("{Date}")).isEmpty();
-    // No font size in the template: the box cannot be measured, so the layout reports it (R20).
+    // No font size in the template: the box cannot be measured, so the layout reports it.
     assertThat(info.slides().get(1).placeholder("{Text}"))
         .contains(new Placeholder("{Text}", Optional.empty(), Optional.empty()));
   }
@@ -177,7 +175,7 @@ class TemplateReaderTest {
   /**
    * The run's weighted family at one level, with the master giving the size: the family and the
    * weight come from it, weight 700 and above is bold, and the same level's {@code bold}, applied
-   * after the weight (TextStyle docs), overrides it (review RB-01).
+   * after the weight (TextStyle docs), overrides it.
    */
   private Placeholder weighted(int weight, Boolean bold) throws Exception {
     String text =
@@ -267,7 +265,7 @@ class TemplateReaderTest {
         .containsExactly("Century Gothic");
   }
 
-  // The paragraph line spacing, inherited like the text style (manual test 2026-12-05; source:
+  // The paragraph line spacing, inherited like the text style (source:
   // https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages/text#ParagraphStyle).
 
   private static final String GOTHIC_30 = SlidesFixtures.style(30.0, "Century Gothic", false);
@@ -376,7 +374,7 @@ class TemplateReaderTest {
     assertKind(() -> reader.read("t1"), Kind.Malformed, "SLIDES_TEMPLATE_READ_MALFORMED");
   }
 
-  // Check template's three facts (u6-template-check BR2.1, BR3.2, BR4.2).
+  // The three facts Check template reads.
 
   private void stubCopySetting(String body) {
     google.wire.stubFor(get(urlPathEqualTo(FILE)).willReturn(okJson(body)));

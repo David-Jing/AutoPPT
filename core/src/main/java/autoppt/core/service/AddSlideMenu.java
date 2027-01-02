@@ -4,9 +4,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * What "+ Add slide" lists (functional-spec R11): every slide type that has a name, in
- * slide-types.yaml order, with the static types apart for the "Static slide" submenu. Added
- * 2026-12-25, u4-service-builder code-generation, Step 9.
+ * What "+ Add slide" lists: every slide type that has a name, in slide-types.yaml order, with the
+ * static types apart for the "Static slide" submenu.
  */
 public record AddSlideMenu(List<Choice> slides, List<Choice> statics) {
 

@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import autoppt.core.files.AppDataLocation;
 import autoppt.core.files.PlatformPermissions;
 import autoppt.core.files.PrivateFiles;
-import autoppt.core.testing.U2;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -16,7 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-@U2
 class UserSettingsTest {
 
   @TempDir Path temp;
@@ -33,12 +31,10 @@ class UserSettingsTest {
 
   @Test
   void savesFromTwoThreadsAtOnceLoseNeitherChange() throws Exception {
-    // Added 2026-12-25 after the code-generation review: two saves on different threads can
-    // overlap. Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the
-    // name is saved in place of the removed name suggestions; each thread reads its own value back
-    // after each save, so a save that wrote over the other's with older content shows. Each read
-    // holds the lock a save holds, so no file is read while another thread replaces it, which
-    // Windows can refuse.
+    // Two saves on different threads can overlap. Each thread reads its own value back after each
+    // save, so a save that wrote over the other's with older content shows. Each read holds the
+    // lock a save holds, so no file is read while another thread replaces it, which Windows can
+    // refuse.
     int rounds = 25;
     java.util.List<String> lost = new java.util.concurrent.CopyOnWriteArrayList<>();
     Thread names =
@@ -141,11 +137,8 @@ class UserSettingsTest {
     assertThat(after.get("futureField").isNull()).isTrue();
   }
 
-  // U4's settings (functional-spec R25, W5 step 4, W9; contract C9; Changed 2026-12-25,
-  // u4-service-builder code-generation, Step 5). The name suggestions (R27) are removed (Changed
-  // 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
+  // The service builder's settings.
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8. */
   @Test
   void theNameSuggestionsAnEarlierBuildSavedAreKeptUnchangedAsAnUnknownKey() throws IOException {
     String written = "{\"userName\":\"Grace\",\"nameSuggestions\":[\"Peter\",\" ruth \",\"\"]}";

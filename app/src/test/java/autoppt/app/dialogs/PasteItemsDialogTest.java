@@ -16,11 +16,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import org.junit.jupiter.api.Test;
 
-/**
- * The text box of "Edit all items", built with no window (functional-spec R36). Added 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 12; written before the code. Changed
- * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
- */
+/** The text box of "Edit all items", built with no window. */
 class PasteItemsDialogTest {
 
   @Test
@@ -37,7 +33,6 @@ class PasteItemsDialogTest {
         .containsExactly(AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK));
   }
 
-  /** Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20. */
   @Test
   void theBoxOpensHoldingTheItemsShownFromTheTop() {
     JTextArea box = PasteItemsDialog.box(new UiText(), "Choir\n\nTea");
@@ -47,7 +42,6 @@ class PasteItemsDialogTest {
     assertThat(box.getAccessibleContext().getAccessibleName()).isEqualTo("Edit all items");
   }
 
-  /** Changed 2026-12-26, u4-service-builder code-generation, review-03 answers. */
   @Test
   void aGreyNoteUnderTheBoxSaysABlankLineStartsANewItem() {
     UiText text = new UiText();
@@ -78,7 +72,6 @@ class PasteItemsDialogTest {
     };
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 review fixes. */
   @Test
   void tabGoesFromTheBoxToAddThenCancelAndShiftTabGoesBack() {
     JButton box = onScreen("box");

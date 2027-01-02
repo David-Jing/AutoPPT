@@ -5,8 +5,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * What {@code TemplateReader} reads from the template (contract C5). {@code slides} lists tags as
- * written, duplicates included, so Check template can report a tag that is not unique (FR13.1).
+ * What {@code TemplateReader} reads from the template. {@code slides} lists tags as written,
+ * duplicates included, so Check template can report a tag that is not unique.
  */
 public record TemplateInfo(
     String presentationId,

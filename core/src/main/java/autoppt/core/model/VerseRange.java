@@ -1,8 +1,8 @@
 package autoppt.core.model;
 
 /**
- * One range ESV parsed a query as (contract C5; U3 Q28): the first and last verse ids, each a
- * BBCCCVVV number (book, chapter, verse), so ids order verses across chapters and books.
+ * One range ESV parsed a query as: the first and last verse ids, each a BBCCCVVV number (book,
+ * chapter, verse), so ids order verses across chapters and books.
  */
 public record VerseRange(int first, int last) {
   public VerseRange {

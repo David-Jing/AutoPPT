@@ -9,10 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * The choice of what the update check found (FR16.3, FR16.5; NFR10.1; security-design S2). Written
- * before {@link ReleaseChoice} (u7-packaging code-generation, Step 3).
- */
+/** The choice of what the update check found. */
 class ReleaseChoiceTest {
 
   private static final String PREFIX = "https://example.test/releases/download/";

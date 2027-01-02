@@ -16,12 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The schedule editor's roles against the fakes (frontend-components ScheduleEditor, D1). Added
- * 2026-12-25, u4-service-builder code-generation, Step 15. Written after the code. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8: the name suggestions are
- * removed.
- */
+/** The schedule editor's roles against the fakes. */
 class ScheduleRolesViewModelTest {
 
   private static final List<ScheduleRole> ROLES =
@@ -117,7 +112,6 @@ class ScheduleRolesViewModelTest {
     assertThat(reads()).isEqualTo(1);
   }
 
-  /** Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8. */
   @Test
   void onceReadTheRolesShowAtOnceWithNoFurtherTask() {
     show();
@@ -130,8 +124,7 @@ class ScheduleRolesViewModelTest {
     assertThat(work.started()).containsExactly(TaskKind.SCHEDULE_ROLES);
   }
 
-  // The preload. Added 2026-12-26, u4-service-builder code-generation, Step 20 feedback 22. Written
-  // after the code.
+  // The preload.
 
   private static final ScheduleRolesViewModel.State LOADING =
       new ScheduleRolesViewModel.State(

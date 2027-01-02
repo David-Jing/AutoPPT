@@ -10,11 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * The editor kinds of slide-types.yaml (contract C7; Q12 A, Q13). Added 2026-12-25,
- * u4-service-builder code-generation, Step 2. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 3.
- */
+/** The editor kinds of slide-types.yaml. */
 class EditorKindTest {
 
   @ParameterizedTest

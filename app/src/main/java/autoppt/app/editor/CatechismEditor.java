@@ -11,10 +11,8 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 /**
- * The Catechism editor (M3g, frontend-components CatechismEditor): the Title and one Body box with
- * the TextEditor's buttons and warning, and no items, because a Catechism row has exactly one
- * catechism (Q13). Added 2026-12-25, u4-service-builder code-generation, Step 16. Changed
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * The Catechism editor: the Title and one Body box with the TextEditor's buttons and warning, and
+ * no items, because a Catechism row has exactly one catechism.
  */
 final class CatechismEditor implements Editor {
 
@@ -45,8 +43,7 @@ final class CatechismEditor implements Editor {
             typed -> model.setText(id, typed));
     EditorParts.line(panel, heading);
     EditorParts.line(panel, warning);
-    // The empty-field note: added 2026-12-26, u4-service-builder code-generation, Step 20 feedback
-    // 13-14.
+    // The note that says what an empty field does.
     EditorParts.group(
         panel,
         EditorParts.label(text.get("editor.title"), title),

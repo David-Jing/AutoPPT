@@ -49,10 +49,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 
-/**
- * The program of Check template (u6-template-check plan Step 8; security-design S1, S1a, S2, S6,
- * D1; BR5.1 to BR5.5), with a fake template reader and no real Google call.
- */
+/** The program of Check template, with a fake template reader and no real Google call. */
 class CheckTemplateMainTest {
 
   private static final String PASSAGE_TAG = "autoppt:title-text 2";
@@ -205,7 +202,7 @@ class CheckTemplateMainTest {
 
     assertThat(run.lines()).containsExactly("Check template passed.");
     assertThat(run.exitCode()).isZero();
-    // Never checkAccess (S6).
+    // Never checkAccess: the check only reads the template.
     assertThat(google.calls()).containsExactly("read", "viewersMayCopy");
   }
 

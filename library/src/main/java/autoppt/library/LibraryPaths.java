@@ -7,10 +7,9 @@ import java.util.HexFormat;
 import java.util.regex.Pattern;
 
 /**
- * Which library paths the cache keeps, and the file service's version of a file (contract C11).
- * Only {@code hymns/<id>.md} and the YAML files under {@code config/} are kept; every path segment
- * starts with a letter, digit or underscore, so no kept path can hold {@code ..} or start with a
- * dot.
+ * Which library paths the cache keeps, and the file service's version of a file. Only {@code
+ * hymns/<id>.md} and the YAML files under {@code config/} are kept; every path segment starts with
+ * a letter, digit or underscore, so no kept path can hold {@code ..} or start with a dot.
  */
 final class LibraryPaths {
 

@@ -2,10 +2,7 @@ package autoppt.core.setup;
 
 import java.util.Objects;
 
-/**
- * The two checks of a setup file (functional-spec W2, R10). The keys are saved only when both
- * passed.
- */
+/** The two checks of a setup file. The keys are saved only when both passed. */
 public record SetupCheck(Result scripture, Result library) {
 
   /** How one check ended. */

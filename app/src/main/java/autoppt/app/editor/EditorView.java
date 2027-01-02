@@ -8,28 +8,25 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
- * What the editor panel shows for the selected row (frontend-components EditorPanel, R6, R10, R12),
- * worked out by the main window's view model so the Swing editors hold no rules. Added 2026-12-25,
- * u4-service-builder code-generation, Step 16.
+ * What the editor panel shows for the selected row, worked out by the main window's view model so
+ * the Swing editors hold no rules.
  *
- * @param heading the panel's heading: the type's name, as in the slide list (Changed 2026-12-25,
- *     u4-service-builder code-generation, Step 20 feedback 3)
+ * @param heading the panel's heading: the type's name, as in the slide list
  * @param kind the type's editor; empty when the type is gone or has no editor the app knows
- * @param typeGone the row's slide type is no longer in the shared library (R6)
- * @param titleField the row has a Title field (R10)
+ * @param typeGone the row's slide type is no longer in the shared library
+ * @param titleField the row has a Title field
  * @param titleMaxLength the most characters of the title, when the type sets one
  * @param openingPassage the row is the Opening Passage, which has its own note under the field
  * @param numberedItems the app numbers the items, so the boxes have no Numbered list button
- * @param hymnGone the chosen hymn is no longer in the shared library; its copy is shown (R12)
- * @param warningLine "⚠ " and the row's warning (R9); empty when it has none
+ * @param hymnGone the chosen hymn is no longer in the shared library; its copy is shown
+ * @param warningLine "⚠ " and the row's warning; empty when it has none
  * @param scheduleDateLine the schedule editor's date line, the Sunday after the service date
  * @param templateId the presentation id of the template in use, for the schedule's roles; empty
  *     when app.yaml has none
- * @param hymnState a hymn row's mark, badge and buttons; empty for any other row (Added 2026-12-30,
- *     u5-hymns-and-sharing code-generation, Step 13)
+ * @param hymnState a hymn row's mark, badge and buttons; empty for any other row
  * @param lyricsEditable a hymn row's lyrics box can be typed in: the row has a hymn and no action
- *     of its own runs (U5 W1, R11; added 2026-12-30, u5-hymns-and-sharing Step 14)
- * @param actionLine the line under the hymn buttons; empty for none (U5 R11)
+ *     of its own runs
+ * @param actionLine the line under the hymn buttons; empty for none
  */
 public record EditorView(
     RowSnapshot row,

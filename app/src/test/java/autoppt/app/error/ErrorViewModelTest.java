@@ -9,10 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * The error dialog's view model (R28, R26). Added 2026-12-25, u4-service-builder code-generation,
- * Step 15. Written after the code.
- */
+/** The error dialog's view model. */
 class ErrorViewModelTest {
 
   private final ErrorModel errors = new ErrorModel("1.0.0", new Redactor());

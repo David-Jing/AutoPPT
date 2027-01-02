@@ -18,13 +18,11 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 /**
- * The legacy {@code HymnDatabase.db}, a fallback for the hymns no PPT holds (FR8.5; functional-spec
- * M6). It is opened read only (security-design S7). Its table {@code Hymn} has one row for each
- * slide of a hymn: {@code HymnName}, {@code Version}, {@code Number} (the slide) and {@code
- * Lyrics}. A hymn is a name's slides from its highest version, in slide order, one block each. When
- * the file has no such table, or cannot be read, the report says so with what the file holds, and
- * the run goes on. Added 2026-12-29, u5-hymns-and-sharing code-generation, Step 20; changed
- * 2026-12-30, Step 22 feedback 1: the database's real layout.
+ * The legacy {@code HymnDatabase.db}, a fallback for the hymns no PPT holds. It is opened read
+ * only. Its table {@code Hymn} has one row for each slide of a hymn: {@code HymnName}, {@code
+ * Version}, {@code Number} (the slide) and {@code Lyrics}. A hymn is a name's slides from its
+ * highest version, in slide order, one block each. When the file has no such table, or cannot be
+ * read, the report says so with what the file holds, and the run goes on.
  */
 final class LegacyDatabase {
 
@@ -51,7 +49,10 @@ final class LegacyDatabase {
 
   private LegacyDatabase() {}
 
-  /** The database's hymns whose title, compared as M1 compares it, is not among the PPT hymns'. */
+  /**
+   * The database's hymns whose title, compared as {@link HymnSlides} compares titles, is not among
+   * the PPT hymns'.
+   */
   static Contents read(Path database, Set<String> pptKeys) {
     String name = database.getFileName().toString();
     List<DatabaseHymn> hymns = new ArrayList<>();

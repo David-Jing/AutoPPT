@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/** Reload all hymns (U5 plan Step 9; functional-spec W8, R15). */
+/** Reload all hymns. */
 class ReloadAllHymnsTest {
 
   private final FakeLibrarySync library = new FakeLibrarySync();

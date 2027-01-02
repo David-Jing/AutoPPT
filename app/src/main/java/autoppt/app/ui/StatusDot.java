@@ -16,8 +16,7 @@ import javax.swing.Icon;
  * beside the text. The colours are fixed, so they look the same in both themes and on every
  * platform. An icon is {@link StatusIcon#DEFAULT_SIZE} pixels unless {@link #sized(Font)} gives it
  * a font's size. The words for what each means are in messages.properties, read through {@link
- * UiText} by their {@link #key()}. Added 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 4.
+ * UiText} by their {@link #key()}.
  */
 public enum StatusDot implements Icon {
   GREEN("status.signedIn", new Color(0x2E9E44)),

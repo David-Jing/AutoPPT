@@ -40,9 +40,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Check template's comparison (u6-template-check plan Steps 4 and 5; BR1.1 to BR1.4, BR2.2, BR2.3,
- * BR3.1 to BR3.3, BR4.1, BR4.2, BR5.4), against the test copy of the configuration and a template
- * built here.
+ * Check template's comparison, against the test copy of the configuration and a template built
+ * here.
  */
 class TemplateCheckerTest {
 
@@ -193,7 +192,7 @@ class TemplateCheckerTest {
   @Test
   void anUnusedTagIsOnlyAHeadsUpHoweverOftenItIsWritten() {
     List<TemplateSlide> slides = matchingSlides();
-    // The unused layout 3 slide (contract C10), written twice and on two slides, and a typo.
+    // The unused layout 3 slide, written twice and on two slides, and a typo.
     slides.add(slide("autoppt:title-text 3"));
     tag(slides, 20, "autoppt:title-text 3", "autoppt:title-text 3");
     slides.add(slide("autoppt:title-text 3"));

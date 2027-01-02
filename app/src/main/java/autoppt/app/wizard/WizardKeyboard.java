@@ -6,9 +6,9 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The tab order, default button and focus target of each wizard state (frontend-components,
- * "Keyboard, focus and accessibility"), with no Swing in it, so it is tested without a display.
- * {@link WizardWindow} applies it: it moves the focus only when {@link Keyboard#focusKey} changes.
+ * The tab order, default button and focus target of each wizard state, with no Swing in it, so it
+ * is tested without a display. {@link WizardWindow} applies it: it moves the focus only when {@link
+ * Keyboard#focusKey} changes.
  */
 final class WizardKeyboard {
 
@@ -83,7 +83,7 @@ final class WizardKeyboard {
   /**
    * Step 1: Browse is off while the saved data loads and while a setup file is checked, so no focus
    * is moved then; the key holds that state and whether Next is on, so the focus returns to Browse
-   * when each of those ends (review R8-05).
+   * when each of those ends.
    */
   private static Keyboard setupStep(WizardViewModel.State state) {
     boolean busy = !state.browseEnabled();
@@ -128,7 +128,7 @@ final class WizardKeyboard {
 
   /**
    * Step 4 failed: Try again is the default with the focus; when it is hidden (a library that needs
-   * a newer app) Back is the first button on, so it is the default with the focus (review R8-06).
+   * a newer app) Back is the first button on, so it is the default with the focus.
    */
   private static Keyboard failedDownload(WizardViewModel.State state, String key) {
     if (state.tryAgainShown()) {

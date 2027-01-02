@@ -3,10 +3,8 @@ package autoppt.core.config;
 import java.util.Optional;
 
 /**
- * The editors of slide-types.yaml (contract C7): which editor the app shows for a type. {@link
- * SlideType#editor()} stays the string as written; {@link #of(String)} maps it to a kind. Added
- * 2026-12-25, u4-service-builder code-generation, Step 2. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 3: sermon takes the place of sermon-header.
+ * The editors of slide-types.yaml: which editor the app shows for a type. {@link
+ * SlideType#editor()} stays the string as written; {@link #of(String)} maps it to a kind.
  */
 public enum EditorKind {
   PASSAGE("passage"),

@@ -4,7 +4,7 @@ import java.util.Comparator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** An app version, compared by major, minor, then patch (contract C5, FR16.3). */
+/** An app version, compared by major, minor, then patch. */
 public record Version(int major, int minor, int patch) implements Comparable<Version> {
 
   private static final Pattern FORMAT = Pattern.compile("v?(\\d{1,6})\\.(\\d{1,6})\\.(\\d{1,6})");

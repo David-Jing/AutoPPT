@@ -7,9 +7,7 @@ import java.util.function.Consumer;
  * matches the hymn rows again and saves; Settings shows its line and turns the button off while it
  * runs. A check goes on when Settings closes. Each time Settings opens, the line starts empty, or
  * says the check is running if one is, and a result shows only when the check ends while Settings
- * is open. Swing thread only. Added 2026-12-25, u4-service-builder code-generation, Step 20
- * feedback 4. Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20.
- * Changed 2026-12-26, u4-service-builder code-generation, Step 20 feedback 15-20 follow-up.
+ * is open. Swing thread only.
  */
 public interface UpdateChecks {
 
@@ -18,13 +16,13 @@ public interface UpdateChecks {
    *
    * @param line what the check says; empty before the first check and when Settings opens with no
    *     check running
-   * @param running a check runs, so the button is off (AC7.6.1)
+   * @param running a check runs, so the button is off
    */
   record Status(String line, boolean running) {}
 
   Status updateStatus();
 
-  /** Check for updates (W8); nothing happens while a check runs. */
+  /** Check for updates; nothing happens while a check runs. */
   void checkForUpdates();
 
   /**

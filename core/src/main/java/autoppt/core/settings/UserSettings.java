@@ -14,21 +14,19 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * settings.json (contract C9): the user's name (U2), and the theme, the delete-last-week option and
- * the window size and position (U4; Changed 2026-12-25, u4-service-builder code-generation, Step
- * 5). Every save keeps every other key in the file, known or not, unchanged (review A-02). The file
- * carries no version number (changed 2026-12-06, S11). A missing or unreadable value reads as its
- * default; an unreadable file is replaced at the next save. Every write is a temporary file and a
- * rename through {@link PrivateFiles} (NFR11, S3). The schedule name suggestions an earlier build
- * saved under {@code nameSuggestions} are no longer read, and are kept like any other unknown key
- * (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 6-8).
+ * settings.json: the user's name, and the theme, the delete-last-week option and the window size
+ * and position. Every save keeps every other key in the file, known or not, unchanged. The file
+ * carries no version number. A missing or unreadable value reads as its default; an unreadable file
+ * is replaced at the next save. Every write is a temporary file and a rename through {@link
+ * PrivateFiles}. The schedule name suggestions an earlier build saved under {@code nameSuggestions}
+ * are no longer read, and are kept like any other unknown key.
  *
  * <p>Not final only so the app's tests can wrap it and check that it is never called on the UI
- * thread (review R8-08); nothing in the app extends it.
+ * thread; nothing in the app extends it.
  */
 public class UserSettings {
 
-  /** The app's two themes (R25). Light when none is saved. */
+  /** The app's two themes. Light when none is saved. */
   public enum Theme {
     LIGHT("light"),
     DARK("dark");
@@ -40,7 +38,7 @@ public class UserSettings {
     }
   }
 
-  /** The main window's size and position on the screen, in pixels (W1, W5 step 4). */
+  /** The main window's size and position on the screen, in pixels. */
   public record WindowBounds(int x, int y, int width, int height) {
     public WindowBounds {
       if (width <= 0 || height <= 0) {
@@ -80,12 +78,12 @@ public class UserSettings {
     return saved.equals(Theme.DARK.written) ? Theme.DARK : Theme.LIGHT;
   }
 
-  /** Saves the theme (R25). */
+  /** Saves the theme. */
   public void saveTheme(Theme theme) throws IOException {
     update(root -> root.put("theme", theme.written));
   }
 
-  /** "Delete last week's slides when I make new ones"; on when none is saved (C9). */
+  /** "Delete last week's slides when I make new ones"; on when none is saved. */
   public boolean deleteLastWeeks() {
     return readRoot()
         .map(root -> root.get("deleteLastWeeks"))
@@ -94,7 +92,7 @@ public class UserSettings {
         .orElse(true);
   }
 
-  /** Saves the delete-last-week option (W9 step 2). */
+  /** Saves the delete-last-week option. */
   public void saveDeleteLastWeeks(boolean on) throws IOException {
     update(root -> root.put("deleteLastWeeks", on));
   }
@@ -120,7 +118,7 @@ public class UserSettings {
         new WindowBounds(node.get("x").asInt(), node.get("y").asInt(), width, height));
   }
 
-  /** Saves the window size and position (W5 step 4). */
+  /** Saves the window size and position. */
   public void saveWindowBounds(WindowBounds bounds) throws IOException {
     update(
         root -> {
@@ -135,9 +133,7 @@ public class UserSettings {
   /**
    * Reads the file, changes it and writes it back, keeping every other key. One change at a time,
    * so two saves from different threads (a setting changed in Settings and the closing save of the
-   * window place) never lose each other's change (Changed 2026-12-25, u4-service-builder
-   * code-generation, after its review; Changed 2026-12-25, u4-service-builder code-generation, Step
-   * 20 feedback 6-8: a run no longer saves name suggestions).
+   * window place) never lose each other's change.
    */
   private synchronized void update(Consumer<ObjectNode> change) throws IOException {
     ObjectNode root = readRoot().orElseGet(SafeParsing.json()::createObjectNode);

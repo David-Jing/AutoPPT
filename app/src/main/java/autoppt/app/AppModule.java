@@ -62,11 +62,10 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 /**
- * The one injector's bindings (constraint C-T1: constructor injection only). Main builds the
- * objects that must exist before anything logs or uses a key (the app-data folder, the private
- * files, the redactor and the loaded secret store) and hands them in. Production binds only the
- * fixed production addresses (security-design S5); each adapter keeps its own timeouts as plain
- * constants (NFR2.4; Changed 2026-12-06, simplification).
+ * The one injector's bindings (constructor injection only). Main builds the objects that must exist
+ * before anything logs or uses a key (the app-data folder, the private files, the redactor and the
+ * loaded secret store) and hands them in. Production binds only the fixed production addresses;
+ * each adapter keeps its own timeouts as plain constants.
  */
 public final class AppModule extends AbstractModule {
 
@@ -89,7 +88,7 @@ public final class AppModule extends AbstractModule {
 
   /**
    * The production bindings; with {@code devConfig}, the configuration files are read from the
-   * developer's folder instead of the library (added 2026-12-05, docs/layout-calibration.md).
+   * developer's folder instead of the library (docs/layout-calibration.md).
    */
   public AppModule(
       AppDataLocation location,
@@ -129,37 +128,35 @@ public final class AppModule extends AbstractModule {
     bind(SlideWriter.class).in(Singleton.class);
     bind(TemplateCopyPort.class).to(SlideWriter.class);
     bind(SlideWriterPort.class).to(SlideWriter.class);
-    // The clean-up after a finished run (W7), used by MakeSlidesRun.
+    // The clean-up after a finished run, used by MakeSlidesRun.
     bind(SlidesCleanerPort.class).to(SlidesCleaner.class);
     bind(EsvClient.class).in(Singleton.class);
     bind(BibleSource.class).to(EsvClient.class);
     bind(LibrarySync.class).in(Singleton.class);
     bind(LibrarySyncPort.class).to(LibrarySync.class);
-    // The hymn actions' writes (U5; Added 2026-12-30, u5-hymns-and-sharing Step 11). ShareHymn
-    // and ReloadAllHymns are injected as they are.
+    // The hymn actions' writes. ShareHymn and ReloadAllHymns are injected as they are.
     bind(HymnStorePort.class).to(HymnStore.class).in(Singleton.class);
     bind(ReleaseCheckerPort.class).to(ReleaseChecker.class);
 
     bind(BackgroundWork.class).to(VirtualThreadBackgroundWork.class);
 
-    // The main window and its parts (U4; Changed 2026-12-25, u4-service-builder Step 18). One of
-    // each for the session: the service, the settings dialog's state and the schedule roles,
-    // which are read once per session.
+    // The main window and its parts. One of each for the session: the service, the settings
+    // dialog's state and the schedule roles, which are read once per session.
     bind(MainWindowViewModel.class).in(Singleton.class);
-    // Settings' Reload all hymns clears the main window's hymn edits (U5 Step 17).
+    // Settings' Reload all hymns clears the main window's hymn edits.
     bind(HymnReloads.class).to(MainWindowViewModel.class);
     bind(SettingsViewModel.class).in(Singleton.class);
     bind(ScheduleRolesViewModel.class).in(Singleton.class);
   }
 
-  /** The service file (W5, C9). */
+  /** The service file. */
   @Provides
   @Singleton
   ServiceStore serviceStore() {
     return new ServiceStore(location, files);
   }
 
-  /** The error dialog's texts and the support details, with this app's version (R26, R28). */
+  /** The error dialog's texts and the support details, with this app's version. */
   @Provides
   @Singleton
   ErrorModel errorModel() {
@@ -210,7 +207,7 @@ public final class AppModule extends AbstractModule {
       RetryOnce retry,
       SlidesCleanerPort cleaner,
       MonotonicClock clock) {
-    // The layouts are made for each run; HymnLayout gets a new unseeded generator (D3).
+    // The layouts are made for each run; HymnLayout gets a new unseeded generator.
     return snapshot -> {
       TextMeasurer measurer = TextMeasurer.bundled();
       return new MakeSlidesRun(
@@ -230,7 +227,7 @@ public final class AppModule extends AbstractModule {
   }
 
   /**
-   * A new unseeded generator for one run's hymn backgrounds (D3): {@code getDefault} makes a new
+   * A new unseeded generator for one run's hymn backgrounds: {@code getDefault} makes a new
    * instance on every call, seeded differently each time.
    */
   static RandomGenerator hymnGenerator() {

@@ -8,9 +8,8 @@ import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 
 /**
- * FlatLaf Light or FlatLaf Dark (functional-spec R25, security-design S7). Every screen uses
- * FlatLaf's own colours from the look and feel, never colours of its own, so both themes keep the
- * contrast FlatLaf was made with. Added 2026-12-25, u4-service-builder code-generation, Step 16.
+ * FlatLaf Light or FlatLaf Dark. Every screen uses FlatLaf's own colours from the look and feel,
+ * never colours of its own, so both themes keep the contrast FlatLaf was made with.
  */
 public final class Themes {
 
@@ -24,8 +23,7 @@ public final class Themes {
       FlatLightLaf.setup();
     }
     // A spinner's text is right aligned by default, and each new look and feel applies that again
-    // (BasicSpinnerUI). The date stays left aligned with this (Changed 2026-12-25,
-    // u4-service-builder code-generation, Step 20 feedback 3).
+    // (BasicSpinnerUI). The date stays left aligned with this.
     UIManager.put("Spinner.editorAlignment", SwingConstants.LEADING);
     FlatLaf.updateUI();
   }

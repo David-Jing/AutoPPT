@@ -5,10 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
-/**
- * How the screens write a date (frontend-components MainWindow, ScheduleEditor). Added 2026-12-25,
- * u4-service-builder code-generation, Step 16. Written after the code.
- */
+/** How the screens write a date (the main window and the schedule editor). */
 class DatesTest {
 
   @Test
@@ -17,7 +14,6 @@ class DatesTest {
     assertThat(Dates.display(LocalDate.of(2026, 9, 6))).isEqualTo("Sunday 6 Sep 2026");
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback. */
   @Test
   void everyDisplayHoldsTheLongestDayNameWithATwoDigitDayOfEveryMonth() {
     assertThat(Dates.everyDisplay())

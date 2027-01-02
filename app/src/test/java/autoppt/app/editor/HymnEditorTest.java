@@ -70,11 +70,7 @@ import javax.swing.plaf.basic.BasicComboBoxUI;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * The hymn editor against the fakes, with no window. Added 2026-12-30, u5-hymns-and-sharing
- * code-generation, Step 16; written after the code. The theme switch and the arriving hymns are
- * U4's picker tests, moved here.
- */
+/** The hymn editor against the fakes, with no window, including the hymn picker's behaviour. */
 class HymnEditorTest {
 
   private static final String HYMN_TYPES =
@@ -321,7 +317,6 @@ class HymnEditorTest {
         .toList();
   }
 
-  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
   @Test
   void everyHymnMessageIsUnderTheButtonsInOneOrder() throws Exception {
     openWithGrace();
@@ -699,7 +694,6 @@ class HymnEditorTest {
     assertThat(shown("hymn.none")).isFalse();
   }
 
-  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22 feedback 1.
   @Test
   void newHymnIsAButtonBesideTheDropDownThatEnterAlsoPresses() throws Exception {
     openWithGrace();
@@ -726,7 +720,6 @@ class HymnEditorTest {
     assertThat(answers.asked).containsExactly("NEW 50");
   }
 
-  // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 22.
   @Test
   void newHymnsPictureIsAnAccentDiscWithAWhitePlusInBothThemes() throws Exception {
     LookAndFeel before = UIManager.getLookAndFeel();

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import autoppt.app.work.BackgroundWork.TaskListener;
 import autoppt.core.ports.PortFailure;
 import autoppt.core.ports.PortFailure.Kind;
-import autoppt.core.testing.U2;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -15,7 +14,6 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-@U2
 class BackgroundWorkTest {
 
   private static final Duration LIMIT = Duration.ofSeconds(5);

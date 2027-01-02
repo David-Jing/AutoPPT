@@ -7,10 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * The rules of the hymn drop-down's search (frontend-components HymnEditor, AC7.1.1), with no Swing
- * in it. Added 2026-12-25, u4-service-builder code-generation, Step 16.
- */
+/** The rules of the hymn drop-down's search, with no Swing in it. */
 public final class HymnSearch {
 
   private HymnSearch() {}

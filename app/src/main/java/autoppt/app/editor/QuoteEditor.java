@@ -11,11 +11,9 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 /**
- * The Spiritual Wisdom editor (M3h, frontend-components QuoteEditor): the Title, one Quote box with
- * the TextEditor's buttons and warning, and the Source, a one-line field. The layout writes "— "
- * before the source, so the user types the source only (AC9.4.2). Added 2026-12-25,
- * u4-service-builder code-generation, Step 16. Changed 2026-12-25, u4-service-builder
- * code-generation, Step 20 feedback 2.
+ * The Spiritual Wisdom editor: the Title, one Quote box with the TextEditor's buttons and warning,
+ * and the Source, a one-line field. The layout writes "— " before the source, so the user types the
+ * source only.
  */
 final class QuoteEditor implements Editor {
 
@@ -48,8 +46,7 @@ final class QuoteEditor implements Editor {
     source = EditorParts.field("quote.source", typed -> model.setSource(id, typed));
     EditorParts.line(panel, heading);
     EditorParts.line(panel, warning);
-    // The two empty-field notes: added 2026-12-26, u4-service-builder code-generation, Step 20
-    // feedback 13-14.
+    // The notes that say what an empty field does.
     EditorParts.group(
         panel,
         EditorParts.label(text.get("editor.title"), title),

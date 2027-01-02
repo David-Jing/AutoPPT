@@ -9,9 +9,9 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import org.yaml.snakeyaml.LoaderOptions;
 
 /**
- * The one safe JSON mapper and the one safe YAML mapper (security-design S6): default typing off,
- * no polymorphic types, unknown fields ignored (NFR12.3), nesting at most 50, YAML aliases at most
- * 50 and at most 1 MB of code points. A file over 1 MB is refused before parsing.
+ * The one safe JSON mapper and the one safe YAML mapper: default typing off, no polymorphic types,
+ * unknown fields ignored, nesting at most 50, YAML aliases at most 50 and at most 1 MB of code
+ * points. A file over 1 MB is refused before parsing.
  */
 public final class SafeParsing {
 

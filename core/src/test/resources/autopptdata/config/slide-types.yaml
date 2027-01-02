@@ -1,5 +1,5 @@
-# The slide types (contract C7; tags from contract C10). "+ Add slide" is built from this list.
-# Which title-text layout each type uses was checked against the template in spike S2
+# The slide types. "+ Add slide" is built from this list.
+# Which title-text layout each type uses was checked on real slides
 # (2026-12-19): autoppt:title-text 3 is a dynamic Apostles' Creed layout no type uses, because
 # the static creed is used; autoppt:title-text 5 is Prayer of Confession's alone. The static tag
 # names are still provisional until the first full service is made.
@@ -12,13 +12,11 @@
 # rounded down to a whole point (0.8 turns 72 pt into 57, 45 into 36 and 40 into 32). The
 # sermon's own title is never made smaller; its titleSmallScale is for its passage slides'
 # titles. passageTag, the tag of those slides, is required for the sermon editor only.
-# (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
 # Every type has a name: what the app shows in the slide list and in "+ Add slide".
 # Every type whose editor is text-blocks has numberedItems: true when the app numbers its
 # items 1, 2, 3 (Supplications), false otherwise. The Catechism has its own editor, catechism:
-# one title and one body. (Changed 2026-12-24, u4-service-builder functional-design)
-# The titleMaxLength values other than sermon's 120 are working values for now. (Changed
-# 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3)
+# one title and one body.
+# The titleMaxLength values other than sermon's 120 are working values for now.
 # Read-only in the app. The developer edits this file.
 schemaVersion: 1
 types:
@@ -34,77 +32,70 @@ types:
     layoutKind: passage
     editor: passage
     defaultTitle: null # each preset row gives its own title
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    titleMaxLength: 50
     titleSmallScale: 0.8
-  # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 5): Monthly Scripture
-  # is its own type, so the slide list names it.
+  # Monthly Scripture is its own type, so the slide list names it.
   - key: monthly-scripture
     name: "Monthly Scripture"
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
-    defaultTitle: "Monthly Scripture" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "MONTHLY SCRIPTURE"
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    defaultTitle: "Monthly Scripture"
+    titleMaxLength: 50
     titleSmallScale: 0.8
-  # Changed 2026-12-26 (u4-service-builder code-generation, Step 20 feedback 13-14): one Bible
-  # Verse Memorization type serves this week and next week; the preset's rows differ by title, like
-  # the Catechism rows.
+  # One Bible Verse Memorization type serves this week and next week; the preset's rows differ by
+  # title, like the Catechism rows.
   - key: bible-verse-memorization
     name: "Bible Verse Memorization"
     tag: "autoppt:title-text 2"
     layoutKind: passage
     editor: passage
-    defaultTitle: "Bible Verse Memorization" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "BIBLE VERSE MEMORIZATION"
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    defaultTitle: "Bible Verse Memorization"
+    titleMaxLength: 50
     titleSmallScale: 0.8
-  # Changed 2026-12-24 (u4-service-builder functional-design, Q11 A): Call to Worship is its own
-  # type. Each chapter's slides are titled with its reference and have no reference line.
-  # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): the Sermon
-  # Passage is now part of the Sermon type below.
+  # Call to Worship is its own type. Each chapter's slides are titled with its reference and have no reference line.
   - key: call-to-worship
     name: "Call to Worship"
-    tag: "autoppt:title-text 4" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): was title-text 2
+    tag: "autoppt:title-text 4"
     layoutKind: reference-passage
     editor: reference-passage
     defaultTitle: null
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    titleMaxLength: 50
     titleSmallScale: 0.8
-  # Changed 2026-12-19 (u3-layout code-generation, Q19): Prayer of Confession has its own
-  # layout, autoppt:title-text 5. It is laid out like a Bible passage with its own title.
+  # Prayer of Confession has its own layout, autoppt:title-text 5. It is laid out like a Bible passage with its own title.
   - key: prayer-of-confession
     name: "Prayer of Confession"
     tag: "autoppt:title-text 5"
     layoutKind: passage
     editor: passage
     defaultTitle: "Prayer of Confession"
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    titleMaxLength: 50
     titleSmallScale: 0.8
   - key: offering
     name: "Offering"
     tag: "autoppt:offering"
     layoutKind: passage
     editor: passage
-    defaultTitle: "Offering" # Changed 2026-12-08: the template's Offering slide has a {Title} placeholder
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    defaultTitle: "Offering" # the template's Offering slide has a {Title} placeholder
+    titleMaxLength: 50
     titleSmallScale: 0.8
   - key: sunday-service-header
     name: "Sunday Service Header"
     tag: "autoppt:title-text 1"
     layoutKind: header
     editor: header
-    defaultTitle: "Sunday Service" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was null
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    defaultTitle: "Sunday Service"
+    titleMaxLength: 50
     titleSmallScale: 0.8
   - key: worship-header
     name: "Worship Header"
     tag: "autoppt:title-text 1"
     layoutKind: header
     editor: header
-    defaultTitle: "Worship" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was null
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    defaultTitle: "Worship"
+    titleMaxLength: 50
     titleSmallScale: 0.8
-  # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): Sermon Header and
-  # Sermon Passage are one type. Its first slide is the Sermon Header on tag (the title at the
+  # Sermon Header and Sermon Passage are one type. Its first slide is the Sermon Header on tag (the title at the
   # template size, the speaker, no date); then, when the passage field is not empty, the passage
   # slides on passageTag, each chapter's slides titled with its reference and no reference line.
   # titleSmallScale is for those reference titles only.
@@ -119,45 +110,45 @@ types:
     titleSmallScale: 0.8
   - key: announcements
     name: "Announcements"
-    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 3
+    tag: "autoppt:title-text 2"
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: "Announcements"
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    titleMaxLength: 50
     titleSmallScale: 0.8
     numberedItems: false
   - key: supplications
     name: "Supplications"
-    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 3
+    tag: "autoppt:title-text 2"
     layoutKind: text-blocks
     editor: text-blocks
     defaultTitle: "Supplications"
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    titleMaxLength: 50
     titleSmallScale: 0.8
-    numberedItems: true # the app numbers the items 1, 2, 3 (Changed 2026-12-24, Q9 A)
+    numberedItems: true # the app numbers the items 1, 2, 3
   - key: catechism
     name: "Catechism"
-    tag: "autoppt:title-text 2" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 3): was title-text 4
+    tag: "autoppt:title-text 2"
     layoutKind: text-blocks
-    editor: catechism # one title and one body, no items (Changed 2026-12-24, Q13)
+    editor: catechism # one title and one body, no items
     defaultTitle: null # each preset row gives its own title
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    titleMaxLength: 50
     titleSmallScale: 0.8
   - key: spiritual-wisdom
     name: "Spiritual Wisdom"
-    tag: "autoppt:title-text 2" # Changed 2026-12-19 (Q18): was title-text 5
+    tag: "autoppt:title-text 2"
     layoutKind: quote
     editor: quote
-    defaultTitle: "Spiritual Wisdom and Profound Sayings" # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 6-8): was "SPIRITUAL WISDOM AND PROFOUND SAYINGS"
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
-    titleSmallScale: 1.0 # Changed 2026-12-19 (Q20): a 2-line title keeps the template size
+    defaultTitle: "Spiritual Wisdom and Profound Sayings"
+    titleMaxLength: 50
+    titleSmallScale: 1.0 # a 2-line title keeps the template size
   - key: chinese-monthly-scripture
     name: "Chinese Monthly Scripture"
-    tag: "autoppt:title-text 2" # Changed 2026-12-08: was title-text 13; the title-only type is removed
+    tag: "autoppt:title-text 2"
     layoutKind: title-only
     editor: title-only
     defaultTitle: "本月金句"
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    titleMaxLength: 50
     titleSmallScale: 0.8
   - key: hymn
     name: "Hymn"
@@ -165,7 +156,7 @@ types:
     layoutKind: hymn
     editor: hymn
     defaultTitle: null
-    titleMaxLength: 50 # Changed 2026-12-25 (u4-service-builder code-generation, Step 20 feedback 9): was 40
+    titleMaxLength: 50
     titleSmallScale: 0.8
   - key: next-week-schedule
     name: "Next Week's Schedule"

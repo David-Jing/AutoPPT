@@ -6,8 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The address typed in the Link dialog (security-design S5, NFR11.4, frontend-components
- * TextEditor). Added 2026-12-25, u4-service-builder code-generation, Step 15.
+ * The address typed in the Link dialog.
  *
  * <p>The address is trimmed. One that holds a space is refused; one that starts with {@code
  * http://} or {@code https://} (any case) is kept as it is; any other gets {@code https://} in

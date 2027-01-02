@@ -39,9 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * The Settings dialog's view model against the fakes, with background work on the calling thread
- * (functional-spec W9, R25; performance-design D3). Added 2026-12-25, u4-service-builder
- * code-generation, Step 15. Written after the code.
+ * The Settings dialog's view model against the fakes, with background work on the calling thread.
  */
 class SettingsViewModelTest {
 
@@ -63,7 +61,7 @@ class SettingsViewModelTest {
   private final List<String> events = new ArrayList<>();
   private final List<String> covers = new ArrayList<>();
   private final List<String> supportTexts = new ArrayList<>();
-  // Reload all hymns (Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 17).
+  // Reload all hymns.
   private final MainWindowStandIn mainWindow = new MainWindowStandIn();
   private final List<SettingsViewModel.State> states = new ArrayList<>();
   private boolean confirmReload = true;
@@ -271,7 +269,6 @@ class SettingsViewModelTest {
     assertThat(settings.theme()).isEqualTo(Theme.DARK);
   }
 
-  /** Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4. */
   @Test
   void theNameIsSavedOnCloseAndAnEmptyNameKeepsTheSavedOne() {
     model.nameTyped("  Peter ");
@@ -315,14 +312,12 @@ class SettingsViewModelTest {
     model.signOut();
 
     assertThat(auth.calls()).singleElement().asString().startsWith("signOut");
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
     assertThat(settings.name()).contains("Peter");
     assertThat(events).containsExactly("close", "sign in again");
     assertThat(work.started()).contains(TaskKind.SIGN_OUT);
   }
 
-  // Reload all hymns (U5 functional-spec W8, R15, R16; added 2026-12-30, u5-hymns-and-sharing
-  // code-generation, Step 17). Written after the code.
+  // Reload all hymns.
 
   @Test
   void aReloadThatWorksHandsOverTheNewHymnsAndSaysSoUntilSettingsOpensAgain() {

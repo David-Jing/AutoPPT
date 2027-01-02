@@ -12,9 +12,8 @@ import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 /**
- * What each layout kind needs on its template slides (u6-template-check plan Step 3; BR2.1): which
- * placeholders, which of them the layout measures, and the schedule's role. A tag several types
- * share needs everything each of them needs.
+ * What each layout kind needs on its template slides: which placeholders, which of them the layout
+ * measures, and the schedule's role. A tag several types share needs everything each of them needs.
  */
 class KindNeedsTest {
 

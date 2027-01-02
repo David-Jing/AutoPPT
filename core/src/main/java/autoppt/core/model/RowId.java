@@ -2,7 +2,7 @@ package autoppt.core.model;
 
 import java.util.Objects;
 
-/** A stable string for one row of the service (contract C5). */
+/** A stable string for one row of the service. */
 public record RowId(String value) {
   public RowId {
     Objects.requireNonNull(value, "value");

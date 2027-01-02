@@ -12,8 +12,8 @@ public interface BibleSource {
   Passage passage(String reference) throws PortFailure;
 
   /**
-   * Checks a CANDIDATE key with one inexpensive request, before anything is saved (FR2.4, FR2.9).
-   * KeyRejected if refused. Time limit 10 s.
+   * Checks a CANDIDATE key with one inexpensive request, before anything is saved. KeyRejected if
+   * refused. Time limit 10 s.
    */
   void checkKey(String candidateEsvKey) throws PortFailure;
 }

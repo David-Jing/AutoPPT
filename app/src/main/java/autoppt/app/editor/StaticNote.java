@@ -7,11 +7,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
-/**
- * A static slide (M3k, frontend-components StaticNote): the type's name and "This slide is copied
- * as it is and has no settings." Added 2026-12-25, u4-service-builder code-generation, Step 16.
- * Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
- */
+/** A static slide: the type's name and "This slide is copied as it is and has no settings." */
 final class StaticNote implements Editor {
 
   private final JPanel panel = EditorParts.column();

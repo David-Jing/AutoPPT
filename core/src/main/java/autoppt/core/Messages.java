@@ -6,8 +6,7 @@ import java.util.ResourceBundle;
 
 /**
  * The user-facing text that core produces, such as a row's plain reason, read from the resource
- * bundle {@code autoppt/core/messages.properties} (functional-spec R12: all UI text is in resource
- * files).
+ * bundle {@code autoppt/core/messages.properties} (all UI text is in resource files).
  */
 public final class Messages {
 

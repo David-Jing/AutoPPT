@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The result of one run of Check template (BR5.4).
+ * The result of one run of Check template.
  *
  * @param problems every problem found, in the order the report lists them; empty when it passes
  * @param notices the heads-ups, by slide number then tag, which never change the outcome

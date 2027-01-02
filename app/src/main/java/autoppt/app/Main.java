@@ -29,15 +29,14 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 
 /**
- * Starts the app (functional-spec W1 step 1; security-design S3, S7; performance-design D6). The
- * order matters:
+ * Starts the app. The order matters:
  *
  * <ol>
  *   <li>a silent default uncaught-exception handler is set, so nothing is printed to the console;
  *   <li>the one {@link Redactor} is put in {@link RedactorHolder} before anything logs;
  *   <li>the owner-only app-data, library and logs folders are made, before the first logger, so
- *       Logback never makes the logs folder itself (review R8-01); if they cannot be made the app
- *       exits with nothing written or printed;
+ *       Logback never makes the logs folder itself; if they cannot be made the app exits with
+ *       nothing written or printed;
  *   <li>the first logger starts Logback, and the logging uncaught-exception handler replaces the
  *       silent one ({@link StartupOrder});
  *   <li>the single-copy lock is taken, or "AutoPPT is already open" shows and this copy exits;
@@ -50,8 +49,7 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
  *       2026-12-05, docs/layout-calibration.md);
  *   <li>the one injector is built;
  *   <li>the saved theme is read from settings.json, light when there is none, and the screens start
- *       on the Swing thread with it (Changed 2026-12-25, u4-service-builder code-generation, Step
- *       20 feedback 10-11).
+ *       on the Swing thread with it.
  * </ol>
  *
  * Logback configures itself through {@code AutoPptLogConfigurator} when the first logger exists.
@@ -106,7 +104,7 @@ public final class Main {
     SecretStore secrets = new FileSecretStore(location, files, redactor);
     log.info("app secret store loaded present={}", secrets.load().isPresent());
     // java.util.logging goes into the same redacted log file: the JDK's console handler is removed
-    // first (security-design S3).
+    // first.
     SLF4JBridgeHandler.removeHandlersForRootLogger();
     SLF4JBridgeHandler.install();
 
@@ -126,8 +124,8 @@ public final class Main {
     Injector injector =
         Guice.createInjector(
             new AppModule(location, files, redactor, secrets, UiThread.swing(), devConfig));
-    // The saved theme, read here off the Swing thread, so the start-up screen and the wizard use
-    // it too (Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11).
+    // The saved theme, read here off the Swing thread, so the start-up screen and the wizard use it
+    // too.
     Theme theme = StartupOrder.startTheme(injector.getInstance(UserSettings.class), log);
     SwingUtilities.invokeLater(
         () -> {
@@ -160,7 +158,10 @@ public final class Main {
     }
   }
 
-  /** M8a: OK is the only button and the default; Enter and Escape both close it. */
+  /**
+   * The "already open" message: OK is the only button and the default; Enter and Escape both close
+   * it.
+   */
   private static void showAlreadyOpen() {
     if (GraphicsEnvironment.isHeadless()) {
       return;

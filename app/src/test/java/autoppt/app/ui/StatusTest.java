@@ -5,10 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * The status symbol at the start of a line, taken off so an icon can be shown instead. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
- */
+/** The status symbol at the start of a line, taken off so an icon can be shown instead. */
 class StatusTest {
 
   private static Status.Split with(StatusIcon icon, String text) {

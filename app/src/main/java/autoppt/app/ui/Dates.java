@@ -7,8 +7,7 @@ import java.util.Locale;
 
 /**
  * How the screens write a date: "Sunday 22 Nov 2026", the day name, the day, the short month and
- * the year (frontend-components MainWindow, ScheduleEditor). Added 2026-12-25, u4-service-builder
- * code-generation, Step 16.
+ * the year.
  */
 public final class Dates {
 
@@ -28,8 +27,7 @@ public final class Dates {
 
   /**
    * Every day of 28 years as written, which holds every day name with every day and month: what the
-   * date picker measures to find its widest text. Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 feedback.
+   * date picker measures to find its widest text.
    */
   public static List<String> everyDisplay() {
     LocalDate first = LocalDate.of(2024, 1, 1);

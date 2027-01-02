@@ -1,6 +1,6 @@
 package autoppt.core.startup;
 
-/** The status line of the start-up screen (functional-spec SM1). */
+/** The status line of the start-up screen. */
 public enum StartupStatus {
   /** The internet check is running. */
   CHECKING_CONNECTION,

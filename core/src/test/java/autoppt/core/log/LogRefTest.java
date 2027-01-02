@@ -2,11 +2,9 @@ package autoppt.core.log;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import autoppt.core.testing.U2;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-@U2
 class LogRefTest {
 
   @AfterEach

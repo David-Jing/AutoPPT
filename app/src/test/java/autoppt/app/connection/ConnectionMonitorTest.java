@@ -6,14 +6,12 @@ import autoppt.app.log.LogCapture;
 import autoppt.app.work.CallingThreadBackgroundWork;
 import autoppt.app.work.TaskKind;
 import autoppt.core.fakes.FakeConnectivityProbe;
-import autoppt.core.testing.U2;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-@U2
 class ConnectionMonitorTest {
 
   private final FakeConnectivityProbe probe = new FakeConnectivityProbe();

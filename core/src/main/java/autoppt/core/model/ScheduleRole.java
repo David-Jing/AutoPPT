@@ -3,7 +3,7 @@ package autoppt.core.model;
 import java.util.Objects;
 
 /**
- * One role of the template's schedule table (contract C5, C10).
+ * One role of the template's schedule table.
  *
  * @param label the left-column text
  * @param placeholderKey the key used in {@code PlannedSlide.replacements}

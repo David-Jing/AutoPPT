@@ -6,10 +6,7 @@ import autoppt.app.ui.UiText;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * The Link dialog's address (security-design S5). Added 2026-12-25, u4-service-builder
- * code-generation, Step 15. Written after the code.
- */
+/** The Link dialog's address. */
 class LinkAddressTest {
 
   private final LinkAddress link = new LinkAddress(new UiText());

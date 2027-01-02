@@ -3,8 +3,8 @@ package autoppt.core.model;
 import java.util.Objects;
 
 /**
- * One verse of a passage: its chapter, its number and its text (contract C5). A new chapter within
- * a passage starts a new slide; the layout finds it by comparing chapters (U3 Q28).
+ * One verse of a passage: its chapter, its number and its text. A new chapter within a passage
+ * starts a new slide; the layout finds it by comparing chapters.
  *
  * @param chapter the chapter, taken from the ESV verse id BBCCCVVV; at least 1
  */

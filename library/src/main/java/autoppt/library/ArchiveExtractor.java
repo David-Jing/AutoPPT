@@ -14,12 +14,12 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.tar.TarConstants;
 
 /**
- * Reads the library archive the full download fetches (security-design S9, changed 2026-12-06,
- * simplification). Apache Commons Compress reads the gzipped tar, including the pax and GNU long
- * names and the pax global header the file service writes. The archive's single top-level folder is
- * stripped from every name; only regular files whose remaining path is a library file ({@link
- * LibraryPaths#isKept}: under {@code config/} or {@code hymns/}, with no {@code ..}) are kept, and
- * every other entry (links, folders, other files) is skipped. Nothing is written to disk here.
+ * Reads the library archive the full download fetches. Apache Commons Compress reads the gzipped
+ * tar, including the pax and GNU long names and the pax global header the file service writes. The
+ * archive's single top-level folder is stripped from every name; only regular files whose remaining
+ * path is a library file ({@link LibraryPaths#isKept}: under {@code config/} or {@code hymns/},
+ * with no {@code ..}) are kept, and every other entry (links, folders, other files) is skipped.
+ * Nothing is written to disk here.
  */
 final class ArchiveExtractor {
 

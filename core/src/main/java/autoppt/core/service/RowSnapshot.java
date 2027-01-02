@@ -9,26 +9,22 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * One row of the service, unchangeable (functional-spec "Data the Unit keeps"; performance-design
- * D2). A field the row's editor does not use is empty. Added 2026-12-25, u4-service-builder
- * code-generation, Step 9.
+ * One row of the service, unchangeable. A field the row's editor does not use is empty.
  *
  * @param id the row's id, stable for its life
- * @param type the slide-type key in slide-types.yaml (contract C7)
- * @param title the title as typed (types with a Title field, R10)
+ * @param type the slide-type key in slide-types.yaml
+ * @param title the title as typed (types with a Title field)
  * @param passage the passage field as typed (passage and reference-passage editors)
  * @param hymnId the chosen hymn's id (hymn editor)
- * @param hymnCopy the chosen hymn's title and blocks as last seen (R12)
- * @param hymnEdit the hymn row's local edit or new hymn, not yet saved for everyone (U5 R1; added
- *     2026-12-29, u5-hymns-and-sharing code-generation, Step 3)
+ * @param hymnCopy the chosen hymn's title and blocks as last seen
+ * @param hymnEdit the hymn row's local edit or new hymn, not yet saved for everyone
  * @param items one Markdown text per item (text-blocks editor)
  * @param text one Markdown text (catechism body, quote)
  * @param source a quote's source
  * @param names a schedule row's names by role placeholder key
- * @param speaker the sermon's speaker (Changed 2026-12-25, u4-service-builder code-generation, Step
- *     20 feedback 3)
+ * @param speaker the sermon's speaker
  * @param unknownKeys every key of the row in service.json this app does not know, as read, so a
- *     save writes it back (contract C9). A value may be null
+ *     save writes it back. A value may be null
  */
 public record RowSnapshot(
     RowId id,
@@ -113,7 +109,7 @@ public record RowSnapshot(
         unknownKeys);
   }
 
-  /** The chosen hymn's id and its copy as last seen (R12; added 2026-12-25, Step 10). */
+  /** The chosen hymn's id and its copy as last seen. */
   public RowSnapshot withHymn(String newHymnId, HymnCopy newCopy) {
     return new RowSnapshot(
         id,
@@ -131,7 +127,7 @@ public record RowSnapshot(
         unknownKeys);
   }
 
-  /** The row with no hymn, copy or edit (U5 W4, W8 step 5; added 2026-12-29, Step 5). */
+  /** The row with no hymn, copy or edit. */
   public RowSnapshot withoutHymn() {
     return new RowSnapshot(
         id,
@@ -149,7 +145,7 @@ public record RowSnapshot(
         unknownKeys);
   }
 
-  /** The row's local edit, or none (U5 R1; added 2026-12-29, Step 3). */
+  /** The row's local edit, or none. */
   public RowSnapshot withHymnEdit(Optional<LocalHymnEdit> newEdit) {
     return new RowSnapshot(
         id,

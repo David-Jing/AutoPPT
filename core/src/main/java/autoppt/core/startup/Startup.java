@@ -16,15 +16,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Runs start-up as one linear flow (functional-spec SM1, W1 steps 2 to 7; changed 2026-12-06,
- * simplification: no step timings or budgets): the connection check, the update check (which stops
- * at the new-version screen when a newer release is published; Changed 2026-12-31, u7-packaging
- * code-generation, Step 5), the wizard if setup data is missing, otherwise the library refresh (or
- * the full download when the cache is not complete or the refresh asks for it), then reading the
- * configuration. Each step shows its status. A failed refresh, or a failed full download over a
- * complete cache, opens with the old cache and a note; a failed download with no cache shows the
- * library-not-available screen, whose Try again runs {@link #retryDownload}. The single-copy lock
- * and loading the saved keys come before, in Main.
+ * Runs start-up as one linear flow: the connection check, the update check (which stops at the
+ * new-version screen when a newer release is published), the wizard if setup data is missing,
+ * otherwise the library refresh (or the full download when the cache is not complete or the refresh
+ * asks for it), then reading the configuration. Each step shows its status. A failed refresh, or a
+ * failed full download over a complete cache, opens with the old cache and a note; a failed
+ * download with no cache shows the library-not-available screen, whose Try again runs {@link
+ * #retryDownload}. The single-copy lock and loading the saved keys come before, in Main.
  */
 public final class Startup {
 
@@ -73,7 +71,6 @@ public final class Startup {
    * The new-version screen's Continue: runs the rest of start-up from after the update check (the
    * saved data, then the wizard or the library refresh and the main window), as {@link
    * #retryDownload} does for Try again. Nothing else of start-up runs while that screen shows.
-   * Added 2026-12-31, u7-packaging code-generation, Step 5.
    */
   public synchronized StartupResult continueAfterNewVersion(StartupListener listener) {
     return afterUpdateCheck(listener);
@@ -110,26 +107,28 @@ public final class Startup {
     return ready(listener, notes);
   }
 
-  /** LNA's Try again: runs the full download again, then gets ready. */
+  /**
+   * Try again on the library-not-available screen: runs the full download again, then gets ready.
+   */
   public synchronized StartupResult retryDownload(StartupListener listener) {
     return downloadThenReady(listener);
   }
 
-  /** A newer published release with this computer's zip, or empty (FR16.3, FR16.4). */
+  /** A newer published release with this computer's zip, or empty. */
   private Optional<ReleaseInfo> checkForUpdate() {
     try {
       return releases.newerThan(currentVersion);
     } catch (PortFailure | RuntimeException ignored) {
-      // A failed update check is silent (FR16.5).
+      // A failed update check is silent.
       return Optional.empty();
     }
   }
 
   /**
-   * S1d entered from {@code fullDownloadNeeded}: the complete old cache is still there, so a failed
-   * full download of any kind, {@code NeedsAppUpdate} included, opens with that cache and the note
-   * "Couldn't check for hymn updates", never LNA or UR (functional-spec SM1 S1d, W1 step 6, the
-   * error table; verification N-1).
+   * A full download asked for by {@code fullDownloadNeeded}: the complete old cache is still there,
+   * so a failed full download of any kind, {@code NeedsAppUpdate} included, opens with that cache
+   * and the note "Couldn't check for hymn updates", never the library-not-available or
+   * update-required screen.
    */
   private void downloadOverCompleteCache(StartupListener listener, List<StartupNote> notes) {
     listener.status(StartupStatus.DOWNLOADING);

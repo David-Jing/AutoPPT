@@ -32,10 +32,9 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 /**
- * "New hymn" (U5 frontend-components NewHymnDialog; mockup M3e): Title and Lyrics, then Cancel and
- * Add hymn. Add hymn is off until both show something, and is the default button. Enter in the
- * lyrics is a new line, Tab moves the focus, and Escape and Cancel change nothing. Added
- * 2026-12-30, u5-hymns-and-sharing code-generation, Step 15.
+ * "New hymn": Title and Lyrics, then Cancel and Add hymn. Add hymn is off until both show
+ * something, and is the default button. Enter in the lyrics is a new line, Tab moves the focus, and
+ * Escape and Cancel change nothing.
  */
 final class NewHymnDialog {
 
@@ -129,7 +128,7 @@ final class NewHymnDialog {
     lyrics.getAccessibleContext().setAccessibleDescription(hint);
     lyrics.setLineWrap(true);
     lyrics.setWrapStyleWord(true);
-    // Tab moves to the next control; Enter is a new line (R18).
+    // Tab moves to the next control; Enter is a new line.
     lyrics.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
     lyrics.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
     FieldUndo.install(lyrics);

@@ -51,7 +51,6 @@ import autoppt.core.service.ServiceStore;
 import autoppt.core.settings.UserSettings;
 import autoppt.core.setup.SetupService;
 import autoppt.core.testing.ConfigFiles;
-import autoppt.core.testing.U2;
 import autoppt.core.time.MonotonicClock;
 import autoppt.core.time.RetryOnce;
 import ch.qos.logback.classic.Level;
@@ -88,7 +87,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 
-@U2
 class LoggingTest {
 
   @TempDir Path dir;
@@ -163,19 +161,17 @@ class LoggingTest {
 
   @Test
   void theCheckTemplateFileNameNamesTheActiveAndTheRolledFiles() {
-    // Added 2026-12-28, u6-template-check code-generation, Step 7 (security-design S5, NFR9.5).
     assertLogFileNames("check-template", "check-template");
   }
 
   @Test
   void withoutTheFileNamePropertyTheFilesAreNamedAutoppt() {
-    // Added 2026-12-28, u6-template-check code-generation, Step 7.
     assertLogFileNames(null, "autoppt");
   }
 
   @Test
   void aFileNameThatIsNotAPlainNameIsIgnored() {
-    // Added 2026-12-28, u6-template-check code-generation, Step 7: it can never name a path.
+    // The property can never name a path.
     assertLogFileNames("../x", "autoppt");
   }
 
@@ -404,7 +400,7 @@ class LoggingTest {
     assertThat(global).doesNotContain("jul info " + marker, "test-secret-jul");
   }
 
-  /** One slide type per editor kind, for the typed-text check below (U4 Step 18). */
+  /** One slide type per editor kind, for the typed-text check below. */
   private static final String EVERY_EDITOR =
       """
       schemaVersion: 1
@@ -438,7 +434,6 @@ class LoggingTest {
 
   @Test
   void textTypedInEveryEditorIsNeverWrittenToTheLogBySavingOrMakingSlides() throws Exception {
-    // Added 2026-12-25, u4-service-builder code-generation, Step 18 (S1, NFR9.2).
     String folder = System.getProperty(AutoPptLogConfigurator.LOG_FOLDER_PROPERTY);
     assumeTrue(folder != null, "the build sets the test log folder");
     RedactorHolder.set(redactor);
@@ -474,8 +469,7 @@ class LoggingTest {
     files.createFolders();
     UserSettings settings = new UserSettings(location, files);
     CallingThreadBackgroundWork work = new CallingThreadBackgroundWork();
-    // A slide for every type, so the run reaches FINISHED and writes every row (changed
-    // 2026-12-25 after the code-generation review: the run used to end with nothing made).
+    // A slide for every type, so the run reaches FINISHED and writes every row.
     FakeGoogleSlides slides = new FakeGoogleSlides(everySlide());
     FakeBibleSource bible =
         new FakeBibleSource()
@@ -527,7 +521,6 @@ class LoggingTest {
             "spiritual-wisdom",
             "next-week-schedule",
             "worship-header",
-            // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3.
             "sermon",
             "chinese-monthly-scripture",
             "doxology")) {
@@ -537,7 +530,7 @@ class LoggingTest {
     for (MainWindowViewModel.RowView view : model.state().rows()) {
       RowId id = view.id();
       model.setTitle(id, text.apply("Title"));
-      // The passage reference as typed may be logged, quoted and cut (NFR9.2, FR15.4).
+      // The passage reference as typed may be logged, quoted and cut.
       model.setPassage(id, "John 8:12");
       model.passageFieldLeft(id);
       model.setItems(id, List.of(text.apply("Item"), text.apply("Item")));
@@ -560,8 +553,7 @@ class LoggingTest {
 
   @Test
   void savingAddingAndDeletingAHymnNeverLogsItsLyricsItsTitleOrTheName() throws Exception {
-    // Added 2026-12-30, u5-hymns-and-sharing code-generation, Step 14 (S1, NFR9.2). The hymn id
-    // may be logged.
+    // The hymn id may be logged.
     String folder = System.getProperty(AutoPptLogConfigurator.LOG_FOLDER_PROPERTY);
     assumeTrue(folder != null, "the build sets the test log folder");
     RedactorHolder.set(redactor);

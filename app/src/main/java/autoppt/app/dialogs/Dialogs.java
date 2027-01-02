@@ -17,10 +17,9 @@ import javax.swing.JRootPane;
 import javax.swing.WindowConstants;
 
 /**
- * What every dialog shares (security-design S7): a modal window over its owner, buttons with stable
- * names, the default button set with {@code JRootPane.setDefaultButton}, and Escape bound with
- * {@link OrderedFocus#onEscape}. Only FlatLaf's own colours and fonts are used. Added 2026-12-25,
- * u4-service-builder code-generation, Step 17.
+ * What every dialog shares: a modal window over its owner, buttons with stable names, the default
+ * button set with {@code JRootPane.setDefaultButton}, and Escape bound with {@link
+ * OrderedFocus#onEscape}. Only FlatLaf's own colours and fonts are used.
  */
 final class Dialogs {
 
@@ -81,8 +80,7 @@ final class Dialogs {
 
   /**
    * The part of {@link #finish} that needs only the root pane, so it can be built and checked with
-   * no window: the content and the buttons, the default button and Escape. Added 2026-12-26,
-   * u4-service-builder code-generation, review-02 answers.
+   * no window: the content and the buttons, the default button and Escape.
    */
   static void fill(
       JRootPane root,
@@ -107,7 +105,7 @@ final class Dialogs {
 
   /**
    * The rest of {@link #finish}: the focus when the dialog opens, its size and its place over its
-   * owner. Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
+   * owner.
    */
   static void place(JDialog dialog, JComponent focus, Dimension size) {
     if (focus != null) {

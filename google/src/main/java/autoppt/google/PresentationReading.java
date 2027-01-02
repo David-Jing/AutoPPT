@@ -34,10 +34,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Reads what the app needs from a Slides presentation (contract C10): the tags in each slide's
- * speaker notes, the placeholders with their box size, font and vertical anchoring, the
- * placeholders written in table cells, the schedule roles, the hymn-background pool, and, for the
- * writer, every element id and the notes shape of each slide.
+ * Reads what the app needs from a Slides presentation: the tags in each slide's speaker notes, the
+ * placeholders with their box size, font and vertical anchoring, the placeholders written in table
+ * cells, the schedule roles, the hymn-background pool, and, for the writer, every element id and
+ * the notes shape of each slide.
  *
  * <p>A box's anchoring is its {@code shapeProperties.contentAlignment}, read up the same parent
  * chain when unset or {@code CONTENT_ALIGNMENT_UNSPECIFIED}; it stays empty when none says.
@@ -109,7 +109,7 @@ final class PresentationReading {
    * The style fields the layout needs: three from the run's text style and the line spacing
    * (percent) from its paragraph's style. Each is empty when the style leaves it unset, which in
    * the Slides API means it is inherited from the parent placeholder; paragraph styles inherit the
-   * same way as text styles (ParagraphStyle, changed 2026-12-05).
+   * same way as text styles (ParagraphStyle).
    */
   record Look(
       Optional<Double> fontSizePt,
@@ -143,8 +143,7 @@ final class PresentationReading {
   }
 
   /**
-   * One table cell. Added because a template placeholder can sit in a table (Changed 2026-12-25,
-   * u4-service-builder code-generation, Step 20 demo fix).
+   * One table cell. A template placeholder can sit in a table.
    *
    * @param tableId the table's object id
    * @param rowIndex the cell's row in the table, from 0
@@ -163,8 +162,7 @@ final class PresentationReading {
    * @param shapes the text shapes, the children of groups included
    * @param notesObjectId the speaker notes shape, or empty when the slide has none
    * @param notesHaveText whether that notes shape holds any text other than white space
-   * @param tables each table's cells, by table, row and position in the row (Changed 2026-12-25,
-   *     u4-service-builder code-generation, Step 20 demo fix)
+   * @param tables each table's cells, by table, row and position in the row
    */
   record SlideView(
       String objectId,
@@ -180,10 +178,7 @@ final class PresentationReading {
       return shapes.stream().filter(s -> s.text().contains(placeholder)).findFirst();
     }
 
-    /**
-     * The first table cell, by table, row and column, whose text holds the placeholder (Changed
-     * 2026-12-25, u4-service-builder code-generation, Step 20 demo fix).
-     */
+    /** The first table cell, by table, row and column, whose text holds the placeholder. */
     Optional<TableCellText> cellWith(String placeholder) {
       return tables.stream()
           .flatMap(List::stream)
@@ -525,7 +520,7 @@ final class PresentationReading {
   /**
    * One level's style. A {@code weightedFontFamily} gives the family and the weight together, so
    * they are inherited as one: its weight sets bold (700 and above), and then the same level's
-   * {@code bold}, which Slides applies after the weight, overrides that (review RB-01; source:
+   * {@code bold}, which Slides applies after the weight, overrides that (source:
    * https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages/text#TextStyle).
    */
   private static Look look(TextStyle style) {
@@ -548,8 +543,7 @@ final class PresentationReading {
 
   /**
    * The table's cells by row. A cell's place is its location, where an index of 0 may be left out,
-   * or its position in the rows when it has no location (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 demo fix).
+   * or its position in the rows when it has no location.
    */
   private static List<List<TableCellText>> table(PageElement element) {
     List<List<TableCellText>> rows = new ArrayList<>();
@@ -575,8 +569,7 @@ final class PresentationReading {
 
   /**
    * A cell's text, its characters counted as {@link #shape} counts them (text runs and auto text),
-   * so a style's offsets land on the same characters (Changed 2026-12-25, u4-service-builder
-   * code-generation, Step 20 demo fix).
+   * so a style's offsets land on the same characters.
    */
   private static String cellText(TextContent content) {
     if (content == null) {

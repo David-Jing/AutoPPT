@@ -46,15 +46,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Which screen shows when (functional-spec W1, W5 step 4, W9 step 6, R31; frontend-components
- * hierarchy): the start-up screen, then the wizard or the main window, the sign-in-again step from
- * the main window and back, the main window's dialogs, and the connection cover over whichever
- * window is open. The connection monitor starts once start-up has opened a window. Every way of
- * quitting while the main window is open (its close button, Cmd+Q, Quit on the cover, closing the
- * sign-in-again step) goes through the main window's closing steps (D3), so the service and the
- * window's place are saved first. Swing thread only. (Changed 2026-12-25, u4-service-builder
- * code-generation, Step 18: the main window replaces U2's slice window.) Changed 2026-12-25,
- * u4-service-builder code-generation, Step 20 feedback 4.
+ * Which screen shows when: the start-up screen, then the wizard or the main window, the
+ * sign-in-again step from the main window and back, the main window's dialogs, and the connection
+ * cover over whichever window is open. The connection monitor starts once start-up has opened a
+ * window. Every way of quitting while the main window is open (its close button, Cmd+Q, Quit on the
+ * cover, closing the sign-in-again step) goes through the main window's closing steps, so the
+ * service and the window's place are saved first. Swing thread only.
  */
 public final class ScreenFlow {
 
@@ -103,7 +100,7 @@ public final class ScreenFlow {
     this.logsFolder = location.logsFolder();
   }
 
-  /** Opens the start-up screen and runs start-up (W1 step 2). */
+  /** Opens the start-up screen and runs start-up. */
   public void start() {
     startupScreen = new StartupScreen(startup, text);
     coverView = new ConnectionCover(cover, text);
@@ -152,7 +149,7 @@ public final class ScreenFlow {
         });
   }
 
-  /** Cmd+Q on macOS asks first, as closing the window does (R31). */
+  /** Cmd+Q on macOS asks first, as closing the window does. */
   private void onSystemQuit() {
     if (Desktop.isDesktopSupported()
         && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
@@ -187,7 +184,7 @@ public final class ScreenFlow {
 
       @Override
       public void signedInAgain() {
-        // Back to the main window with the service as it was (W9 step 6, AC15.3.2).
+        // Back to the main window with the service as it was.
         wizardWindow.close();
         wizardWindow = null;
         current = mainWindow.frame();
@@ -204,7 +201,7 @@ public final class ScreenFlow {
     wizardWindow.show();
   }
 
-  /** The sign-in-again step (M8b), after the sign-out is done. */
+  /** The sign-in-again step, after the sign-out is done. */
   private void openSignInAgain() {
     wizardWindow = new WizardWindow(wizard, text, this::quit);
     mainWindow.frame().setVisible(false);
@@ -214,9 +211,9 @@ public final class ScreenFlow {
   }
 
   /**
-   * The main window (W1). It is shown once the service and the settings are read, with the saved
-   * theme and at its saved place. The bottom bar shows one note; when start-up has several, the
-   * last one wins, as later notes do (frontend-components MainWindow).
+   * The main window. It is shown once the service and the settings are read, with the saved theme
+   * and at its saved place. The bottom bar shows one note; when start-up has several, the last one
+   * wins, as later notes do.
    */
   private void openMainWindow(ConfigurationSnapshot configuration, List<String> notes) {
     if (mainWindow != null) {
@@ -224,9 +221,7 @@ public final class ScreenFlow {
       mainWindow.show();
       return;
     }
-    // Changed 2026-12-25, u4-service-builder code-generation, Step 20 feedback 10-11: the editors
-    // also get the "Edit all…" dialog (Changed 2026-12-26, u4-service-builder code-generation, Step
-    // 20 feedback 15-20: it was "Paste several…").
+    // The editors also get the "Edit all…" dialog.
     editors =
         new EditorPanel(
             main,
@@ -261,8 +256,7 @@ public final class ScreenFlow {
     download = new LibraryDownloadDialog(this::downloadOwner, text);
     Optional<String> note = notes.isEmpty() ? Optional.empty() : Optional.of(notes.getLast());
     main.open(mainListener(), configuration, note);
-    // The schedule's roles are read now, so its editor opens ready. Added 2026-12-26,
-    // u4-service-builder code-generation, Step 20 feedback 22.
+    // The schedule's roles are read now, so its editor opens ready.
     scheduleRoles.preload(main.templateId().orElse(""));
   }
 
@@ -296,20 +290,18 @@ public final class ScreenFlow {
 
       @Override
       public void place(Theme theme, Optional<WindowBounds> bounds) {
-        // W1 steps 4 and 5: the saved theme, then the saved place, then the window shows.
+        // The saved theme, then the saved place, then the window shows.
         Themes.apply(theme);
         mainWindow.place(bounds);
         current = mainWindow.frame();
         mainWindow.show();
       }
 
-      // Added 2026-12-26, u4-service-builder code-generation, review-02 answers.
       @Override
       public void showServiceRecovered(String line) {
         ServiceRecoveredDialog.show(mainWindow.frame(), line, text);
       }
 
-      // Added 2026-12-30, u5-hymns-and-sharing code-generation, Steps 14 and 16.
       @Override
       public void showHymnProblem(MainWindowViewModel.HymnProblem problem) {
         boolean check = HymnProblemDialog.show(mainWindow.frame(), text, problem);
@@ -321,7 +313,7 @@ public final class ScreenFlow {
     };
   }
 
-  /** Settings (W9): a modal dialog over the main window. */
+  /** Settings: a modal dialog over the main window. */
   private void openSettings() {
     SettingsDialog dialog =
         new SettingsDialog(
@@ -330,10 +322,7 @@ public final class ScreenFlow {
     dialog.open();
   }
 
-  /**
-   * The full download shows over Settings while it is open, else over the main window. Added
-   * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 4.
-   */
+  /** The full download shows over Settings while it is open, else over the main window. */
   private Window downloadOwner() {
     return settingsWindow != null && settingsWindow.isShowing()
         ? settingsWindow
@@ -341,9 +330,8 @@ public final class ScreenFlow {
   }
 
   /**
-   * The main window's closing steps (W5 step 4, D3, R31): during a run the quit question, with Keep
-   * making slides the default; then the final service save, the settings save with the window's
-   * place, and the quit.
+   * The main window's closing steps: during a run the quit question, with Keep making slides the
+   * default; then the final service save, the settings save with the window's place, and the quit.
    */
   private void closeMainWindow() {
     main.close(
@@ -371,7 +359,7 @@ public final class ScreenFlow {
     exit();
   }
 
-  /** A run's copy, if any, is left in progress for the next finished run (SM4, FR12.5). */
+  /** A run's copy, if any, is left in progress for the next finished run. */
   private void exit() {
     LOG.info("app quit");
     monitor.stop();

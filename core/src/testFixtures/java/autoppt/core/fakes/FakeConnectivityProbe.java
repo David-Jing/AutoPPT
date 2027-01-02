@@ -5,7 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** A probe that answers what the test says; it never throws (contract C1). */
+/** A probe that answers what the test says; it never throws. */
 public final class FakeConnectivityProbe implements ConnectivityProbe {
 
   private final Deque<Boolean> answers = new ArrayDeque<>();

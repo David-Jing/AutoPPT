@@ -9,8 +9,7 @@ import javax.swing.Scrollable;
 /**
  * A scroll pane's content that is always as wide as the part that shows, so it scrolls only up and
  * down, and its wrapped texts wrap again as the window narrows. A plain panel there is never
- * narrower than its preferred width, which wrapped texts keep from a wider window. Added
- * 2026-12-26, u4-service-builder code-generation, Step 20 feedback 21.
+ * narrower than its preferred width, which wrapped texts keep from a wider window.
  */
 public final class WidthFollowingPanel extends JPanel implements Scrollable {
 

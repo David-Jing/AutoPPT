@@ -1,8 +1,8 @@
 package autoppt.app.work;
 
 /**
- * The kinds of background task (performance-design D1). At most one task of each kind runs at once;
- * a second request of the same kind is refused.
+ * The kinds of background task. At most one task of each kind runs at once; a second request of the
+ * same kind is refused.
  */
 public enum TaskKind {
   /** Start-up: the connection check, the update check, the refresh or download, the reading. */
@@ -29,22 +29,22 @@ public enum TaskKind {
   PROBE,
   /** The long-lived connection monitor loop. */
   CONNECTION_MONITOR,
-  // The main window (U4 performance-design D1; added 2026-12-25, u4-service-builder Step 13).
-  /** Writing service.json; one at a time, a change during a save queues one more (D3). */
+  // The main window.
+  /** Writing service.json; one at a time, a change during a save queues one more. */
   SERVICE_SAVE,
-  /** Writing settings.json from the main window and Settings (D3). */
+  /** Writing settings.json from the main window and Settings. */
   SETTINGS_SAVE,
   /** Reading service.json, the name and the hymns when the main window opens. */
   SERVICE_LOAD,
-  /** One passage check of one field; the rest wait (D4). */
+  /** One passage check of one field; the rest wait. */
   PASSAGE_CHECK,
-  /** Check for updates, with the full download when it is needed (W8). */
+  /** Check for updates, with the full download when it is needed. */
   CHECK_FOR_UPDATES,
   /** Reading the schedule roles from the template, once per session. */
   SCHEDULE_ROLES,
-  // The hymn actions (U5 performance-design D1; added 2026-12-30, u5-hymns-and-sharing Step 14).
-  /** One Save for everyone, Add or Delete for everyone; one at a time (D3). */
+  // The hymn actions.
+  /** One Save for everyone, Add or Delete for everyone; one at a time. */
   HYMN_SHARE,
-  /** Reload all hymns: the full download and swap (D5). */
+  /** Reload all hymns: the full download and swap. */
   HYMN_RELOAD
 }

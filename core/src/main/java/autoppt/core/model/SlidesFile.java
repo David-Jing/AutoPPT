@@ -4,7 +4,7 @@ import java.net.URI;
 import java.util.Objects;
 
 /**
- * A copy of the template in the user's Drive (contract C5).
+ * A copy of the template in the user's Drive.
  *
  * @param slidesId the Drive file id
  * @param link the link that opens it in the browser
@@ -12,7 +12,7 @@ import java.util.Objects;
  */
 public record SlidesFile(String slidesId, URI link, State state) {
 
-  /** The value of the Drive app property {@code autoppt} (contract C10). */
+  /** The value of the Drive app property {@code autoppt}. */
   public enum State {
     /** {@code autoppt=in-progress}: the copy is being written and is not yet a finished PPT. */
     IN_PROGRESS,

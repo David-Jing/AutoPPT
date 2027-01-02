@@ -40,23 +40,23 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
 
 /**
  * Check template, the developer's command that compares the slide template with the configuration
- * and reports every mistake (FR13.4; functional-spec W1). Only the Gradle task {@code
- * checkTemplate} runs it; the app operators get never does (BR5.6).
+ * and reports every mistake. Only the Gradle task {@code checkTemplate} runs it; the app operators
+ * get never does.
  *
- * <p>It starts as {@code Main} does, in the same order and through the same calls (security-design
- * S1): a silent uncaught-exception handler; the redactor before anything logs; the owner-only
- * folders before the first logger; secrets.json, which registers every value with the redactor; the
- * {@code java.util.logging} bridge; the developer's configuration folder; the one injector. It
- * takes no single-copy lock, deletes no temporary file and starts no screen, so it runs beside the
- * app and changes none of its files (S4, S7). It has no logger field: the first logger must come
- * after the folders are made.
+ * <p>It starts as {@code Main} does, in the same order and through the same calls: a silent
+ * uncaught-exception handler; the redactor before anything logs; the owner-only folders before the
+ * first logger; secrets.json, which registers every value with the redactor; the {@code
+ * java.util.logging} bridge; the developer's configuration folder; the one injector. It takes no
+ * single-copy lock, deletes no temporary file and starts no screen, so it runs beside the app and
+ * changes none of its files. It has no logger field: the first logger must come after the folders
+ * are made.
  */
 public final class CheckTemplateMain {
 
   /** The JVM property that names the template; the Gradle task sets it from -PtemplateId. */
   public static final String TEMPLATE_ID_PROPERTY = "autoppt.check.templateId";
 
-  /** The exit codes (security-design D1). */
+  /** The exit codes. */
   static final int PASSED = 0;
 
   static final int PROBLEMS = 1;
@@ -130,7 +130,7 @@ public final class CheckTemplateMain {
                   .with(overrides));
       return compare(templateId, devConfig, injector, out, text, log);
     } catch (RuntimeException | Error e) {
-      // Only the class: the message could hold anything (S2).
+      // Only the class: the message could hold anything.
       log.error("check template stopped class={}", e.getClass().getName());
       out.println(text.get("check.unexpected"));
       return COULD_NOT_RUN;
@@ -145,8 +145,8 @@ public final class CheckTemplateMain {
       PrintStream out,
       UiText text,
       Logger log) {
-    // The developer's folder, else this computer's copy of the library; nothing is downloaded
-    // (BR5.2). The last file read is the one a failure is about.
+    // The developer's folder, else this computer's copy of the library; nothing is downloaded. The
+    // last file read is the one a failure is about.
     ConfigSource source =
         devConfig
             .<ConfigSource>map(folder -> folder)
@@ -187,7 +187,7 @@ public final class CheckTemplateMain {
     CheckReport report =
         new TemplateChecker(TextMeasurer.bundled()).check(config, template, viewersMayCopy);
     new CheckReportPrinter(text).print(report, out);
-    // Counts and problem kinds only (BR5.5).
+    // Counts and problem kinds only.
     log.info(
         "check template done outcome={} problems={} headsUps={} kinds={}",
         report.outcome(),
@@ -197,7 +197,7 @@ public final class CheckTemplateMain {
     return report.outcome() == CheckReport.Outcome.PASSED ? PASSED : PROBLEMS;
   }
 
-  /** The message key of the line for a template that cannot be read (BR5.3). */
+  /** The message key of the line for a template that cannot be read. */
   private static String readFailureLine(PortFailure.Kind kind) {
     return switch (kind) {
       case AccessDenied, NotFound -> "check.read.notShared";

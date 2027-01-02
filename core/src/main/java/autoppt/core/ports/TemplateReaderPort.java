@@ -9,8 +9,8 @@ import autoppt.core.model.TemplateInfo;
 public interface TemplateReaderPort {
   /**
    * Checks the template can be read and copied. AccessDenied or NotFound gives the
-   * share-the-template message (FR12.6). Run before the first run and after a failed copy. Time
-   * limit 30 s. Never cached.
+   * share-the-template message. Run before the first run and after a failed copy. Time limit 30 s.
+   * Never cached.
    */
   void checkAccess(String templateId) throws PortFailure;
 
@@ -22,7 +22,7 @@ public interface TemplateReaderPort {
 
   /**
    * Whether people who can only view the template may copy it: true when Drive's {@code
-   * copyRequiresWriterPermission} is false (contract C11). Time limit 30 s. Never cached.
+   * copyRequiresWriterPermission} is false. Time limit 30 s. Never cached.
    */
   boolean viewersMayCopy(String templateId) throws PortFailure;
 }

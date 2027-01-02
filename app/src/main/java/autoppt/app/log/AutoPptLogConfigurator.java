@@ -22,11 +22,11 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 
 /**
- * The whole Logback configuration, in code (security-design S3; review S-06). It is registered in
- * {@code META-INF/services/ch.qos.logback.classic.spi.Configurator}, so Logback runs it when the
- * first logger is created and no logger ever falls back to the default console set-up. There is no
- * {@code logback.xml}. {@link #configure} returns {@code DO_NOT_INVOKE_NEXT_IF_ANY}, so Logback
- * runs neither its XML configurator nor {@code BasicConfigurator}, which would log to the console
+ * The whole Logback configuration, in code. It is registered in {@code
+ * META-INF/services/ch.qos.logback.classic.spi.Configurator}, so Logback runs it when the first
+ * logger is created and no logger ever falls back to the default console set-up. There is no {@code
+ * logback.xml}. {@link #configure} returns {@code DO_NOT_INVOKE_NEXT_IF_ANY}, so Logback runs
+ * neither its XML configurator nor {@code BasicConfigurator}, which would log to the console
  * without redaction.
  *
  * <p>One {@link RollingFileAppender}: {@code logs/autoppt.log} and up to 4 older files, each up to
@@ -51,8 +51,7 @@ public final class AutoPptLogConfigurator extends ContextAwareBase implements Co
   /**
    * The log files' base name instead of {@code autoppt}: the active file is {@code <base>.log}, the
    * older ones {@code <base>.%i.log}. Only letters, digits and hyphens count, so it never names a
-   * path; anything else is ignored. Set by the {@code checkTemplate} task alone (u6-template-check
-   * security-design S5).
+   * path; anything else is ignored. Set by the {@code checkTemplate} task alone.
    */
   public static final String LOG_FILE_NAME_PROPERTY = "autoppt.log.fileName";
 

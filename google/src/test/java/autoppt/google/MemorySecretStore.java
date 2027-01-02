@@ -5,7 +5,7 @@ import autoppt.core.secrets.Secrets;
 import autoppt.core.secrets.SetupKeys;
 import java.util.Optional;
 
-/** secrets.json in memory (contract C8). */
+/** secrets.json in memory. */
 final class MemorySecretStore implements SecretStore {
 
   static final SetupKeys KEYS =

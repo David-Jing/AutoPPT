@@ -1,10 +1,9 @@
 package autoppt.core.log;
 
 /**
- * Turns text the user typed, such as a passage reference, into a value for a log line
- * (functional-spec R3, FR15.4 as changed 2026-12-06, S9: the reference the user typed and the
- * canonical reference ESV returned may be logged, each cleaned to one line of at most 100
- * characters; exception messages and reply bodies never; secrets never).
+ * Turns text the user typed, such as a passage reference, into a value for a log line (the
+ * reference the user typed and the canonical reference ESV returned may be logged, each cleaned to
+ * one line of at most 100 characters; exception messages and reply bodies never; secrets never).
  *
  * <p>The text is cleaned in this order: control characters ({@link Character#isISOControl}) and the
  * line and paragraph separators are removed, so a typed value cannot start a new log line; the ends

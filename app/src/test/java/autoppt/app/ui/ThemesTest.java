@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The date text stays left aligned under either theme, built without a frame so it runs headless.
- * Added 2026-12-25, u4-service-builder code-generation, Step 20 feedback 3. Written after the code.
  */
 class ThemesTest {
 

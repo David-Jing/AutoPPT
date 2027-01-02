@@ -16,10 +16,7 @@ import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
 import org.junit.jupiter.api.Test;
 
-/**
- * The parts of the recovered-service dialog, built on a root pane with no window. Added 2026-12-26,
- * u4-service-builder code-generation, review-02 answers; written before the code.
- */
+/** The parts of the recovered-service dialog, built on a root pane with no window. */
 class ServiceRecoveredDialogTest {
 
   private static final String LINE =

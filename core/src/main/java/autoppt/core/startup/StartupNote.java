@@ -1,6 +1,6 @@
 package autoppt.core.startup;
 
-/** A note shown in the window after a refresh fell back to the cache (functional-spec SM1). */
+/** A note shown in the window after a refresh fell back to the cache. */
 public enum StartupNote {
   /** "Couldn't check for hymn updates". */
   COULD_NOT_CHECK_UPDATES,

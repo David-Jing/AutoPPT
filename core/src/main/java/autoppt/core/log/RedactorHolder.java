@@ -4,9 +4,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Holds the single {@link Redactor} for the Logback converters, which Logback creates by
- * reflection. This is the one static holder in the app (security-design S3); everything else uses
- * constructor injection. Before {@link #set} is called it gives an empty redactor that removes
- * nothing; no secret is registered before Main installs the real one.
+ * reflection. This is the one static holder in the app; everything else uses constructor injection.
+ * Before {@link #set} is called it gives an empty redactor that removes nothing; no secret is
+ * registered before Main installs the real one.
  */
 public final class RedactorHolder {
 

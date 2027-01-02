@@ -13,7 +13,7 @@ import java.util.Objects;
 
 /**
  * Works out the service date and next week's date from the computer's clock, and writes dates as
- * "September 27th, 2026" with the ordinal ending raised (BR7.3, BR7.4).
+ * "September 27th, 2026" with the ordinal ending raised.
  */
 public final class ServiceDates {
 
@@ -36,7 +36,7 @@ public final class ServiceDates {
     return new ServiceDate(serviceDate, serviceDate.plusWeeks(1), text(serviceDate));
   }
 
-  /** The date written out in English, as in "September 27th, 2026" (BR7.3). */
+  /** The date written out in English, as in "September 27th, 2026". */
   public static String text(LocalDate date) {
     return monthAndDay(date) + ending(date.getDayOfMonth()) + ", " + date.getYear();
   }

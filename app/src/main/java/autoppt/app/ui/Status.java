@@ -6,8 +6,7 @@ import java.util.Optional;
 /**
  * The status symbol at the start of a line of text ({@code ⚠}, {@code ✔}, {@code ✖} or {@code ❌},
  * then a space), taken off so a screen can show a {@link StatusIcon} in its place. The text in the
- * resource files, the log and anything copied keep the symbol. No Swing is used here. Added
- * 2026-12-25, u4-service-builder code-generation, Step 20 feedback 2.
+ * resource files, the log and anything copied keep the symbol. No Swing is used here.
  */
 public final class Status {
 
