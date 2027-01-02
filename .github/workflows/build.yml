@@ -1,6 +1,7 @@
 # Builds and tests AutoPPT on every supported system.
 # `./gradlew build` is the same verification command the developer runs locally:
-# dependency lock check, compile, Spotless, tests, the core coverage floor and the font check.
+# dependency lock check, compile, Spotless, tests, the core coverage floor, the font check and the
+# licence check.
 name: Build
 
 on:

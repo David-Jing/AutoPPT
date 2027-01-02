@@ -1,4 +1,4 @@
-// core depends on no other module (ADR-001) and uses only jakarta.inject annotations for DI.
+// core depends on no other module and uses only jakarta.inject annotations for DI.
 dependencies {
     api(libs.jakarta.inject)
     api(libs.slf4j.api)

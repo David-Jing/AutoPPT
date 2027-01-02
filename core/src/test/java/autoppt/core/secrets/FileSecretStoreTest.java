@@ -119,7 +119,7 @@ class FileSecretStoreTest {
     assertThat(store.load()).contains(new Secrets(KEYS, Optional.empty()));
   }
 
-  /** Unknown keys holding secret strings at several depths, in objects and arrays (R5a-01). */
+  /** Unknown keys holding secret strings at several depths, in objects and arrays. */
   private static final String WITH_NESTED_SECRETS =
       "{\"schemaVersion\":1,\"googleClientId\":\"old-id\",\"googleClientSecret\":\"old-secret\","
           + "\"esvKey\":\"old-esv\",\"libraryToken\":\"old-token\","

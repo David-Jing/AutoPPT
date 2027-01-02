@@ -91,7 +91,7 @@ public final class LibrarySync implements LibrarySyncPort {
 
   private static final Logger LOG = LoggerFactory.getLogger(LibrarySync.class);
 
-  /** The shared library's branch (team.md: AutoPPTData works on {@code main}). */
+  /** The shared library's branch: AutoPPTData is worked on directly on {@code main}. */
   static final String BRANCH = "main";
 
   /** The most changed files one refresh fetches. */

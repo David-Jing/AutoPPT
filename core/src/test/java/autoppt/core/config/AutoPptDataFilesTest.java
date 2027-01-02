@@ -25,8 +25,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The AutoPPTData configuration files parse. The files under {@code
- * src/test/resources/autopptdata/} are test copies of the files in the AutoPPTData repository's
- * {@code config/} folder.
+ * src/test/resources/autopptdata/} are copies of the files in the AutoPPTData repository's {@code
+ * config/} folder. Keep them byte-identical: change both together.
  */
 class AutoPptDataFilesTest {
 

@@ -214,7 +214,10 @@ public final class MainWindowViewModel implements UpdateChecks, HymnResets {
   private boolean signingOut;
   private ServiceBuilder builder;
 
-  /** The configuration in use: the one opened with, or the one read again after a library reset. */
+  /**
+   * The configuration in use: the one opened with, or the one read again after Check for updates or
+   * "Reset all local hymn edits".
+   */
   private ConfigurationSnapshot current;
 
   private boolean opened;
@@ -1402,9 +1405,9 @@ public final class MainWindowViewModel implements UpdateChecks, HymnResets {
   }
 
   /**
-   * This computer's copy of the library was read again (after Check for updates or Reset all): a
-   * changed configuration is used, every hymn row is matched again, and start-up's note that the
-   * updates could not be checked goes.
+   * This computer's copy of the library was read again (after Check for updates or "Reset all local
+   * hymn edits"): a changed configuration is used, every hymn row is matched again, and start-up's
+   * note that the updates could not be checked goes.
    */
   private void libraryRead(Optional<ConfigurationSnapshot> config, List<Hymn> read) {
     config.ifPresent(

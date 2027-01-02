@@ -400,8 +400,8 @@ public final class MakeSlidesRun {
 
   /**
    * Makes a Problem of every row that can't be made, in list order, before the settings check, and
-   * returns the other rows. So every such row shows at once, and a slide type that is gone no
-   * longer stops the whole run.
+   * returns the other rows. So every such row shows at once, and a slide type that is gone does not
+   * stop the whole run.
    */
   private List<Row> markRowsThatCannotBeMade(
       List<Row> rows, TemplateInfo template, RunListener listener, Attempt attempt) {

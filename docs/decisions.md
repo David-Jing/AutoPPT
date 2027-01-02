@@ -44,19 +44,19 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### Make slides is all or nothing
 
-- **Decision:** every row is checked before the template is copied; any row problem stops the run with no PPT made. Any failure after the copy stops the run at once, moves the half-built copy to the Drive Trash and shows "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again. After a lost connection the copy stays marked in progress, and the next finished run moves it to the Trash. A failed run never touches last week's PPT.
+- **Decision:** every row is checked before the template is copied; any row problem stops the run with no PPT made. Any failure after the copy stops the run at once and moves the half-built copy to the Drive Trash. An expired sign-in and a full Drive show their own message; every other failure shows "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again. After a lost connection the copy stays marked in progress, and the next finished run moves it to the Trash. A failed run never touches last week's PPT.
 - **Why:** a PPT with some rows missing or broken is worse than no PPT, because an operator may not notice the gap before Sunday. Try again is simple to explain.
 - **Rules out:** finished PPTs with problem rows, a link to an incomplete PPT, partial retries of single rows, or recovery of duplicate slide ids. The template copy is never retried.
 
 ### Retry once, no pacing
 
-- **Decision:** only clearing the speaker notes and writing a row are retried, once, after a short wait, when Google answers 429 or a 5xx. Writes are not paced.
+- **Decision:** only clearing the speaker notes and writing a row are retried, once, after a short wait, when Google answers 429, a 403 rate-limit reason or a 5xx. Writes are not paced.
 - **Why:** a single retry covers the brief hiccups seen in practice. The app is not performance sensitive.
 - **Rules out:** retry loops with back-off, a write-rate limiter, or retrying the template copy.
 
 ### Last week's PPT is deleted only by a clear rule
 
-- **Decision:** "Delete last week's slides when I make new ones" is on unless the user turns it off. After a finished run, it moves the user's earlier PPTs made by the app to the Trash, never the one just made. Old PPTs are found by the app's own file property, not by their name.
+- **Decision:** "Delete last week's slides when I make new ones" is on unless the user turns it off. After a finished run, it moves the user's most recent earlier PPT made by the app to the Trash, never the one just made. Old PPTs are found by the app's own file property, not by their name.
 - **Why:** operators otherwise pile up weekly copies. The file property keeps the clean-up away from files a person made or renamed.
 - **Rules out:** finding PPTs by name, or trashing anything the app did not create.
 
@@ -316,3 +316,4 @@ David, the developer, decides scope and priority alone. A change to any decision
 - **Developer-only checks.** The template check has not been run against the real template or beside an open AutoPPT. GitHub's real answer to two saves of one hymn (first save wins) has been tested only against a fake.
 - **Hand checks not ticked.** Importing a real setup file by drag and drop and by Browse, several failure cases (a failure after the copy, a slow template, a full Drive, no template access, an expired sign-in, an interrupted first download) and a full Windows pass are covered by automated tests but not by hand.
 - **After launch.** The 10-minute goal is checked by timing one operator's first full build. The legacy app is retired after operators have used AutoPPT for 4 consecutive Sundays with no touch-up needed.
+- **One slide type known by its tag.** The Opening Passage has no `{Title}`, and the code knows this from the tag `autoppt:opening-passage` rather than from a setting. This is the one exception to "no hidden settings". A `hasTitle` setting in `slide-types.yaml` would remove it, if the tag ever needs to change.

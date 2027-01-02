@@ -6,9 +6,10 @@ This page is for the developer. It explains how to try layout values on your own
 
 The app normally reads its configuration files from the library it downloads from `AutoPPTData`. For calibration you can point it at a local folder instead:
 
+From the AutoPPT project folder:
+
 ```sh
-cd /Users/david/Documents/AutoPPT
-./gradlew --no-daemon :app:run -PdevConfigDir=../AutoPPTData/config
+./gradlew :app:run -PdevConfigDir=../AutoPPTData/config
 ```
 
 - `-PdevConfigDir` names a folder laid out like `AutoPPTData/config`: `app.yaml`, `slide-types.yaml`, `presets/normal.yaml`, `layout.yaml` and `fonts.yaml`. A relative path is resolved against the AutoPPT project folder.

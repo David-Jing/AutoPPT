@@ -205,7 +205,8 @@ public final class PassageLayout {
     double capacity = size.heightPt() - safetyMargin;
     // The text of every verse starts at one position: after the widest number of the whole row, as
     // it is drawn raised (its width at the body size times verseNumberScale, as a superscript is
-    // drawn smaller), plus some normal spaces, or verseTextStart. There are verseNumberGap spaces,
+    // drawn smaller), plus some normal spaces, or at verseTextStart when that is further right.
+    // There are verseNumberGap spaces,
     // or wideVerseNumberGap when any number of the row has 3 digits; only the one the row uses has
     // to be there.
     double widestNumber = 0;

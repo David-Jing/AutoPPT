@@ -42,9 +42,9 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * The one service being built: its date and its rows in list order. It also holds the row warnings,
- * the passage check results, the hymn rows and the past date, and builds what the rows hand the
- * run.
+ * The one service being built: its date and its rows in list order. It also works out the row
+ * warnings and whether the date has passed, holds the passage check results and the hymn rows, and
+ * builds what the rows hand the run.
  *
  * <p>It also keeps each hymn row's local edit and new hymn, handles Discard and Use my text, and
  * starts sharing a hymn.

@@ -11,7 +11,7 @@ verseGap: 12
 # 0 works because the font line height in fonts.yaml already measures lines a little tall.
 safetyMargin: 0
 
-# Not used by the app any more; kept because older app versions fail to start without it.
+# Not read by the app; kept because older app versions fail to start without it.
 sourceIndent: 6
 
 # Gap between the right edge of the box and the reference line (for example "—Psalm 23:1–6")

@@ -105,7 +105,7 @@ public final class CheckTemplateMain {
         return couldNotRun(log, out, "no template id", text.get("check.noId"));
       }
       SecretStore secrets = new FileSecretStore(location, files, redactor);
-      // Before the configuration is read, so a computer never set up gets this line (S1a).
+      // Before the configuration is read, so a computer never set up gets this line.
       if (secrets.load().flatMap(Secrets::googleRefreshToken).isEmpty()) {
         return couldNotRun(log, out, "no sign-in", text.get("check.signInFirst"));
       }

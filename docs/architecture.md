@@ -1,6 +1,6 @@
 # AutoPPT architecture
 
-How AutoPPT is built, for whoever changes the code next. What the app does is in [requirements](requirements.md); why it is built this way is in [decisions](decisions.md). The commands are in the [README](../README.md).
+How AutoPPT is built, for whoever changes the code next. What the app does is in [requirements](requirements.md); why it is built this way is in [decisions](decisions.md). The commands are in [AGENTS.md](../AGENTS.md).
 
 AutoPPT is a Java 21 Swing desktop app for Windows x64 and macOS (Apple Silicon and Intel). The operator builds a service (a list of rows, one per slide type) and presses **Make slides**. The app copies a Google Slides template into the operator's Drive, fills it from Bible passages (ESV), hymns and settings (the shared library, the `AutoPPTData` GitHub repository), and opens the result.
 
@@ -215,7 +215,7 @@ sequenceDiagram
    - `writeRow` per row: one atomic `batchUpdate` with a `duplicateObject` per planned slide (object ids from `DerivedIds`), `replaceAllText` scoped to the new slide, title size, moved `{Text}` box, text and paragraph styles and bullets. Planned speaker notes are written after the batch.
    - `finish`: one `batchUpdate` that orders the written slides and deletes the original template slides. `markFinished` sets `autoppt = slides`.
    - `clearNotes` and `writeRow` go through `RetryOnce`: one more try after `RateLimited` or `ServerBusy`, waiting the server's hint capped at 5 s, or 2 s.
-6. **Failure after the copy.** The run stops and moves the copy to the Trash (`trashCopy`, never a delete), except on `ConnectionLost`, which leaves the copy marked in progress. `SignInExpired`, `DriveFull` and `KeyRejected` keep their own message (`MakeSlidesRun.stopNotice`); every other failure says "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again.
+6. **Failure after the copy.** The run stops and moves the copy to the Trash (`trashCopy`, never a delete), except on `ConnectionLost`, which leaves the copy marked in progress. `SignInExpired` and `DriveFull` keep their own message (`MakeSlidesRun.afterCopy`); every other failure, a refused key included, says "Couldn't make the slides. Try again. If it keeps happening, contact the developer." with Try again.
 7. **Clean-up after a finished run.** When the delete-last-week setting is on, `SlidesCleaner.mostRecentEarlier` finds the newest earlier file the user owns marked `autoppt = slides` and trashes it. Then every leftover marked `in-progress` is trashed. A clean-up failure only adds a line; it never changes the outcome.
 
 The template tags are described in `TemplateChecker` and `PresentationReading`: `autoppt:<kind>` or `autoppt:<kind> <name>`, unique except `autoppt:hymn-background`, which marks the pool of hymn backgrounds by index.
@@ -258,7 +258,7 @@ The shared library is a GitHub repository (owner and name from the setup file's 
 
 - **Listing:** the branch's latest commit, then its tree, so a refresh and a full download come from one snapshot.
 - **Refresh (each start and Check for updates):** compare the listing with the per-file SHAs in `library/complete.json`. Up to 20 changed files are fetched, 4 at a time, into `library/.staging/`. More than 20 means a full download.
-- **Full download:** one tar.gz of the commit. The redirect is followed by hand, without the `Authorization` header and only to the archive origin. `ArchiveExtractor` strips the single top folder and keeps only regular files under `hymns/` and `config/` (no links, no `..`). Progress is by bytes read. Five-minute limit, no size cap.
+- **Full download:** one tar.gz of the commit. The redirect is followed by hand, without the `Authorization` header and only to the archive origin. `ArchiveExtractor` strips the single top folder and keeps only `hymns/<id>.md` and the `.yaml`/`.yml` files under `config/`, with safe names (no links, no `..`); anything else is skipped (`LibraryPaths`). Progress is by bytes read. Five-minute limit, no size cap.
 - **Swap:** when every file has arrived, the marker is renamed to `complete.json.swapping`, staged files are moved in, a new marker is written, and the `.swapping` file is deleted. A start that finds `.swapping`, no marker, or a file whose SHA does not match the marker treats the cache as not complete.
 - **Timeouts:** 10 s to connect, then a whole-call limit: 5 minutes for listings and downloads, 5 s for the token check.
 - **Hymn files** (`hymns/<id>.md`, read by `HymnFile`, written by `HymnFileWriter`): YAML front matter between `---` lines (`schemaVersion`, `id`, `title`, `language`, `aliases`, optional `updated` and `updatedBy`; unknown keys are kept in order and written back), then the lyrics in sung order, blocks separated by blank lines. UTF-8, BOM and CRLF tolerated. A bad or too-new hymn is skipped and reported; the rest load.
@@ -283,7 +283,7 @@ The setup file the developer hands to each operator is YAML with `schemaVersion`
 
 | Service | Adapter | Notes | In tests |
 |---|---|---|---|
-| Google OAuth | `GoogleAuth`, `LoopbackReceiver` | Browser sign-in with PKCE (S256) and `state`, a loopback server on `127.0.0.1` at a random port, a 5-minute wait. The granted scopes are checked exactly. Tokens are registered with the redactor on receipt. | `FakeGoogleServer` (WireMock) in `google` tests; `FakeGoogleAuth` in `core` testFixtures |
+| Google OAuth | `GoogleAuth`, `LoopbackReceiver` | Browser sign-in with PKCE (S256) and `state`, a loopback server on `127.0.0.1` at a random port, a 5-minute wait. Both required scopes must be granted, each compared exactly; extra scopes are not refused. Tokens are registered with the redactor on receipt. | `FakeGoogleServer` (WireMock) in `google` tests; `FakeGoogleAuth` in `core` testFixtures |
 | Google Slides and Drive | `TemplateReader`, `SlideWriter`, `SlidesCleaner` over `GoogleClients` | Google library transport with its own retries and redirects off; the run decides what to retry. Only files the user owns (`'me' in owners`) are listed for clean-up. | `FakeGoogleServer` and `SlidesFixtures`; `FakeGoogleSlides`, `FakeSlidesCleaner` |
 | Connectivity | `HttpsConnectivityProbe` | `generate_204`, redirects not followed, never throws. | WireMock; `FakeConnectivityProbe` |
 | ESV API | `EsvClient` | `https://api.esv.org/v3/passage/text/`, key in `Authorization: Token`, 10 s limit. Over 500 verses, a whole book, or a partial reply is `TooLarge`. | WireMock in `EsvClientTest`; `FakeBibleSource` |
@@ -310,7 +310,7 @@ The fakes in `core/src/testFixtures/java/autoppt/core/fakes/` take a `FailureScr
 
 ## The template check
 
-A developer-only command: `./gradlew :app:checkTemplate -PtemplateId=<id> [-PdevConfigDir=<folder>]`. `CheckTemplateMain` starts like `Main` (same order, same injector) but takes no single-copy lock, deletes no temporary file and opens no window, so it can run beside the app. It needs AutoPPT set up and signed in on that computer. It reads the template with `TemplateReader` (and whether viewers may copy it), then `TemplateChecker` compares it with the configuration: tags, the placeholders each layout kind needs (`KindNeeds`), the hymn title's anchoring, fonts against `fonts.yaml`, the settings and sharing. `CheckReportPrinter` prints each problem, then heads-ups (unknown or unused tags never fail the check), then the result. Exit code 0 passed, 1 problems, 2 could not run. It logs to `logs/check-template.log`.
+A developer-only command: `./gradlew :app:checkTemplate -PtemplateId=<id> [-PdevConfigDir=<folder>]`. `CheckTemplateMain` uses the same injector as `Main`, with overrides, but its own start: it checks for a sign-in before reading the configuration, does not use `StartupOrder`, takes no single-copy lock, deletes no temporary file and opens no window, so it can run beside the app. It needs AutoPPT set up and signed in on that computer. It reads the template with `TemplateReader` (and whether viewers may copy it), then `TemplateChecker` compares it with the configuration: tags, the placeholders each layout kind needs (`KindNeeds`), the hymn title's anchoring, fonts against `fonts.yaml`, the settings and sharing. `CheckReportPrinter` prints each problem, then heads-ups (unknown or unused tags never fail the check), then the result. Exit code 0 passed, 1 problems, 2 could not run. It logs to `logs/check-template.log`.
 
 ## Testing
 
@@ -340,6 +340,7 @@ A developer-only command: `./gradlew :app:checkTemplate -PtemplateId=<id> [-Pdev
 ## Common changes
 
 - **A new slide type of an existing kind** needs only a `slide-types.yaml` entry (in `core/src/test/resources/autopptdata/config/` and in AutoPPTData), its `autoppt:` tag in the template, and a passing `checkTemplate`. Slide-type keys are saved in `service.json`, so never reuse or rename a key.
-- **A new layout or editor kind** touches every switch on `LayoutKind` or `EditorKind`: `MakeSlidesRun`, `SimpleSlideLayout`, `PassageLayout`, `TextBlockLayout`, `KindNeeds`, `SettingsCheck`, `TemplateChecker`, `ServiceBuilder`, `MissingContent`, `EditorPanel`, `EditorView`, `PassageEditor` and `MainWindowViewModel`.
+- **A new layout or editor kind.** The compiler flags the `switch`es on `LayoutKind` or `EditorKind` in `MakeSlidesRun`, `SimpleSlideLayout`, `KindNeeds`, `SettingsCheck`, `ServiceBuilder`, `MissingContent` and `EditorPanel`. It does not flag the `==`, `equals` and filter checks in `PassageLayout`, `TextBlockLayout`, `TemplateChecker`, `EditorView`, `PassageEditor` and `MainWindowViewModel`: read those by hand.
+- **The Opening Passage** is the one slide type the code knows by its tag: `"autoppt:opening-passage"` has no `{Title}` (`SettingsCheck`, `KindNeeds`, `ServiceBuilder`, `MainWindowViewModel`). Renaming that tag in `slide-types.yaml` or the template gives the type a title field and a `{Title}` requirement.
 - **UI wording** lives in the two `messages.properties` files (`core` for the run's messages, `app` for the screens and the template check). They are read with `MessageFormat`, so an apostrophe is written `''`. Some messages are also quoted in tests (for example "Couldn't make the slides" in `MakeSlidesRunTest`, `ProgressViewModelTest` and `MainWindowViewModelTest`), so search the tests when changing a message.
 - **Release notes.** The release workflow creates the draft with a title only, and `ReleaseInfo` has no notes field; the new-version screen shows only the version.

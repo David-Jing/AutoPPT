@@ -109,7 +109,7 @@ final class PresentationReading {
    * The style fields the layout needs: three from the run's text style and the line spacing
    * (percent) from its paragraph's style. Each is empty when the style leaves it unset, which in
    * the Slides API means it is inherited from the parent placeholder; paragraph styles inherit the
-   * same way as text styles (ParagraphStyle).
+   * same way as text styles do (see ParagraphStyle in the Slides API).
    */
   record Look(
       Optional<Double> fontSizePt,

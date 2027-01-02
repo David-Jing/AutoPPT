@@ -64,7 +64,7 @@ it in, removes the unused template slides and opens the result in the browser.
 
 - Every screen can be used by keyboard alone: Tab and Shift+Tab reach every control, Space toggles
   and presses, Enter presses a dialog's default button, and Escape follows one rule (below).
-- Text contrast is at least 4.5:1 in the light and the dark theme, including the muted grey
+- Text contrast should be at least 4.5:1 in the light and the dark theme (not yet measured on every screen; see the known gaps in `docs/decisions.md`), including the muted grey
   setting text in the slide list and the white text on the accent-coloured Make slides button.
 - The focused control always has a visible outline. Make slides shows a 2 px ring in the text
   colour around its fill.
@@ -72,15 +72,16 @@ it in, removes the unused template slides and opens the result in the browser.
   shapes (an amber triangle, a green tick, a red cross), each with a word beside it or an
   accessible name ("Warning", "Done", "Problem").
 - Every field has a visible label. A disabled control's reason is visible text where it matters
-  (the row's ⚠ line explains why Make slides is off; the tooltip repeats it).
+  (the row's ⚠ line explains why Make slides is off; its tooltip says "Fix the rows marked ⚠ first.").
 - When a dialog closes, the focus goes back to the control that opened it.
 - Tab in a multi-line text box moves the focus on and never types a tab. Enter in such a box is a
   new line.
 - Full screen-reader support is not a requirement. The app still gives accessible names to icons,
   the sign-in dot and cut-off text, so a screen reader hears the full value.
 - Escape closes or cancels any dialog, with these exceptions: it does nothing on the no-connection
-  screen, the connection cover, the wizard steps and the progress dialog while a run goes, and it
-  means Continue on the new-version screen.
+  screen, the connection cover, the wizard steps, the library download dialog, the hymn-reset
+  progress dialog and the progress dialog while a run goes; it quits on the library-not-available
+  and update-required screens; and it means Continue on the new-version screen.
 - Undo is Cmd+Z on macOS and Ctrl+Z on Windows. Redo is Cmd+Shift+Z, or Ctrl+Y or Ctrl+Shift+Z on
   Windows. In a focused text field they undo that field's typing. Elsewhere in the main window they
   undo changes to the service as a whole (below).
@@ -114,8 +115,8 @@ it in, removes the unused template slides and opens the result in the browser.
   full disk never replaces the last good copy.
 - Local files carry no `schemaVersion`; unknown keys are kept and written back unchanged.
 - Shared files (hymns, configuration) and the setup file carry a `schemaVersion`. An app refuses a
-  file whose version is newer than it understands and asks for a new app version. The app writes a
-  shared file with the lowest version that holds its content.
+  file whose version is newer than it understands and asks for a new app version. The app writes
+  version 1, the only version there is today.
 - All dates use the computer's local time zone.
 - Only one copy of the app runs at a time. A second launch says "AutoPPT is already open." and
   exits. The check is an operating-system file lock, so a crash never blocks the next launch.
@@ -240,15 +241,16 @@ onto the main screen. No editor or dialog scrolls sideways.
 
 ### Rows
 
-- + Add slide lists every slide type in `slide-types.yaml` that has a `name`. Any type can be added
+- + Add slide lists every slide type in `slide-types.yaml` that has a `name`, with the static types in
+  a "Static slide" submenu. Any type can be added
   more than once. Remove, or the Delete key, removes a row from this service only.
 - Rows are reordered by drag and drop, with Move up and Move down, or with Alt+Up and Alt+Down.
   Arrow keys move the selection, and Enter moves the focus into the editor.
 - A row shows its slide type's `name`, never the typed title. At the right, right aligned and in a
   muted grey, it shows its main setting: the passage as typed, the hymn's title, the number of
   items that have text ("(5)"), the first line of a catechism, the header or sermon title, and so
-  on. The setting is cut at 20 characters with "…", and shorter when the row is narrow; a screen
-  reader, the progress dialog's full text and the support details get it whole. The Chinese
+  on. The setting is cut at 20 characters with "…", and shorter when the row is narrow; the progress
+  dialog cuts it the same way; a screen reader and the support details get it whole. The Chinese
   Monthly Scripture row shows ✎ as a reminder.
 - A row shows the green tick when it has no warning, and the amber triangle when it does. The
   warning's reason shows under the editor's heading. The first reason that applies is shown:
@@ -299,7 +301,9 @@ warnings. Hymn saves, deletes, discards and a successful reset clear the undo hi
 ## Slide types and their editors
 
 The app knows a slide type by its `layoutKind` and `editor` in `slide-types.yaml`, and finds its
-template slide by its `tag`. These are the types the shared library defines today:
+template slide by its `tag`. One exception: the Opening Passage's slide has no `{Title}`, and the
+code knows this from its tag, `autoppt:opening-passage`; renaming that tag changes the type's
+behaviour. These are the types the shared library defines today:
 
 | Slide type | Layout kind / editor | What the operator types | What the slides show |
 |---|---|---|---|
@@ -329,7 +333,7 @@ template slide by its `tag`. These are the types the shared library defines toda
   enforces. The hymn counter does not count.
 - A title that does not fit on one line is written on 2 lines at the `{Title}` box's size times the
   type's `titleSmallScale`, rounded down to a whole point. A 1-line title always keeps the template
-  size. A library or reference title still too long is cut at the last whole word with "…"; the row
+  size. A title still too long for 2 lines is cut at the last whole word with "…"; the row
   is still made.
 - Only hymn slides move their text box down for a 2-line title.
 
@@ -357,7 +361,9 @@ template slide by its `tag`. These are the types the shared library defines toda
 - A verse that does not fit starts the next slide. A verse is split only when it alone is taller
   than a slide, at a line. A chapter's last verse is split at a line when needed so that the
   reference line never stands alone on a slide.
-- Row problems, each shown on the row and keeping the run from making a PPT:
+- Row problems, each keeping the run from making a PPT. A reference ESV can't find and a passage
+  that is too long also show on the row as soon as the field loses the focus; the others show in
+  the progress dialog when Make slides runs:
   - a reference ESV cannot find: "We couldn't find '…'";
   - a passage over ESV's limit (500 verses or half a book, or a whole book asked for by name):
     "This passage is too long for one request. Choose a shorter passage.";
@@ -426,9 +432,8 @@ template slide by its `tag`. These are the types the shared library defines toda
 - The editor has one plain text field per role placeholder in the template, labelled with the
   template's left-column text. A new role in the template becomes a new field with no code change.
 - The roles load when the main window opens. A failed load is silent and retried when the row
-  opens ("Couldn't get the roles from the slide template.").
-- The date is the Sunday after the service date (the next Sunday when the service date is not a
-  Sunday), in the header date form.
+  opens; a failure there shows "Couldn't get the roles from the slide template." with Try again.
+- The date is the service date plus 7 days, in the header date form.
 - Values replace the placeholder text and keep the cell's formatting.
 
 ### Balancing slides
@@ -508,7 +513,7 @@ standing in for Century Gothic; `docs/layout-calibration.md` covers the values.
 ### Hymn files
 
 - One Markdown file per hymn under `hymns/`, with front matter (`schemaVersion`, `id`, `title`,
-  `language`, optional `aliases`, `updated`, `updatedBy`) and the lyrics as blocks separated by
+  `language`, and optional `aliases`, `updated` and `updatedBy`) and the lyrics as blocks separated by
   blank lines, with no block headers. Files are read as UTF-8 with a byte-order mark and CRLF
   allowed.
 - The library is sized for up to 500 hymns.
@@ -559,9 +564,9 @@ Done and says "Nothing to make: every row is empty." with no link.
   - a lost connection: "The internet connection was lost" with the connection cover;
   - an expired sign-in: "Please sign in with Google again." with Sign in again;
   - a full Drive: "Your Google Drive is full";
-  - a refused Google client or key: "Ask the developer for a new setup file." with Try again.
-- Failures before the copy (connection, sign-in, an unreadable template, a failed copy) stop the run
-  with their own message and no PPT.
+- Failures before the copy (connection, sign-in, a refused key or Google client, an unreadable
+  template, a failed copy) stop the run with their own message and no PPT; a refused key or client
+  says "Ask the developer for a new setup file." with Try again.
 - After a stop after the copy, the copy is moved to the Drive Trash ("The unfinished PPT was moved
   to the Trash."), never deleted for good. After a lost connection, or when the Trash fails, it is
   left in Drive marked in progress and nothing extra is said.
@@ -611,7 +616,7 @@ close it.
   `secrets.json`.
 - The operator must grant both Slides and Drive access. If one was unticked, nothing is saved and
   the step says "Please allow all the requested access and sign in again."
-- A Google client that the token endpoint refuses (any 401, at sign-in or later) shows "This setup
+- A Google client that the token endpoint refuses (any 401, or `invalid_client`, `unauthorized_client` or `deleted_client`, at sign-in or later) shows "This setup
   file doesn't work with Google sign-in. Ask the developer for a new setup file." Because Google
   shows a bad client only as a page in the browser, a cancelled wait says "If Google showed an
   error, ask the developer for a new setup file."
@@ -652,7 +657,7 @@ close it.
 - Other runtime problems (the first failed save, an unexpected failure of background work) open the
   error dialog "Something went wrong" with a plain summary, what to try, Copy details for support,
   Open log folder and OK.
-- Each key failure has one message: an ESV key or shared-library token refused (401 or 403) gives
+- Each key failure has one message: an ESV key or shared-library token refused (401 or 403, or a 404 from the shared library's listing, archive or token check) gives
   "Ask the developer for a new setup file."; an expired Google sign-in asks to sign in again; a
   refused Google client gives "Ask the developer for a new setup file.".
 - A local rolling log in `logs/`: `autoppt.log` and up to 4 older files of at most 1 MB each. The
@@ -692,7 +697,7 @@ Template changes are made on a copy. Once the check passes, the copy's id replac
 operator, with copying allowed, because a Drive copy does not carry its original's sharing.
 
 Template slides are found by the tag in their speaker notes, so slides can be moved with no code
-change. The template carries `{Title}`, `{Text}` and the schedule role placeholders; there is no
+change. The template carries `{Title}`, `{Text}`, `{Date}` on the schedule slide and the schedule role placeholders; there is no
 `{Reference}` placeholder. Placeholder boxes use Century Gothic only, measured with TeX Gyre
 Adventor, the only bundled font, whose licence ships beside it.
 

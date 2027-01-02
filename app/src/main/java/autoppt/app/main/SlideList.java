@@ -50,7 +50,7 @@ final class SlideList {
   private static final String LIST = "list";
   private static final String EMPTY = "empty";
 
-  /** The usual width, which fits the buttons under the list. */
+  /** The list's minimum width, which fits the buttons under it. */
   private static final int LEAST_WIDTH = 320;
 
   /**

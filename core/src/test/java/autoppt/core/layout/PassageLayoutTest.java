@@ -698,7 +698,7 @@ class PassageLayoutTest {
     PlannedRow row = layoutWith(settings(6, 0, 0, 18), template, passage("Ps 1:1-12", verses));
 
     // The pages the paginator gives (4 paragraphs fit, the reference takes verses 11 and 12 with
-    // it, then the pages are balanced), as before there was a blank line.
+    // it, then the pages are balanced); the blank line does not change them.
     assertThat(row.slides())
         .extracting(PassageLayoutTest::text)
         .containsExactly(

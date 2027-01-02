@@ -37,7 +37,6 @@ For each of the three zips:
 - [ ] It unzips to one `AutoPPT` folder holding only the app and `README.txt`.
 - [ ] The app opens after the first-open steps of its `README.txt`.
 - [ ] The start-up screen shows the new version.
-- [ ] The app's font folder holds only TeX Gyre Adventor and its licence.
 - [ ] The app holds `licences.txt`: on a Mac in `AutoPPT.app/Contents/app/`, on Windows in
       `app\`.
 - [ ] Replace one installed copy with it, as `README.txt` says, and find the service and
