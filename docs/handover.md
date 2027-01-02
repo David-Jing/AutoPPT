@@ -8,7 +8,7 @@ Updated 2027-01-01: the AI-DLC workflow is complete.
 
 - Intent: `aidlc/spaces/default/intents/261117-autoppt-rewrite/` (scope `mvp`, Unit ownership solo, Construction mode "Review each checkpoint").
 - All 19 stages approved. All seven Units (U1 to U7) approved at their checkpoints; Build and Test approved (c7260ef); CI Pipeline approved (3f614ca). `verification/phase-check-construction.md` passes.
-- Release: v1.0.0 published at `2d98c52`, marked Latest. Tested by hand on Apple Silicon and Windows; the Intel zip was only checked for layout.
+- Release: v1.0.1 published at `82adb55`, marked Latest (Guava 33.7.2 security fix). v1.0.0 (`2d98c52`) was tested by hand on Apple Silicon and Windows; the Intel zips were only checked for layout. The new-version prompt was seen from 1.0.0 to 1.0.1.
 - CI: `build.yml` (three machines, plus a `dependency-submission` job on pushes to `main` that feeds the Dependabot security alerts), `release.yml` (draft release from a `v*.*.*` tag), `dependabot.yml` (weekly action-pin updates). `main` has no protection rule (David's choice).
 - Left open by David's choice: the hand checks listed as Unverified in `construction/build-and-test/build-and-test-summary.md`; no post-launch checks are tracked here.
 - CLI session: `sess_d481b78c-1a55-4778-b1d4-541d4fb7a121` (pass `--resume-id` on every call).
