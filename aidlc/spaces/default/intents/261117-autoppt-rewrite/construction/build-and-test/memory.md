@@ -2,6 +2,7 @@
 > This file is kept up to date automatically while the stage runs.
 
 ## Interpretations
+- 2027-01-02: Ran the full build with --rerun-tasks and each of the 23 distinct Unit test commands once in the scratch copy; all exit 0. The filtered runs reuse the build cache, so the full build is the fresh evidence. U3's instructions name PlanModelTest, which no longer exists; the command still passed because the build allows a filter that finds no tests. Target inventory gathered per Unit; hand checks with no recorded run went to five questions for David.
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 ## Deviations
