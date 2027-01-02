@@ -11,7 +11,7 @@
 # Every type with a {Title} has titleMaxLength: the most characters its title may have (the
 # hymn counter not counted). Every one of them also has titleSmallScale: a
 # title too long for one line is written on 2 lines at its {Title} box's size times this,
-# rounded down to a whole point (0.8 turns 72 pt into 57, 45 into 36 and 40 into 32). The
+# rounded down to a whole point (0.9 turns 72 pt into 64, 45 into 40 and 40 into 36). The
 # sermon's own title is never made smaller; its titleSmallScale is for its passage slides'
 # titles. passageTag, the tag of those slides, is required for the sermon editor only.
 # Every type has a name: what the app shows in the slide list and in "+ Add slide".
@@ -37,7 +37,7 @@ types:
     hasTitle: true
     defaultTitle: null # each preset row gives its own title
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   # Monthly Scripture is its own type, so the slide list names it.
   - key: monthly-scripture
     name: "Monthly Scripture"
@@ -47,7 +47,7 @@ types:
     hasTitle: true
     defaultTitle: "Monthly Scripture"
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   # One Bible Verse Memorization type serves this week and next week; the preset's rows differ by
   # title, like the Catechism rows.
   - key: bible-verse-memorization
@@ -58,7 +58,7 @@ types:
     hasTitle: true
     defaultTitle: "Bible Verse Memorization"
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   # Call to Worship is its own type. Each chapter's slides are titled with its reference and have
   # no reference line.
   - key: call-to-worship
@@ -69,7 +69,7 @@ types:
     hasTitle: true
     defaultTitle: null
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   # Prayer of Confession has its own layout, autoppt:title-text 5. It is laid out like a Bible
   # passage with its own title.
   - key: prayer-of-confession
@@ -80,7 +80,7 @@ types:
     hasTitle: true
     defaultTitle: "Prayer of Confession"
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   - key: offering
     name: "Offering"
     tag: "autoppt:offering"
@@ -89,7 +89,7 @@ types:
     hasTitle: true
     defaultTitle: "Offering" # the template's Offering slide has a {Title} placeholder
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   - key: sunday-service-header
     name: "Sunday Service Header"
     tag: "autoppt:title-text 1"
@@ -98,7 +98,7 @@ types:
     hasTitle: true
     defaultTitle: "Sunday Service"
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   - key: worship-header
     name: "Worship Header"
     tag: "autoppt:title-text 1"
@@ -107,7 +107,7 @@ types:
     hasTitle: true
     defaultTitle: "Worship"
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   # Sermon Header and Sermon Passage are one type. Its first slide is the Sermon Header on tag
   # (the title at the template size, the speaker, no date); then, when the passage field is not
   # empty, the passage slides on passageTag, each chapter's slides titled with its reference and
@@ -122,7 +122,7 @@ types:
     hasTitle: true
     defaultTitle: null
     titleMaxLength: 120
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   - key: announcements
     name: "Announcements"
     tag: "autoppt:title-text 2"
@@ -131,7 +131,7 @@ types:
     hasTitle: true
     defaultTitle: "Announcements"
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
     numberedItems: false
   - key: supplications
     name: "Supplications"
@@ -141,7 +141,7 @@ types:
     hasTitle: true
     defaultTitle: "Supplications"
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
     numberedItems: true # the app numbers the items 1, 2, 3
   - key: catechism
     name: "Catechism"
@@ -151,7 +151,7 @@ types:
     hasTitle: true
     defaultTitle: null # each preset row gives its own title
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   - key: spiritual-wisdom
     name: "Spiritual Wisdom"
     tag: "autoppt:title-text 2"
@@ -169,7 +169,7 @@ types:
     hasTitle: true
     defaultTitle: "本月金句"
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   - key: hymn
     name: "Hymn"
     tag: "autoppt:hymn-background" # the pool, the one tag that may repeat in the template
@@ -178,7 +178,7 @@ types:
     hasTitle: true
     defaultTitle: null
     titleMaxLength: 50
-    titleSmallScale: 0.8
+    titleSmallScale: 0.9
   - key: next-week-schedule
     name: "Next Week's Schedule"
     tag: "autoppt:schedule"

@@ -21,7 +21,7 @@ public final class ConfigFiles {
   public static final String LAYOUT =
       "schemaVersion: 1\nverseGap: 0\nsafetyMargin: 0\nsideInset: 0\nreferenceRightIndent: 18\n"
           + "verseTextStart: 0\nverseNumberScale: 0.65\nsourceIndent: 0\nemptyRoleText: \"N/A\"\n"
-          + "verseNumberGap: 2\nwideVerseNumberGap: 1\n";
+          + "verseNumberGap: 2\nwideVerseNumberGap: 1\ntitleSplit: 0.7\n";
 
   /** Century Gothic with its metrics, which do not fall back to the measurement font's own. */
   public static final String FONTS =

@@ -138,7 +138,8 @@ class ServiceBuilderTest {
             Optional.empty(),
             Optional.empty(),
             Optional.empty(),
-            Optional.empty()),
+            Optional.empty(),
+            Optional.of(0.7)),
         new FontMap(Map.of(), Map.of()));
   }
 

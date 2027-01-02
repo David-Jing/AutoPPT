@@ -11,10 +11,12 @@ import java.util.OptionalInt;
  *
  * @param templateTag the tag of the template slide to duplicate, for example "autoppt:title-text 2"
  * @param backgroundIndex set only when templateTag is "autoppt:hymn-background"
- * @param replacements placeholder name to text, for example "{Text}"
+ * @param replacements placeholder name to text, for example "{Text}"; a title may hold U+000B, a
+ *     line break within its paragraph
  * @param styledRanges the styles over the replacement text
  * @param notes speaker notes; empty except the Chinese reminder
- * @param titleSize the small title size in points, set only on a title written on 2 lines
+ * @param titleSize the small title size in points, set only on a title that does not fit one line
+ *     at the template size
  * @param textBoxTopShift points the top of {Text} moves down, its bottom staying put; set only on a
  *     hymn slide with a 2-line title, 0 elsewhere
  */

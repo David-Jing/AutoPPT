@@ -38,12 +38,13 @@ import java.util.random.RandomGenerator;
  *       exclamation mark or full stop between hymnSplitFrom and hymnSplitTo of its length, else at
  *       the space nearest the middle, until every part fits; a word too wide is broken at a
  *       character boundary. A line that fits stays whole.
- *   <li>The title is fitted once with " (9/9)" after it ({@link Titles}). On 2 lines it is written
- *       at the small size (the box's size times the type's titleSmallScale), and the top of {Text}
- *       moves down one title line at that size on every slide, its bottom staying put.
- *   <li>The blocks are paginated once against that box, separated by blockGap; a block taller than
- *       an empty slide is first split into the fewest parts that fit, whose line counts differ by
- *       at most one.
+ *   <li>The title is fitted with the hymn's widest counter after it, " (5/5)" for 5 slides and none
+ *       for one ({@link Titles}), so every slide gets the same title. On 2 lines the top of {Text}
+ *       moves down one title line at the small size on every slide, its bottom staying put.
+ *   <li>The blocks are paginated against that box, separated by blockGap; a block taller than an
+ *       empty slide is first split into the fewest parts that fit, whose line counts differ by at
+ *       most one. The page count decides the counter, so when it grows the title is fitted and the
+ *       blocks are paginated again.
  *   <li>Each slide is titled "TITLE (n/N)", or the bare title for a one-slide hymn; the counter
  *       follows a "…" when the title is cut.
  *   <li>All the hymn's slides share one background, picked at random from those this layout has not
@@ -58,9 +59,6 @@ public final class HymnLayout {
 
   /** The placeholder the title goes into. */
   public static final String TITLE = "{Title}";
-
-  /** What the title is measured with, whatever the hymn's slide count turns out to be. */
-  private static final String MEASURED_COUNTER = SlideText.MEASURED_HYMN_COUNTER;
 
   private static final String PUNCTUATION = ",;!.";
 
@@ -120,31 +118,48 @@ public final class HymnLayout {
     double splitFrom = layoutValue(settings.hymnSplitFrom(), "hymnSplitFrom");
     double splitTo = layoutValue(settings.hymnSplitTo(), "hymnSplitTo");
 
-    Titles.Title title =
-        new Titles(measurer, settings, fonts)
-            .fit(hymn.title(), MEASURED_COUNTER, titleSmallScale, slide);
-    double shift = title.size().isPresent() ? titleLine(slide, title.size().getAsDouble()) : 0;
-
     double line = lineHeight * size.fontSizePt() * text.lineSpacingPercent() / 100;
-    double capacity = size.heightPt() - safetyMargin - shift;
     double width = (size.widthPt() - 2 * sideInset) / widthScale;
-    if (capacity < line || width <= 0) {
-      throw cannotMeasure(
-          Reason.BOX_TOO_SMALL,
-          "heightPt=" + size.heightPt() + " widthPt=" + size.widthPt() + " shiftPt=" + shift);
+    if (width <= 0) {
+      throw cannotMeasure(Reason.BOX_TOO_SMALL, "widthPt=" + size.widthPt());
     }
-    int perSlide = (int) Math.floor((capacity + 1e-6) / line);
-
-    List<Block> units = new ArrayList<>();
+    List<List<String>> blocks = new ArrayList<>();
     for (HymnBlock block : ordered(hymn)) {
       List<String> lines = new ArrayList<>();
       for (String lyric : block.lines()) {
         lines.addAll(split(family, lyric.strip(), size.fontSizePt(), width, splitFrom, splitTo));
       }
-      units.addAll(evenParts(lines, perSlide));
+      blocks.add(lines);
     }
 
-    List<Page> pages = new Paginator(line, blockGap, capacity).paginate(units);
+    // The counter depends on the page count, and a title on 2 lines leaves less room for the text,
+    // so start with no counter and measure again while the pages outnumber the counter used.
+    Titles titles = new Titles(measurer, settings, fonts);
+    Titles.Title title;
+    double shift;
+    List<Page> pages;
+    int counted;
+    int needed = 1;
+    do {
+      counted = needed;
+      String widest = counted == 1 ? "" : SlideText.hymnCounter(counted, counted);
+      title = titles.fit(hymn.title(), widest, titleSmallScale, slide);
+      shift = title.twoLines() ? titleLine(slide, title.size().orElseThrow()) : 0;
+      double capacity = size.heightPt() - safetyMargin - shift;
+      if (capacity < line) {
+        throw cannotMeasure(
+            Reason.BOX_TOO_SMALL,
+            "heightPt=" + size.heightPt() + " widthPt=" + size.widthPt() + " shiftPt=" + shift);
+      }
+      int perSlide = (int) Math.floor((capacity + 1e-6) / line);
+      List<Block> units = new ArrayList<>();
+      for (List<String> lines : blocks) {
+        units.addAll(evenParts(lines, perSlide));
+      }
+      pages = new Paginator(line, blockGap, capacity).paginate(units);
+      needed = pages.size();
+    } while (needed > counted);
+
     int background = pick(template.hymnBackgrounds());
     List<PlannedSlide> slides = new ArrayList<>();
     for (int n = 1; n <= pages.size(); n++) {

@@ -154,6 +154,7 @@ class ConfigurationTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
+                Optional.empty(),
                 Optional.empty()));
   }
 
@@ -163,7 +164,7 @@ class ConfigurationTest {
         LAYOUT
             + "blockGap: 5\nparagraphGap: 6\nsideInset: 7.2\nreferenceRightIndent: 36\n"
             + "verseTextStart: 0\nverseNumberScale: 0.65\nhymnSplitFrom: 0.4\nhymnSplitTo: 0.8\n"
-            + "verseNumberGap: 2\nwideVerseNumberGap: 1\n";
+            + "verseNumberGap: 2\nwideVerseNumberGap: 1\ntitleSplit: 0.7\n";
 
     LayoutSettings layout =
         new Configuration(library().withFile(file(Configuration.LAYOUT, all))).load().layout();
@@ -183,7 +184,8 @@ class ConfigurationTest {
                 Optional.of(1.0),
                 Optional.of(0.4),
                 Optional.of(0.8),
-                Optional.of("N/A")));
+                Optional.of("N/A"),
+                Optional.of(0.7)));
   }
 
   @Test
@@ -204,7 +206,11 @@ class ConfigurationTest {
             "wideVerseNumberGap: two\n",
             "hymnSplitFrom: -0.1\n",
             "hymnSplitTo: 1.2\n",
-            "hymnSplitFrom: 0.9\nhymnSplitTo: 0.5\n")) {
+            "hymnSplitFrom: 0.9\nhymnSplitTo: 0.5\n",
+            "titleSplit: 0\n",
+            "titleSplit: 1\n",
+            "titleSplit: -0.2\n",
+            "titleSplit: most\n")) {
       FakeLibrarySync library =
           library().withFile(file(Configuration.LAYOUT, LAYOUT.replace("verseGap: 2\n", "") + bad));
 

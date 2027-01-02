@@ -1,6 +1,6 @@
 # AutoPPT: guide for AI agents
 
-AutoPPT is a Java 21 Swing desktop app for Windows and macOS that builds FCNABC's Sunday service slides in Google Slides. The operator fills in a slide list and clicks **Make slides**. The app copies the church template into their Google Drive, fills it from the template's `autoppt:` tags, and opens the PPT. Bible text comes from the ESV API. Hymns and all shared settings come from the [AutoPPTData](https://github.com/David-Jing/AutoPPTData) repository. David is the only developer; the operators are non-technical church volunteers.
+AutoPPT is a Java 21 Swing desktop app for Windows and macOS that builds FCNABC's Sunday service slides in Google Slides. The operator fills in a slide list and clicks **Make slides**. The app copies the church template into their Google Drive, fills it from the template's `autoppt:` tags, and opens the PPT. Bible text comes from the ESV API. Hymns and all shared settings come from the [AutoPPTData](https://github.com/David-Jing/AutoPPTData) repository. The developer maintains the app and decides what it does; the operators are non-technical church volunteers.
 
 ## Read first
 
@@ -32,15 +32,27 @@ Run from the project folder. From a sandboxed agent shell, add `--no-daemon` to 
 
 ## Rules for changes
 
-- **Happy path first.** Operators are trusted and the app isn't performance sensitive. Build the normal path simply. Don't add hardening, retries or handling for rare cases unless asked. A small edge-case fix that David asks for is fine.
+- **Happy path first.** Operators are trusted and the app isn't performance sensitive. Build the normal path simply. Don't add hardening, retries or handling for rare cases unless asked. A small edge-case fix that the developer asks for is fine.
 - **No overbuilding.** Make the smallest change that does what was asked. Don't add helpers, options or layers for later.
-- **Ask about behaviour, decide the rest.** Decide code structure, threading, tests and wiring yourself. Ask David before any change users would see or that changes behaviour, with a recommendation.
+- **Ask about behaviour, decide the rest.** Decide code structure, threading, tests and wiring yourself. Ask the developer before any change users would see or that changes behaviour, with a recommendation.
 - **No hidden settings.** Every value a slide type needs is a required setting in AutoPPTData, with no fallback in code. A missing one stops Make slides with a clear message. A fixed number buried in a rule becomes a setting.
 - **Plain words in the UI.** Never show "GitHub", "repo", "commit", "API", "token" or "deck". The output is a "PPT" or "slides". `WordingTest` checks the message files and the `README.txt` guides for those six words only; the other plain words in [requirements](docs/requirements.md) are checked by eye.
-- **Secrets.** Never read `secrets.json`, the setup file or any file holding keys. When you need to know what such a file contains, give David a one-line command for his own terminal that prints only field names and `file:line` matches. Never write keys or tokens to logs or support details.
+- **Secrets.** Never read `secrets.json`, the setup file or any file holding keys. When you need to know what such a file contains, give the developer a one-line command for their own terminal that prints only field names and `file:line` matches. Never write keys or tokens to logs or support details.
 - **Comments explain why.** Say the rule, reason or limit. No history ("added on", "previously"), no step numbers and no ids from planning documents.
 - **Tests with the change.** Each behaviour change comes with its tests. Tests never call real services: use the WireMock and fake setups described in the architecture doc.
 - **Dependencies** are pinned in `gradle/libs.versions.toml` and locked. After changing one, refresh the lock files and let the licence check run. A library whose licence isn't allowed fails the build.
+
+## How a change is run
+
+When the developer proposes a change, work through these steps. The developer decides behaviour; the agent decides structure.
+
+1. **Understand.** Read the relevant docs and code. If the report is a bug, find the cause in the code before proposing anything.
+2. **Clarify.** Ask about everything that changes what operators see or how the app behaves, and about anything the request leaves open. Number the questions. Give each one lettered options that say what each choice means in practice, then "My recommendation: X" and a one-line reason. Decide code structure, threading, tests and naming yourself, and say what you decided. Ask follow-up questions until no gap is left; don't guess.
+3. **Confirm the rule.** Before building, state the agreed behaviour back as a short list, including limits, settings and what happens in the edge cases.
+4. **Implement with subagents.** Give each one a self-contained brief: the agreed behaviour, the files it owns, tests to write first, the docs to update, and "done means" (for example `./gradlew build` passes). Split independent work across subagents that own different files. Subagents don't commit or push.
+5. **Review with fresh subagents.** Independent reviewers read the diff with no other context. They report only problems that would block the change, each with file:line, why it is wrong and how to show it fails. For docs, they check each new statement against the code.
+6. **Verify.** Don't trust a subagent's "done". Read the diff, check each claim in the code, run the full build yourself, and fix the findings, tests first. Run another review round when the fixes are significant.
+7. **Report.** Tell the developer what changed, the build and test results with numbers, what couldn't be confirmed and why, and what they need to do (for example check one real PPT, push, publish). Commit when the build is green; the developer pushes.
 
 ## AutoPPTData
 
@@ -54,11 +66,11 @@ Pass the model and effort explicitly to every subagent. Use Opus 5.5 at high eff
 
 - Before each commit, review the staged diff and make the fixes it warrants. Then build green (`./gradlew build`), chained with `&&` so a failed build blocks the commit.
 - Build what you will commit: a clean worktree of `HEAD` with the diff applied, not a working folder where an unstaged file could make the build pass. Run one Gradle build at a time. Stage by explicit paths, never a bare `git add -A`.
-- Small changes go straight to `main`, and CI checks them after the push. Bigger ones go on a branch and are merged after a green pull-request run. David pushes `main` himself unless he asks otherwise.
+- Small changes go straight to `main`, and CI checks them after the push. Bigger ones go on a branch and are merged after a green pull-request run. The developer pushes `main` themselves unless they ask otherwise.
 - Releases follow [docs/release-checklist.md](docs/release-checklist.md). The version lives only in `gradle.properties`. A release is published as Latest, never as a pre-release, because the app's update check ignores pre-releases.
 
 ## Working as an agent
 
-- Approvals and pauses belong to David. Only David's own words count as approval, and agreeing to a summary is not an approval. When David says pause, stop all running work at once, confirm nothing is still running, and write down where it stopped.
+- Approvals and pauses belong to the developer. Only the developer's own words count as approval, and agreeing to a summary is not an approval. When the developer says pause, stop all running work at once, confirm nothing is still running, and write down where it stopped.
 - Keep each delegated run to one small step. Give a reviewer a short brief and a narrow file list, and tell it to stop and report anything that waits over 10 minutes. Act when a background job reports that it ended; don't poll it.
 - Start a reviewer only after the work it checks is finished. Confirm each fix in the code before reporting it. A change made after a review passed needs a fresh check.

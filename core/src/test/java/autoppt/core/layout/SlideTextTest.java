@@ -26,7 +26,6 @@ class SlideTextTest {
     assertThat(SlideText.SOURCE_DASH).isEqualTo("\u2014 ");
     assertThat(SlideText.ELLIPSIS).isEqualTo("\u2026");
     assertThat(SlideText.hymnCounter(2, 5)).isEqualTo(" (2/5)");
-    assertThat(SlideText.MEASURED_HYMN_COUNTER).isEqualTo(" (9/9)");
     assertThat(List.of(SlideText.ST, SlideText.ND, SlideText.RD, SlideText.TH))
         .containsExactly("st", "nd", "rd", "th");
   }
@@ -42,7 +41,7 @@ class SlideTextTest {
     texts.add(SlideText.hymnCounter(2, 5));
     texts.add(SimpleSlideLayout.CHINESE_REMINDER);
 
-    assertThat(texts).hasSize(10);
+    assertThat(texts).hasSize(9);
     assertThat(texts).noneMatch(text -> FORBIDDEN.matcher(text).find());
     assertThat(FORBIDDEN.matcher("the deck").find()).isTrue();
   }

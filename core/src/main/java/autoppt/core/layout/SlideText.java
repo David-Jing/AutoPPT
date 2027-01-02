@@ -17,9 +17,6 @@ public final class SlideText {
   /** At the end of a title cut to fit on 2 lines. */
   public static final String ELLIPSIS = "\u2026";
 
-  /** What a hymn title is measured with, whatever the hymn's slide count. */
-  public static final String MEASURED_HYMN_COUNTER = " (9/9)";
-
   /** The endings of a date's day: "September 21st, 2026". */
   public static final String ST = "st";
 

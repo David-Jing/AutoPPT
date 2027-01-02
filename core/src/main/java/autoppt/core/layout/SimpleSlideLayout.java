@@ -153,7 +153,7 @@ public final class SimpleSlideLayout {
   }
 
   private static Titles.Title noTitle() {
-    return new Titles.Title("", OptionalDouble.empty());
+    return new Titles.Title("", OptionalDouble.empty(), false);
   }
 
   private static PlannedSlide planned(

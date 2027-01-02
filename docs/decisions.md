@@ -2,7 +2,7 @@
 
 Why AutoPPT is the way it is. Read this before changing anything, so a deliberate choice is not undone by accident. Each entry gives the decision, the reason, and what it rules out. What the app does is in `docs/requirements.md`; how it is built is in `docs/architecture.md`. This file does not repeat them.
 
-David, the developer, decides scope and priority alone. A change to any decision below is his call.
+The developer who maintains AutoPPT decides scope and priority. A change to any decision below is theirs to make.
 
 ## Product and behaviour
 
@@ -15,7 +15,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 ### Windows and macOS desktop, no cloud hosting, no installer
 
 - **Decision:** the app runs on each operator's own computer: Windows x64, macOS Apple Silicon and macOS Intel. It ships as a zip holding a self-contained app with Java bundled. Nothing is installed. The only outside services are Google (Slides and Drive), GitHub (the shared library and release check) and the ESV Bible service.
-- **Why:** a self-contained app that opens on double-click makes distribution easy and needs no server to run or pay for. The two platforms are David's own choice, not a church requirement.
+- **Why:** a self-contained app that opens on double-click makes distribution easy and needs no server to run or pay for. The two platforms are the developer's own choice, not a church requirement.
 - **Rules out:** a web app, a backend or any hosted service; `.msi`, `.dmg` or other installers (and so WiX); a paid service of any kind.
 
 ### The legacy app is a reference, not a specification
@@ -87,12 +87,12 @@ David, the developer, decides scope and priority alone. A change to any decision
 ### Bible text from ESV, with accepted risks
 
 - **Decision:** English Bible text comes from the ESV service, with one key shared by every user, and no "(ESV)" mark on the slides. Passage text is kept in memory for the session only.
-- **Why:** ESV is the translation the church uses. The conditions of use ask for the mark and forbid sharing a key; David accepts both risks for fewer than 10 users. ESV also limits how many verses may be stored, so nothing is stored on disk.
+- **Why:** ESV is the translation the church uses. The conditions of use ask for the mark and forbid sharing a key; the developer accepts both risks for fewer than 10 users. ESV also limits how many verses may be stored, so nothing is stored on disk.
 - **Rules out:** a local Bible store for ESV text, or per-user ESV keys.
 
 ### Google sign-in as an unverified app with full Drive access
 
-- **Decision:** users sign in with personal Gmail accounts to David's own free Google Cloud project, set to In production without verification. The app asks for the `presentations` and `drive` scopes.
+- **Decision:** users sign in with personal Gmail accounts to the developer's own free Google Cloud project, set to In production without verification. The app asks for the `presentations` and `drive` scopes.
 - **Why:** `drive.file` cannot copy a template the app did not create. In Testing status refresh tokens expire after 7 days. Unverified apps are capped at 100 users, far above the group's size, and full verification needs a paid assessment.
 - **Rules out:** narrowing to `drive.file` (unless the Picker fallback is built), or pursuing Google verification.
 
@@ -105,7 +105,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 ### Canadian wording style
 
 - **Decision:** text in the app, the docs and the code uses Canadian spelling, as the code already does ("licence", "colour"), in plain, short sentences.
-- **Why:** it is the church's and David's usage, and one style keeps the text consistent.
+- **Why:** it is the church's and the developer's usage, and one style keeps the text consistent.
 - **Rules out:** American spellings in new text, and jargon on screen.
 
 ### Chinese support is prepared, not built
@@ -119,19 +119,19 @@ David, the developer, decides scope and priority alone. A change to any decision
 ### AutoPPTData is the shared source of configuration and hymns
 
 - **Decision:** slide types, presets, layout values, the font map, the template id, the PPT name and every hymn live in the separate private GitHub repository `AutoPPTData` (`config/` and `hymns/`). Each computer keeps a local cache and refreshes it at start-up and on Check for updates. Users never see GitHub.
-- **Why:** every operator must build the same slides from the same settings and hymns, and David can change a setting for everyone without a new app release. A Git repository gives history and costs nothing.
+- **Why:** every operator must build the same slides from the same settings and hymns, and the developer can change a setting for everyone without a new app release. A Git repository gives history and costs nothing.
 - **Rules out:** settings or hymns stored only on one computer, a database server, or a second copy of the configuration inside the app.
 
 ### The template is a Google Slides file found by `autoppt:` tags
 
-- **Decision:** the church template is a Google Slides file that David maintains. Each template slide is marked by an `autoppt:` tag in its speaker notes, and slide types in `slide-types.yaml` name the tag they use. The app reads boxes, fonts and placeholders from the template and clears every speaker note in the copy. The template and slide types are read-only in the app. `./gradlew :app:checkTemplate -PtemplateId=<id>` is David's check of a template against the configuration.
-- **Why:** David can change the design in Google Slides without an app release, and tags stay stable when slides move.
+- **Decision:** the church template is a Google Slides file that the developer maintains. Each template slide is marked by an `autoppt:` tag in its speaker notes, and slide types in `slide-types.yaml` name the tag they use. The app reads boxes, fonts and placeholders from the template and clears every speaker note in the copy. The template and slide types are read-only in the app. `./gradlew :app:checkTemplate -PtemplateId=<id>` is the developer's check of a template against the configuration.
+- **Why:** the developer can change the design in Google Slides without an app release, and tags stay stable when slides move.
 - **Rules out:** finding template slides by position or title, or editing the template from the app. The template check treats unknown or unused tags as heads-ups, never as failures.
 
 ### No hidden settings, no fallbacks
 
 - **Decision:** every value a slide type needs is a required setting in AutoPPTData, with no default in the code. A setting is required only for the slide types it applies to. A missing one stops Make slides before anything is written, with "A setting is missing from the shared library. Ask the developer." The log names the file, slide type and key. Fixed numbers buried in layout rules become settings, and a value that may differ between slide types is set on each slide type. A behaviour that differs between slide types is named in `slide-types.yaml`: by the type's `editor` or `layoutKind`, or by a per-type setting such as `numberedItems`, `passageTag` or `hasTitle`.
-- **Why:** David wants every value that shapes a slide to be visible and tunable, and a silent default hides mistakes.
+- **Why:** the developer wants every value that shapes a slide to be visible and tunable, and a silent default hides mistakes.
 - **Rules out:** `getOrDefault`-style fallbacks, constants for layout values, or one global setting where slide types may differ. Code that checks a slide-type key or a tag to change behaviour (for example spotting `supplications`, or the Sermon by its tag); a new per-type difference gets a new editor value or setting. Two tags are fixed in the code today: `autoppt:hymn-background`, which marks the pool of hymn backgrounds, and `autoppt:schedule`, whose slide holds the schedule roles; renaming either breaks hymns or the schedule. New required keys reach AutoPPTData before or with the app that needs them.
 
 ### Shared file versions
@@ -145,7 +145,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 ### Java 21, Swing, FlatLaf, Guice
 
 - **Decision:** Java 21, Gradle 9 with the Kotlin DSL, Swing with FlatLaf, and Google Guice 7 with constructor injection only. `core` uses only `jakarta.inject` annotations.
-- **Why:** David knows this stack well and it runs on both platforms. Java 21 rather than a later LTS because Guice 7 runs on it with no warnings or workarounds; on JDK 25 Guava and Guice print `sun.misc.Unsafe` warnings. Moving to a later Java waits for a Guice release that supports it; the fallback is Dagger 2 with the same module boundaries.
+- **Why:** the developer knows this stack well and it runs on both platforms. Java 21 rather than a later LTS because Guice 7 runs on it with no warnings or workarounds; on JDK 25 Guava and Guice print `sun.misc.Unsafe` warnings. Moving to a later Java waits for a Guice release that supports it; the fallback is Dagger 2 with the same module boundaries.
 - **Rules out:** a web UI toolkit, JavaFX, field or method injection, method interception, or a Java upgrade ahead of Guice. A date-picker library: Swing's `JSpinner` needs no new dependency.
 
 ### Release zip layout
@@ -163,12 +163,12 @@ David, the developer, decides scope and priority alone. A change to any decision
 ### The update check
 
 - **Decision:** at start-up, under "Checking for updates…", the app makes one request with no key to AutoPPT's public latest-release address on GitHub. Only the latest published release counts, and "newer" means a higher major.minor.patch. The call shares the short start-up time limit `StartupTimeLimit.SHORT_CALL` with the connection check. A failure, a timeout or a release that is not newer shows nothing. A newer release shows "A new version of AutoPPT is available (x.y.z)" with Download and Continue. Download opens this computer's zip in the browser. The app never downloads, unpacks or replaces itself.
-- **Why:** start-up must never wait long on an optional check. Drafts and pre-releases are invisible to that address, so David checks a release before anyone sees it. A self-updater needs signing and file replacement the app cannot safely do. The check and Download send no key, so they need AutoPPT's repository and releases to stay public.
+- **Why:** start-up must never wait long on an optional check. Drafts and pre-releases are invisible to that address, so the developer checks a release before anyone sees it. A self-updater needs signing and file replacement the app cannot safely do. The check and Download send no key, so they need AutoPPT's repository and releases to stay public.
 - **Rules out:** a separate time-limit number or a setting for the check, an error shown on failure, a self-updater, or links outside AutoPPT's own release downloads. Making the AutoPPT repository or its releases private: every app's check would then fail without a word.
 
 ### Releases are drafts published by hand
 
-- **Decision:** pushing a tag `vX.Y.Z` that matches `version=` in `gradle.properties` builds the three zips and creates a draft release. David checks the zips and one real PPT, then publishes it as Latest (see `docs/release-checklist.md`). Rollback means marking an earlier release as Latest or deleting the bad one.
+- **Decision:** pushing a tag `vX.Y.Z` that matches `version=` in `gradle.properties` builds the three zips and creates a draft release. The developer checks the zips and one real PPT, then publishes it as Latest (see `docs/release-checklist.md`). Rollback means marking an earlier release as Latest or deleting the bad one.
 - **Why:** users see the update prompt only after the check, because the latest-release address ignores drafts.
 - **Rules out:** publishing automatically from CI, or tags that do not match the build's version.
 
@@ -180,9 +180,9 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### No branch protection
 
-- **Decision:** `main` has no protection rule. Small changes are committed straight to `main` and checked by the CI build after the push; a red build is fixed before the next change. Bigger changes go on a short-lived branch and are squash-merged after a green pull-request build. David pushes `main` himself.
+- **Decision:** `main` has no protection rule. Small changes are committed straight to `main` and checked by the CI build after the push; a red build is fixed before the next change. Bigger changes go on a short-lived branch and are squash-merged after a green pull-request build. The developer pushes `main` themselves.
 - **Why:** there is one developer, so a protection rule only adds friction.
-- **Rules out:** adding branch protection or required reviews without David asking.
+- **Rules out:** adding branch protection or required reviews without the developer asking.
 
 ## Architecture and libraries
 
@@ -201,7 +201,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 ### Code a reader can follow top to bottom
 
 - **Decision:** the layout kind is one `LayoutKind` enum, and `MakeSlidesRun` picks a layout with a `switch` over it that has no default branch. Small files and near-empty packages were merged; a reader follows Make slides from the button to Google in a handful of files.
-- **Why:** David finds interface-plus-map designs overbuilt and wants code he can read top to bottom. The compiler flags a missing kind.
+- **Why:** the developer finds interface-plus-map designs overbuilt and wants code they can read top to bottom. The compiler flags a missing kind.
 - **Rules out:** plugin registries, strategy maps, extra layers that only forward calls, or a `default` branch on the layout switch.
 
 ### Blocking work off the Swing thread
@@ -243,20 +243,20 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### Secrets never in logs, and never read by AI agents
 
-- **Decision:** the log removes every known secret value (from the setup file, `secrets.json` and tokens as obtained). Exceptions are logged as code, kind and class names only. There is no remote logging; errors are shown to the user, who contacts the developer. An AI agent working on AutoPPT never reads `secrets.json`, the setup file or any other file holding secret values. To find a secret, give David one command to run in his own terminal that prints only file names and line numbers, never the values.
-- **Why:** a leaked setup file stays usable until David revokes its keys, because none of them expire.
+- **Decision:** the log removes every known secret value (from the setup file, `secrets.json` and tokens as obtained). Exceptions are logged as code, kind and class names only. There is no remote logging; errors are shown to the user, who contacts the developer. An AI agent working on AutoPPT never reads `secrets.json`, the setup file or any other file holding secret values. To find a secret, give the developer one command to run in their own terminal that prints only file names and line numbers, never the values.
+- **Why:** a leaked setup file stays usable until the developer revokes its keys, because none of them expire.
 - **Also:** setup files are named `*.autoppt`, and both repositories' `.gitignore` files ignore that ending. The app itself accepts any file name.
 - **Rules out:** logging request bodies, headers or row text; pattern-based redaction in place of known values; a remote log service; an agent opening a secret file "just to check".
 
 ### Trusted users, happy path
 
 - **Decision:** all users are trusted and the app is not performance sensitive. What the code protects against is ordinary data loss, UI freezes, Google-account mistakes, tokens in logs, writes outside the cache, duplicate PPTs and layout errors.
-- **Why:** fewer than 10 operators known to David. Defences against hostile users cost code that never pays off.
+- **Why:** fewer than 10 operators known to the developer. Defences against hostile users cost code that never pays off.
 - **Rules out:** hardening against attacks by users, rare races or slow paths.
 
 ### Shared-library token limits are an accepted risk
 
-- **Decision:** the shared-library token is a fine-grained token limited to `AutoPPTData` with read and write access to contents, with no expiry. It can write anywhere in that repository, not only `hymns/`. Git history is the undo for a bad write, but not a guaranteed one, and David backs the repository up locally now and then.
+- **Decision:** the shared-library token is a fine-grained token limited to `AutoPPTData` with read and write access to contents, with no expiry. It can write anywhere in that repository, not only `hymns/`. Git history is the undo for a bad write, but not a guaranteed one, and the developer backs the repository up locally now and then.
 - **Why:** GitHub cannot limit a token to one folder, and branch protection on a private repository needs a paid plan.
 - **Rules out:** treating Git history as a guaranteed backup.
 
@@ -282,7 +282,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### One real PPT before each release
 
-- **Decision:** before each release David makes one real PPT in Google Drive with the release zip.
+- **Decision:** before each release the developer makes one real PPT in Google Drive with the release zip.
 - **Why:** fakes cannot show how Google Slides renders the text.
 - **Rules out:** publishing a release tested only by the automated suite.
 
@@ -290,21 +290,21 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### Happy path first, no overbuilding
 
-- **Decision:** build the normal path simply. Drop obscure edge cases when they cost real code, and accept a rare slightly-off result (for example, a hymn of 10 or more slides is measured with the counter "(9/9)" and may run slightly wider). Reviews block only on correctness bugs on the normal path, not on hardening, rare races or speed.
-- **Why:** David would rather have code he can read than code that covers cases nobody meets.
+- **Decision:** build the normal path simply. Drop obscure edge cases when they cost real code, and accept a rare slightly-off result. Reviews block only on correctness bugs on the normal path, not on hardening, rare races or speed.
+- **Why:** the developer would rather have code they can read than code that covers cases nobody meets.
 - **Rules out:** defensive layers, speculative options or refactors nobody asked for. Before a simplification, check what it removes and what users would see change.
 
 ### Who decides what
 
-- **Decision:** an agent decides low-level design itself (code structure, threading, tests, wiring). Anything with a functional, behavioural or user-visible effect goes to David first, with a recommendation.
-- **Why:** David owns the product; the agent owns the plumbing.
+- **Decision:** an agent decides low-level design itself (code structure, threading, tests, wiring). Anything with a functional, behavioural or user-visible effect goes to the developer first, with a recommendation.
+- **Why:** the developer owns the product; the agent owns the plumbing.
 - **Rules out:** changing on-screen text, slide output, settings or behaviour on an agent's own judgement.
 
 ### Commits and builds
 
-- **Decision:** each commit is small and follows a green `./gradlew build` of the same state, including Spotless. The build and the commit are chained so a failed build blocks the commit. David pushes `main`.
+- **Decision:** each commit is small and follows a green `./gradlew build` of the same state, including Spotless. The build and the commit are chained so a failed build blocks the commit. The developer pushes `main`.
 - **Why:** with no branch protection, a green build before each commit keeps `main` usable.
-- **Rules out:** committing before the build finishes, or pushing `main` without David.
+- **Rules out:** committing before the build finishes, or pushing `main` without the developer.
 
 ### Keep AutoPPTData in step
 
@@ -314,13 +314,13 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ## Known gaps and open questions
 
-- **Template check font scope.** The template check asks for a measurement font for every font used anywhere in a placeholder box on a tagged slide, while Make slides measures only the font where each placeholder starts. If it ever reports a font that sits only in an empty line, switch it to the placeholder's own font. David has not decided.
+- **Template check font scope.** The template check asks for a measurement font for every font used anywhere in a placeholder box on a tagged slide, while Make slides measures only the font where each placeholder starts. If it ever reports a font that sits only in an empty line, switch it to the placeholder's own font. The developer has not decided.
 - **Log-failure paths in Make slides.** Two paths in `MakeSlidesRun` that run only when writing a log line throws are left as they are on purpose.
 - **Blank line that only just fits.** On the next real run, check one Bible passage slide and one Spiritual Wisdom slide where the blank line above the reference or source line only just fits; the line must stay inside the box.
 - **Network capture.** No capture has confirmed that a start-up and one Make slides run reach only Google, GitHub and ESV. Adapter tests check the addresses.
 - **Contrast.** Apart from a few measured colours (the muted greys, the accent and the ⊕ button), the service builder and hymn screens have not been measured for 4.5:1 contrast, and none of them in the dark theme. The start-up, setup and error screens were checked in the light theme, and the new-version screen in both themes. Whole screens are checked by hand, not by a test, because the FlatLaf themes meet 4.5:1 for normal text; only the app's own colours need measuring.
 - **ESV "too long" wording.** The ESV's reply for a query over 500 verses or half a book is recognised by its wording ("500 verses", or "half" and "book"), which has not been checked against the real service. If the wording differs, a too-long passage is reported as not found.
-- **Accepted text-box edge cases.** A whole numbered list typed into one Supplications item, or a sub-bullet indented 4 or more spaces under a typed number, is not tidied. Bold with nothing selected writes `****` and Italic writes `**`; either shows the won't-show warning until words are typed. Fill-in blanks such as `Name: ______` give the plain-text warning. David accepted all of these.
+- **Accepted text-box edge cases.** A whole numbered list typed into one Supplications item, or a sub-bullet indented 4 or more spaces under a typed number, is not tidied. Bold with nothing selected writes `****` and Italic writes `**`; either shows the won't-show warning until words are typed. Fill-in blanks such as `Name: ______` give the plain-text warning. The developer accepted all of these.
 - **Reset after a disk error mid-swap.** If a disk error stops the file swap part way through Reset all local hymn edits, the cache is left not complete and may have no hymns until the next full download, while the reset still says nothing was changed. Left as is: it needs a disk failure during the swap.
 - **Intel Mac zip.** The Intel zip is built but has never been opened on an Intel Mac, so its first open, version display and update in place are untested. GitHub plans to retire its Intel Mac build machine (`macos-15-intel`) in August 2027; decide then whether to drop the Intel zip. Intel Macs then simply get no new-version prompt.
 - **Developer-only checks.** The template check has not been run against the real template or beside an open AutoPPT. GitHub's real answer to two saves of one hymn (first save wins) has been tested only against a fake. That Slides draws a box with no anchoring set at the top is assumed, not confirmed in Google's documentation.

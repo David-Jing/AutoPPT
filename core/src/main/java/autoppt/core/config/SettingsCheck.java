@@ -14,8 +14,8 @@ import java.util.Optional;
  * this check does not read, so each font value is needed for every font fonts.yaml maps, and only
  * where it is used: a kind whose body text is paged needs the height values (safetyMargin,
  * lineHeight) and the width values (sideInset, widthScale); a type whose title is measured, every
- * type that needs titleSmallScale, needs the width values. Every type also needs its name, and a
- * type whose editor is text-blocks its numberedItems.
+ * type that needs titleSmallScale, needs titleSplit and the width values. Every type also needs its
+ * name, and a type whose editor is text-blocks its numberedItems.
  *
  * <p>The sermon makes a header slide, whose title is never written small, then passage slides like
  * a reference-titled passage, whose reference titles are measured. So it needs titleSmallScale, the
@@ -85,6 +85,9 @@ public final class SettingsCheck {
     if (titleIsMeasured && type.titleSmallScale().isEmpty()) {
       missing.add(new Missing(Configuration.SLIDE_TYPES, type.key(), "titleSmallScale"));
     }
+    if (titleIsMeasured) {
+      need(missing, type, "titleSplit", layout.titleSplit());
+    }
     switch (kind) {
       case PASSAGE -> {
         need(missing, type, "verseTextStart", layout.verseTextStart());
@@ -140,7 +143,7 @@ public final class SettingsCheck {
 
   /**
    * The kinds whose body text is paged: the layout measures height and width to decide what fits on
-   * a slide. A title is measured by width only (one line, else two at the small size).
+   * a slide. A title is measured by width only (one line, else two lines at the small size).
    */
   private static boolean isPaged(LayoutKind kind) {
     return switch (kind) {

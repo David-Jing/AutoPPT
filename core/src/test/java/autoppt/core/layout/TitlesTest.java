@@ -19,17 +19,19 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * The title rules: capitals with {@code Locale.ROOT}; one line at the template size, else two at
- * the small size (the {Title} box's size times the type's titleSmallScale, rounded down), else cut
- * at a whole word with "…". Only the width is measured, with sideInset and widthScale. The sermon
- * title is never measured: its caller, which knows it by its layout kind, asks for it unmeasured.
+ * The title rules: capitals with {@code Locale.ROOT}; one line at the template size, else two lines
+ * at the small size (the {Title} box's size times the type's titleSmallScale, rounded down), broken
+ * at titleSplit when one line would hold it, else cut at a whole word with "…". Only the width is
+ * measured, with sideInset and widthScale. The sermon title is never measured: its caller, which
+ * knows it by its layout kind, asks for it unmeasured.
  */
 class TitlesTest {
 
   private static final String FAMILY = TextMeasurer.BUNDLED_FAMILY;
-  private static final double SIZE = 40;
-  private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
-  private static final double SMALL = 32;
+  private static final double SIZE = 45;
+  private static final OptionalDouble SCALE = OptionalDouble.of(0.9);
+  private static final double SMALL = 40;
+  private static final String BREAK = "\u000B";
   private static final String TAG = "autoppt:title-text 2";
 
   private final TextMeasurer measurer = TextMeasurer.bundled();
@@ -48,7 +50,8 @@ class TitlesTest {
         Optional.empty(),
         Optional.empty(),
         Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(0.7));
   }
 
   private static FontMap fonts(double widthScale) {
@@ -94,8 +97,62 @@ class TitlesTest {
 
     Title title = titles().fit("Bible Verse Memorization", SCALE, slide(TAG, box));
 
+    // It wraps at the small size, so Slides wraps it: no break is written.
     assertThat(title.text()).isEqualTo(text);
     assertThat(title.size()).hasValue(SMALL);
+    assertThat(title.twoLines()).isTrue();
+  }
+
+  /** A box that holds {@code shown} on one line at the small size, and not at the template size. */
+  private TemplateSlide oneLineWhenSmall(String shown) {
+    double box = width(shown, SMALL) + 1;
+    assertThat(box).isLessThan(width(shown, SIZE));
+    return slide(TAG, box);
+  }
+
+  @Test
+  void aTitleThatWouldFitOneLineWhenSmallIsSplitAtTheFirstSpaceAtOrPastTitleSplit()
+      throws LayoutException {
+    String counter = " (5/5)";
+    String full = "COME THOU FOUNT OF EVERY BLESSING TUNE MY HEART";
+
+    Title title =
+        titles()
+            .fit(
+                "Come thou fount of every blessing tune my heart",
+                counter,
+                SCALE,
+                oneLineWhenSmall(full + counter));
+
+    // The counter is added by the caller, after the second line.
+    assertThat(title.text())
+        .isEqualTo("COME THOU FOUNT OF EVERY BLESSING TUNE" + BREAK + "MY HEART");
+    assertThat(title.size()).hasValue(SMALL);
+    assertThat(title.twoLines()).isTrue();
+    double target = 0.7 * width(full + counter, SMALL);
+    assertThat(width("COME THOU FOUNT OF EVERY BLESSING TUNE", SMALL))
+        .isGreaterThanOrEqualTo(target);
+    assertThat(width("COME THOU FOUNT OF EVERY BLESSING", SMALL)).isLessThan(target);
+  }
+
+  @Test
+  void whenNoSpaceReachesTitleSplitTheLastSpaceIsUsed() throws LayoutException {
+    String full = "BIBLE VERSE MEMORIZATION";
+    assertThat(width("BIBLE VERSE", SMALL)).isLessThan(0.7 * width(full, SMALL));
+
+    Title title = titles().fit("Bible Verse Memorization", SCALE, oneLineWhenSmall(full));
+
+    assertThat(title.text()).isEqualTo("BIBLE VERSE" + BREAK + "MEMORIZATION");
+  }
+
+  @Test
+  void aOneWordTitleThatFitsOneLineWhenSmallStaysOnOneLine() throws LayoutException {
+    Title bare = titles().fit("Memorization", SCALE, oneLineWhenSmall("MEMORIZATION"));
+    // The counter is never put on a line by itself.
+    Title counted = titles().fit("Hosanna", " (5/5)", SCALE, oneLineWhenSmall("HOSANNA (5/5)"));
+
+    assertThat(bare).isEqualTo(new Title("MEMORIZATION", OptionalDouble.of(SMALL), false));
+    assertThat(counted).isEqualTo(new Title("HOSANNA", OptionalDouble.of(SMALL), false));
   }
 
   @Test
@@ -104,11 +161,11 @@ class TitlesTest {
     String text = "SUNDAY WORSHIP SERVICE";
 
     assertThat(titles().fit(text, SCALE, slide(TAG, width("SUNDAY WORSHIP", 72), 72)).size())
-        .hasValue(57);
+        .hasValue(64);
     assertThat(titles().fit(text, SCALE, slide(TAG, width("SUNDAY WORSHIP", 45), 45)).size())
-        .hasValue(36);
+        .hasValue(40);
     assertThat(titles().fit(text, SCALE, slide(TAG, width("SUNDAY WORSHIP", 40), 40)).size())
-        .hasValue(32);
+        .hasValue(36);
     assertThat(
             titles()
                 .fit(text, OptionalDouble.of(0.75), slide(TAG, width("SUNDAY WORSHIP", 45), 45))
@@ -124,8 +181,9 @@ class TitlesTest {
 
     Title title = titles().fit("one two three four five six", SCALE, slide(TAG, box));
 
-    assertThat(title.text()).endsWith("\u2026");
+    assertThat(title.text()).endsWith("\u2026").doesNotContain(BREAK);
     assertThat(title.size()).hasValue(SMALL);
+    assertThat(title.twoLines()).isTrue();
     String kept = title.text().substring(0, title.text().length() - 1);
     assertThat(full).startsWith(kept + " ");
     assertThat(kept).startsWith("ONE TWO");
@@ -153,7 +211,8 @@ class TitlesTest {
     assertThat(titles().fit("\u672C\u6708\u91D1\u53E5", SCALE, wide).text())
         .isEqualTo("\u672C\u6708\u91D1\u53E5");
     assertThat(titles().fit("2026", SCALE, wide).text()).isEqualTo("2026");
-    assertThat(titles().fit("", SCALE, wide)).isEqualTo(new Title("", OptionalDouble.empty()));
+    assertThat(titles().fit("", SCALE, wide))
+        .isEqualTo(new Title("", OptionalDouble.empty(), false));
   }
 
   @Test
@@ -215,8 +274,8 @@ class TitlesTest {
     Title bare = titles().fit("Amazing Grace", SCALE, exact);
     Title counted = titles().fit("Amazing Grace", " (9/9)", SCALE, exact);
 
-    assertThat(bare).isEqualTo(new Title(text, OptionalDouble.empty()));
-    assertThat(counted).isEqualTo(new Title(text, OptionalDouble.of(SMALL)));
+    assertThat(bare).isEqualTo(new Title(text, OptionalDouble.empty(), false));
+    assertThat(counted).isEqualTo(new Title(text, OptionalDouble.of(SMALL), true));
   }
 
   @Test

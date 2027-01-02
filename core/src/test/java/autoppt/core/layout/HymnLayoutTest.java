@@ -19,6 +19,7 @@ import autoppt.core.model.StyledRange;
 import autoppt.core.model.TemplateInfo;
 import autoppt.core.model.TemplateSlide;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,8 +31,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The hymn layout: blocks in file order as written, a lyric line too wide split at punctuation or
- * the middle, the title measured once with " (9/9)", a 2-line title moving the top of {Text} down,
- * the counter, and one background per hymn.
+ * the middle, the title measured with the hymn's own counter, a 2-line title moving the top of
+ * {Text} down, the counter, and one background per hymn.
  */
 class HymnLayoutTest {
 
@@ -39,11 +40,11 @@ class HymnLayoutTest {
   private static final String FAMILY = TextMeasurer.BUNDLED_FAMILY;
   private static final RowId ROW = new RowId("h1");
   private static final double SIZE = 28;
-  private static final double TITLE_SIZE = 40;
-  private static final double SMALL = 32;
+  private static final double TITLE_SIZE = 45;
+  private static final double SMALL = 40;
 
-  /** The hymn type's titleSmallScale: 40 pt times 0.8 gives SMALL. */
-  private static final OptionalDouble SCALE = OptionalDouble.of(0.8);
+  /** The hymn type's titleSmallScale: 45 pt times 0.9 gives SMALL. */
+  private static final OptionalDouble SCALE = OptionalDouble.of(0.9);
 
   private static final double LINE_HEIGHT = 1.25;
   private static final double LINE = LINE_HEIGHT * SIZE;
@@ -66,7 +67,8 @@ class HymnLayoutTest {
         Optional.empty(),
         Optional.of(0.4),
         Optional.of(0.8),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(0.7));
   }
 
   private static final FontMap FONTS =
@@ -141,19 +143,99 @@ class HymnLayoutTest {
       throws LayoutException {
     String bare = "O LOVE THAT WILL NOT LET ME GO";
     double titleBox = width(bare, TITLE_SIZE) + 1;
-    assertThat(width(bare + " (9/9)", TITLE_SIZE)).isGreaterThan(titleBox);
-    // Four lines fit the {Text} box, but not once it loses one 40 pt title line.
-    Hymn hymn = hymn("O Love That Will Not Let Me Go", block("a", "b"), block("c", "d"));
+    assertThat(width(bare + " (2/2)", SMALL)).isGreaterThan(titleBox);
+    // Four lines fit the {Text} box, two once it loses one 40 pt title line, so the three blocks
+    // move from two slides to three and the title is measured again with " (3/3)".
+    Hymn hymn =
+        hymn("O Love That Will Not Let Me Go", block("a", "b"), block("c", "d"), block("e", "f"));
 
     PlannedRow row = layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 4, titleBox));
 
     assertThat(row.slides())
         .extracting(HymnLayoutTest::title)
-        .containsExactly(bare + " (1/2)", bare + " (2/2)");
-    assertThat(row.slides()).extracting(HymnLayoutTest::text).containsExactly("a\nb", "c\nd");
+        .containsExactly(bare + " (1/3)", bare + " (2/3)", bare + " (3/3)");
+    assertThat(row.slides())
+        .extracting(HymnLayoutTest::text)
+        .containsExactly("a\nb", "c\nd", "e\nf");
     for (PlannedSlide slide : row.slides()) {
       assertThat(slide.titleSize()).hasValue(SMALL);
       assertThat(slide.textBoxTopShift()).isEqualTo(LINE_HEIGHT * SMALL);
+    }
+  }
+
+  @Test
+  void aOnePageHymnIsMeasuredWithNoCounter() throws LayoutException {
+    String bare = "O LOVE THAT WILL NOT LET ME GO";
+    double titleBox = width(bare, TITLE_SIZE) + 1;
+
+    PlannedSlide slide =
+        layout(1)
+            .layout(
+                ROW,
+                TAG,
+                SCALE,
+                hymn("O Love That Will Not Let Me Go", block("a", "b")),
+                template(WIDE, 4, titleBox))
+            .slides()
+            .getFirst();
+
+    assertThat(title(slide)).isEqualTo(bare);
+    assertThat(slide.titleSize()).isEmpty();
+    assertThat(slide.textBoxTopShift()).isZero();
+  }
+
+  @Test
+  void aHymnOfTenOrMoreSlidesIsMeasuredWithItsWiderCounter() throws LayoutException {
+    String bare = "AMAZING GRACE HOW SWEET THE SOUND";
+    double titleBox = width(bare + " (9/9)", TITLE_SIZE) + 1;
+    assertThat(width(bare + " (10/10)", TITLE_SIZE)).isGreaterThan(titleBox);
+    HymnBlock[] blocks = new HymnBlock[10];
+    Arrays.fill(blocks, block("a", "b"));
+
+    PlannedRow row =
+        layout(1)
+            .layout(
+                ROW,
+                TAG,
+                SCALE,
+                hymn("Amazing Grace How Sweet The Sound", blocks),
+                template(WIDE, 3, titleBox));
+
+    assertThat(row.slides().getFirst().titleSize()).hasValue(SMALL);
+  }
+
+  @Test
+  void aTitleSplitByTheAppKeepsTheCounterAfterTheSecondLineAndMovesTheTextDown()
+      throws LayoutException {
+    String bare = "O LOVE THAT WILL NOT LET ME GO";
+    double titleBox = width(bare + " (3/3)", SMALL) + 1;
+    assertThat(width(bare + " (3/3)", TITLE_SIZE)).isGreaterThan(titleBox);
+    Hymn hymn = hymn("O Love That Will Not Let Me Go", block("a", "b", "c"), block("d", "e", "f"));
+
+    PlannedRow row = layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 4, titleBox));
+
+    assertThat(row.slides()).hasSizeGreaterThan(1);
+    for (PlannedSlide slide : row.slides()) {
+      assertThat(title(slide)).startsWith("O LOVE THAT WILL NOT LET ME\u000BGO (");
+      assertThat(slide.titleSize()).hasValue(SMALL);
+      assertThat(slide.textBoxTopShift()).isEqualTo(LINE_HEIGHT * SMALL);
+    }
+  }
+
+  @Test
+  void aOneWordTitleOnOneSmallLineLeavesTheTextWhereItIs() throws LayoutException {
+    double titleBox = width("HALLELUJAH (2/2)", SMALL) + 1;
+    assertThat(width("HALLELUJAH (2/2)", TITLE_SIZE)).isGreaterThan(titleBox);
+    Hymn hymn = hymn("Hallelujah", block("a", "b"), block("c", "d"));
+
+    PlannedRow row = layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 3, titleBox));
+
+    assertThat(row.slides())
+        .extracting(HymnLayoutTest::title)
+        .containsExactly("HALLELUJAH (1/2)", "HALLELUJAH (2/2)");
+    for (PlannedSlide slide : row.slides()) {
+      assertThat(slide.titleSize()).hasValue(SMALL);
+      assertThat(slide.textBoxTopShift()).isZero();
     }
   }
 
@@ -168,7 +250,7 @@ class HymnLayoutTest {
     String first = title(row.slides().getFirst());
     assertThat(first).endsWith("\u2026 (1/2)").startsWith("LONG");
     String cut = first.substring(0, first.length() - " (1/2)".length());
-    assertThat(measurer.wrap(FAMILY, cut + " (9/9)", SMALL, titleBox)).hasSizeLessThanOrEqualTo(2);
+    assertThat(measurer.wrap(FAMILY, cut + " (2/2)", SMALL, titleBox)).hasSizeLessThanOrEqualTo(2);
     assertThat(title(row.slides().get(1))).isEqualTo(cut + " (2/2)");
   }
 

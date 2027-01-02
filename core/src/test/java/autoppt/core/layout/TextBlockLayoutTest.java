@@ -70,7 +70,8 @@ class TextBlockLayoutTest {
         Optional.empty(),
         Optional.empty(),
         Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        Optional.of(0.7));
   }
 
   /** A template whose {Text} box is {@code width} wide and holds {@code lines} lines. */

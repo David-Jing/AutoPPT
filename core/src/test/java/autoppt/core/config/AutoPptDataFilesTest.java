@@ -126,7 +126,7 @@ class AutoPptDataFilesTest {
     assertThat(monthly.editor()).contains("passage");
     assertThat(monthly.defaultTitle()).contains("Monthly Scripture");
     assertThat(monthly.titleMaxLength()).hasValue(50);
-    assertThat(monthly.titleSmallScale()).hasValue(0.8);
+    assertThat(monthly.titleSmallScale()).hasValue(0.9);
     // Bible Verse Memorization is a passage type of its own. One type serves this week and next
     // week. The default title is the name, in title case.
     SlideType memorization = config.slideType("bible-verse-memorization").orElseThrow();
@@ -345,7 +345,7 @@ class AutoPptDataFilesTest {
   }
 
   @Test
-  void everyMeasuredTitleStartsAtTheScaleOf0Point8AndTheSermonTitleAt120Characters()
+  void everyMeasuredTitleStartsAtTheScaleOf0Point9AndTheSermonTitleAt120Characters()
       throws PortFailure {
     ConfigurationSnapshot config = load();
 
@@ -371,13 +371,14 @@ class AutoPptDataFilesTest {
     for (SlideType type : config.slideTypes()) {
       if (measured.contains(type.key())) {
         // The Spiritual Wisdom title is not shrunk on 2 lines.
-        double scale = type.key().equals("spiritual-wisdom") ? 1.0 : 0.8;
+        double scale = type.key().equals("spiritual-wisdom") ? 1.0 : 0.9;
         assertThat(type.titleSmallScale()).as(type.key()).hasValue(scale);
         assertThat(type.titleMaxLength()).as(type.key()).isPresent();
       } else {
         assertThat(type.titleSmallScale()).as(type.key()).isEmpty();
       }
     }
+    assertThat(config.layout().titleSplit()).contains(0.7);
     assertThat(config.slideType("sermon").orElseThrow().titleMaxLength()).hasValue(120);
     assertThat(config.slideType("opening-passage").orElseThrow().titleMaxLength()).isEmpty();
   }

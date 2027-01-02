@@ -75,7 +75,8 @@ class SimpleSlideLayoutTest {
         Optional.empty(),
         Optional.empty(),
         Optional.empty(),
-        emptyRoleText);
+        emptyRoleText,
+        Optional.of(0.7));
   }
 
   private SimpleSlideLayout layout() {

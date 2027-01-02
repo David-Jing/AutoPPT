@@ -646,6 +646,7 @@ class LoggingTest {
       paragraphGap: 12
       hymnSplitFrom: 0.4
       hymnSplitTo: 0.8
+      titleSplit: 0.7
       """;
 
   private static Placeholder box(String name) {

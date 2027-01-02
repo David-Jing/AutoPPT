@@ -190,7 +190,8 @@ public final class Configuration {
           optionalNumber(root, "wideVerseNumberGap"),
           optionalNumber(root, "hymnSplitFrom"),
           optionalNumber(root, "hymnSplitTo"),
-          optionalText(root, "emptyRoleText"));
+          optionalText(root, "emptyRoleText"),
+          optionalNumber(root, "titleSplit"));
     } catch (IllegalArgumentException e) {
       throw new PortFailure(Kind.Malformed, "CONFIG_BAD_LAYOUT", e);
     }
