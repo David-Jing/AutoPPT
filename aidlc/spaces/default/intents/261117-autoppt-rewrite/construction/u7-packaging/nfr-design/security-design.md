@@ -15,7 +15,7 @@ Inputs: U7 `security-requirements.md` (NFR2.1 to NFR18.1) and `tech-stack-decisi
 | Time limit | A short whole-call limit inside `ReleaseChecker`, the same value as U2's other start-up network calls use (U2's HTTP set-up), with no number or setting of its own; `Startup` adds no limit (Changed 2026-12-31, u7-packaging nfr-design, David: no hard 5-second limit) |
 | Thread | It runs inside `Startup` on the start-up thread, never on the Swing thread (U2) |
 | Redirects | Not followed, as in U2's adapters; any reply other than a readable 200 is a failure |
-| Reply | Read with Jackson: `tag_name`, `draft`, `prerelease`, and each asset's `name` and `browser_download_url`; nothing else is kept |
+| Reply | Read with Jackson: `tag_name` and each asset's `name` and `browser_download_url`; nothing else is kept. The latest-release address already leaves out drafts and pre-releases (Changed 2027-01-01, u7-packaging code-generation, Step 13 feedback 1) |
 
 ### S2. What `ReleaseChecker` returns (NFR10.1, NFR13.1)
 
@@ -36,7 +36,7 @@ Any failure (no connection, the time limit, an error status, a reply that cannot
 |---|---|
 | How start-up reaches it | `Startup` reports a new release as one more next screen, `NewVersion(ReleaseInfo)` in `StartupResult`, after the update check and before reading the saved data. The start-up screen shows the message and the buttons in place of its status line; nothing else of start-up runs while it shows |
 | Continue | `Startup.continueAfterNewVersion` runs the rest of start-up from where it stopped (the wizard, or the library refresh and the main window), as U2's Try again carries on with `retryDownload` |
-| Text | "A new version of AutoPPT is available (x.y.z)", with Download and Continue (M0c). After Download is pressed, one more line shows under the message: "The new version is downloading in your web browser. To update, quit AutoPPT and follow Read me first.txt in the new download." Download stays on (Q2 A). All text is in the app's message files |
+| Text | "A new version of AutoPPT is available (x.y.z)", with Download and Continue (M0c). After Download is pressed, one more line shows under the message: "The new version is downloading in your web browser. To update, quit AutoPPT and follow README.txt in the new download." Download stays on (Q2 A; the guide's name changed (Changed 2027-01-01, u7-packaging code-generation, Step 13 feedback 1)). All text is in the app's message files |
 | Download | `Desktop.browse` on the one link `ReleaseChecker` returned; the browser downloads the zip. The app writes nothing in its own folder |
 | Keys | As the mockups' keyboard rule says: Enter presses the default button, Continue, which has the focus; Space presses the focused button; Tab and Shift+Tab move between Download and Continue; Escape means Continue (NFR8.1 is changed to match, below) |
 | Colours | FlatLaf's theme colours only, so contrast follows the theme in light and dark |
@@ -51,15 +51,15 @@ Any failure (no connection, the time limit, an error status, a reply that cannot
 | Trigger | A second workflow, `.github/workflows/release.yml`, on a pushed tag `v*.*.*` |
 | Tag check | Its first step compares the tag with `v` and the build's version and stops the workflow before any zip when they differ |
 | Build jobs | One job each on `windows-2025`, `macos-15` and `macos-15-intel`, the images CI uses, with the same pinned actions and `permissions: contents: read`. Each runs `./gradlew build` first, then the packaging task |
-| Packaging | `jpackage --type app-image` from the JDK 21 toolchain, with the app's runtime classpath, the bundled fonts and the launch options of today (no heap or core dumps). The licence list (S6), the Java runtime's licence folder and that computer's "Read me first.txt" are added |
-| Zip layout | Every zip unpacks to one folder `AutoPPT`: on Windows `AutoPPT.exe`, `app/` and `runtime/`, on macOS `AutoPPT.app`, each with "Read me first.txt" and the licence list beside it. This departs from high-level-design F11, which drew the Mac zip as the app alone, because Q2 A puts the guide next to the app |
+| Packaging | `jpackage --type app-image` from the JDK 21 toolchain, with the app's runtime classpath, the bundled fonts and the launch options of today (no heap or core dumps). The licence list (S6) goes into jpackage's input, so it sits inside the app; the Java runtime keeps its own licence folder inside the app; that computer's "README.txt" is added beside the app (Changed 2027-01-01, u7-packaging code-generation, Step 13 feedback 1) |
+| Zip layout | Every zip unpacks to one folder `AutoPPT`: on Windows `AutoPPT.exe`, `app/` and `runtime/`, on macOS `AutoPPT.app`, each with only "README.txt" beside it (Changed 2027-01-01, u7-packaging code-generation, Step 13 feedback 1). This departs from high-level-design F11, which drew the Mac zip as the app alone, because Q2 A puts the guide next to the app |
 | Mac signature | `codesign --force --deep --sign -` (the free ad-hoc signature), then `codesign --verify`; the job fails if the check fails. The zip is made with `ditto -c -k --keepParent` |
 | Draft release | A last job, the only one with `permissions: contents: write`, collects the three zips and runs the runner's own `gh release create <tag> --draft` with the workflow's built-in token. No third-party release action |
 | Intel end | When GitHub retires `macos-15-intel` (August 2027), its job is removed; releases then hold two zips and the check stays silent on Intel Macs |
 
 ### S6. The licence list (NFR16.1)
 
-The `com.github.jk1.dependency-license-report` plugin runs on `:app`'s runtime classpath and writes one plain text list, `licences.txt`, of every library with its licence. Its check fails the build when a library has no licence on the allowed list: Apache 2.0, MIT, BSD, EPL, Public Domain (Guice's `aopalliance`) and the font's GUST licence; a library under several licences passes when any one is on the list. The check runs in `./gradlew build`, so CI and the release both stop on a bad licence. The migration's libraries (U5) are not on that classpath.
+The `com.github.jk1.dependency-license-report` plugin runs on `:app`'s runtime classpath and writes one plain text list, `licences.txt`, of every library with its licence. Its check fails the build when a library has no licence on the allowed list: Apache 2.0, MIT, BSD, EPL and Public Domain (Guice's `aopalliance`); the font is not a library, so its GUST licence is not on the list and `checkBundledFonts` covers it (Changed 2027-01-01, u7-packaging code-generation, Step 13 feedback 1); a library under several licences passes when any one is on the list. The check runs in `./gradlew build`, so CI and the release both stop on a bad licence. The migration's libraries (U5) are not on that classpath.
 
 ### S7. Tests (NFR13.1, NFR13.2)
 

@@ -61,7 +61,7 @@ class WordingTest {
     assertThat(forbidden(core)).isEmpty();
   }
 
-  // The three "Read me first.txt" guides of the release zips (NFR18.1). Added 2026-12-31,
+  // The three README.txt guides of the release zips (NFR18.1). Added 2026-12-31,
   // u7-packaging code-generation, Step 9. Tests run in the app folder, where the guides are.
 
   private static final Path GUIDES = Path.of("src/release/guides");

@@ -278,7 +278,7 @@ class StartupViewModelTest {
     assertThat(last().nextStep())
         .isEqualTo(
             "The new version is downloading in your web browser. To update, quit AutoPPT and"
-                + " follow Read me first.txt in the new download.");
+                + " follow README.txt in the new download.");
 
     model.download();
     assertThat(opened).hasSize(2);

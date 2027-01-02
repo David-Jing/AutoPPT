@@ -14,7 +14,7 @@ you publish it by hand (security-design S8, NFR13.3, NFR17.1).
 
 1. Run `./gradlew :app:packageRelease` on the Mac, unzip
    `app/build/release/AutoPPT-<version>-macos-arm64.zip` into a new folder, follow its
-   "Read me first.txt", open the app and check that the start-up screen shows the version.
+   "README.txt", open the app and check that the start-up screen shows the version.
 2. Read the `check-tag` job of `release.yml`: the tag must be `v` followed by the `version=` line
    of `gradle.properties`, or the workflow stops before any zip is made.
 3. Read the permissions of `release.yml`: `contents: read` at the top, and `contents: write` on the
@@ -34,18 +34,20 @@ and `git tag -d v<version>`), and start again from step 1 or 3.
 
 For each of the three zips:
 
-- [ ] It unzips to one `AutoPPT` folder holding the app, `Read me first.txt` and `licences.txt`.
-- [ ] The app opens after the first-open steps of its `Read me first.txt`.
+- [ ] It unzips to one `AutoPPT` folder holding only the app and `README.txt`.
+- [ ] The app opens after the first-open steps of its `README.txt`.
 - [ ] The start-up screen shows the new version.
 - [ ] The app's font folder holds only TeX Gyre Adventor and its licence.
-- [ ] Replace one installed copy with it, as `Read me first.txt` says, and find the service and
+- [ ] The app holds `licences.txt`: on a Mac in `AutoPPT.app/Contents/app/`, on Windows in
+      `app\`.
+- [ ] Replace one installed copy with it, as `README.txt` says, and find the service and
       the settings kept.
 
 ## 5. Check the app
 
 - [ ] Make one real PPT in Google Drive with a zip about to be published.
 - [ ] The Build workflow's `WordingTest` passed: it searches the message files and the three
-      `Read me first.txt` guides for words operators must not see.
+      `README.txt` guides for words operators must not see.
 - [ ] From the second release: start the previous version. While the release is a draft, it shows
       no new-version screen. Check this now, before publishing.
 

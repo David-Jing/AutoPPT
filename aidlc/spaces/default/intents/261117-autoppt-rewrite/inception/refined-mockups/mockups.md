@@ -83,7 +83,7 @@ Theme: the start-up screens use the theme saved in Settings, read before the fir
 ```
 
 - Continue is the default button and has focus. Escape means Continue. Download opens the zip for this computer in the web browser and the screen stays open (FR16.4).
-- After Download is pressed, one more line shows under the message: "The new version is downloading in your web browser. To update, quit AutoPPT and follow Read me first.txt in the new download." Download stays on (Changed 2026-12-31, u7-packaging nfr-design Q2 A).
+- After Download is pressed, one more line shows under the message: "The new version is downloading in your web browser. To update, quit AutoPPT and follow README.txt in the new download." Download stays on (Changed 2026-12-31, u7-packaging nfr-design Q2 A; guide renamed (Changed 2027-01-01, u7-packaging code-generation, Step 13 feedback 1)).
 - If the version check fails or times out, or the release is not newer, this screen does not appear and start-up carries on silently (FR16.5).
 
 ### M0d. Library not available

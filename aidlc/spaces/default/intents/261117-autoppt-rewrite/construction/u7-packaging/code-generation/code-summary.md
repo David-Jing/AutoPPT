@@ -22,10 +22,10 @@ Covers Steps 1 to 12 of `code-generation-plan.md`. Step 13 is David's: the hand 
 
 ### app
 
-- The start-up screen's `NEW_VERSION` phase: "A new version of AutoPPT is available (x.y.z)" with Download and Continue. Download opens the link in the browser, shows the line "The new version is downloading in your web browser. To update, quit AutoPPT and follow Read me first.txt in the new download." and keeps the screen. Continue is the default button with the focus; Escape means Continue. Four new texts in `messages.properties`.
+- The start-up screen's `NEW_VERSION` phase: "A new version of AutoPPT is available (x.y.z)" with Download and Continue. Download opens the link in the browser, shows the line "The new version is downloading in your web browser. To update, quit AutoPPT and follow README.txt in the new download." and keeps the screen. Continue is the default button with the focus; Escape means Continue. Four new texts in `messages.properties`.
 - `AppInfo.VERSION` is read from `autoppt/app/version.properties`, which the build writes from `version=1.0.0` in `gradle.properties`.
 - `app/build.gradle.kts`: the `versionFile` task, the licence list and check (`check` depends on `checkLicense`), and the `packageRelease` task.
-- `app/src/release/`: `allowed-licences.json` and the three "Read me first.txt" guides (`guides/windows-x64.txt`, `macos-arm64.txt`, `macos-x64.txt`).
+- `app/src/release/`: `allowed-licences.json` and the three "README.txt" guides (`guides/windows-x64.txt`, `macos-arm64.txt`, `macos-x64.txt`).
 
 ### Build, release and documents
 
@@ -47,6 +47,7 @@ Covers Steps 1 to 12 of `code-generation-plan.md`. Step 13 is David's: the hand 
 - **The Mac zip carries no Mac file attributes** (`ditto --norsrc --noextattr --noqtn`), so no `._` files appear on other computers. The signature still verifies after unzipping.
 - **The tag check reads `gradle.properties` with `sed`**, so its job needs only a checkout (review R-02). The draft job needs no checkout (review R-01).
 - **The release check list** also says how to see the new-version screen for the first release (`./gradlew :app:run -Pversion=0.9.0`), which the plan's Step 13 describes.
+- **Step 13 feedback 1 (2027-01-01).** The zip's top level holds only the app and `README.txt` (renamed from "Read me first.txt"). `licences.txt` goes into jpackage's input, so it sits inside the app, before the Mac signature; the extra top-level `legal/` copy is gone, because the bundled runtime keeps its own licence notices inside the app. R-01 and R-03 are fixed in the design documents.
 
 ## Test coverage
 
@@ -66,7 +67,7 @@ Final green build (`./gradlew build --no-daemon --rerun-tasks` in the scratch co
 ## How to run
 
 - U7's tests and the full check: see `unit-test-instructions.md`; the end-of-step check is `./gradlew build`.
-- This computer's release zip: `./gradlew :app:packageRelease`, which writes `app/build/release/AutoPPT-<version>-<computer>.zip`. On this Mac it made `AutoPPT-1.0.0-macos-arm64.zip`, 66 MB, holding `AutoPPT/AutoPPT.app`, `Read me first.txt`, `licences.txt` and `legal/`.
+- This computer's release zip: `./gradlew :app:packageRelease`, which writes `app/build/release/AutoPPT-<version>-<computer>.zip`. On this Mac it made `AutoPPT-1.0.0-macos-arm64.zip`, 66 MB, holding only `AutoPPT/AutoPPT.app` and `AutoPPT/README.txt`, with `licences.txt` in `AutoPPT.app/Contents/app/` (Step 13 feedback 1: 69 MB, `codesign --verify --deep --strict` passed).
 - A release: follow `docs/release-checklist.md`.
 
 ## Tests not executed in this stage

@@ -14,7 +14,7 @@ Inputs: U7 `security-design.md` (S1 to S8, NFR Design, reviewed), `security-requ
 | Environments | One: published releases. Drafts are the check step, never seen by the update check. No staging | team.md Deployment; NFR17.1 |
 | Infrastructure as code | The two workflow files in the project: `build.yml` (unchanged) and the new `release.yml`; the packaging task in `app/build.gradle.kts` | security-design S5; cicd-pipeline.md |
 | Sizing | The runners' default size; the 30-minute job limit `build.yml` uses | Free tier (C-T8); today's builds finish well inside it |
-| What a release holds | `AutoPPT-<version>-windows-x64.zip`, `AutoPPT-<version>-macos-arm64.zip`, `AutoPPT-<version>-macos-x64.zip`, each unpacking to one folder `AutoPPT` with the app, "Read me first.txt" and `licences.txt` | security-design S5; NFR4.1 |
+| What a release holds | `AutoPPT-<version>-windows-x64.zip`, `AutoPPT-<version>-macos-arm64.zip`, `AutoPPT-<version>-macos-x64.zip`, each unpacking to one folder `AutoPPT` with only the app and "README.txt"; `licences.txt` is inside the app (Changed 2027-01-01, u7-packaging code-generation, Step 13 feedback 1) | security-design S5; NFR4.1 |
 
 ## Infrastructure Services
 

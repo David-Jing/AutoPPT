@@ -170,9 +170,10 @@ tasks.withType<Test>().configureEach {
 
 // The release zip for this computer: ./gradlew :app:packageRelease (u7-packaging code-generation,
 // Step 9; NFR4.1, NFR4.2, NFR15.1). Not part of `build`. It makes the app with jpackage from the
-// Java 21 toolchain, adds this computer's "Read me first.txt", licences.txt and the Java runtime's
-// legal folder beside it, signs and checks the Mac app (the free ad-hoc signature), and zips the
-// one AutoPPT folder into build/release/. The computer names match core's Platform.
+// Java 21 toolchain, with licences.txt inside the app (Contents/app/ on a Mac, app\ on Windows),
+// signs and checks the Mac app (the free ad-hoc signature), adds this computer's README.txt beside
+// it, and zips the one AutoPPT folder into build/release/. The bundled Java runtime keeps its own
+// legal notices inside the app. The computer names match core's Platform.
 val releaseOsName = providers.systemProperty("os.name").get()
 val releaseOsArch = providers.systemProperty("os.arch").get()
 val releaseX64 = releaseOsArch == "amd64" || releaseOsArch == "x86_64"
@@ -202,16 +203,25 @@ if (releasePlatform == null) {
         delete(releaseDir)
     }
 
+    // jpackage's input: the app's libraries plus licences.txt, which so ends up inside the app.
+    val inputDir = layout.buildDirectory.dir("release/input")
+    val releaseInput = tasks.register<Copy>("releaseInput") {
+        dependsOn(releaseClean, tasks.named("installDist"), tasks.named("generateLicenseReport"))
+        into(inputDir)
+        from(layout.buildDirectory.dir("install/app/lib"))
+        from(layout.buildDirectory.file("reports/dependency-license/licences.txt"))
+    }
+
     // On Windows jpackage makes image/AutoPPT/AutoPPT.exe; on a Mac, image/AutoPPT/AutoPPT.app.
     val releaseImage = tasks.register<Exec>("releaseImage") {
-        dependsOn(releaseClean, tasks.named("installDist"))
+        dependsOn(releaseInput)
         val jpackage = jdkHome.get().file(if (releaseOnMac) "bin/jpackage" else "bin/jpackage.exe")
         commandLine(
             jpackage.asFile.absolutePath,
             "--type", "app-image",
             "--name", "AutoPPT",
             "--app-version", appVersion,
-            "--input", layout.buildDirectory.dir("install/app/lib").get().asFile.absolutePath,
+            "--input", inputDir.get().asFile.absolutePath,
             "--main-jar", tasks.jar.get().archiveFileName.get(),
             "--main-class", "autoppt.app.Main",
             // No heap dumps or core dumps on a crash, as applicationDefaultJvmArgs (S7, NFR9.7a).
@@ -235,18 +245,14 @@ if (releasePlatform == null) {
         }
     }
 
-    // The files beside the app go to their own folder first: a Copy into the folder jpackage wrote
+    // The file beside the app goes to its own folder first: a Copy into the folder jpackage wrote
     // would have Gradle clear that folder, app included, before copying.
     val extraDir = layout.buildDirectory.dir("release/extra")
     val releaseFiles = tasks.register<Copy>("releaseFiles") {
-        dependsOn(beforeFiles, tasks.named("generateLicenseReport"))
+        dependsOn(beforeFiles)
         into(extraDir)
         from("src/release/guides/$releasePlatform.txt") {
-            rename(".*", "Read me first.txt")
-        }
-        from(layout.buildDirectory.file("reports/dependency-license/licences.txt"))
-        from(jdkHome.map { it.dir("legal") }) {
-            into("legal")
+            rename(".*", "README.txt")
         }
     }
 
