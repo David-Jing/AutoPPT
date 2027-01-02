@@ -46,8 +46,8 @@ import java.util.OptionalInt;
  * writes the row's title, in capitals, on every slide (none when there is no title: the Opening
  * Passage); a {@code reference-passage} row has no reference line and is titled per chapter with
  * its reference. A piece whose verses the ESV all omits stops the row. Each title is fitted once
- * per chapter by the title rules ({@link Titles}): one line at the template size, else 2 at the
- * small size (set as the slide's {@code titleSize}), else cut with "…"; {Text} never moves.
+ * per chapter by the title rules ({@link Titles}): one line at the template size, else at the small
+ * size (set as the slide's {@code titleSize}), else cut with "…"; {Text} never moves.
  *
  * <p>The {Text} box's width, height and font size come from the template; text is measured with the
  * measurement font fonts.yaml names, at the box width less the side inset on each side (and less
@@ -106,7 +106,7 @@ public final class PassageLayout {
    * @param title the row's title as typed, fitted and written on every slide of a {@code passage}
    *     row; empty for a row with no title (the Opening Passage); not used for a {@code
    *     reference-passage} row
-   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title too wide for one line
    * @throws LayoutException with the plain reason when a piece's verses are all omitted or the
    *     slide cannot be measured
    */

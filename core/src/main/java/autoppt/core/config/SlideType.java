@@ -16,9 +16,10 @@ import java.util.OptionalInt;
  * @param titleMaxLength the most characters a title of this type may have, the hymn counter not
  *     counted; at least 1. Optional when read; {@link SettingsCheck} reports it missing for a type
  *     with a {Title}
- * @param titleSmallScale the scale of a 2-line title: it is written at its {Title} box's template
- *     size times this, rounded down to a whole point; above 0 and at most 1. Optional when read;
- *     {@link SettingsCheck} reports it missing for a type whose title is measured
+ * @param titleSmallScale the scale of a title too wide for one line: it is written at its {Title}
+ *     box's template size times this, rounded down to a whole point; above 0 and at most 1.
+ *     Optional when read; {@link SettingsCheck} reports it missing for a type whose title is
+ *     measured
  * @param numberedItems for a type whose editor is text-blocks: true when the app numbers the items
  *     1, 2, 3 (Supplications), false otherwise. Optional when read; {@link SettingsCheck} reports
  *     it missing for such a type

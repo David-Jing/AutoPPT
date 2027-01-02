@@ -139,7 +139,6 @@ class SettingsCheckTest {
       wideVerseNumberGap: 1
       hymnSplitFrom: 0.4
       hymnSplitTo: 0.8
-      titleSplit: 0.7
       emptyRoleText: "N/A"
       """;
 
@@ -239,7 +238,6 @@ class SettingsCheckTest {
                 required("worship-header", TYPES_FILE, "hasTitle", "hasTitle: true"),
                 required("bible-passage", TYPES_FILE, "titleMaxLength", "titleMaxLength: 31"),
                 required("bible-passage", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.81"),
-                required("bible-passage", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7"),
                 required("bible-passage", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
                 required(
                     "bible-passage", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
@@ -264,7 +262,6 @@ class SettingsCheckTest {
             Stream.of(
                 required("call-to-worship", TYPES_FILE, "titleMaxLength", "titleMaxLength: 32"),
                 required("call-to-worship", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.82"),
-                required("call-to-worship", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7"),
                 required("call-to-worship", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
                 required(
                     "call-to-worship", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
@@ -276,7 +273,6 @@ class SettingsCheckTest {
                     "sermon", TYPES_FILE, "passageTag", "passageTag: \"autoppt:title-text 4\""),
                 required("sermon", TYPES_FILE, "titleMaxLength", "titleMaxLength: 120"),
                 required("sermon", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.79"),
-                required("sermon", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7"),
                 required("sermon", LAYOUT_FILE, "verseTextStart", "verseTextStart: 0.5"),
                 required("sermon", LAYOUT_FILE, "verseNumberScale", "verseNumberScale: 0.65"),
                 required("sermon", LAYOUT_FILE, "verseGap", "verseGap: 12")),
@@ -284,7 +280,6 @@ class SettingsCheckTest {
             Stream.of(
                 required("hymn", TYPES_FILE, "titleMaxLength", "titleMaxLength: 37"),
                 required("hymn", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.87"),
-                required("hymn", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7"),
                 required("hymn", LAYOUT_FILE, "blockGap", "blockGap: 13"),
                 required("hymn", LAYOUT_FILE, "hymnSplitFrom", "hymnSplitFrom: 0.4"),
                 required("hymn", LAYOUT_FILE, "hymnSplitTo", "hymnSplitTo: 0.8")),
@@ -292,21 +287,18 @@ class SettingsCheckTest {
             Stream.of(
                 required("announcements", TYPES_FILE, "titleMaxLength", "titleMaxLength: 34"),
                 required("announcements", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.84"),
-                required("announcements", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7"),
                 required("announcements", TYPES_FILE, "numberedItems", "numberedItems: false"),
                 required("announcements", LAYOUT_FILE, "paragraphGap", "paragraphGap: 14")),
             paged("announcements"),
             Stream.of(
                 required("catechism", TYPES_FILE, "titleMaxLength", "titleMaxLength: 38"),
                 required("catechism", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.88"),
-                required("catechism", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7"),
                 required("catechism", LAYOUT_FILE, "paragraphGap", "paragraphGap: 14")),
             paged("catechism"),
             Stream.of(
                 required("spiritual-wisdom", TYPES_FILE, "titleMaxLength", "titleMaxLength: 35"),
                 required(
                     "spiritual-wisdom", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.85"),
-                required("spiritual-wisdom", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7"),
                 required(
                     "spiritual-wisdom",
                     LAYOUT_FILE,
@@ -316,8 +308,7 @@ class SettingsCheckTest {
             paged("spiritual-wisdom"),
             Stream.of(
                 required("worship-header", TYPES_FILE, "titleMaxLength", "titleMaxLength: 33"),
-                required("worship-header", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.83"),
-                required("worship-header", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7")),
+                required("worship-header", TYPES_FILE, "titleSmallScale", "titleSmallScale: 0.83")),
             titleMeasured("worship-header"),
             Stream.of(
                 required(
@@ -329,9 +320,7 @@ class SettingsCheckTest {
                     "chinese-monthly-scripture",
                     TYPES_FILE,
                     "titleSmallScale",
-                    "titleSmallScale: 0.86"),
-                required(
-                    "chinese-monthly-scripture", LAYOUT_FILE, "titleSplit", "titleSplit: 0.7")),
+                    "titleSmallScale: 0.86")),
             titleMeasured("chinese-monthly-scripture"),
             Stream.of(
                 required(
@@ -483,30 +472,6 @@ class SettingsCheckTest {
 
     assertThat(config.slideType("opening-passage").orElseThrow().titleSmallScale()).isEmpty();
     assertThat(SettingsCheck.missing(config, service(config, "opening-passage"))).isEmpty();
-  }
-
-  @Test
-  void titleSplitIsNotAskedOfATypeWhoseTitleIsNotMeasured() throws PortFailure {
-    Map<String, String> files = files();
-    files.put(LAYOUT_FILE, LAYOUT.replace("titleSplit: 0.7\n", ""));
-    ConfigurationSnapshot config = load(files);
-
-    // A static slide, the schedule and a passage with no {Title}.
-    List<SlideType> unmeasured =
-        config.slideTypes().stream()
-            .filter(
-                type ->
-                    type.layoutKind().equals("static")
-                        || type.layoutKind().equals("schedule")
-                        || type.key().equals("opening-passage"))
-            .toList();
-
-    assertThat(unmeasured)
-        .extracting(SlideType::layoutKind)
-        .contains("static", "schedule", "passage");
-    assertThat(SettingsCheck.missing(config, unmeasured)).isEmpty();
-    assertThat(SettingsCheck.missing(config, service(config, "worship-header")))
-        .containsExactly(new Missing(LAYOUT_FILE, "worship-header", "titleSplit"));
   }
 
   // The sermon's second tag. Whether each tag is in the template is checked by the layout when the

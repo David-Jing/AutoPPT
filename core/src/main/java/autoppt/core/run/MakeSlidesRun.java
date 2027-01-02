@@ -910,8 +910,8 @@ public final class MakeSlidesRun {
 
   /**
    * The INFO line of a laid-out row: {@code run layout row="<id>" [ref="..."] type=<key>
-   * slides=<n>}, then the title rule events: {@code title=small} for a 2-line title and {@code
-   * title=cut} for a title cut with "…".
+   * slides=<n>}, then the title rule events: {@code title=small} for a title at the small size and
+   * {@code title=cut} for a title cut with "…".
    */
   static String layoutLog(Row row, String type, PlannedRow plan) {
     StringBuilder line =

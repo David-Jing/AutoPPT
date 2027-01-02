@@ -344,16 +344,14 @@ Opening Passage). Only a `passage` type may be `false`; every other kind always 
   their case.
 - Each titled type has a `titleMaxLength` (50 today; 120 for the sermon title), which the editor
   enforces. The hymn counter does not count.
-- A title that fits on one line at the `{Title}` box's size is written so. Otherwise it is written
-  on 2 lines at the small size: the box's size times the type's `titleSmallScale`, rounded down to a
-  whole point.
-- A title that would fit on one line at the small size is split into 2 lines by the app: at the first
-  space where the top line is at least `titleSplit` (0.7) of the title's width, or at the last space
-  when none reaches it. The two lines are one paragraph, so no space is added between them. A
-  one-word title stays on one line at the small size.
+- A title that fits on one line at the `{Title}` box's size is written so. Otherwise it is written at
+  the small size: the box's size times the type's `titleSmallScale`, rounded down to a whole point
+  (45 at 0.9 is 40).
+- At the small size a title that fits on one line stays on one line, and one that needs 2 lines is
+  written as it is for Slides to wrap. No line break is added.
 - A title still too long for 2 lines is cut at the last whole word with "…"; the row is still made.
 - The Sermon Header's title is never measured or made smaller.
-- Only hymn slides move their text box down for a 2-line title.
+- Only hymn slides move their text box down, and only for a title that takes 2 lines at the small size.
 
 ### Passages
 
@@ -406,8 +404,9 @@ Opening Passage). Only a `passage` type may be `false`; every other kind always 
   middle. A line that fits stays whole, and nothing is left to soft-wrap.
 - A hymn on several slides shows "TITLE (n/N)" on each; a one-slide hymn shows the bare title.
   The title is measured with the hymn's own widest counter ("(5/5)" for five slides, none for
-  one), so every slide of a hymn has the same title layout, and the counter ends the second line. A
-  2-line title moves the top of `{Text}` down by one title line.
+  one), so every slide of a hymn has the same title layout, and the counter follows the title. A
+  title that takes 2 lines at the small size moves the top of `{Text}` down by one title line. A
+  title on one line, at either size, leaves `{Text}` where it is.
 - Each hymn gets one random background from the `autoppt:hymn-background` pool, used on all its
   slides. No background repeats in a service until the pool is used up.
 - No CCLI numbers, copyright lines or credits appear on hymn slides.

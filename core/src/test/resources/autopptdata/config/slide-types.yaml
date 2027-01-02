@@ -10,7 +10,7 @@
 # {Title} and the row a Title field, false when not (the Opening Passage).
 # Every type with a {Title} has titleMaxLength: the most characters its title may have (the
 # hymn counter not counted). Every one of them also has titleSmallScale: a
-# title too long for one line is written on 2 lines at its {Title} box's size times this,
+# title too long for one line is written at its {Title} box's size times this,
 # rounded down to a whole point (0.9 turns 72 pt into 64, 45 into 40 and 40 into 36). The
 # sermon's own title is never made smaller; its titleSmallScale is for its passage slides'
 # titles. passageTag, the tag of those slides, is required for the sermon editor only.
@@ -160,7 +160,7 @@ types:
     hasTitle: true
     defaultTitle: "Spiritual Wisdom and Profound Sayings"
     titleMaxLength: 50
-    titleSmallScale: 1.0 # a 2-line title keeps the template size
+    titleSmallScale: 1.0 # a long title keeps the template size
   - key: chinese-monthly-scripture
     name: "Chinese Monthly Scripture"
     tag: "autoppt:title-text 2"

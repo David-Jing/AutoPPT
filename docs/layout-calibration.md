@@ -40,7 +40,6 @@ All lengths are in points (1 pt is 1/72 inch). No value has a default in the cod
 | `verseNumberGap` | Passages | The number of spaces between a verse number and its first word when every verse number in the row has 1 or 2 digits. Tuned: 2. |
 | `wideVerseNumberGap` | Passages | The same when any verse number in the row has 3 digits (for example Psalm 119:100). Tuned: 1. |
 | `hymnSplitFrom`, `hymnSplitTo` | Hymns | A lyric line too wide for the box is split at punctuation between these fractions of its length, otherwise at the space nearest the middle. 0 to 1, `hymnSplitTo` not below `hymnSplitFrom`. Tuned: 0.4 and 0.8. |
-| `titleSplit` | Every slide type whose title is measured | A title too wide for one line at the template size, but narrow enough for one line at the small size, is split into 2 lines: at the first space where the top line is at least this fraction of the whole title's width (a hymn's counter included), or at the last space when none reaches it. Above 0 and below 1; a higher value puts more words on the top line. Tuned: 0.7 (a starting value). |
 | `emptyRoleText` | Schedule | The text shown for an empty role. Tuned: "N/A". |
 
 `sourceIndent` is still in the file but the app doesn't read it. It stays because older app versions fail to start without it.
@@ -65,7 +64,7 @@ Each slide type with a `{Title}` has its own two title values, because the templ
 
 | Value | What it does |
 |---|---|
-| `titleSmallScale` | A title too long for one line is written on 2 lines at its `{Title}` box's template size times this, rounded down to a whole point. 0.9 turns 72 pt into 64, 45 into 40 and 40 into 36. Spiritual Wisdom uses 1.0, so its 2-line title keeps the template size. The sermon's own title is never made smaller; its value is for the titles of its passage slides. |
+| `titleSmallScale` | A title too wide for one line at its `{Title}` box's template size is written at that size times this, rounded down to a whole point. It stays on one line when it fits, takes 2 lines when it needs them, and is cut with "…" when 2 lines are not enough. 0.9 turns 72 pt into 64, 45 into 40 and 40 into 36. Spiritual Wisdom uses 1.0, so its long title keeps the template size. The sermon's own title is never made smaller; its value is for the titles of its passage slides. |
 | `titleMaxLength` | The most characters the editor accepts in the title, the hymn counter not counted. Set it so the widest capitals still fit on 2 lines at the small size in that type's `{Title}` box. The values other than the sermon's 120 are working values. |
 
 ## Check on real slides after a layout change
@@ -76,4 +75,4 @@ Make one PPT with these rows, open it in Google Slides and look at each slide:
 - An Announcements item with a numbered list "9." and "10.", where item 10 wraps. The two numbers line up, and the wrapped line sits under the item's first word.
 - A Spiritual Wisdom row with a source. The source line is last and right-aligned.
 - A Bible Passage or Announcements title long enough to need 2 lines. It is written at the small size (Spiritual Wisdom, with `titleSmallScale` 1.0, and the Sermon Header keep the template size).
-- A title that just misses one line at the template size. It is on 2 lines at the small size, split by the app, with no extra space between the lines.
+- A title that just misses one line at the template size. It is on one line at the small size, and on a hymn the lyrics stay where they are.

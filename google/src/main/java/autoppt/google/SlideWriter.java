@@ -61,7 +61,7 @@ import java.util.regex.Pattern;
  *   <li>{@link #writeRow}: one atomic {@code batchUpdate}: for each planned slide a {@code
  *       duplicateObject} whose {@code objectIds} map the slide and every element on it, the
  *       children of groups included, to derived ids ({@link DerivedIds}); {@code replaceAllText}
- *       scoped with {@code pageObjectIds} to the new slide; a 2-line title's size and the moved
+ *       scoped with {@code pageObjectIds} to the new slide; a small title's size and the moved
  *       {@code {Text}} box; text and paragraph styles on the derived shape ids, the bullets last. A
  *       retried write whose ids already exist fails ({@code Unexpected}), and the run moves the
  *       copy to the Trash. After the batch, each planned note is written into its new slide's empty

@@ -29,9 +29,6 @@ import java.util.Optional;
  *     too wide is split at punctuation; 0 to 1
  * @param hymnSplitTo the end of that range; 0 to 1, and not below {@code hymnSplitFrom}
  * @param emptyRoleText the text of an empty schedule role
- * @param titleSplit where a title that would fit one line at the small size is broken into 2: the
- *     first space whose top line is at least this fraction of the title's width; above 0 and below
- *     1
  */
 public record LayoutSettings(
     Optional<Double> verseGap,
@@ -46,8 +43,7 @@ public record LayoutSettings(
     Optional<Double> wideVerseNumberGap,
     Optional<Double> hymnSplitFrom,
     Optional<Double> hymnSplitTo,
-    Optional<String> emptyRoleText,
-    Optional<Double> titleSplit) {
+    Optional<String> emptyRoleText) {
 
   public LayoutSettings {
     atLeast(verseGap, 0, "verseGap");
@@ -72,10 +68,6 @@ public record LayoutSettings(
       throw new IllegalArgumentException("hymnSplitFrom must not be above hymnSplitTo");
     }
     Objects.requireNonNull(emptyRoleText, "emptyRoleText");
-    Objects.requireNonNull(titleSplit, "titleSplit");
-    if (titleSplit.isPresent() && !(titleSplit.get() > 0 && titleSplit.get() < 1)) {
-      throw new IllegalArgumentException("titleSplit must be above 0 and below 1");
-    }
   }
 
   private static void atLeast(Optional<Double> value, double least, String name) {

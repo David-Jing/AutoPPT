@@ -52,7 +52,3 @@ paragraphGap: 12
 # of its length, otherwise at the space nearest the middle.
 hymnSplitFrom: 0.4
 hymnSplitTo: 0.8
-
-# A title that would fit on one line at the small size is split into 2 lines instead: at the first
-# space where the top line is at least this fraction of the title's width.
-titleSplit: 0.7

@@ -378,7 +378,6 @@ class AutoPptDataFilesTest {
         assertThat(type.titleSmallScale()).as(type.key()).isEmpty();
       }
     }
-    assertThat(config.layout().titleSplit()).contains(0.7);
     assertThat(config.slideType("sermon").orElseThrow().titleMaxLength()).hasValue(120);
     assertThat(config.slideType("opening-passage").orElseThrow().titleMaxLength()).isEmpty();
   }

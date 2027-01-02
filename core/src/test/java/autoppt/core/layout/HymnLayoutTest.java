@@ -67,8 +67,7 @@ class HymnLayoutTest {
         Optional.empty(),
         Optional.of(0.4),
         Optional.of(0.8),
-        Optional.empty(),
-        Optional.of(0.7));
+        Optional.empty());
   }
 
   private static final FontMap FONTS =
@@ -205,34 +204,19 @@ class HymnLayoutTest {
   }
 
   @Test
-  void aTitleSplitByTheAppKeepsTheCounterAfterTheSecondLineAndMovesTheTextDown()
-      throws LayoutException {
+  void aTitleOnOneSmallLineLeavesTheTextWhereItIs() throws LayoutException {
     String bare = "O LOVE THAT WILL NOT LET ME GO";
-    double titleBox = width(bare + " (3/3)", SMALL) + 1;
-    assertThat(width(bare + " (3/3)", TITLE_SIZE)).isGreaterThan(titleBox);
+    double titleBox = width(bare + " (2/2)", SMALL) + 1;
+    assertThat(width(bare + " (2/2)", TITLE_SIZE)).isGreaterThan(titleBox);
+    // Four lines hold one three-line block; losing a title line would make it four slides.
     Hymn hymn = hymn("O Love That Will Not Let Me Go", block("a", "b", "c"), block("d", "e", "f"));
 
     PlannedRow row = layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 4, titleBox));
 
-    assertThat(row.slides()).hasSizeGreaterThan(1);
-    for (PlannedSlide slide : row.slides()) {
-      assertThat(title(slide)).startsWith("O LOVE THAT WILL NOT LET ME\u000BGO (");
-      assertThat(slide.titleSize()).hasValue(SMALL);
-      assertThat(slide.textBoxTopShift()).isEqualTo(LINE_HEIGHT * SMALL);
-    }
-  }
-
-  @Test
-  void aOneWordTitleOnOneSmallLineLeavesTheTextWhereItIs() throws LayoutException {
-    double titleBox = width("HALLELUJAH (2/2)", SMALL) + 1;
-    assertThat(width("HALLELUJAH (2/2)", TITLE_SIZE)).isGreaterThan(titleBox);
-    Hymn hymn = hymn("Hallelujah", block("a", "b"), block("c", "d"));
-
-    PlannedRow row = layout(1).layout(ROW, TAG, SCALE, hymn, template(WIDE, 3, titleBox));
-
     assertThat(row.slides())
         .extracting(HymnLayoutTest::title)
-        .containsExactly("HALLELUJAH (1/2)", "HALLELUJAH (2/2)");
+        .containsExactly(bare + " (1/2)", bare + " (2/2)");
+    assertThat(row.slides()).extracting(HymnLayoutTest::text).containsExactly("a\nb\nc", "d\ne\nf");
     for (PlannedSlide slide : row.slides()) {
       assertThat(slide.titleSize()).hasValue(SMALL);
       assertThat(slide.textBoxTopShift()).isZero();

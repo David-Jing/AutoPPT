@@ -191,7 +191,7 @@ public final class TextBlockLayout {
    *
    * @param kind {@link LayoutKind#TEXT_BLOCKS} or {@link LayoutKind#QUOTE}
    * @param title the row's title as typed, on every slide
-   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title too wide for one line
    * @param source a quote's source; not used for {@code text-blocks}
    * @throws LayoutException with the plain reason when the slide cannot be measured
    */

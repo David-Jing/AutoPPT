@@ -108,8 +108,7 @@ class MakeSlidesRunTest {
           Optional.of(1.0),
           Optional.of(0.4),
           Optional.of(0.8),
-          Optional.of("N/A"),
-          Optional.of(0.7));
+          Optional.of("N/A"));
 
   private static final FontMap FONTS =
       new FontMap(
@@ -1694,8 +1693,7 @@ class MakeSlidesRunTest {
             Optional.of(1.0),
             Optional.of(0.4),
             Optional.of(0.8),
-            Optional.of("N/A"),
-            Optional.of(0.7));
+            Optional.of("N/A"));
 
     newRun(slides, bible, slides, config(noGaps, TYPES), this::keep)
         .run(request(Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12"), hymnRow("h")), listener);
@@ -1864,8 +1862,7 @@ class MakeSlidesRunTest {
             Optional.of(1.0),
             Optional.of(0.4),
             Optional.of(0.8),
-            Optional.of("N/A"),
-            Optional.of(0.7));
+            Optional.of("N/A"));
 
     newRun(slides, bible, slides, config(noBlockGap, TYPES), this::keep)
         .run(
@@ -1902,8 +1899,7 @@ class MakeSlidesRunTest {
             Optional.of(1.0),
             Optional.of(0.4),
             Optional.of(0.8),
-            Optional.of("N/A"),
-            Optional.of(0.7));
+            Optional.of("N/A"));
 
     newRun(slides, bible, slides, config(noBlockGap, TYPES), this::keep)
         .run(request(row("h", "hymn"), Row.passage(ROW, PASSAGE_TYPE, "", "John 8:12")), listener);

@@ -81,8 +81,7 @@ class PassageLayoutTest {
         Optional.of(1.0),
         Optional.empty(),
         Optional.empty(),
-        Optional.empty(),
-        Optional.of(0.7));
+        Optional.empty());
   }
 
   /** Century Gothic's metrics with the test line height and the given width scale. */
@@ -438,8 +437,7 @@ class PassageLayoutTest {
             Optional.empty(),
             Optional.empty(),
             Optional.empty(),
-            Optional.empty(),
-            Optional.of(0.7));
+            Optional.empty());
 
     LayoutException noLayout =
         assertLayoutFails(new PassageLayout(measurer, none, fonts), template);
@@ -490,8 +488,7 @@ class PassageLayoutTest {
             Optional.of(1.0),
             Optional.empty(),
             Optional.empty(),
-            Optional.empty(),
-            Optional.of(0.7));
+            Optional.empty());
 
     LayoutException e = assertLayoutFails(new PassageLayout(measurer, noStart, fonts), template);
 
@@ -516,8 +513,7 @@ class PassageLayoutTest {
             Optional.of(1.0),
             Optional.empty(),
             Optional.empty(),
-            Optional.empty(),
-            Optional.of(0.7));
+            Optional.empty());
 
     LayoutException e = assertLayoutFails(new PassageLayout(measurer, noScale, fonts), template);
 
@@ -542,8 +538,7 @@ class PassageLayoutTest {
         wideGap,
         Optional.empty(),
         Optional.empty(),
-        Optional.empty(),
-        Optional.of(0.7));
+        Optional.empty());
   }
 
   /** The hanging indent of the slide's first paragraph. */
@@ -1107,8 +1102,7 @@ class PassageLayoutTest {
               Optional.of(1.0),
               Optional.empty(),
               Optional.empty(),
-              Optional.empty(),
-              Optional.of(0.7));
+              Optional.empty());
 
       PlannedSlide slide = layoutWith(values, templateHolding(10), verse).slides().getFirst();
 

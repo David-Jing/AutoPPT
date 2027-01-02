@@ -64,8 +64,8 @@ public final class SimpleSlideLayout {
    *     SERMON}, which gives the Sermon Header slide only
    * @param tags the slide type's tags; a static type may have several, the others one
    * @param title the row's title as typed; not used for {@code SCHEDULE} and {@code STATIC}
-   * @param titleSmallScale the slide type's titleSmallScale, used for a title on 2 lines; not used
-   *     for the Sermon Header, whose title is never measured
+   * @param titleSmallScale the slide type's titleSmallScale, used for a title too wide for one
+   *     line; not used for the Sermon Header, whose title is never measured
    * @param speaker the Sermon Header's speaker; not used for the other kinds
    * @param roles each role's name by its placeholder key; used for {@code SCHEDULE} only
    * @throws LayoutException with the plain reason when a title cannot be measured or a setting is

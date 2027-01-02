@@ -404,27 +404,6 @@ class SlideWriterTest {
   }
 
   @Test
-  void aTitlesSoftLineBreakIsSentToSlidesAsItIs() throws Exception {
-    readyCopy();
-    // The vertical tab is Slides' soft line break.
-    String title = "O LOVE THAT WILL NOT\u000BLET ME GO (1/2)";
-    PlannedSlide slide =
-        new PlannedSlide(
-            "autoppt:title-text 2",
-            OptionalInt.empty(),
-            Map.of("{Title}", title),
-            List.of(),
-            "",
-            OptionalDouble.of(40),
-            0);
-
-    writer.writeRow(copy, new PlannedRow(ROW, List.of(slide)));
-
-    JsonNode replace = only(batches().getFirst().get("requests"), "replaceAllText");
-    assertThat(replace.get("replaceText").asText()).isEqualTo(title);
-  }
-
-  @Test
   void aTopShiftMovesTheNewTextBoxTopDownAndKeepsItsBottomInEmu() throws Exception {
     readyCopy();
     PlannedSlide slide =

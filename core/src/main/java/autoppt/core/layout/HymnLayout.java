@@ -39,8 +39,9 @@ import java.util.random.RandomGenerator;
  *       the space nearest the middle, until every part fits; a word too wide is broken at a
  *       character boundary. A line that fits stays whole.
  *   <li>The title is fitted with the hymn's widest counter after it, " (5/5)" for 5 slides and none
- *       for one ({@link Titles}), so every slide gets the same title. On 2 lines the top of {Text}
- *       moves down one title line at the small size on every slide, its bottom staying put.
+ *       for one ({@link Titles}), so every slide gets the same title. When it takes 2 lines at the
+ *       small size, the top of {Text} moves down one title line at the small size on every slide,
+ *       its bottom staying put.
  *   <li>The blocks are paginated against that box, separated by blockGap; a block taller than an
  *       empty slide is first split into the fewest parts that fit, whose line counts differ by at
  *       most one. The page count decides the counter, so when it grows the title is fitted and the
@@ -87,7 +88,8 @@ public final class HymnLayout {
    * The hymn's slides.
    *
    * @param tag the hymn slide type's tag, "autoppt:hymn-background"
-   * @param titleSmallScale the hymn slide type's titleSmallScale, used for a title on 2 lines
+   * @param titleSmallScale the hymn slide type's titleSmallScale, used for a title too wide for one
+   *     line
    * @throws LayoutException with the plain reason when the slide cannot be measured or the template
    *     has no hymn background
    */
