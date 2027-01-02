@@ -74,4 +74,4 @@ Make one PPT with these rows, open it in Google Slides and look at each slide:
 - A Bible Passage row `Psalm 119:9-10; Psalm 119:97-104`. Every verse's first word and its wrapped lines start at one place, with 1-, 2- and 3-digit verse numbers. Each piece ends with its reference line ("—Psalm 119:9–10"), right-aligned and never alone on a slide. The slides of one chapter hold about the same number of lines.
 - An Announcements item with a numbered list "9." and "10.", where item 10 wraps. The two numbers line up, and the wrapped line sits under the item's first word.
 - A Spiritual Wisdom row with a source. The source line is last and right-aligned.
-- A title long enough to need 2 lines. It is written at the small size.
+- A Bible Passage or Announcements title long enough to need 2 lines. It is written at the small size (Spiritual Wisdom, with `titleSmallScale` 1.0, and the Sermon Header keep the template size).

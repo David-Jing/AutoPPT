@@ -27,9 +27,9 @@ import java.util.OptionalInt;
  *     or layout kind is sermon
  * @param hasTitle true when the type's slide has a {Title} (and, for an editor with one, the row a
  *     Title field); false only for a passage type without one (the Opening Passage). Optional when
- *     read; {@link SettingsCheck} reports it for every type whose layout kind is not static or
- *     schedule when it is missing, or false on a kind other than passage, which always writes a
- *     title
+ *     read; {@link SettingsCheck} reports it, for a known layout kind other than static or
+ *     schedule, when it is missing or when it is false on a kind other than passage, which always
+ *     writes a title
  */
 public record SlideType(
     String key,

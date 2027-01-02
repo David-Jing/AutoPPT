@@ -958,8 +958,9 @@ public final class ServiceBuilder {
   }
 
   /**
-   * The type has no name, a type that needs hasTitle has none, a type with a Title field has no
-   * titleMaxLength, or a type whose editor is text-blocks has no numberedItems.
+   * The type has no name, its hasTitle is missing or false on a kind but passage ({@link
+   * SlideType#hasTitleProblem}), a type with a Title field has no titleMaxLength, or a type whose
+   * editor is text-blocks has no numberedItems.
    */
   private static boolean lacksASetting(SlideType type) {
     return type.name().isEmpty()

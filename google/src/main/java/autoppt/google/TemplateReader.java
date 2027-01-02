@@ -19,7 +19,8 @@ import jakarta.inject.Inject;
  * <p>Error mapping: 403 is {@code AccessDenied} and 404 is {@code NotFound}, except a 403 for
  * insufficient scope, which is {@code SignInExpired}; a template that does not allow copying is
  * {@code AccessDenied}; 401 is {@code SignInExpired}; 429 is {@code RateLimited}; 5xx is {@code
- * ServerBusy}; a read that waits over 30 s for the next bytes is {@code TimedOut}.
+ * ServerBusy}; a connection not made in 10 s, or a read that waits over 30 s for the next bytes, is
+ * {@code TimedOut}.
  */
 public final class TemplateReader implements TemplateReaderPort {
 

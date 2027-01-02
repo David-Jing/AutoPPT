@@ -27,8 +27,8 @@ application {
 
 // The app reads its version from autoppt/app/version.properties, filled in here from the one
 // version in gradle.properties. `-Pversion=<x.y.z>` changes
-// it for one build or run. The version file has its own WriteProperties task because filling
-// the version in through processResources broke the configuration cache.
+// it for one build or run. The version file has its own WriteProperties task: filling the
+// version in through processResources breaks the configuration cache.
 val appVersion = project.version.toString()
 
 val versionResources = layout.buildDirectory.dir("generated/version-resources")

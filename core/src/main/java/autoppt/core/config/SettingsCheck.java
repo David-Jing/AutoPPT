@@ -10,11 +10,12 @@ import java.util.Optional;
  * {@code MakeSlidesRun} calls it once, before any slide is made, and stops on anything it returns.
  *
  * <p>Every type of a kind but static and schedule needs hasTitle, and writes a {Title} when it is
- * true. The fonts a box uses are also in the template, so each font value is needed for every font
- * fonts.yaml maps, and only where it is used: a kind whose body text is paged needs the height
- * values (safetyMargin, lineHeight) and the width values (sideInset, widthScale); a type whose
- * title is measured, every type that needs titleSmallScale, needs the width values. Every type also
- * needs its name, and a type whose editor is text-blocks its numberedItems.
+ * true; false is allowed only on a passage type. The fonts a box uses are in the template, which
+ * this check does not read, so each font value is needed for every font fonts.yaml maps, and only
+ * where it is used: a kind whose body text is paged needs the height values (safetyMargin,
+ * lineHeight) and the width values (sideInset, widthScale); a type whose title is measured, every
+ * type that needs titleSmallScale, needs the width values. Every type also needs its name, and a
+ * type whose editor is text-blocks its numberedItems.
  *
  * <p>The sermon makes a header slide, whose title is never written small, then passage slides like
  * a reference-titled passage, whose reference titles are measured. So it needs titleSmallScale, the
