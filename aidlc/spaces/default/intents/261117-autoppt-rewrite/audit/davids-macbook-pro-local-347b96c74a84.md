@@ -147797,3 +147797,46 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Question Shows**: sha256:6883ed8b27c26bb32c03c1bfaf7431a9c871602dbc8abc9c7a87e7e469a1375a
 
 ---
+
+## Human Turn
+**Timestamp**: 2027-01-02T01:37:30Z
+**Event**: HUMAN_TURN
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Origin**: person
+**Source**: typed
+**Message Id**: 87fc80c6
+**Open Questions**: 8d120745
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/build-and-test/build-and-test-questions.md","entries":{"Q1":"06b61b24ccf97927","Q2":"8bfc19a9b615195d","Q3":"fd918b23ef79bbb4","Q4":"e69eb47065eb8dfd","Q5":"5499bd864977517b"}}
+
+---
+
+## Gate Approved
+**Timestamp**: 2027-01-02T01:37:47Z
+**Event**: GATE_APPROVED
+**Stage**: build-and-test
+**User Input**: Approve
+**Person Reply**: Orchestrator here. U7's approval is recorded and committed (be2d897). On your Found note: walk-through feedback 1 (README.txt rename, licences.txt inside the app, R-01 and R-03 wording) was done directly as commit 2d98c52 and is in the approved code; nothing is open. Please start Build and Test now, following AI-DLC's stage rules. Decide low-level and build/CI details yourself. Ask David only questions that change what users see, how the app behaves, or what he must run by hand, each with options and a recommendation. Keep to David's rules: happy path, no overbuilding, no hidden numbers; reuse docs/manual-test-checklist.md and docs/release-checklist.md rather than duplicating them. Known facts: ./gradlew build passes locally and on all three CI machines (1,533 tests); v1.0.0 is published and David tested the Apple Silicon and Windows zips and the new-version screen by hand; no one has opened the Intel zip on an Intel Mac. Stop at the first questions or approval gate, and do not answer or approve anything for David.\ndone\nApprove
+**Message Id**: 87fc80c6
+**Message Ids**: fa261616,b5cf5e4a,87fc80c6
+**Brief Digest**: none
+**Git Name**: David Jing
+
+---
+
+## Stage Completion
+**Timestamp**: 2027-01-02T01:37:47Z
+**Event**: STAGE_COMPLETED
+**Stage**: build-and-test
+**Validation Basis**: {"graphContract":"sha256:1aed809bd5f1f235d6ab1b1495c41997dd8cc201478d4991c474c4f1638a2b55","inputs":[{"artifact":"code-generation-plan","contentHash":"sha256:8b33e342a0e2abc102f1114dd07cef9a1b73bcf29a824597045f5dc979614d0a","instanceCount":7,"presentCount":7,"producer":"code-generation","required":true,"structureHash":"sha256:dde67350a3e297b69afffa8975b8ca631824b26643f5fbf06923a58f864573d0"},{"artifact":"code-summary","contentHash":"sha256:94c44ee1655a5250a0222cb574988e71c1c0b430dd101f69b9d09ea31c7c2133","instanceCount":7,"presentCount":7,"producer":"code-generation","required":true,"structureHash":"sha256:b10da7eb375546194b4df7bfe0ff35207246201612caf4e878af19a339d5e58e"},{"artifact":"unit-test-instructions","contentHash":"sha256:b85ad2ebb389846d5fc56f596523abd8d4549786964478541b00895fbd953bd5","instanceCount":7,"presentCount":7,"producer":"code-generation","required":true,"structureHash":"sha256:00995749bb3dc3313a9a107d8528313c0733b91760dbc675821851e0898c867b"}],"outputs":[{"artifact":"build-and-test-summary","contentHash":"sha256:bd94c4fe47dd4b3b71a509e26697bd4b798f654abd078140fc17640bb6c1b555","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:2ba5de002782a946cfa5abcb47cf626eb28809405ca3d09aa65106539446ae91"},{"artifact":"build-instructions","contentHash":"sha256:fb16fa8762abd7a6a50314862bac7c876e9c759c05607eed4198f8c949b6386d","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:3ff38214e7b0ae52665752fdd68779ac90d56430352d0aadaa2cc08b7a5a7bd5"},{"artifact":"build-test-results","contentHash":"sha256:8462750bef2cc01d1fc0d66594b90f86f809625434d108c74b2e2374751f0f27","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:2053c3b8ecba768076de65a9c2fda26cf2d1d3800ff83b8d0ebfa4141c10c0cc"},{"artifact":"cross-unit-traceability","contentHash":"sha256:d594fb4fe587c0a72c941fbc7b459c566b485de30c06d5df0bd248bfcb4d5e34","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:169d3f0aba42548b959b0eb8f7b32a7f10c5dde422dbaab655ca457fa307a41b"},{"artifact":"integration-test-instructions","contentHash":"sha256:2ccab657cea69f2d68a78999ad96f00a8624f9857281548109c308aa63ccb144","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":false,"structureHash":"sha256:5f6fed048b373fa92c54b036d7da997aba2af6566a45db0f111df2a4eea25842"}],"projectType":"greenfield","schema":3}
+**Details**: Stage Build and Test approved by gate
+
+---
+
+## Stage Start
+**Timestamp**: 2027-01-02T01:37:47Z
+**Event**: STAGE_STARTED
+**Stage**: ci-pipeline
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: file (reused from intent-capture)
+
+---
