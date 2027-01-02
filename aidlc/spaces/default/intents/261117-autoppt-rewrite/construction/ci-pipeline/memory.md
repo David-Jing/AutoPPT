@@ -12,4 +12,5 @@
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
 
 ## Open questions
+- 2027-01-02: Not confirmed whether GitHub's dependency graph reads this Gradle build (version catalog and lock files) without the dependency-submission action. ci-config.md asks David to check the Dependency graph page after turning alerts on and to say if it lists none.
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
