@@ -34,6 +34,13 @@ subprojects {
         lockAllConfigurations()
     }
 
+    // One Guava everywhere, at least the version with the CompactHashMap deserialization fix.
+    dependencies {
+        constraints {
+            "implementation"(catalogLibrary("guava"))
+        }
+    }
+
     extensions.configure<com.diffplug.gradle.spotless.SpotlessExtension> {
         java {
             target("src/**/*.java")
