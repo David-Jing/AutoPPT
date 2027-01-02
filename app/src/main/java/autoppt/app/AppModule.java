@@ -143,7 +143,7 @@ public final class AppModule extends AbstractModule {
     // The main window and its parts. One of each for the session: the service, the settings
     // dialog's state and the schedule roles, which are read once per session.
     bind(MainWindowViewModel.class).in(Singleton.class);
-    // Settings' Reload all hymns clears the main window's hymn edits.
+    // Settings' "Reset all local hymn edits" clears the main window's hymn edits.
     bind(HymnReloads.class).to(MainWindowViewModel.class);
     bind(SettingsViewModel.class).in(Singleton.class);
     bind(ScheduleRolesViewModel.class).in(Singleton.class);

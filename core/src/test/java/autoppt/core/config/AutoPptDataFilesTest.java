@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * The initial AutoPPTData configuration files parse. The files under {@code
+ * The AutoPPTData configuration files parse. The files under {@code
  * src/test/resources/autopptdata/} are test copies of the files in the AutoPPTData repository's
  * {@code config/} folder.
  */
@@ -220,7 +220,7 @@ class AutoPptDataFilesTest {
         .doesNotContain("holy-communion", "sermon-header", "sermon-passage");
 
     // The layout values and font metrics are tuned over time, so only their presence is checked.
-    // sourceIndent is in the file and no longer read; an absent value is read as missing.
+    // sourceIndent is in the file but not read; an absent value is read as missing.
     assertThat(config.layout().verseGap()).isPresent();
     assertThat(config.layout().safetyMargin()).isPresent();
     assertThat(config.layout().referenceRightIndent()).isPresent();

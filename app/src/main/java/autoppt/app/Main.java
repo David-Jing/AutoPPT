@@ -45,8 +45,8 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
  *       uses a key;
  *   <li>the {@code java.util.logging} bridge is installed;
  *   <li>when the developer's {@code autoppt.dev.configDir} names a folder, one WARN names it and
- *       its configuration files are checked; a problem shows its message and the app exits (added
- *       2026-12-05, docs/layout-calibration.md);
+ *       its configuration files are checked; a problem shows its message and the app exits
+ *       (docs/layout-calibration.md);
  *   <li>the one injector is built;
  *   <li>the saved theme is read from settings.json, light when there is none, and the screens start
  *       on the Swing thread with it.

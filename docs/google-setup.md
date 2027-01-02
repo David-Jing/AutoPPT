@@ -2,7 +2,7 @@
 
 This note is for the developer. It says how to set up the Google Cloud project, the template folder in Drive and the shared-library token that AutoPPT needs, and how to keep them working. Operators never see any of this: they only get the setup file.
 
-No secret value belongs in this file or anywhere else in this repository. The Google client id and secret, the ESV key and the shared-library token go only into the setup file you hand to each operator, and from there into each operator's own `secrets.json`. Never commit a setup file to either repository; no ignore rule catches one.
+No secret value belongs in this file or anywhere else in this repository. The Google client id and secret, the ESV key and the shared-library token go only into the setup file you hand to each operator, and from there into each operator's own `secrets.json`. Name every setup file with the `.autoppt` ending (for example `AutoPPT setup.autoppt`). Both repositories ignore that ending, so a setup file is never committed by accident. The app accepts any file name.
 
 ## 1. The Google Cloud project
 

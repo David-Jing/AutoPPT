@@ -36,7 +36,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
     SIGNED_IN
   }
 
-  /** Step 4's states (4a, 4b, 4c). */
+  /** Step 4's states: downloading, failed and ready. */
   public enum Library {
     DOWNLOADING,
     FAILED,
@@ -414,7 +414,7 @@ public final class WizardViewModel implements ConnectionMonitor.Listener {
 
   // Step 4: the library.
 
-  /** Try again on step 4b restarts the download. */
+  /** Try again on the failed download restarts it. */
   public void tryAgain() {
     if (step == 4 && libraryState == Library.FAILED && tryAgainShown) {
       startDownload();

@@ -418,7 +418,7 @@ public final class ServiceBuilder {
     change(id, row -> newerVersion(row).map(newer -> rebased(row, newer)).orElse(row));
   }
 
-  /** Every row's edit dropped, as Discard does, after a Reload all hymns. */
+  /** Every row's edit dropped, as Discard does, after "Reset all local hymn edits". */
   public void clearHymnEdits() {
     rows.replaceAll(this::discarded);
   }
@@ -859,7 +859,7 @@ public final class ServiceBuilder {
     return switch (editor.get()) {
       case PASSAGE, REFERENCE_PASSAGE -> row.passage().strip();
       case HYMN -> hymnOf(row).map(Hymn::title).orElse("");
-      // Only the items that have text
+      // Only the items that have text.
       case TEXT_BLOCKS ->
           Messages.get(
               "service.itemCount",

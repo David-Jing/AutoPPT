@@ -228,14 +228,6 @@ David, the developer, decides scope and priority alone. A change to any decision
 - **Why:** a handful of trusted editors rarely clash, and a clear refusal is easy to explain. Merging is not worth building.
 - **Rules out:** sending the cache's current SHA, moving the base SHA forward on refresh, silent overwrites, merging concurrent edits, or restoring older hymn versions in the app.
 
-### One-time hymn migration stays apart
-
-- **Decision:** the tool that made the first hymn files from the archive of past PPTs lives in its own `migration` source set, off the app's runtime classpath. It wrote files to a local folder for David to review and commit by hand; it never wrote to the shared library. The migration is done and will not run again.
-- **Why:** the PowerPoint reader library is large and only the developer needed it, and a bad run must not reach operators.
-- **Rules out:** putting migration libraries on the app's classpath, or connecting the tool to the hymn-saving code.
-
-## Security and privacy
-
 ### Secrets in one user-only file
 
 - **Decision:** the developer gives each user a setup file with every key (the shared ESV key, the shared-library token and the Google client). The app imports it into `secrets.json` in the app-data folder, together with the user's Google refresh token. `SecretStore` is its only writer. On macOS the folders are `0700` and the files `0600`; on Windows they keep the profile's normal permissions. No OS keychain is used.
@@ -246,6 +238,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 - **Decision:** the log removes every known secret value (from the setup file, `secrets.json` and tokens as obtained). Exceptions are logged as code, kind and class names only. There is no remote logging; errors are shown to the user, who contacts the developer. An AI agent working on AutoPPT never reads `secrets.json`, the setup file or any other file holding secret values. To find a secret, give David one command to run in his own terminal that prints only file names and line numbers, never the values.
 - **Why:** a leaked setup file stays usable until David revokes its keys, because none of them expire.
+- **Also:** setup files are named `*.autoppt`, and both repositories' `.gitignore` files ignore that ending. The app itself accepts any file name.
 - **Rules out:** logging request bodies, headers or row text; pattern-based redaction in place of known values; a remote log service; an agent opening a secret file "just to check".
 
 ### Trusted users, happy path
@@ -276,7 +269,7 @@ David, the developer, decides scope and priority alone. A change to any decision
 
 ### Style and build gate
 
-- **Decision:** Spotless with google-java-format is enforced in the build; there is no Checkstyle. `./gradlew build` runs compile, Spotless, the lock check, tests, the coverage floor, the font check, the licence check and the migration tests on Windows x64, macOS Apple Silicon and macOS Intel.
+- **Decision:** Spotless with google-java-format is enforced in the build; there is no Checkstyle. `./gradlew build` runs compile, Spotless, the lock check, tests, the coverage floor, the font check and the licence check on Windows x64, macOS Apple Silicon and macOS Intel.
 - **Why:** one command is the whole gate, and it is the same locally and in CI.
 - **Rules out:** a second style tool, or checks that run only in CI.
 
@@ -315,7 +308,6 @@ David, the developer, decides scope and priority alone. A change to any decision
 ## Known gaps and open questions
 
 - **Template check font scope.** The template check asks for a measurement font for every font used anywhere in a placeholder box on a tagged slide, while Make slides measures only the font where each placeholder starts. If it ever reports a font that sits only in an empty line, switch it to the placeholder's own font. David has not decided.
-- **Setup file kept out of Git.** Neither repository has an ignore rule for setup files. The setup file has no fixed extension, AutoPPT's `.gitignore` has no such entry, and AutoPPTData has no `.gitignore`. Never commit a setup file; adding an ignore rule needs a fixed name or extension first.
 - **Log-failure paths in Make slides.** Two paths in `MakeSlidesRun` that run only when writing a log line throws are left as they are on purpose.
 - **Blank line that only just fits.** On the next real run, check one Bible passage slide and one Spiritual Wisdom slide where the blank line above the reference or source line only just fits; the line must stay inside the box.
 - **Network capture.** No capture has confirmed that a start-up and one Make slides run reach only Google, GitHub and ESV. Adapter tests check the addresses.

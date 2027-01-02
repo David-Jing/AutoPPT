@@ -83,7 +83,7 @@ class MakeSlidesRunTest {
           LocalDate.of(2026, 9, 27),
           ServiceDates.text(LocalDate.of(2026, 9, 20)));
 
-  /** The all-or-nothing message for any failure after the copy (changed 2026-12-06). */
+  /** The all-or-nothing message for any failure after the copy. */
   private static final String COULD_NOT_MAKE =
       "Couldn't make the slides. Try again. If it keeps happening, contact the developer.";
 
@@ -1071,7 +1071,7 @@ class MakeSlidesRunTest {
       assertThat(google.copyState()).as(failedCall).isNotEqualTo(SlidesFile.State.FINISHED);
       assertThat(events.outcome().tryAgain()).as(failedCall).isTrue();
       if (List.of("checkAccess", "read", "copyTemplate").contains(failedCall)) {
-        // Before the copy: the message as before, now with Try again (changed 2026-12-06).
+        // Before the copy: the failure keeps its own message, with Try again.
         assertThat(events.outcome().notices()).as(failedCall).containsExactly(NEW_SETUP_FILE);
         assertThat(google.trashed()).as(failedCall).isEmpty();
       } else {

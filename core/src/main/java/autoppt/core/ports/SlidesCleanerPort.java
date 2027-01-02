@@ -7,8 +7,8 @@ import java.util.Optional;
 
 /**
  * Implemented in google (SlidesCleaner). Used by MakeSlidesRun. Time limit for each call 30 s. The
- * two finds return the file's id and name (the summary line names last week's file, which a {@link
- * SlidesFile} does not carry).
+ * two finds return the file's id and name, because the summary line names last week's file and a
+ * {@link SlidesFile} carries no name.
  */
 public interface SlidesCleanerPort {
   /**

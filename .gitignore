@@ -31,3 +31,6 @@ build-tools/
 
 # Editor settings
 .vscode/
+
+# Setup files hold every key; name them *.autoppt so they are never committed.
+*.autoppt

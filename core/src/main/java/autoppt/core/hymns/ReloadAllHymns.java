@@ -11,9 +11,10 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 
 /**
- * Reload all hymns. It runs off the Swing thread, downloads the whole shared library again into
- * this computer's copy, and writes one log line. It never writes to the shared library, and it
- * clears no hymn edit: the caller clears them after {@link Result.Reloaded}, on the Swing thread.
+ * The download behind Settings' "Reset all local hymn edits". It runs off the Swing thread,
+ * downloads the whole shared library again into this computer's copy, and writes one log line. It
+ * never writes to the shared library, and it clears no hymn edit: the caller clears them after
+ * {@link Result.Reloaded}, on the Swing thread.
  */
 public final class ReloadAllHymns {
 

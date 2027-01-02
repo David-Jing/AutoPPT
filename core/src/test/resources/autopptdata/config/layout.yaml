@@ -31,7 +31,7 @@ verseTextStart: 0
 
 # The width of a raised verse number as a fraction of its width at the body size: Google
 # Slides draws a raised number smaller, so the verse text starts closer to it.
-# 0.65 was checked on real slides (2026-12-19).
+# 0.65 was checked on real slides.
 verseNumberScale: 0.65
 
 # Spaces between a verse number and the verse's first word, measured at the body size, when

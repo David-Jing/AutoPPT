@@ -21,7 +21,7 @@ public sealed interface StartupResult {
     }
   }
 
-  /** UR: the app cannot read the shared library configuration. */
+  /** The update-required screen: the app cannot read the shared library configuration. */
   record UpdateRequired() implements StartupResult {}
 
   /** The library-not-available screen: the full download failed and no complete cache exists. */

@@ -88,7 +88,7 @@ class ProgressDialogTest {
         .isTrue();
   }
 
-  // A row after its state.
+  // How a row is laid out in each state.
 
   /** One row laid out at this width, as tall as it asks to be. */
   private static JPanel rowOf(

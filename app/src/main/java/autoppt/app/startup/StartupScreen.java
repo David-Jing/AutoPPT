@@ -22,12 +22,13 @@ import javax.swing.WindowConstants;
 
 /**
  * The start-up screen: a small fixed window with the app name, the version and one status line. No
- * control takes focus while it checks. Try again is the default button with the focus in NC and
- * LNA; Quit is the default in UR. Escape does nothing in NC and quits in LNA and UR; closing the
- * window always quits. Built and used on the Swing thread only; it shows what {@link
- * StartupViewModel} says, a ⚠ or ✔ as a colour icon. The new-version screen shows Download and
- * Continue, Continue the default button with the focus, Escape meaning Continue, and the next-step
- * line under the message after Download.
+ * control takes focus while it checks. Try again is the default button with the focus on the
+ * no-connection and library-not-available screens; Quit is the default on the update-required
+ * screen. Escape does nothing on the no-connection screen and quits on the library-not-available
+ * and update-required screens; closing the window always quits. Built and used on the Swing thread
+ * only; it shows what {@link StartupViewModel} says, a ⚠ or ✔ as a colour icon. The new-version
+ * screen shows Download and Continue, Continue the default button with the focus, Escape meaning
+ * Continue, and the next-step line under the message after Download.
  */
 public final class StartupScreen {
 

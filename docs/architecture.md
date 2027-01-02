@@ -14,7 +14,7 @@ Five Gradle modules, listed in `settings.gradle.kts`:
 | `google` | Google sign-in, Slides and Drive, the connectivity probe. | `core` (api) |
 | `esv` | The ESV passage client. | `core` (api) |
 | `library` | The shared library: cache, refresh, full download, hymn writes, and the update check against GitHub releases. | `core` (api) |
-| `app` | The Swing screens, view models, Guice wiring, logging set-up, `Main`, the template check command and the hymn migration. | all four |
+| `app` | The Swing screens, view models, Guice wiring, logging set-up, `Main` and the template check command. | all four |
 
 ```mermaid
 graph TD
@@ -75,7 +75,6 @@ Paths below are under `<module>/src/main/java/autoppt/<module>/`.
 | `time` | `RetryOnce`, `Sleeper`, `MonotonicClock` (all injected so tests control time). |
 | `update` | `ReleaseChoice` decides what the latest release means for this computer; `Platform` names the three zips. |
 | `dates` | `ServiceDates`, `ServiceDate`: the coming Sunday and date formats. |
-| `cache` | `PassageCache` and `TemplateInfoCache`. Both are tested but nothing in the app uses them today. |
 | (root) | `Messages` reads `core/src/main/resources/autoppt/core/messages.properties`. |
 
 ### google
@@ -108,8 +107,6 @@ Paths below are under `<module>/src/main/java/autoppt/<module>/`.
 | `ui` | `Themes`, `UiText` (reads `app/src/main/resources/autoppt/app/messages.properties`), small Swing parts (`StatusLine`, `StatusIcon`, `CutLabel`, `AccentButton`, `FieldUndo`, `OrderedFocus`, `WidthFollowingPanel` and others) and pure helpers (`Contrast`, `Widths`, `Dates`). |
 | `log` | `AutoPptLogConfigurator`, `RedactingMessageConverter`, `SafeThrowableConverter`, `SafeUncaughtExceptionHandler`. |
 | `check` | `CheckTemplateMain`, `CheckReportPrinter`. |
-
-The hymn migration lives in its own source set, `app/src/migration/java/autoppt/app/migration/` (see [Testing](#testing)).
 
 ## Dependency injection
 
@@ -298,7 +295,7 @@ The fakes in `core/src/testFixtures/java/autoppt/core/fakes/` take a `FailureScr
 ## Errors and logging
 
 - **Failure flow.** Adapters map every error to a `PortFailure` kind and code. Codes name the call and the status or rule, for example `ESV_PASSAGE_PARTIAL`, `DRIVE_COPY`, `CONFIG_FIELD_MISSING` or `TASK_RUN_UNEXPECTED`, never a reply body. View models turn kinds into plain messages from the message bundles. `ErrorModel` builds the error dialog and "Copy details for support" from fixed fields only (app version, OS, Java version, code, exception class, the affected row and its reference), all passed through the redactor.
-- **Logging set-up.** `AutoPptLogConfigurator` configures Logback in code (registered in `app/src/main/resources/META-INF/services/ch.qos.logback.classic.spi.Configurator`; there is no `logback.xml`). One rolling file appender, no console appender, Logback's own status silenced. `autoppt.*` loggers at INFO (DEBUG when `autoppt.log.level` or `AUTOPPT_LOG_LEVEL` says so), everything else at WARN. `java.util.logging` is bridged in. `autoppt.log.dir` moves the log folder (tests and the migration use it).
+- **Logging set-up.** `AutoPptLogConfigurator` configures Logback in code (registered in `app/src/main/resources/META-INF/services/ch.qos.logback.classic.spi.Configurator`; there is no `logback.xml`). One rolling file appender, no console appender, Logback's own status silenced. `autoppt.*` loggers at INFO (DEBUG when `autoppt.log.level` or `AUTOPPT_LOG_LEVEL` says so), everything else at WARN. `java.util.logging` is bridged in. `autoppt.log.dir` moves the log folder (the tests use it).
 - **Line format.** Short lines of an area, an event and `key=value` pairs, for example `startup refresh failed code=... kind=...` or `run clean leftovers=2 trashed=2`.
 - **Never logged:** secrets (keys, tokens, auth codes, the PKCE verifier, the client secret), exception messages, reply bodies, passage text, lyrics, hymn titles, user names and Drive file names. `RedactingMessageConverter` removes every registered secret from each message. `SafeThrowableConverter` writes only codes, kinds, class names and stack frames. Typed text that is logged (a passage reference as typed, the canonical reference) goes through `LogRef`: control characters removed, redacted, cut to 100 characters, quoted.
 - **Crashes.** `SafeUncaughtExceptionHandler` logs the safe text of any uncaught exception on any thread. The JVM runs with `-XX:-HeapDumpOnOutOfMemoryError -XX:-CreateCoredumpOnCrash`, so no dump can hold secrets.
@@ -321,9 +318,7 @@ A developer-only command: `./gradlew :app:checkTemplate -PtemplateId=<id> [-Pdev
   - `core`: plain JUnit 5 and AssertJ unit tests over the fakes. This is where the rules are tested.
   - `google`, `esv`, `library`: adapter tests against WireMock servers, with endpoints pointed at them.
   - `app`: view-model tests with `CallingThreadBackgroundWork` (tasks run at once on the calling thread) or `TestUiThread` (a named thread standing in for Swing), plus headless Swing tests of views and layouts. Tests run with `java.awt.headless=true` and log into `build/test-logs`.
-  - `app` migration: the `migration` and `migrationTest` source sets (see below).
 - **testFixtures.** Each module applies `java-test-fixtures`; the shared fakes are in `core/src/testFixtures` and other modules use `testImplementation(testFixtures(project(":core")))`.
-- **Migration source set.** `app/src/migration` holds the one-time hymn migration (`MigrateHymnsMain`: past PPTs read with Apache POI, a legacy SQLite database as fallback, proposed `hymns/<id>.md` files written with `HymnFileWriter`, and a `report.md`). It sees the app's classes; the app never sees it or its libraries (POI, sqlite-jdbc). `./gradlew :app:migrateHymns -Parchive=... -Pdatabase=... -Pout=...` runs it; `migrationTest` runs its tests as part of `check`. The migration has been run and is kept for reference.
 - **Coverage floor.** `core` must keep at least 80% line coverage (`:core:jacocoTestCoverageVerification`, part of `check`). Other modules have no floor. JaCoCo XML and HTML reports are made after each test task.
 - **Spotless.** google-java-format on every `src/**/*.java`. `./gradlew spotlessApply` fixes formatting. `gradle.properties` exports the `jdk.compiler` packages it needs.
 - **Dependency locking.** Every configuration is locked (`gradle.lockfile` per module, `settings-gradle.lockfile`). After changing `gradle/libs.versions.toml`, refresh every module's lock file with the command in `AGENTS.md` (each module's `dependencies` task with `--write-locks --no-configuration-cache`; the bare `dependencies` task doesn't reach the modules) and commit the lock files. A Guava constraint keeps one Guava version everywhere.
@@ -348,3 +343,4 @@ A developer-only command: `./gradlew :app:checkTemplate -PtemplateId=<id> [-Pdev
 - **A new layout or editor kind** touches every switch on `LayoutKind` or `EditorKind`: `MakeSlidesRun`, `SimpleSlideLayout`, `PassageLayout`, `TextBlockLayout`, `KindNeeds`, `SettingsCheck`, `TemplateChecker`, `ServiceBuilder`, `MissingContent`, `EditorPanel`, `EditorView`, `PassageEditor` and `MainWindowViewModel`.
 - **UI wording** lives in the two `messages.properties` files (`core` for the run's messages, `app` for the screens and the template check). They are read with `MessageFormat`, so an apostrophe is written `''`. Some messages are also quoted in tests (for example "Couldn't make the slides" in `MakeSlidesRunTest`, `ProgressViewModelTest` and `MainWindowViewModelTest`), so search the tests when changing a message.
 - **Release notes.** The release workflow creates the draft with a title only, and `ReleaseInfo` has no notes field; the new-version screen shows only the version.
+- **Naming.** The Settings action "Reset all local hymn edits" is `ReloadAllHymns` in the code (with `HymnReloads`, `ReloadProgressDialog` and the `reload.*` message keys), because it downloads every hymn again.

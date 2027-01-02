@@ -23,7 +23,7 @@ public final class ConfigFiles {
           + "verseTextStart: 0\nverseNumberScale: 0.65\nsourceIndent: 0\nemptyRoleText: \"N/A\"\n"
           + "verseNumberGap: 2\nwideVerseNumberGap: 1\n";
 
-  /** Century Gothic with its metrics, which no longer fall back to the measurement font's own. */
+  /** Century Gothic with its metrics, which do not fall back to the measurement font's own. */
   public static final String FONTS =
       "schemaVersion: 1\nfonts:\n  \"Century Gothic\": \"TeX Gyre Adventor\"\n"
           + "metrics:\n  \"Century Gothic\":\n    lineHeight: 1.23\n    widthScale: 1.0\n";

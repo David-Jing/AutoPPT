@@ -45,6 +45,6 @@ public enum TaskKind {
   // The hymn actions.
   /** One Save for everyone, Add or Delete for everyone; one at a time. */
   HYMN_SHARE,
-  /** Reload all hymns: the full download and swap. */
+  /** "Reset all local hymn edits": the full download and swap. */
   HYMN_RELOAD
 }

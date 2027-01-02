@@ -1,7 +1,7 @@
 # The slide types. "+ Add slide" is built from this list.
-# Which title-text layout each type uses was checked on real slides
-# (2026-12-19): autoppt:title-text 3 is a dynamic Apostles' Creed layout no type uses, because
-# the static creed is used; autoppt:title-text 5 is Prayer of Confession's alone. The static tag
+# Which title-text layout each type uses was checked on real slides:
+# autoppt:title-text 3 is a dynamic Apostles' Creed layout no type uses, because the static creed
+# is used; autoppt:title-text 5 is Prayer of Confession's alone. The static tag
 # names are still provisional until the first full service is made.
 # The key is the identity of a type. Presets and the service file store the key.
 # Several types may share one layout tag. A static type that spans several template slides
@@ -36,7 +36,8 @@ types:
     defaultTitle: null
     titleMaxLength: 40
     titleSmallScale: 0.8
-  # Prayer of Confession has its own layout, autoppt:title-text 5. It is laid out like a Bible passage with its own title.
+  # Prayer of Confession has its own layout, autoppt:title-text 5. It is laid out like a Bible
+  # passage with its own title.
   - key: prayer-of-confession
     tag: "autoppt:title-text 5"
     layoutKind: passage

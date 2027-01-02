@@ -15,8 +15,8 @@ import org.slf4j.Logger;
 /**
  * The steps of start that come before logging. Logback makes its log file, and with it the logs
  * folder, when the first logger is created, so the owner-only folders are made first: otherwise a
- * first launch could leave the logs folder with ordinary access. Also the theme read before the
- * first window.
+ * first launch could leave the logs folder with ordinary access. The theme of the first windows is
+ * also read here.
  */
 final class StartupOrder {
 

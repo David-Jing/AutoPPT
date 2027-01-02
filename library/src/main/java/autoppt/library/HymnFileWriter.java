@@ -47,11 +47,6 @@ public final class HymnFileWriter {
     return bytes(front, hymn);
   }
 
-  /** The bytes of a hymn file the migration proposes, which no one has saved yet. */
-  public static byte[] writeProposed(Hymn hymn) {
-    return bytes(known(hymn), hymn);
-  }
-
   private static ObjectNode known(Hymn hymn) {
     ObjectNode front = YAML.createObjectNode();
     front.put("schemaVersion", HymnFile.KNOWN_VERSION);

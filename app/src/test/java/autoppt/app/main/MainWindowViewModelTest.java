@@ -1453,7 +1453,7 @@ class MainWindowViewModelTest {
             List.of("xy", "z"), List.of("xy", ""), List.of("xy"), List.of(""), List.of());
   }
 
-  // "Edit all…".
+  // The "Edit all…" box.
 
   @Test
   void theEditedListReplacesTheRowsItemsAndOneUndoBringsThemBack() {
@@ -2658,7 +2658,7 @@ class MainWindowViewModelTest {
     assertThat(hymnState(model, row).newerVersion()).map(Hymn::sha).contains("sha2");
   }
 
-  // Reload all hymns, from Settings.
+  // "Reset all local hymn edits", from Settings.
 
   /** Settings open over the window, answering "Reset all local hymn edits" to the question. */
   private SettingsViewModel settingsOver(MainWindowViewModel main) {

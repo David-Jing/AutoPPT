@@ -107,7 +107,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
    * @param makeSlidesEnabled off while there are no rows, while a run goes, while any row warns and
    *     while no row has anything to make
    * @param makeSlidesTip Make slides' tooltip while a warned row or nothing to make keeps it off,
-   *     the warning's first; empty otherwise
+   *     the warning's text taking priority; empty otherwise
    */
   public record State(
       boolean opened,
@@ -183,13 +183,13 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     /** A run is going: ask "Slides are being made. Quit anyway?"; true for Quit anyway. */
     boolean quitAnyway();
 
-    /** The final saves are done (or failed): quit as today. */
+    /** The final saves are done (or failed): quit. */
     void quit();
   }
 
   private static final Logger LOG = LoggerFactory.getLogger(MainWindowViewModel.class);
 
-  /** The template language of the one template today. */
+  /** The template language of the only template. */
   static final String LANGUAGE = "en";
 
   private final BackgroundWork work;
@@ -264,7 +264,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
   private boolean checkingUpdates;
   private Consumer<UpdateChecks.Status> updateWatcher = status -> {};
 
-  // Settings' Reload all hymns button follows the check and the hymn actions.
+  // Settings' "Reset all local hymn edits" button follows the check and the hymn actions.
   private Runnable reloadWatcher = () -> {};
 
   // A run stopped because the sign-in expired, and since then neither signing in again has worked
@@ -1302,9 +1302,8 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
 
   /**
    * Tells the watcher the update check's status now and after each change. Settings watches each
-   * time it opens, so the line starts empty; only a check that ends while it is open shows there.
-   * While a check is still running, the line starts with the same "Checking for updates…" the check
-   * shows.
+   * time it opens: the line starts empty, or says "Checking for updates…" while a check still runs,
+   * and a result shows only when the check ends while Settings is open.
    */
   @Override
   public void watchUpdates(Consumer<UpdateChecks.Status> watcher) {
@@ -1332,7 +1331,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
    */
   @Override
   public void checkForUpdates() {
-    // Not while Reload all hymns runs: both write the same copy of the library.
+    // Not while "Reset all local hymn edits" runs: both write the same copy of the library.
     if (refused()
         || work.isRunning(TaskKind.CHECK_FOR_UPDATES)
         || work.isRunning(TaskKind.HYMN_RELOAD)) {
@@ -1423,7 +1422,7 @@ public final class MainWindowViewModel implements UpdateChecks, HymnReloads {
     }
   }
 
-  // Reload all hymns, asked for in Settings.
+  // "Reset all local hymn edits", asked for in Settings.
 
   @Override
   public boolean reloadBlocked() {

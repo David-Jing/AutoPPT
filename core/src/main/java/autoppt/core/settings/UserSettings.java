@@ -18,8 +18,8 @@ import java.util.function.Consumer;
  * and position. Every save keeps every other key in the file, known or not, unchanged. The file
  * carries no version number. A missing or unreadable value reads as its default; an unreadable file
  * is replaced at the next save. Every write is a temporary file and a rename through {@link
- * PrivateFiles}. The schedule name suggestions an earlier build saved under {@code nameSuggestions}
- * are no longer read, and are kept like any other unknown key.
+ * PrivateFiles}. A {@code nameSuggestions} key, if the file has one, is not read and is kept like
+ * any other unknown key.
  *
  * <p>Not final only so the app's tests can wrap it and check that it is never called on the UI
  * thread; nothing in the app extends it.

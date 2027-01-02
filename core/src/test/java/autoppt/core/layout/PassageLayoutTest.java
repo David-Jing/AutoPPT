@@ -801,7 +801,7 @@ class PassageLayoutTest {
                 "{Text}", last.indexOf('\u2014'), last.length(), new Style.AlignEnd(10)));
   }
 
-  // The paragraph line spacing (manual test 2026-12-05: Psalm 119 overflowed its box at 105%).
+  // The paragraph line spacing (at 105%, Psalm 119 overflows a box sized without it).
 
   @Test
   void theTemplatesLineSpacingMultipliesTheLineHeight() throws LayoutException {
@@ -918,7 +918,7 @@ class PassageLayoutTest {
 
   private static final Optional<String> GOTHIC = Optional.of("Century Gothic");
 
-  // The verse gap is written as space above (manual test 2026-12-05: measured, never written).
+  // The verse gap is written as space above (it is measured, so it must be written too).
 
   @Test
   void everyParagraphAfterTheFirstOnASlideGetsTheVerseGapAsSpaceAbove() throws LayoutException {

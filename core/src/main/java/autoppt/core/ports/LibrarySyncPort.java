@@ -10,9 +10,9 @@ import java.util.Optional;
 
 /**
  * Implemented in library (LibrarySync). Used by Startup, Configuration, ServiceBuilder,
- * SetupService and the hymn actions. It never writes to the shared library. Reload all hymns is
- * {@link #firstDownload}; {@link #recordWritten} and {@link #recordDeleted} change this computer's
- * copy after a hymn was saved or deleted.
+ * SetupService and the hymn actions. It never writes to the shared library. "Reset all local hymn
+ * edits" is {@link #firstDownload}; {@link #recordWritten} and {@link #recordDeleted} change this
+ * computer's copy after a hymn was saved or deleted.
  */
 public interface LibrarySyncPort {
   /**
@@ -25,8 +25,8 @@ public interface LibrarySyncPort {
 
   /**
    * First full download (the setup wizard's download step). Reports progress 0..1. Each request has
-   * a 5-minute limit, as {@code FileService.LIMIT} is (the download is still expected to take about
-   * 30 s). Uses the saved keys.
+   * a 5-minute limit, as {@code FileService.LIMIT} is (the download is expected to take about 30
+   * s). Uses the saved keys.
    */
   void firstDownload(ProgressListener listener) throws PortFailure;
 

@@ -240,7 +240,7 @@ class StartupViewModelTest {
     assertThat(library.calls()).isEmpty();
   }
 
-  // The new-version screen: data written by a newer AutoPPT asks the user to update the app.
+  // The new-version screen, shown at start-up when a newer AutoPPT is released.
 
   private static final Version NEWER = new Version(0, 2, 0);
 

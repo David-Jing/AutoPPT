@@ -97,7 +97,10 @@ public final class StartupViewModel {
   private String message;
   private double progress;
 
-  /** True when the LNA shown came from {@link StartupResult.LibraryNotAvailable}. */
+  /**
+   * True when the library-not-available screen shown came from {@link
+   * StartupResult.LibraryNotAvailable}.
+   */
   private boolean downloadFailed;
 
   /** The newer release the new-version screen shows; null on any other screen. */
@@ -139,9 +142,10 @@ public final class StartupViewModel {
   }
 
   /**
-   * Try again: in NC it checks the connection again; in LNA it runs the full download again, but
-   * only when the LNA came from a failed download. After an unexpected failure of the start-up task
-   * it runs the whole start-up again, from the connection check.
+   * Try again: on the no-connection screen it checks the connection again; on the
+   * library-not-available screen it runs the full download again, but only when that screen came
+   * from a failed download. After an unexpected failure of the start-up task it runs the whole
+   * start-up again, from the connection check.
    */
   public void tryAgain() {
     if (phase == Phase.NO_CONNECTION) {
@@ -157,8 +161,8 @@ public final class StartupViewModel {
   }
 
   /**
-   * Escape: quits on LNA and UR, means Continue on the new-version screen, and does nothing
-   * elsewhere.
+   * Escape: quits on the library-not-available and update-required screens, means Continue on the
+   * new-version screen, and does nothing elsewhere.
    */
   public void escape() {
     if (phase == Phase.NEW_VERSION) {
@@ -241,8 +245,9 @@ public final class StartupViewModel {
 
           @Override
           public void failed(PortFailure failure) {
-            // Startup handles every port failure; anything else is shown with the LNA screen's
-            // generic message, and Try again then runs the whole start-up again.
+            // Startup handles every port failure; anything else is shown on the
+            // library-not-available screen with its generic message, and Try again then runs the
+            // whole start-up again.
             downloadFailed = false;
             show(Phase.LIBRARY_NOT_AVAILABLE, text.get("library.couldNotGet"));
           }
@@ -295,7 +300,10 @@ public final class StartupViewModel {
     }
   }
 
-  /** NC checks again by itself after 5 seconds, unless Try again got there first. */
+  /**
+   * The no-connection screen checks again by itself after 5 seconds, unless Try again got there
+   * first.
+   */
   private void scheduleRecheck() {
     work.run(
         TaskKind.NO_CONNECTION_RECHECK,
@@ -318,7 +326,7 @@ public final class StartupViewModel {
         });
   }
 
-  /** The LNA message for the failure kind. */
+  /** The library-not-available message for the failure kind. */
   private String libraryMessage(PortFailure.Kind kind) {
     return switch (kind) {
       case ConnectionLost -> text.get("library.connectionLost");

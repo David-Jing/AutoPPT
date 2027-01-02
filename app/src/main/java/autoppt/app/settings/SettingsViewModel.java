@@ -35,9 +35,9 @@ import org.slf4j.LoggerFactory;
  * SETTINGS_SAVE} at a time, and a change while one runs gets one more save right after it, with the
  * latest values.
  *
- * <p>Reload all hymns: after the question, {@link ReloadAllHymns} runs as {@code HYMN_RELOAD}; when
- * every file has arrived, the configuration and the hymns are read in the same task and given to
- * the main window through {@link HymnReloads}.
+ * <p>"Reset all local hymn edits": after the question, {@link ReloadAllHymns} runs as {@code
+ * HYMN_RELOAD}; when every file has arrived, the configuration and the hymns are read in the same
+ * task and given to the main window through {@link HymnReloads}.
  */
 public final class SettingsViewModel {
 
@@ -49,8 +49,8 @@ public final class SettingsViewModel {
    * @param loaded the saved settings have been read; until then the controls are off
    * @param name the name field as typed
    * @param busy a setup file is being checked or the sign-out runs, so those buttons are off
-   * @param reloadEnabled Reload all hymns may be chosen: off while it runs, while a check for
-   *     updates runs and while a save or delete for everyone runs
+   * @param reloadEnabled "Reset all local hymn edits" may be chosen: off while it runs, while a
+   *     check for updates runs and while a save or delete for everyone runs
    * @param reloading the reload runs, so its progress dialog shows and Check for updates is off
    * @param reloadProgress the download's progress, from 0 to 1
    * @param reloadLine the line next to the button; empty each time Settings opens
@@ -86,7 +86,7 @@ public final class SettingsViewModel {
     /** A settings save failed: open the error dialog. */
     void showError(ErrorModel.Problem problem, String supportText);
 
-    /** Asks "Reset all local hymn edits?" and waits; true for Reset all local hymn edits. */
+    /** Asks "Reset all local hymn edits?" and waits; true when the operator confirms. */
     boolean confirmReload();
 
     /** The download failed and nothing was changed: say so. */
@@ -240,9 +240,9 @@ public final class SettingsViewModel {
   }
 
   /**
-   * Reload all hymns: the question, then the full download off the Swing thread. Nothing happens
-   * while the button is off or after Cancel. When every file has arrived, every hymn edit is
-   * cleared and the line says so; a download that fails changes nothing.
+   * "Reset all local hymn edits": the question, then the full download off the Swing thread.
+   * Nothing happens while the button is off or after Cancel. When every file has arrived, every
+   * hymn edit is cleared and the line says so; a download that fails changes nothing.
    */
   public void reloadAllHymns() {
     if (!state().reloadEnabled() || !listener.confirmReload()) {

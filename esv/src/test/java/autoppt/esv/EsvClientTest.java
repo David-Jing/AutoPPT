@@ -52,7 +52,7 @@ class EsvClientTest {
       """;
 
   // Bound to 127.0.0.1 and dialled there, as FakeGoogleServer is, so no other listener on the same
-  // port can answer a test (a 501 reached EsvClientTest once).
+  // port can answer a test (such a listener can answer with a 501).
   private final WireMockServer esv =
       new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort().gzipDisabled(true));
 
@@ -196,7 +196,7 @@ class EsvClientTest {
     assertThat(passageFailure("Psalms").kind()).isEqualTo(Kind.TooLarge);
   }
 
-  // A reply that holds less than was asked (seen with "Psalms 1-100", which made a PPT).
+  // A reply that holds less than was asked (for example for "Psalms 1-100").
 
   /** A 200 reply: what ESV parsed the query as, and the passage it returned, by verse id. */
   private static String reply(String parsed, String canonical, int prevVerse, int nextVerse) {
@@ -410,8 +410,8 @@ class EsvClientTest {
     assertThat(emptyParsed.code()).isEqualTo("ESV_PASSAGE_NO_PARSED");
   }
 
-  // Psalm 119's acrostic headings ("Beth" once ended verse 8). ESV keeps them
-  // in the text with include-headings=false, each on its own line between two stanzas.
+  // Psalm 119's acrostic headings, such as "Beth" after verse 8. ESV keeps them in the text with
+  // include-headings=false, each on its own line between two stanzas.
 
   private static String psalm119(String canonical, String text) {
     return """

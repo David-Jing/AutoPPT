@@ -37,7 +37,8 @@ import javax.swing.text.JTextComponent;
  * <p>Every editor has the same vertical spacing, which only {@link #line}, {@link #group} and
  * {@link #gridInsets} give: an editor adds no space of its own.
  *
- * <p>The class is public only for {@link #emptyNote}, which a dialog uses too.
+ * <p>The class is public only for {@link #titleField} and {@link #emptyNote}, which dialogs use
+ * too.
  */
 public final class EditorParts {
 

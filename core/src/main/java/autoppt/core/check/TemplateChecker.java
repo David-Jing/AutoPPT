@@ -104,7 +104,10 @@ public final class TemplateChecker {
     return named;
   }
 
-  /** Every named tag is in the template, on one slide only. */
+  /**
+   * Each named tag is in the template, on one slide only and once on it. The hymn background tag
+   * may be on several slides but must be on at least one.
+   */
   private static void checkTags(
       Map<String, List<SlideType>> named, List<TemplateSlide> slides, List<Problem> problems) {
     named.forEach(

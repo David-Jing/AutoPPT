@@ -112,7 +112,7 @@ class TextWarningTest {
 
   @Test
   void aBoxWithBothKindsShowsOnlyThePlainTextWarning() {
-    // The first two boxes, a line of only marks in a box with words or a heading:
+    // In the first two boxes, a box with words or a heading has a line of only marks.
     assertThat(
             List.of(
                 "a ** b\n\n**",

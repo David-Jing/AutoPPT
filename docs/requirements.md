@@ -56,7 +56,7 @@ it in, removes the unused template slides and opens the result in the browser.
   cannot fix says "Ask the developer…" or "contact the developer".
 - The build's `WordingTest` searches the message files and the three `README.txt` guides for the
   forbidden words.
-- Only developer tools (Check template, the hymn migration) may name tags, placeholders and files.
+- Only the developer's Check template may name tags, placeholders and files.
 - Every screen text is in a resource file, so another language can be added later. There is no
   language selector.
 
@@ -701,28 +701,6 @@ Adventor, the only bundled font, whose licence ships beside it.
 The system property `autoppt.dev.configDir` (or `-PdevConfigDir=` for Check template) points the
 app at a local `AutoPPTData` configuration folder instead of the cached shared library, for
 calibration. See `docs/layout-calibration.md`.
-
-### Hymn migration
-
-`./gradlew :app:migrateHymns -Parchive=<folder> -Pdatabase=<HymnDatabase.db> -Pout=<empty folder>`
-builds the first shared library's hymn files. It writes proposed `hymns/*.md` files and a
-`report.md` into an empty folder, reads no secret, makes no network call and saves nothing to the
-shared library; the developer reviews and commits the files by hand.
-
-- Source: the archive of past services, one folder per Sunday named `year.month.day`. Every PPT in
-  a folder is read except Stream, Streaming, Projected, Projection, projector and Announcements
-  files and `~$` lock files.
-- Hymn slides are found by title: a title ending in "(n/N)", half- or full-width. Consecutive
-  slides with the same title, ignoring the counter, case, spaces and punctuation, are one hymn. A
-  one-slide bare title counts only when the same title appears with a counter elsewhere.
-- Blocks are split at empty paragraphs and written in sung order, repeats written out, lines as
-  written. The newest PPT wins; within one folder, the file changed last.
-- Titles are written in title case with small words in lower case. Variants become `aliases`.
-  `language` is `zh-Hant` when the lyrics hold Chinese characters, else `en`.
-- The legacy `HymnDatabase.db` is used only for hymns found in no PPT.
-- The report lists every hymn with its source, merged title variants, possible duplicates, blocks
-  that differ between PPTs, unreadable PPTs and slides, folders with no PPT to read, and hymns split
-  or repeated within one PPT. An empty section says "None.".
 
 ## Packaging and updating
 

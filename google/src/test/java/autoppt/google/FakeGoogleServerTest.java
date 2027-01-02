@@ -9,8 +9,8 @@ import java.net.URI;
 import org.junit.jupiter.api.Test;
 
 /**
- * The fake Google server is the only listener on the address its tests dial (the cause of a flaky
- * 401 in TemplateReaderTest).
+ * The fake Google server is the only listener on the address its tests dial, so no other server can
+ * answer a test.
  */
 class FakeGoogleServerTest {
 

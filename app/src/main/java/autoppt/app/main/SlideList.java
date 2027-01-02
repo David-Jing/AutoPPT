@@ -258,8 +258,8 @@ final class SlideList {
    * the width changes. Static, so it can be tested with no window.
    *
    * <p>The least width also holds a row of the longest slide type name with a setting of {@value
-   * #SAMPLE_SETTING}, so a long passage seldom widens the list; when that is wider than {@link
-   * #MOST_WIDTH}, it wins.
+   * #SAMPLE_SETTING}, so a long passage seldom widens the list; when that least width is wider than
+   * {@link #MOST_WIDTH}, the least width wins.
    */
   static void fitWidth(
       JComponent panel,

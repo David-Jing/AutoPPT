@@ -501,7 +501,7 @@ class SettingsCheckTest {
         .isEmpty();
   }
 
-  /** Every type's name line in TYPES (every type needs a name, whatever its kind). */
+  /** Each type's name line in TYPES: a type of any kind needs a name. */
   static Stream<Arguments> names() {
     return Stream.of(
         Arguments.of("opening-passage", "name: \"Opening Passage\""),

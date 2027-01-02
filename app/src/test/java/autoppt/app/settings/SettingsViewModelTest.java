@@ -61,7 +61,7 @@ class SettingsViewModelTest {
   private final List<String> events = new ArrayList<>();
   private final List<String> covers = new ArrayList<>();
   private final List<String> supportTexts = new ArrayList<>();
-  // Reload all hymns.
+  // "Reset all local hymn edits".
   private final MainWindowStandIn mainWindow = new MainWindowStandIn();
   private final List<SettingsViewModel.State> states = new ArrayList<>();
   private boolean confirmReload = true;
@@ -153,7 +153,10 @@ class SettingsViewModelTest {
     model.open(view);
   }
 
-  /** The main window as Reload all hymns sees it: whether it blocks, and what it was given. */
+  /**
+   * The main window as "Reset all local hymn edits" sees it: whether it blocks, and what it was
+   * given.
+   */
   private static final class MainWindowStandIn implements HymnReloads {
     private boolean blocked;
     private Runnable watcher = () -> {};
@@ -317,7 +320,7 @@ class SettingsViewModelTest {
     assertThat(work.started()).contains(TaskKind.SIGN_OUT);
   }
 
-  // Reload all hymns.
+  // "Reset all local hymn edits".
 
   @Test
   void aReloadThatWorksHandsOverTheNewHymnsAndSaysSoUntilSettingsOpensAgain() {

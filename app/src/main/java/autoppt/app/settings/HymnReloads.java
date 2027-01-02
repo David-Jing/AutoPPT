@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * What Reload all hymns in Settings asks of the main window, whose view model holds the service.
- * Swing thread only.
+ * What "Reset all local hymn edits" in Settings asks of the main window, whose view model holds the
+ * service. Swing thread only.
  */
 public interface HymnReloads {
 

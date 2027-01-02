@@ -21,12 +21,11 @@ import java.util.zip.GZIPOutputStream;
  * An in-process fake of Google's addresses (WireMock), with each reply set by the test. It never
  * gzips on its own, so a gzipped reply is one a test asked for.
  *
- * <p>It listens on 127.0.0.1 only, and its addresses name 127.0.0.1, not {@code localhost}. This
- * fixes a flaky 401 in TemplateReaderTest: on the wildcard address, another socket bound to
- * 127.0.0.1 on the same port, by this JVM or another, takes the client's connections (macOS allows
- * that second bind; a probe confirmed it), so a test could be answered by a server that is not its
- * own. Bound to 127.0.0.1 itself, the fake is the only listener on the address the client dials,
- * and a clash fails the bind instead.
+ * <p>It listens on 127.0.0.1 only, and its addresses name 127.0.0.1, not {@code localhost}. On the
+ * wildcard address, another socket bound to 127.0.0.1 on the same port, by this JVM or another,
+ * would take the client's connections (macOS allows that second bind), so a test could be answered
+ * by a server that is not its own. Bound to 127.0.0.1 itself, the fake is the only listener on the
+ * address the client dials, and a clash fails the bind instead.
  */
 final class FakeGoogleServer implements AutoCloseable {
 

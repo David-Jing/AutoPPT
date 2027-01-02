@@ -90,7 +90,6 @@ public final class SettingsCheck {
       case PASSAGE -> {
         need(missing, type, "verseTextStart", layout.verseTextStart());
         need(missing, type, "verseNumberScale", layout.verseNumberScale());
-        // The verse number gaps, here and below.
         need(missing, type, "verseNumberGap", layout.verseNumberGap());
         need(missing, type, "wideVerseNumberGap", layout.wideVerseNumberGap());
         need(missing, type, "referenceRightIndent", layout.referenceRightIndent());

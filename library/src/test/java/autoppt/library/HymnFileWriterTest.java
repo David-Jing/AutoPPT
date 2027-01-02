@@ -147,15 +147,4 @@ class HymnFileWriterTest {
     assertThat(back.updatedBy()).contains("O'Brien: \"Jo\"");
     assertThat(back.extraFrontMatter()).isEqualTo(extra);
   }
-
-  @Test
-  void aProposedFileHasNoUpdateFields() throws PortFailure {
-    byte[] bytes = HymnFileWriter.writeProposed(hymn("Love Incarnate", List.of(), unknownKeys()));
-
-    assertThat(text(bytes)).doesNotContain("updated").endsWith("---\na\nb\n\nc\n");
-    Hymn back = read(bytes);
-    assertThat(back.updated()).isEmpty();
-    assertThat(back.updatedBy()).isEmpty();
-    assertThat(back.extraFrontMatter()).isEqualTo(unknownKeys());
-  }
 }

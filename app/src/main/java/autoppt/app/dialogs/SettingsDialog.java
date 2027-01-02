@@ -38,8 +38,8 @@ import javax.swing.event.DocumentListener;
  * "AutoPPT [version]" and Close, the default button. Escape and the close button close it, which
  * saves a changed name.
  *
- * <p>Reset all local hymn edits has its question, progress dialog and failure message. Its hint is
- * the button's tooltip, and its line and the Check for updates line keep their places.
+ * <p>"Reset all local hymn edits" has its question, progress dialog and failure message. Its hint
+ * is the button's tooltip, and its line and the Check for updates line keep their places.
  *
  * <p>The name field has its own undo and redo ({@link FieldUndo}).
  *
@@ -164,7 +164,7 @@ public final class SettingsDialog implements SettingsViewModel.Listener {
   }
 
   /**
-   * Check for updates, then Reset all local hymn edits, each with its line next to it. Each line
+   * Check for updates, then "Reset all local hymn edits", each with its line next to it. Each line
    * has a place that keeps its height, so nothing below moves when the line appears, wraps or
    * empties.
    */

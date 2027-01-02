@@ -79,8 +79,8 @@ final class Dialogs {
   }
 
   /**
-   * The part of {@link #finish} that needs only the root pane, so it can be built and checked with
-   * no window: the content and the buttons, the default button and Escape.
+   * The part of {@link #finish} that needs only the root pane (the content and the buttons, the
+   * default button and Escape), so it can be built and checked with no window.
    */
   static void fill(
       JRootPane root,

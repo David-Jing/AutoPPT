@@ -221,7 +221,7 @@ public final class ScreenFlow {
       mainWindow.show();
       return;
     }
-    // The editors also get the "Edit all…" dialog.
+    // The editors get the dialogs for links, "Edit all…" and the hymn questions.
     editors =
         new EditorPanel(
             main,
