@@ -64,7 +64,7 @@ Each slide type with a `{Title}` has its own two title values, because the templ
 
 | Value | What it does |
 |---|---|
-| `titleSmallScale` | A title too wide for one line at its `{Title}` box's template size is written at that size times this, rounded down to a whole point. It stays on one line when it fits, takes 2 lines when it needs them, and is cut with "…" when 2 lines are not enough. 0.9 turns 72 pt into 64, 45 into 40 and 40 into 36. Spiritual Wisdom uses 1.0, so its long title keeps the template size. The sermon's own title is never made smaller; its value is for the titles of its passage slides. |
+| `titleSmallScale` | A title too wide for one line at its `{Title}` box's template size is written at that size times this, rounded down to a whole point. It stays on one line when it fits, takes 2 lines when it needs them, and is cut with "…" when 2 lines are not enough. 0.9 turns 72 pt into 64, 45 into 40 and 40 into 36. Spiritual Wisdom, Bible Verse Memorization and Catechism use 1.0, so their long titles keep the template size. The sermon's own title is never made smaller; its value is for the titles of its passage slides. |
 | `titleMaxLength` | The most characters the editor accepts in the title, the hymn counter not counted. Set it so the widest capitals still fit on 2 lines at the small size in that type's `{Title}` box. The values other than the sermon's 120 are working values. |
 
 ## Check on real slides after a layout change
