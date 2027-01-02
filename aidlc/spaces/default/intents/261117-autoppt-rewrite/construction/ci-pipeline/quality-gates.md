@@ -20,6 +20,8 @@ Each runs inside `./gradlew build` on all three runners; any failure fails the r
 | Platforms | the three runners pass | NFR4 | PLATFORMS |
 | Time limit | each job finishes within 30 minutes | U2 cicd-pipeline | n/a |
 
+The `dependency-submission` job in the same workflow is not a gate: it runs on a push to `main` only, beside `build`, and blocks nothing (`ci-config.md`; Changed 2027-01-02, ci-pipeline revision).
+
 ## When the gate applies (Q1 A)
 
 | Change | The gate runs | Blocks the merge |
@@ -45,6 +47,6 @@ This is how Build and Test's "selected tests run in CI before merge" target (CI-
 | Gate | Why not |
 |---|---|
 | Branch protection on `main` | the developer's answer Q1 A |
-| Security scan in CI | the developer's answer Q3 B: Dependabot security alerts by e-mail instead, blocking nothing (`ci-config.md`) |
+| Security scan in CI | the developer's answer Q3 B: Dependabot security alerts by e-mail instead, blocking nothing, fed by the `dependency-submission` job (`ci-config.md`; Changed 2027-01-02, ci-pipeline revision) |
 | Coverage on `google`, `esv`, `library`, `app` | team.md sets the floor on `core` only |
 | Performance gate | no timing target remains (simplification of 2026-12-06) |

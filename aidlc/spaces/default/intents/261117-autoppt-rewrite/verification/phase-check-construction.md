@@ -29,4 +29,4 @@ Run by CI Pipeline on 2027-01-02. This plan (scope mvp) runs no Operation stage,
 
 - The hand checks the developer left open at Build and Test: the Intel zip on an Intel Mac, contrast on the other U4 and U5 screens in the dark theme, the developer-only template, network and shared-library checks, the migration with the network off, and test-first order for U2 to U6.
 - After launch: the first full build timed, the 4 Sundays of use, and the new-version prompt at the second release.
-- The developer turns on Dependabot security alerts once (`ci-config.md`).
+- The developer turned on Dependabot security alerts; the `dependency-submission` job in `build.yml` feeds them the app's libraries from the next push to `main` (`ci-config.md`).
