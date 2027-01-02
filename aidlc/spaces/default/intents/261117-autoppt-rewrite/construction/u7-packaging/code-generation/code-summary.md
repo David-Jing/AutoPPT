@@ -48,6 +48,7 @@ Covers Steps 1 to 12 of `code-generation-plan.md`. Step 13 is David's: the hand 
 - **The tag check reads `gradle.properties` with `sed`**, so its job needs only a checkout (review R-02). The draft job needs no checkout (review R-01).
 - **The release check list** also says how to see the new-version screen for the first release (`./gradlew :app:run -Pversion=0.9.0`), which the plan's Step 13 describes.
 - **Step 13 feedback 1 (2027-01-01).** The zip's top level holds only the app and `README.txt` (renamed from "Read me first.txt"). `licences.txt` goes into jpackage's input, so it sits inside the app, before the Mac signature; the extra top-level `legal/` copy is gone, because the bundled runtime keeps its own licence notices inside the app. R-01 and R-03 are fixed in the design documents.
+- **Walk-through (Step 13), approved 2027-01-01:** David's words "All checks pass, approve the walk-through". Tested by hand: the Apple Silicon zip and the Windows zip (first-time set-up and one slide made), v1.0.0 published as latest, and the new-version screen with `-Pversion=0.9.0`, Download included. The Intel zip's layout was checked, but it was not opened on an Intel Mac.
 
 ## Test coverage
 
