@@ -61,6 +61,34 @@ For each of the three zips:
    the browser download this computer's zip, then Continue. Check the screen by keyboard alone
    (Tab, Space, Enter, Escape) and its contrast in the light and the dark theme.
 
+## Release description
+
+Every release's description is a short list of what changed for operators, in plain words (no technical terms), followed by this block unchanged except for the version in the three file names:
+
+```markdown
+## Which file to download
+
+| Your computer | File |
+|---|---|
+| Windows | `AutoPPT-<version>-windows-x64.zip` |
+| Mac with an Apple chip (M1, M2, M3 or later) | `AutoPPT-<version>-macos-arm64.zip` |
+| Mac with an Intel chip | `AutoPPT-<version>-macos-x64.zip` |
+
+Not sure which Mac you have? Open the Apple menu and choose "About This Mac". "Chip: Apple M…" means an Apple chip; "Processor: Intel…" means Intel.
+
+## Getting started
+
+1. Unzip the download. You get an `AutoPPT` folder with the app and `README.txt`.
+2. Follow `README.txt`. It explains where to keep the app and what to do the first time you open it:
+   - **Windows:** click "More info", then "Run anyway".
+   - **Mac:** open the app once, then go to System Settings › Privacy & Security and click "Open Anyway".
+3. On first start, AutoPPT asks for the setup file. Ask the developer for it.
+
+## Updating later
+
+When a newer version is out, AutoPPT tells you at start-up and offers a Download button. Quit AutoPPT, put the new version in place of the old one as `README.txt` describes, and open it. Your settings and the service you are working on are kept.
+```
+
 ## Rollback
 
 Mark an earlier release as the latest on the release page, or delete the bad release. The app reads

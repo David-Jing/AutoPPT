@@ -67,7 +67,7 @@ Pass the model and effort explicitly to every subagent. Use Opus 5.5 at high eff
 - Before each commit, review the staged diff and make the fixes it warrants. Then build green (`./gradlew build`), chained with `&&` so a failed build blocks the commit.
 - Build what you will commit: a clean worktree of `HEAD` with the diff applied, not a working folder where an unstaged file could make the build pass. Run one Gradle build at a time. Stage by explicit paths, never a bare `git add -A`.
 - Small changes go straight to `main`, and CI checks them after the push. Bigger ones go on a branch and are merged after a green pull-request run. The developer pushes `main` themselves unless they ask otherwise.
-- Releases follow [docs/release-checklist.md](docs/release-checklist.md). The version lives only in `gradle.properties`. A release is published as Latest, never as a pre-release, because the app's update check ignores pre-releases.
+- Releases follow [docs/release-checklist.md](docs/release-checklist.md). Draft each release description as a short plain-words list of what changed for operators, then append the standard block in the checklist's "Release description" section, with the new version in the file names. The version lives only in `gradle.properties`. A release is published as Latest, never as a pre-release, because the app's update check ignores pre-releases.
 
 ## Working as an agent
 
