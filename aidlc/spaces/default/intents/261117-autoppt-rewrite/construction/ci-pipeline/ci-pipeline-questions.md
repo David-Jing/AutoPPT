@@ -40,17 +40,17 @@ B. Turn on GitHub's free Dependabot security alerts for this project: an e-mail 
 C. Add a code scan (CodeQL) that runs on every pull request and reports findings
 X. Other (please specify)
 
-[Answer]: B
+[Answer]: B, with one more job in `.github/workflows/build.yml` that sends the app's libraries to GitHub's dependency graph on every push to `main`, so the alerts can see them (Changed 2027-01-02, ci-pipeline revision, David: "Add the dependency-submission job")
 
 ## Consolidated Summary Confirmation
 
 - Q1, how changes to `main` are checked: A. Keep it as it is. Small commits are checked by the Build run right after the push, and a red run is fixed before the next change; pull requests are merged only after a green run, by your practice. No protection rule is set.
 - Q2, the weekly update pull requests: A. Keep them weekly; you merge each one after its Build run is green.
-- Q3, a security scan: B. You turn on GitHub's free Dependabot security alerts for this project once in GitHub's settings; they e-mail you about a known problem in a library the app uses and block nothing. No scan is added to the workflows.
+- Q3, a security scan: B, plus one job. Dependabot security alerts are on (you turned them on); they e-mail you about a known problem in a library the app uses and block nothing. GitHub does not read the Gradle build by itself (its dependency graph lists only the 5 pinned actions), so one new job in `.github/workflows/build.yml` sends the app's libraries to it: it runs only on a push to `main`, never on a pull request; it uses `gradle/actions/dependency-submission` at the same commit as the existing Gradle set-up pin (`e8fca55a`, v6.5.0, which includes it), the same Java 21 set-up, the open-source cache, and `contents: write` for that job only. The rest of `build.yml` keeps `contents: read`; no new secret or setting, and no other workflow changes. The to-do to check the Dependency graph page is dropped. (Changed 2027-01-02, ci-pipeline revision)
 
 Does this all look correct before I generate the artifact?
 
 - Looks correct
 - Request changes
 
-[Answer]: Looks correct
+[Answer]:

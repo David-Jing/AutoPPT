@@ -148172,3 +148172,80 @@ Asked by the developer before U2 Code Generation Step 6 (no code to be written, 
 **Question Shows**: sha256:2fee2defb110cb7b49d787951b349ebe0abe0a18d75ed09ee68b21b1350079f7
 
 ---
+
+## Human Turn
+**Timestamp**: 2027-01-02T01:45:09Z
+**Event**: HUMAN_TURN
+**Session**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Origin**: person
+**Source**: typed
+**Message Id**: 04e2c3af
+**Open Questions**: b7c2b987
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md","entries":{"Q1":"636b7be03a0927a0","Q2":"1ec7bab72c0e4dbf","Q3":"a2d87929f44fe9a4","Consolidated Summary Confirmation":"f63c8e94b9461e44"}}
+
+---
+
+## Gate Rejected
+**Timestamp**: 2027-01-02T01:45:25Z
+**Event**: GATE_REJECTED
+**Stage**: ci-pipeline
+**Feedback**: Request Changes. David's words: "Add the dependency-submission job". Context from the orchestrator: David has already turned on Dependabot alerts. I read GitHub's dependency graph SBOM for David-Jing/AutoPPT: it lists only the 5 pinned actions and the repo, with no maven: packages, so GitHub does not read the Gradle build on its own and the alerts see no libraries. The change to Q3 B: add one job to .github/workflows/build.yml that runs gradle/actions/dependency-submission only on push to main (not on pull requests), pinned to a full commit SHA like the other actions (use the same gradle/actions commit as the existing setup-gradle pin if that tag includes dependency-submission), with the Java set-up the build already uses, and permissions limited to that job (contents: write is what the submission API needs; the rest of build.yml keeps contents: read). Keep it minimal: no new settings, no new secrets, no other workflow change. Update the Q3 answer record, ci-config.md and quality-gates.md to match (archive first per the rules), and remove the 'check the Dependency graph page' to-do in favour of this job. Follow AI-DLC's revision rules: show David the revised summary or the approval question again and stop; do not approve anything for David. Do not push.
+**Conductor Summary**: Add the dependency-submission job
+**Message Id**: 04e2c3af
+**Git Name**: David Jing
+
+---
+
+## Stage Revising
+**Timestamp**: 2027-01-02T01:45:25Z
+**Event**: STAGE_REVISING
+**Stage**: ci-pipeline
+**Revision count**: 11
+**Feedback**: Request Changes. David's words: "Add the dependency-submission job". Context from the orchestrator: David has already turned on Dependabot alerts. I read GitHub's dependency graph SBOM for David-Jing/AutoPPT: it lists only the 5 pinned actions and the repo, with no maven: packages, so GitHub does not read the Gradle build on its own and the alerts see no libraries. The change to Q3 B: add one job to .github/workflows/build.yml that runs gradle/actions/dependency-submission only on push to main (not on pull requests), pinned to a full commit SHA like the other actions (use the same gradle/actions commit as the existing setup-gradle pin if that tag includes dependency-submission), with the Java set-up the build already uses, and permissions limited to that job (contents: write is what the submission API needs; the rest of build.yml keeps contents: read). Keep it minimal: no new settings, no new secrets, no other workflow change. Update the Q3 answer record, ci-config.md and quality-gates.md to match (archive first per the rules), and remove the 'check the Dependency graph page' to-do in favour of this job. Follow AI-DLC's revision rules: show David the revised summary or the approval question again and stop; do not approve anything for David. Do not push.
+
+---
+
+## Artifact Updated
+**Timestamp**: 2027-01-02T01:45:48Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md
+**Context**: construction > ci-pipeline > ci-pipeline-questions.md
+**Summary Authorization Id**: ce1639178a717e0209eb209c46235c004703e70a9e019400e8e5e37944fab0d7
+
+---
+
+## Artifact Updated
+**Timestamp**: 2027-01-02T01:45:49Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md
+**Context**: construction > ci-pipeline > ci-pipeline-questions.md
+**Summary Authorization Id**: ce1639178a717e0209eb209c46235c004703e70a9e019400e8e5e37944fab0d7
+
+---
+
+## Decision Recorded
+**Timestamp**: 2027-01-02T01:45:50Z
+**Event**: DECISION_RECORDED
+**Stage**: ci-pipeline
+**Decision**: Does this all look correct before I generate the artifact?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/ci-pipeline-questions.md
+**Question Id**: cc20f57c
+**Question Type**: summary-confirmation
+**Question Chat**: sess_d481b78c-1a55-4778-b1d4-541d4fb7a121
+**Question Shows**: sha256:2dabb9a037bc7375f3e081b5cc2420a3a1642776497d90f4c172288c7808a6bd
+
+---
+
+## Artifact Updated
+**Timestamp**: 2027-01-02T01:46:06Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261117-autoppt-rewrite/construction/ci-pipeline/memory.md
+**Context**: construction > ci-pipeline > memory.md
+**Summary Authorization Id**: ce1639178a717e0209eb209c46235c004703e70a9e019400e8e5e37944fab0d7
+
+---
