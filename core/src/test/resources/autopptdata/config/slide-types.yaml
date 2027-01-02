@@ -58,7 +58,7 @@ types:
     hasTitle: true
     defaultTitle: "Bible Verse Memorization"
     titleMaxLength: 50
-    titleSmallScale: 0.9
+    titleSmallScale: 1.0
   # Call to Worship is its own type. Each chapter's slides are titled with its reference and have
   # no reference line.
   - key: call-to-worship
@@ -151,7 +151,7 @@ types:
     hasTitle: true
     defaultTitle: null # each preset row gives its own title
     titleMaxLength: 50
-    titleSmallScale: 0.9
+    titleSmallScale: 1.0
   - key: spiritual-wisdom
     name: "Spiritual Wisdom"
     tag: "autoppt:title-text 2"

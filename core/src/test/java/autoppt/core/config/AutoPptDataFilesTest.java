@@ -371,7 +371,9 @@ class AutoPptDataFilesTest {
     for (SlideType type : config.slideTypes()) {
       if (measured.contains(type.key())) {
         // The Spiritual Wisdom title is not shrunk on 2 lines.
-        double scale = type.key().equals("spiritual-wisdom") ? 1.0 : 0.9;
+        // These keep the template size on 2 lines; every other measured title shrinks.
+        Set<String> noShrink = Set.of("spiritual-wisdom", "bible-verse-memorization", "catechism");
+        double scale = noShrink.contains(type.key()) ? 1.0 : 0.9;
         assertThat(type.titleSmallScale()).as(type.key()).hasValue(scale);
         assertThat(type.titleMaxLength()).as(type.key()).isPresent();
       } else {
